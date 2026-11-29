@@ -362,6 +362,21 @@ public partial class DirectMessagesWindow : Window
         }
     }
 
+    /// <summary>Click on a reply quote: jump to the quoted DM (issue #89), in whichever conversation tab it lives.
+    /// A quoted message that was never loaded (older than the history window) cannot be reached.</summary>
+    private void ReplyQuote_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not MessageItem reply || reply.ReplyId == 0) return;
+        e.Handled = true;
+        if (!_dmMessageById.TryGetValue(reply.ReplyId, out var original)) return;
+        var conversation = _conversations.FirstOrDefault(c => c.Messages.Contains(original));
+        if (conversation == null || !_tabByNodeId.TryGetValue(conversation.NodeId, out var tab)) return;
+        DmTabControl.SelectedItem = tab;
+        if (tab.Tag is ListView lv)
+            Dispatcher.BeginInvoke(() => { lv.ScrollIntoView(original); lv.SelectedItem = original; },
+                System.Windows.Threading.DispatcherPriority.Background);
+    }
+
     private void CreateTabForConversation(DirectMessageConversation conversation, bool activate = true)
     {
         var tab = new TabItem();

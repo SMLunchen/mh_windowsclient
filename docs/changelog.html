@@ -190,10 +190,46 @@
 <div class="section active" id="de">
 <main>
 
-  <!-- ── v1.7.3.6 ── -->
+  <!-- ── v1.7.3.7 ── -->
   <div class="version-entry current">
     <div class="version-header">
-      <span class="version-tag tag-latest">v1.7.3.6</span>
+      <span class="version-tag tag-latest">v1.7.3.7</span>
+      <span class="version-date">2026-11-29</span>
+      Zustell-Haken wie Android, Lagebild im Funk-Echo, Nachbarinfo und HF-Links, Kontakt-Push vor DMs
+    </div>
+    <p class="version-desc">Der wichtigste Fix: Eine als zugestellt markierte Nachricht (✓✓) wurde später rot, weil der Client den impliziten ACK eines Relais mit der Bestätigung des Empfängers verwechselte – jetzt gibt es den Zwischenzustand „weitergeleitet“ (✓✓ grau), grün heißt nur noch „der Empfänger hat bestätigt“. Dazu zwei GitHub-Issues (#89, #90), das Traceroute-Fenster lesbar und ohne Minimieren des Hauptfensters, und als Fun-Feature das phosphorgrüne „Lagebild“ im Funk-Echo. Aus der Android-App nachgezogen: Nachbarinfo anfordern, alle HF-Links auf der Karte, Remote-Favoriten mit echtem ACK und der Kontakt-Push an den eigenen Node vor jeder Direktnachricht.</p>
+
+    <div class="cl-section fixed">
+      <h3>🐛 Behoben</h3>
+      <div class="cl-group">
+        <ul class="cl-list">
+          <li><strong>Zugestellte Nachricht (✓✓) sprang später auf „nicht zugestellt“:</strong> Jedes Routing-ACK galt als Bestätigung des Empfängers, jeder NAK als Fehlschlag – egal von wem. Die Firmware meldet aber schon einen impliziten ACK, sobald irgendein Node unser Paket weitergibt; laufen danach die eigenen Wiederholungen aus (MAX_RETRANSMIT), wurde aus ✓✓ rot. Jetzt wie in der Android-App: ACK vom Empfänger = ✓✓ grün (endgültig), ACK eines Relais = neuer Zustand „weitergeleitet“ (✓✓ grau), MAX_RETRANSMIT danach wird ignoriert, andere NAKs nennen den Grund im Tooltip; Ereignisse zu einer durch „Erneut senden“ abgelösten Paket-ID werden ignoriert.</li>
+          <li><strong>#90 Antwort auf eine Direktnachricht ging in den Primärkanal:</strong> „Antworten“ wechselte immer auf den Kanal der Nachricht; DMs tragen Kanalindex 0, also ging die private Antwort öffentlich raus. Antworten auf eine DM bleiben jetzt in dieser Unterhaltung.</li>
+          <li><strong>#89 Zur zitierten Nachricht springen:</strong> Klick auf das Zitat einer Antwort (Kanal-Chat und DM-Fenster) scrollt zur zitierten Nachricht und markiert sie, bei Bedarf wird deren Unterhaltung erst geöffnet.</li>
+          <li><strong>Traceroute-Fenster minimierte beim Schließen das Hauptfenster:</strong> fehlender Owner-Handler, ebenso in Node-Konfiguration und Plot-Fenster – alle drei ergänzt.</li>
+          <li><strong>Traceroute-Fenster besser lesbar:</strong> feste Spaltenbreiten (Entfernung und SNR rutschten je nach Badge hin und her und klebten am Scrollbalken), etwas größeres Fenster, Hin- und Rückweg als getönte Abschnittsbalken, der Rückweg mit kräftigem Akzentrand abgesetzt.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="cl-section added">
+      <h3>✨ Neu</h3>
+      <div class="cl-group">
+        <ul class="cl-list">
+          <li><strong>Funk-Echo: neuer Reiter „🗺️ Lagebild“:</strong> ein Pip-Boy-artiges Sichtgerät in Phosphorgrün – unser Standort in der Mitte, 76 km Radius mit Ringen bei 25/50 km und einem Kreis bei 75 km, nicht zoombar, die konfigurierte Karte absichtlich grob und verpixelt. Jedes gehörte Paket lässt den Absender an seinem Standort aufleuchten, Anfragen an uns spielen den Sonar-Ping hin und zurück, Traceroutes zeichnen ihren Weg animiert über die beteiligten Nodes, jede Station mit Kurznamen. Alles verblasst nach der oben einstellbaren Zeit (30–60 s); ein zweiter Regler dimmt die Karte, ein Haken hält Router dauerhaft als Rauten auf dem Lagebild.</li>
+          <li><strong>„Nachbarinfo anfordern“</strong> im Rechtsklick-Menü: fragt wie die Android-App die Nachbartabelle eines Nodes an (wen er direkt hört, mit SNR). Die Antwort landet unter Rechtsklick → Nachbarn und in den HF-Links der Karte.</li>
+          <li><strong>Karte: „Alle HF-Links (Nachbarinfo, Traceroute)“:</strong> zusätzlich zu den eigenen Funkstrecken die bekannten Links zwischen anderen Stationen, Farbe = SNR.</li>
+          <li><strong>Remote-Favoriten wie Android:</strong> Kontakt nur mit bekanntem Public Key, Favorit erst nach bestätigtem add_contact (ACK des Zielgeräts), Meldung mit dem echten Ergebnis statt immer „erledigt“.</li>
+          <li><strong>Kontakt vor jeder DM an den eigenen Node:</strong> wie die Android-App schickt der Client dem eigenen Node vor einer Direktnachricht Identität und Public Key des Empfängers (ab Firmware 2.7.12 per add_contact, älter als Favorit). Sonst ging eine DM an einen vom Gerät verdrängten Node für alle lesbar über den Primärkanal oder scheiterte an PKI.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── v1.7.3.6 ── -->
+  <div class="version-entry">
+    <div class="version-header">
+      <span class="version-tag tag-release">v1.7.3.6</span>
       <span class="version-date">2026-11-27</span>
       DMs und Node-Namen überleben das Neuverbinden, Traceroute mit Rückweg, Rolle in der Node-Liste
     </div>
@@ -208,7 +244,7 @@
           <li><strong>Hops, SNR und RSSI fehlten an Nachrichten aus der Historie:</strong> Die Nachrichten-Datenbank hatte dafür keine Spalten, nach jedem Reconnect fehlten die Werte in Kanälen und DMs. Jetzt werden sie gespeichert und beim Laden übernommen.</li>
           <li><strong>#85 Traceroute:</strong> Das Fenster zeigte nur den SNR des Hinwegs. Jetzt zwei Abschnitte wie in der Android-App – „→ Hinweg (Anfrage)“ und „← Rückweg (Antwort)“, die letzte Zeile des Rückwegs ist unser eigenes Funkgerät. Außerdem aktualisiert jetzt jedes dekodierte Paket SNR, RSSI und „Zuletzt gesehen“ in der Node-Liste (vorher nur Position, Telemetrie und User-Pakete), also auch Textnachrichten und Traceroute-Antworten.</li>
           <li><strong>#87 Vollständige Versionsnummer:</strong> Titel und Fußzeile zeigen alle vier Stellen.</li>
-          <li><strong>„Benutzerinfo anfordern“ löschte beim Gegenüber unseren Namen:</strong> Die manuelle Anfrage schickte ein leeres Payload; die Firmware schreibt das als User mit leeren Namen in ihre Node-DB. Jetzt geht wie bei Android unser eigener User mit (Name, Hardware, Public Key) – ein echter Austausch, der Gegenüber lernt dabei auch unseren Schlüssel.</li>
+          <li><strong>„Benutzerinfo anfordern“ löschte beim Gegenüber unseren Namen:</strong> Die manuelle Anfrage schickte ein leeres Payload; die Firmware schreibt das als User mit leeren Namen in ihre Node-DB. Jetzt geht wie bei Android unser eigener User mit (Name, Hardware, Public Key) – ein echter Austausch, der Gegenüber lernt dabei auch unseren Schlüssel. Dazu wurden die eigenen Namen beim Verbinden gar nicht übernommen (nur das Hardware-Modell), so dass selbst die automatische Anfrage nur die ID schickte – behoben.</li>
         </ul>
       </div>
     </div>
@@ -1585,10 +1621,46 @@
 <div class="section" id="en">
 <main>
 
-  <!-- ── v1.7.3.6 (EN) ── -->
+  <!-- ── v1.7.3.7 (EN) ── -->
   <div class="version-entry current">
     <div class="version-header">
-      <span class="version-tag tag-latest">v1.7.3.6</span>
+      <span class="version-tag tag-latest">v1.7.3.7</span>
+      <span class="version-date">2026-11-29</span>
+      Delivery ticks like Android, situation map in Funk-Echo, neighbor info and RF links, contact push before DMs
+    </div>
+    <p class="version-desc">The key fix: a message marked delivered (✓✓) later turned red because the client mistook a relay's implicit ACK for the recipient's receipt – there is now an intermediate "relayed" state (✓✓ grey), and green only ever means "the recipient confirmed". Plus two GitHub issues (#89, #90), a readable traceroute window that no longer minimises the main window, and the phosphor-green "situation map" in Funk-Echo as a fun feature. Carried over from the Android app: request neighbor info, all RF links on the map, remote favourites with a real ACK, and the contact push to our own node before every direct message.</p>
+
+    <div class="cl-section fixed">
+      <h3>🐛 Fixed</h3>
+      <div class="cl-group">
+        <ul class="cl-list">
+          <li><strong>Delivered message (✓✓) later flipped to "not delivered":</strong> every routing ACK counted as the recipient's receipt and every NAK as a failure – whoever sent it. The firmware already reports an implicit ACK as soon as any node repeats our packet; when our own retries then ran out (MAX_RETRANSMIT), ✓✓ turned red. Now like the Android app: ACK from the recipient = ✓✓ green (final), ACK from a relay = new state "relayed" (✓✓ grey), MAX_RETRANSMIT after that is ignored, other NAKs show the reason in the tooltip; events for a packet id superseded by "Resend" are ignored.</li>
+          <li><strong>#90 Replying to a direct message went to the primary channel:</strong> "Reply" always switched to the message's channel; DMs carry channel index 0, so the private reply went out in public. Replies to a DM now stay in that conversation.</li>
+          <li><strong>#89 Jump to the quoted message:</strong> clicking the quote of a reply (channel chat and DM window) scrolls to the quoted message and selects it, opening its conversation first if needed.</li>
+          <li><strong>Closing the traceroute window minimised the main window:</strong> missing owner handler, likewise in the node configuration and plot windows – all three added.</li>
+          <li><strong>Traceroute window easier to read:</strong> fixed column widths (distance and SNR shifted depending on badges and sat flush against the scrollbar), slightly larger window, outbound and return legs as tinted section bars, the return leg set off with a strong accent rule.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="cl-section added">
+      <h3>✨ Added</h3>
+      <div class="cl-group">
+        <ul class="cl-list">
+          <li><strong>Funk-Echo: new "🗺️ Situation map" tab:</strong> a Pip-Boy style scope in phosphor green – our position in the centre, 76 km radius with rings at 25/50 km and a circle at 75 km, no zoom, the configured map deliberately coarse and pixelated. Every packet we hear lights up the sender at its position, requests to us play the sonar ping out and back, traceroutes draw their path over the nodes involved, animated from start to end, every station with its short name. Everything fades after the time set at the top (30–60 s); a second slider dims the map, a checkbox keeps routers on the map permanently as diamonds.</li>
+          <li><strong>"Request neighbor info"</strong> in the right-click menu: asks a node for its neighbour table like the Android app does (who it hears directly, with SNR). The reply shows under right-click → neighbours and in the map's RF links.</li>
+          <li><strong>Map: "All RF links (neighbor info, traceroute)":</strong> in addition to your own radio links, the known links between other stations, colour = SNR.</li>
+          <li><strong>Remote favourites like Android:</strong> contact only with a known public key, favourite only after the acknowledged add_contact (the target's own ACK), and a message with the real result instead of an unconditional "done".</li>
+          <li><strong>Contact pushed to our own node before every DM:</strong> like the Android app, the client hands its node the recipient's identity and public key before a direct message (add_contact from firmware 2.7.12, a favourite on older firmware). Otherwise a DM to a node the device had evicted went out readable for everyone on the primary channel or failed with PKI.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── v1.7.3.6 (EN) ── -->
+  <div class="version-entry">
+    <div class="version-header">
+      <span class="version-tag tag-release">v1.7.3.6</span>
       <span class="version-date">2026-11-27</span>
       DMs and node names survive reconnects, traceroute with return leg, role in the node list
     </div>
@@ -1603,7 +1675,7 @@
           <li><strong>Hops, SNR and RSSI were missing on messages from history:</strong> the message database had no columns for them, so after every reconnect the values were gone in channels and DMs. They are now stored and restored on load.</li>
           <li><strong>#85 Traceroute:</strong> the window only showed the outbound SNR. Now two sections like the Android app – "→ Towards destination (request)" and "← Back to us (reply)", the last row of the return leg is our own radio. In addition every decoded packet now refreshes SNR, RSSI and "last seen" in the node list (previously only position, telemetry and user packets), i.e. text messages and traceroute replies too.</li>
           <li><strong>#87 Full version number:</strong> title and footer show all four parts.</li>
-          <li><strong>"Request user info" wiped our name on the peer:</strong> the manual request sent an empty payload, which the firmware writes into its NodeDB as a user with empty names. The request now carries our own user (name, hardware, public key) like Android does – a real exchange, and the peer learns our key at the same time.</li>
+          <li><strong>"Request user info" wiped our name on the peer:</strong> the manual request sent an empty payload, which the firmware writes into its NodeDB as a user with empty names. The request now carries our own user (name, hardware, public key) like Android does – a real exchange, and the peer learns our key at the same time. On top, our own names were never taken from the device on connect (only the hardware model), so even the automatic request only sent the id – fixed.</li>
         </ul>
       </div>
     </div>

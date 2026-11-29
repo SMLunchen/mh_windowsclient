@@ -99,6 +99,7 @@
                             <MenuItem Header="{DynamicResource StrReqLocalStats}"    Tag="LocalStats"         Click="RequestInfo_Click"/>
                             <MenuItem Header="{DynamicResource StrReqHostMetrics}"   Tag="HostMetrics"        Click="RequestInfo_Click"/>
                             <MenuItem Header="{DynamicResource StrReqPax}"           Tag="PaxCounter"         Click="RequestInfo_Click"/>
+                            <MenuItem Header="{DynamicResource StrReqNeighborInfo}"  Tag="NeighborInfo"       Click="RequestInfo_Click" ToolTip="{DynamicResource StrReqNeighborInfoTip}"/>
                         </MenuItem>
                         <MenuItem Header="{DynamicResource StrTelemetry}"      Click="NodeContextMenu_Telemetry_Click"/>
                         <MenuItem Header="{DynamicResource StrRemoteAdmin}"    Click="RemoteAdmin_Click"/>
@@ -832,6 +833,7 @@
                                         <MenuItem Header="{DynamicResource StrReqLocalStats}"    Tag="LocalStats"         Click="DmContext_RequestInfo_Click"/>
                                         <MenuItem Header="{DynamicResource StrReqHostMetrics}"   Tag="HostMetrics"        Click="DmContext_RequestInfo_Click"/>
                                         <MenuItem Header="{DynamicResource StrReqPax}"           Tag="PaxCounter"         Click="DmContext_RequestInfo_Click"/>
+                                        <MenuItem Header="{DynamicResource StrReqNeighborInfo}"  Tag="NeighborInfo"       Click="DmContext_RequestInfo_Click" ToolTip="{DynamicResource StrReqNeighborInfoTip}"/>
                                     </MenuItem>
                                 </ContextMenu>
                                 <Style x:Key="DmItemContainerStyle" TargetType="ListBoxItem" BasedOn="{StaticResource SidebarItemContainerStyle}">
@@ -1023,7 +1025,10 @@
                                                         BorderThickness="3,0,0,0"
                                                         CornerRadius="0,3,3,0"
                                                         Padding="7,3,6,3"
-                                                        Margin="0,0,0,5">
+                                                        Margin="0,0,0,5"
+                                                        Cursor="Hand"
+                                                        ToolTip="{DynamicResource StrJumpToReplied}"
+                                                        MouseLeftButtonUp="ReplyQuote_Click">
                                                     <TextBlock Text="{Binding ReplyQuoteText}"
                                                                Foreground="{DynamicResource MsgSubtleFg}"
                                                                FontStyle="Italic" FontSize="10.5"
@@ -1256,6 +1261,7 @@
                                     <MenuItem Header="{DynamicResource StrReqLocalStats}"    Tag="LocalStats"         Click="MessageContextMenu_RequestInfo_Click"/>
                                     <MenuItem Header="{DynamicResource StrReqHostMetrics}"   Tag="HostMetrics"        Click="MessageContextMenu_RequestInfo_Click"/>
                                     <MenuItem Header="{DynamicResource StrReqPax}"           Tag="PaxCounter"         Click="MessageContextMenu_RequestInfo_Click"/>
+                                    <MenuItem Header="{DynamicResource StrReqNeighborInfo}"  Tag="NeighborInfo"       Click="MessageContextMenu_RequestInfo_Click" ToolTip="{DynamicResource StrReqNeighborInfoTip}"/>
                                 </MenuItem>
                                 <Separator/>
                                 <MenuItem Header="{DynamicResource StrReact}" Click="MessageContextMenu_React_Click"/>
@@ -1799,6 +1805,7 @@
                                     <MenuItem Header="{DynamicResource StrReqLocalStats}"    Tag="LocalStats"         Click="RequestInfo_Click"/>
                                     <MenuItem Header="{DynamicResource StrReqHostMetrics}"   Tag="HostMetrics"        Click="RequestInfo_Click"/>
                                     <MenuItem Header="{DynamicResource StrReqPax}"           Tag="PaxCounter"         Click="RequestInfo_Click"/>
+                            <MenuItem Header="{DynamicResource StrReqNeighborInfo}"  Tag="NeighborInfo"       Click="RequestInfo_Click" ToolTip="{DynamicResource StrReqNeighborInfoTip}"/>
                                 </MenuItem>
                                 <MenuItem x:Name="TimeSyncNodeMenuItem" Header="{DynamicResource StrTimeSyncNow}" Click="TimeSyncManual_Click" Visibility="Collapsed"/>
                             </ContextMenu>
@@ -2077,6 +2084,14 @@
                                           Checked="NeighborPermanent_Changed"
                                           Unchecked="NeighborPermanent_Changed">
                                     <TextBlock Text="{DynamicResource StrNeighborPermanent}" Foreground="White" FontSize="11"/>
+                                </CheckBox>
+                                <!-- Alle HF-Links aus Nachbarinfo + Traceroute (nicht nur die eigenen) -->
+                                <CheckBox x:Name="NeighborAllLinksCheckBox"
+                                          Margin="0,0,0,4"
+                                          Checked="NeighborAllLinks_Changed"
+                                          Unchecked="NeighborAllLinks_Changed"
+                                          ToolTip="{DynamicResource StrNeighborAllLinksTip}">
+                                    <TextBlock Text="{DynamicResource StrNeighborAllLinks}" Foreground="White" FontSize="11"/>
                                 </CheckBox>
                                 <!-- Farb-Modus -->
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,4">

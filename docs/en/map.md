@@ -71,6 +71,7 @@ The vector map (MapLibre GL) – razor-sharp at every zoom level, with node pins
 * **Node positions** as colored pins; right-click a node → node info, send DM, set color, edit note, pin, start traceroute, open telemetry/position track, request information
 * **Node paths** – record and display GPS position history
 * **Direct neighbor lines** – toggle in the legend box: lines to every node received **directly over RF (0 hops, no MQTT)**; gradient by **SNR** or **age**; a **"Permanent"** option shows every neighbor ever heard directly
+  * **All RF links (neighbor info, traceroute)** – additionally the radio links between other stations as known from neighbor-info replies/broadcasts and traceroute legs (last 24 h, 30 days with "permanent"; one line per pair, colour = SNR). "Request information → Neighbor info" fetches a node's table on demand
 * **Waypoints** – show received waypoints; create and send via right-click on the map
 * **Environment & radio overlay** (🌡️ button) – value boxes at the nodes and a weather-service-style interpolated heatmap; besides all environment metrics also **SNR, RSSI and noise floor** as surface overlays
 

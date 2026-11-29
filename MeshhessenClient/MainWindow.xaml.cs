@@ -86,6 +86,7 @@ public partial class MainWindow : Window
     private MemoryLayer? _neighborLinesLayer;
     private readonly List<IFeature> _neighborLineFeatures = new();
     private bool _showNeighborLines        = false;
+    private bool _neighborAllLinks         = false;   // also RF links between OTHER stations (neighbor info, traceroute)
     private bool _neighborColorByAge       = false;   // false = SNR, true = age
     private bool _neighborPermanent        = false;   // true = ignore 24 h cutoff
 
@@ -244,6 +245,7 @@ public partial class MainWindow : Window
         _protocolService.TracerouteReceived += OnTracerouteReceived;
         _protocolService.ReactionReceived += OnReactionReceived;
         _protocolService.RequestEchoReceived += OnRequestEchoReceived;
+        _protocolService.PacketObserved += OnPacketObserved;   // live situation map (Funk-Echo window)
         _protocolService.NodeStatusReceived  += OnNodeStatusReceived;
         _protocolService.StatusMessageConfigReceived += OnStatusMessageConfigReceived;
         _protocolService.LinkStale += OnLinkStale;
@@ -1182,6 +1184,7 @@ public partial class MainWindow : Window
                 _protocolService.TracerouteReceived += OnTracerouteReceived;
                 _protocolService.ReactionReceived += OnReactionReceived;
                 _protocolService.RequestEchoReceived += OnRequestEchoReceived;
+        _protocolService.PacketObserved += OnPacketObserved;   // live situation map (Funk-Echo window)
         _protocolService.NodeStatusReceived  += OnNodeStatusReceived;
         _protocolService.StatusMessageConfigReceived += OnStatusMessageConfigReceived;
         _protocolService.LinkStale += OnLinkStale;
@@ -1519,8 +1522,9 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>A sent message stays "Sent"/"Sending" until its ACK flips it to Delivered (or a NAK
-    /// to Failed). If neither arrives within <see cref="SendAckTimeout"/>, flag it Failed for resend.</summary>
+    /// <summary>A sent message stays "Sent"/"Sending" until its ACK flips it to Delivered or Relayed (or a
+    /// NAK to Failed). If nothing arrives within <see cref="SendAckTimeout"/>, flag it Failed for resend.
+    /// A relayed message keeps its grey double check — it did reach the mesh.</summary>
     private async Task AwaitDeliveryAsync(MessageItem item, uint packetId)
     {
         await Task.Delay(SendAckTimeout);
@@ -1528,17 +1532,17 @@ public partial class MainWindow : Window
             item.Status = SendState.Failed;
     }
 
-    private void OnMessageDeliveryUpdated(object? sender, (uint PacketId, bool Delivered, int AckProofStatus) e)
+    private void OnMessageDeliveryUpdated(object? sender, DeliveryUpdate e)
     {
         Dispatcher.BeginInvoke(() =>
         {
-            if (_messageById.TryGetValue(e.PacketId, out var msg) && msg.IsOwnMessage)
-            {
-                // Flag-only by decision: a forged ack proof marks the bubble (‼ + red),
-                // it never changes the delivery outcome itself.
-                msg.AckProofStatus = e.AckProofStatus;
-                msg.Status = e.Delivered ? SendState.Delivered : SendState.Failed;
-            }
+            // The bubble decides (MessageItem.ApplyDelivery): a receipt from the addressed node → Delivered
+            // (final), the firmware's implicit ack for a relay's rebroadcast → Relayed, MAX_RETRANSMIT after
+            // that is ignored, other NAKs → Failed with the reason. The forged-ack proof stays flag-only
+            // (‼ + red), it never changes the outcome. An id superseded by a resend stays mapped here so a
+            // late event still finds its bubble — ApplyDelivery ignores it because the item carries the new id.
+            if (_messageById.TryGetValue(e.PacketId, out var msg))
+                msg.ApplyDelivery(e);
         });
     }
 
@@ -2323,6 +2327,7 @@ public partial class MainWindow : Window
                 _protocolService.TracerouteReceived += OnTracerouteReceived;
                 _protocolService.ReactionReceived += OnReactionReceived;
                 _protocolService.RequestEchoReceived += OnRequestEchoReceived;
+        _protocolService.PacketObserved += OnPacketObserved;   // live situation map (Funk-Echo window)
         _protocolService.NodeStatusReceived  += OnNodeStatusReceived;
         _protocolService.StatusMessageConfigReceived += OnStatusMessageConfigReceived;
         _protocolService.LinkStale += OnLinkStale;
@@ -3184,6 +3189,22 @@ public partial class MainWindow : Window
                     segments.Add((line, color));
                 }
 
+                // All RF links we know between OTHER stations (neighbour-info replies/broadcasts, traceroute
+                // legs): the backbone around us, same SNR colours as our own links.
+                if (_neighborAllLinks)
+                {
+                    foreach (var (lat0, lon0, lat1, lon1, color) in MeshRfLinkSegments(cutoff))
+                    {
+                        var p0 = SphericalMercator.FromLonLat(lon0, lat0);
+                        var p1 = SphericalMercator.FromLonLat(lon1, lat1);
+                        segments.Add((new NetTopologySuite.Geometries.LineString(new[]
+                        {
+                            new NetTopologySuite.Geometries.Coordinate(p0.x, p0.y),
+                            new NetTopologySuite.Geometries.Coordinate(p1.x, p1.y)
+                        }), color));
+                    }
+                }
+
                 // Pass 1: dark outlines (behind color lines)
                 var outline = Mapsui.Styles.Color.FromArgb(200, 20, 20, 20);
                 foreach (var (line, _) in segments)
@@ -3238,6 +3259,40 @@ public partial class MainWindow : Window
         var fresh = Mapsui.Styles.Color.FromArgb(255,   0, 229, 255);  // cyan
         var old   = Mapsui.Styles.Color.FromArgb(255,  94,  53, 177);  // deep purple (distinct from hop-gray)
         return LerpColor(fresh, old, t);
+    }
+
+    /// <summary>RF links between two located nodes other than ours, from the local link table (neighbour-info
+    /// reports and traceroute legs): both ends as lat/lon plus the SNR colour. One segment per pair; the table
+    /// holds the newest observation first, so the first row wins.</summary>
+    private List<(double Lat0, double Lon0, double Lat1, double Lon1, Mapsui.Styles.Color Color)> MeshRfLinkSegments(DateTime cutoff)
+    {
+        var result = new List<(double, double, double, double, Mapsui.Styles.Color)>();
+        if (_db == null) return result;
+        int days = cutoff == DateTime.MinValue ? 30 : 1;
+        List<(uint Observer, uint Neighbor, float Snr)> rows;
+        try { rows = _db.GetRfLinkSnrRows(days); }
+        catch (Exception ex) { Services.Logger.WriteLine($"[Map] rf_links query failed: {ex.Message}"); return result; }
+
+        var byId = new Dictionary<uint, NodeInfo>();
+        foreach (var n in _allNodes)
+            if (n.Latitude.HasValue && n.Longitude.HasValue) byId[n.NodeId] = n;
+
+        var seen = new HashSet<(uint, uint)>();
+        foreach (var (observer, neighbor, snr) in rows)
+        {
+            if (observer == _myNodeId || neighbor == _myNodeId || observer == neighbor) continue;
+            var key = observer < neighbor ? (observer, neighbor) : (neighbor, observer);
+            if (!seen.Add(key)) continue;
+            if (!byId.TryGetValue(observer, out var a) || !byId.TryGetValue(neighbor, out var b)) continue;
+            result.Add((a.Latitude!.Value, a.Longitude!.Value, b.Latitude!.Value, b.Longitude!.Value, NeighborColorBySnr(snr)));
+        }
+        return result;
+    }
+
+    private void NeighborAllLinks_Changed(object sender, RoutedEventArgs e)
+    {
+        _neighborAllLinks = NeighborAllLinksCheckBox.IsChecked == true;
+        DrawNeighborLines();
     }
 
     private void NeighborLines_Changed(object sender, RoutedEventArgs e)
@@ -3349,8 +3404,9 @@ public partial class MainWindow : Window
     private async void SendInfoRequest(uint nodeId, string nodeName, string tag, string? label)
     {
         if (_connectionService?.IsConnected != true) return;
-        if (nodeId == 0 || nodeId == _myNodeId) return;
         if (!Enum.TryParse<Services.MeshtasticProtocolService.InfoRequestType>(tag, out var type)) return;
+        // Our own node answers nothing but a neighbour-info request (its neighbour table, like Android asks for it)
+        if (nodeId == 0 || (nodeId == _myNodeId && type != Services.MeshtasticProtocolService.InfoRequestType.NeighborInfo)) return;
         try
         {
             await _protocolService.RequestNodeInfoAsync(nodeId, type);
@@ -3373,6 +3429,7 @@ public partial class MainWindow : Window
         ("StrReqLocalStats",    "LocalStats"),
         ("StrReqHostMetrics",   "HostMetrics"),
         ("StrReqPax",           "PaxCounter"),
+        ("StrReqNeighborInfo",  "NeighborInfo"),
     };
 
     private void TileFavorite_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
@@ -6259,11 +6316,24 @@ public partial class MainWindow : Window
         if (MessageListView.SelectedItem is not MessageItem msg) return;
         _replyToMessage = msg;
 
-        // Switch the active channel to the one the message arrived on, so the reply goes out
-        // on the right channel (channel messages carry an index 0-7 in msg.Channel). Selecting it
-        // in the sidebar also points the send box there via ConversationList_SelectionChanged.
-        if (uint.TryParse(msg.Channel, out var replyChanIdx))
+        if (IsDmMessage(msg))
         {
+            // Replying to a direct message: stay in (or open) that DM conversation. DMs carry channel
+            // index 0 too, so the channel switch below selected the primary channel and the "private"
+            // reply went out in public (issue #90).
+            uint partner = msg.IsOwnMessage ? msg.ToId : msg.FromId;
+            if (_currentDmPartner != partner)
+            {
+                var partnerNode = _allNodes.FirstOrDefault(n => n.NodeId == partner);
+                OpenInlineDm(partner, partnerNode?.Name ?? msg.From, partnerNode?.ColorHex ?? msg.SenderColorHex);
+                _replyToMessage = msg;   // OpenInlineDm → DmList_SelectionChanged rebuilds the view, keep the target
+            }
+        }
+        else if (uint.TryParse(msg.Channel, out var replyChanIdx))
+        {
+            // Switch the active channel to the one the message arrived on, so the reply goes out
+            // on the right channel (channel messages carry an index 0-7 in msg.Channel). Selecting it
+            // in the sidebar also points the send box there via ConversationList_SelectionChanged.
             var ch = _channels.FirstOrDefault(c => c.Index == replyChanIdx);
             if (ch != null)
             {
@@ -6283,6 +6353,42 @@ public partial class MainWindow : Window
     {
         _replyToMessage = null;
         ReplyIndicatorPanel.Visibility = Visibility.Collapsed;
+    }
+
+    /// <summary>Click on the quote of a reply: jump to the quoted message (issue #89). If it lives in another
+    /// conversation (a DM or a different channel) that one is opened first; a message that was never loaded
+    /// (older than the history window) cannot be reached and says so in the status bar.</summary>
+    private void ReplyQuote_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not MessageItem reply || reply.ReplyId == 0) return;
+        e.Handled = true;
+        if (!_messageById.TryGetValue(reply.ReplyId, out var original))
+        {
+            UpdateStatusBar(Loc("StrReplyOriginNotLoaded"));
+            return;
+        }
+
+        if (!_messages.Contains(original))
+        {
+            if (IsDmMessage(original))
+            {
+                uint partner = original.IsOwnMessage ? original.ToId : original.FromId;
+                var partnerNode = _allNodes.FirstOrDefault(n => n.NodeId == partner);
+                OpenInlineDm(partner, partnerNode?.Name ?? original.From, partnerNode?.ColorHex ?? original.SenderColorHex);
+            }
+            else if (uint.TryParse(original.Channel, out var idx) && _channels.FirstOrDefault(c => c.Index == idx) is { } ch)
+            {
+                ConversationList.SelectedItem = ch;
+            }
+        }
+
+        // After a possible view rebuild: scroll + select so the eye lands on it
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (!_messages.Contains(original)) { UpdateStatusBar(Loc("StrReplyOriginNotLoaded")); return; }
+            MessageListView.ScrollIntoView(original);
+            MessageListView.SelectedItem = original;
+        }, System.Windows.Threading.DispatcherPriority.Background);
     }
 
     // -------------------------------------------

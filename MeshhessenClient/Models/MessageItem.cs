@@ -9,6 +9,7 @@ public enum SendState
     None,       // incoming message — no status shown
     Sending,    // handed to the radio, waiting for confirmation
     Sent,       // queued/broadcast without error (no per-recipient ack expected)
+    Relayed,    // a relay's implicit ack: the packet is travelling the mesh, the recipient has not confirmed yet
     Delivered,  // recipient ACKed (DM) / implicit ack (broadcast)
     Failed,     // send threw, NAK, or no ack before timeout → offer resend
 }
@@ -160,6 +161,48 @@ public class MessageItem : INotifyPropertyChanged
     private bool AckVerified => _ackProofStatus == 1;
     private bool AckForged   => _ackProofStatus == 2;
 
+    /// <summary>Last id byte of the node whose rebroadcast produced the implicit ack (relay_node), 0 = unknown.</summary>
+    public uint RelayNode { get; private set; }
+    /// <summary>Routing error of the NAK that failed this message; None when it did not fail by NAK.</summary>
+    public Meshtastic.Protobufs.Routing.Types.Error DeliveryError { get; private set; }
+
+    /// <summary>Apply a routing ACK/NAK for one of our packets, with the rules of the Android app
+    /// (<c>MeshDataHandlerImpl.handleAckNak</c>): only an ack from the node we ADDRESSED is a receipt
+    /// (Delivered, final); any other ack — the firmware's implicit ack from our own node once a relay
+    /// repeated the packet — means Relayed; a broadcast has no single recipient, so any ack delivers it.
+    /// MAX_RETRANSMIT after a relay ack says nothing new (the retries only keep running when the relay
+    /// was heard off LoRa, e.g. via MQTT) and is ignored; every other NAK fails the message. An update
+    /// for a packet id this bubble no longer carries (superseded by a resend) is ignored, a late receipt
+    /// recovers a message the timeout already failed. Returns true when the delivery state changed.</summary>
+    public bool ApplyDelivery(DeliveryUpdate u)
+    {
+        if (!_isOwnMessage || u.PacketId != Id) return false;
+        bool broadcast = ToId == 0 || ToId == 0xFFFFFFFF;
+        bool receipt = u.IsAck && (broadcast || u.FromId == ToId);
+        bool settled = _status == SendState.Delivered;
+
+        // Several acks can close out one packet and only the addressed node's carries a proof: an
+        // unproven later ack must not erase the verdict an earlier one established, and once settled
+        // only a VALID proof is still recorded (a forged ack that arrived first keeps its flag).
+        if (u.AckProofStatus != 0 && (!settled || u.AckProofStatus == 1))
+            AckProofStatus = u.AckProofStatus;
+
+        if (settled) return false;
+
+        if (u.IsAck)
+        {
+            if (!receipt && u.RelayNode != 0) RelayNode = u.RelayNode;
+            DeliveryError = Meshtastic.Protobufs.Routing.Types.Error.None;
+            Status = receipt ? SendState.Delivered : SendState.Relayed;
+            return true;
+        }
+        if (u.Error == Meshtastic.Protobufs.Routing.Types.Error.MaxRetransmit && _status == SendState.Relayed)
+            return false;
+        DeliveryError = u.Error;
+        Status = SendState.Failed;
+        return true;
+    }
+
     /// <summary>Small status glyph for the current send state (empty for incoming messages).
     /// Plain unicode so it renders in the normal UI font: waiting / check / double-check / warning.
     /// A cryptographically verified ack adds a shield, a FORGED one a flag.</summary>
@@ -167,6 +210,7 @@ public class MessageItem : INotifyPropertyChanged
     {
         SendState.Sending   => "…",       // horizontal ellipsis (waiting)
         SendState.Sent      => "✓",       // check mark (handed to radio)
+        SendState.Relayed   => "✓✓",      // double check, muted colour: relayed into the mesh, no receipt yet
         SendState.Delivered when AckVerified => "✓✓\U0001F6E1", // double check + shield
         SendState.Delivered when AckForged   => "✓✓‼",     // double check + ‼
         SendState.Delivered => "✓✓", // double check (acknowledged)
@@ -175,7 +219,7 @@ public class MessageItem : INotifyPropertyChanged
     };
 
     /// <summary>Accent colour for the status glyph: green when delivered, red on failure
-    /// or a forged ack proof, muted otherwise.</summary>
+    /// or a forged ack proof, muted otherwise (incl. the relayed double check).</summary>
     public string StatusColorHex => _status switch
     {
         SendState.Delivered when AckForged => "#E53935",
@@ -189,10 +233,14 @@ public class MessageItem : INotifyPropertyChanged
     {
         SendState.Sending   => Loc("StrMsgSending"),
         SendState.Sent      => Loc("StrMsgSent"),
+        SendState.Relayed when RelayNode != 0 => $"{Loc("StrMsgRelayed")} (…{RelayNode:x2})",
+        SendState.Relayed   => Loc("StrMsgRelayed"),
         SendState.Delivered when AckVerified         => $"{Loc("StrMsgDelivered")} – {Loc("StrMsgAckVerified")}",
         SendState.Delivered when AckForged           => $"{Loc("StrMsgDelivered")} – {Loc("StrMsgAckForged")}",
         SendState.Delivered when _ackProofStatus == 3 => $"{Loc("StrMsgDelivered")} – {Loc("StrMsgAckNoKey")}",
         SendState.Delivered => Loc("StrMsgDelivered"),
+        SendState.Failed when DeliveryError != Meshtastic.Protobufs.Routing.Types.Error.None
+                            => $"{Loc("StrMsgFailed")} [{DeliveryError}]",
         SendState.Failed    => Loc("StrMsgFailed"),
         _ => string.Empty,
     };
