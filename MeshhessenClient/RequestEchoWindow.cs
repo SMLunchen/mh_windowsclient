@@ -63,6 +63,7 @@ public partial class RequestEchoWindow : Window
 
     private readonly StackPanel _journalPanel = new();
     private readonly StackPanel _statsPanel   = new() { Margin = new Thickness(16) };
+    private FrameworkElement? _filterBar;   // journal/radar/stats filters — meaningless on the situation map, hidden there
     private readonly DispatcherTimer _refreshDebounce = new() { Interval = TimeSpan.FromMilliseconds(600) };
 
     private static readonly Dictionary<string, (string icon, Color color)> TypeStyle = new()
@@ -112,7 +113,8 @@ public partial class RequestEchoWindow : Window
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
-        root.Children.Add(BuildFilterBar());
+        _filterBar = BuildFilterBar();
+        root.Children.Add(_filterBar);
 
         var tabs = new TabControl { Margin = new Thickness(8, 0, 8, 8) };
         tabs.Items.Add(new TabItem
@@ -147,6 +149,14 @@ public partial class RequestEchoWindow : Window
         Grid.SetRow(tabs, 1);
         root.Children.Add(tabs);
         Content = root;
+
+        // The filter bar (range / type / search) belongs to journal, radar and stats — on the situation map
+        // it only confuses. SelectionChanged bubbles up from the ComboBoxes inside too, hence the source check.
+        tabs.SelectionChanged += (_, e) =>
+        {
+            if (!ReferenceEquals(e.OriginalSource, tabs) || _filterBar == null) return;
+            _filterBar.Visibility = tabs.SelectedIndex == 2 ? Visibility.Collapsed : Visibility.Visible;
+        };
 
         _refreshDebounce.Tick += (_, _) => { _refreshDebounce.Stop(); Refresh(); };
 

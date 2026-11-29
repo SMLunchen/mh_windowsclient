@@ -899,6 +899,16 @@ public partial class MainWindow
                     features.Add(LineFeature(myLon, myLat, node.Longitude.Value, node.Latitude.Value,
                         new { color = CssColor(color), width = 2.5 }));
                 }
+
+                // All RF links between OTHER stations (neighbour info, traceroute) — same as DrawNeighborLines()
+                if (_neighborAllLinks)
+                {
+                    foreach (var (lat0, lon0, lat1, lon1, color) in MeshRfLinkSegments(cutoff))
+                    {
+                        features.Add(LineFeature(lon0, lat0, lon1, lat1, new { outline = 1, color = outlineCss, width = 4.5 }));
+                        features.Add(LineFeature(lon0, lat0, lon1, lat1, new { color = CssColor(color), width = 2.5 }));
+                    }
+                }
             }
         }
 

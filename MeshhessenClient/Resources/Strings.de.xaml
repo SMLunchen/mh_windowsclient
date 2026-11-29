@@ -1987,6 +1987,14 @@ Grün ≤15% | Gelb 15–25% | Rot &gt;25% | Grau = keine Airtime-Daten</sys:Str
     <sys:String x:Key="StrFunkEchoScopeBrightnessTip">Helligkeit der Karte darunter. Nodes, Pings und Traceroute-Linien leuchten immer voll – je dunkler die Karte, desto besser heben sie sich ab. Wird gespeichert.</sys:String>
     <sys:String x:Key="StrFunkEchoScopeRouters">Router</sys:String>
     <sys:String x:Key="StrFunkEchoScopeRoutersTip">Router, Router-Client, Repeater und Router-Late mit bekannter Position dauerhaft als Rauten anzeigen – die Infrastruktur im Umkreis bleibt sichtbar, auch ohne Paket. Wird gespeichert.</sys:String>
+    <sys:String x:Key="StrJumpToReplied">Zur zitierten Nachricht springen</sys:String>
+    <sys:String x:Key="StrReplyOriginNotLoaded">Die zitierte Nachricht ist nicht geladen (älter als der angezeigte Verlauf).</sys:String>
+    <sys:String x:Key="StrReqNeighborInfo">🧭 Nachbarinfo (direkte Nachbarn)</sys:String>
+    <sys:String x:Key="StrReqNeighborInfoTip">Fragt den Node nach seiner Nachbartabelle (wen er direkt per Funk hört, mit SNR). Antwortet nur, wenn dort das Nachbarinfo-Modul läuft, und höchstens alle 3 Minuten. Die Antwort landet in den HF-Links des Nodes (Rechtsklick → Nachbarn) und auf der Karte.</sys:String>
+    <sys:String x:Key="StrNeighborAllLinks">Alle HF-Links (Nachbarinfo, Traceroute)</sys:String>
+    <sys:String x:Key="StrNeighborAllLinksTip">Zusätzlich die Funkstrecken zwischen anderen Stationen, wie sie aus Nachbarinfo-Antworten und Traceroute-Teilstrecken bekannt sind (letzte 24 h, mit „dauerhaft“ 30 Tage). Farbe = SNR wie bei den eigenen Links.</sys:String>
+    <sys:String x:Key="StrRaFavoriteNoKey">Für {0} ist kein Public Key bekannt – der Kontakt wird ohne Schlüssel nicht übertragen (ältere Firmware würde damit einen vorhandenen Schlüssel beim Ziel löschen). Erst „Informationen anfordern → Benutzerinfo“, dann erneut versuchen.</sys:String>
+    <sys:String x:Key="StrRaFavoriteAckFailed">{0}: keine Bestätigung vom Ziel ({1}) – der Favorit wurde nicht gesetzt.</sys:String>
     <sys:String x:Key="StrFunkEchoScopeLegend">Punkt = Paket gehört · Ring = Paket zum Empfänger (Anfrage an uns: hin und zurück) · Linie = Traceroute · Radius 70 km</sys:String>
     <sys:String x:Key="StrFunkEchoScopeNoPos">Kein eigener Standort bekannt – bitte in den Einstellungen (Karte) setzen. Ohne Mittelpunkt kein Lagebild.</sys:String>
     <sys:String x:Key="StrFunkEchoScopeNoMap">Keine Kartenkacheln für diesen Ausschnitt (offline oder nicht geladen) – gehörte Nodes erscheinen trotzdem.</sys:String>

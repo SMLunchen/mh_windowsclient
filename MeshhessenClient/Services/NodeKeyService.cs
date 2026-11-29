@@ -217,4 +217,14 @@ public class NodeKeyService
             return _entries.TryGetValue(nodeId, out var e) ? e.PublicKeyBase64 : null;
         }
     }
+
+    /// <summary>The whole stored entry (names + key) for a node, or null — names are a fallback for nodes the
+    /// live node list no longer holds (e.g. when sending a contact to a remote node).</summary>
+    public NodeKeyEntry? GetEntry(uint nodeId)
+    {
+        lock (_lock)
+        {
+            return _entries.TryGetValue(nodeId, out var e) ? e : null;
+        }
+    }
 }

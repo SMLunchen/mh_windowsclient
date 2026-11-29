@@ -142,7 +142,9 @@
                             <Border Visibility="{Binding HasReply, Converter={StaticResource BoolToVis}}"
                                     Background="#120078D4" BorderBrush="#0078D4"
                                     BorderThickness="3,0,0,0" CornerRadius="0,3,3,0"
-                                    Padding="7,3,6,3" Margin="0,0,0,5">
+                                    Padding="7,3,6,3" Margin="0,0,0,5"
+                                    Cursor="Hand" ToolTip="{DynamicResource StrJumpToReplied}"
+                                    MouseLeftButtonUp="ReplyQuote_Click">
                                 <TextBlock Text="{Binding ReplyQuoteText}"
                                            Foreground="{DynamicResource MsgSubtleFg}"
                                            FontStyle="Italic" FontSize="10.5"

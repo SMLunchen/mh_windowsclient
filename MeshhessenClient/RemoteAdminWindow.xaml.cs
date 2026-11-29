@@ -1073,16 +1073,34 @@ public partial class RemoteAdminWindow : Window
     private async void AddFavoriteNode_Click(object sender, RoutedEventArgs e)
     {
         if (FavoriteNodeCombo.SelectedItem is not ComboBoxItem item || item.Tag is not uint nodeId) return;
-        // Inject the node into the target's NodeDB first (add_contact, fw 2.6+):
-        // the firmware silently ignores set_favorite_node for unknown nodes.
-        await _svc.SendRemoteAddContactAsync(_targetNode.NodeId, nodeId);
-        await System.Threading.Tasks.Task.Delay(750); // give the target time to store the contact
-        await _svc.SendRemoteAdminWriteAsync(_targetNode.NodeId,
+        // Sequenced like the Android app: the contact goes out only with a public key (an empty one could
+        // overwrite the key the target holds — older firmware persisted it), set_favorite_node only after the
+        // target acknowledged add_contact (the firmware ignores favourites for nodes it does not hold), and
+        // the result is the real ACK/NAK instead of a fixed 750 ms pause and an unconditional "done".
+        var ackTimeout = TimeSpan.FromSeconds(30);
+        uint? contactPkt = await _svc.SendRemoteAddContactAsync(_targetNode.NodeId, nodeId);
+        if (contactPkt == null)
+        {
+            MessageBox.Show(string.Format(Loc("StrRaFavoriteNoKey"), item.Content),
+                Loc("StrRemoteAdminTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        var contactAck = await _svc.WaitForAckAsync(contactPkt.Value, ackTimeout);
+        if (contactAck != true)
+        {
+            MessageBox.Show(string.Format(Loc("StrRaFavoriteAckFailed"), item.Content, contactAck == false ? "NAK" : "Timeout"),
+                Loc("StrRemoteAdminTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        uint favPkt = await _svc.SendRemoteAdminWriteAsync(_targetNode.NodeId,
             new AdminMessage { SetFavoriteNode = nodeId }); // field 39
-        MessageBox.Show(
-            string.Format(Loc("StrRaFavoritesAdded"), item.Content),
-            Loc("StrRemoteAdminTitle"),
-            MessageBoxButton.OK, MessageBoxImage.Information);
+        var favAck = await _svc.WaitForAckAsync(favPkt, ackTimeout);
+        if (favAck == true)
+            MessageBox.Show(string.Format(Loc("StrRaFavoritesAdded"), item.Content),
+                Loc("StrRemoteAdminTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
+        else
+            MessageBox.Show(string.Format(Loc("StrRaFavoriteAckFailed"), item.Content, favAck == false ? "NAK" : "Timeout"),
+                Loc("StrRemoteAdminTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
     private async void RemoveFavoriteNode_Click(object sender, RoutedEventArgs e)

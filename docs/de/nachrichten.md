@@ -7,7 +7,7 @@
 * **Multi-Channel** – alle Kanäle deines Geräts automatisch geladen; Kanäle mit AEAD-Verschlüsselung (Firmware 2.8, experimentell) sind in der Kanalliste mit 🛡 markiert. Kanalnamen dürfen maximal 11 Byte lang sein (Umlaute zählen doppelt) — der „Kanal hinzufügen"-Dialog prüft das
 * **Direktnachrichten (DMs)** mit separatem Chat-Fenster im Tabbed-Layout
 * **PKI-Entschlüsselung** – client-seitige Entschlüsselung von PKI-verschlüsselten DMs (X25519 + AES-256-CCM, firmware-konform); Private Key wird automatisch vom verbundenen Gerät geladen
-* **Node-Public-Key-Datenbank** – lokale CSV-Datei (`node_keys.csv`), die der Client automatisch mit den Public Keys empfangener Nodes pflegt (manuelle Änderungen werden beim nächsten Start eingelesen)
+* **Node-Public-Key-Datenbank** – lokale CSV-Datei (`node_keys.csv`), die der Client automatisch mit den Public Keys empfangener Nodes pflegt (manuelle Änderungen werden beim nächsten Start eingelesen). Vor jeder Direktnachricht reicht der Client dem eigenen Node Identität und Schlüssel des Empfängers aus dieser Datei (ab Firmware 2.7.12 per `add_contact`, älter als Favorit) – wie die Android-App, damit eine DM an einen vom Gerät verdrängten Node nicht unverschlüsselt für den Kanal oder gar nicht rausgeht
 * **Tap-Back Reaktionen** – auf Nachrichten mit Emoji reagieren (32 Emojis, wie Android-App)
   * Rechtsklick auf Nachricht → Emoji-Picker
   * Reaktionen werden direkt an Sender/Kanal übermittelt und angezeigt

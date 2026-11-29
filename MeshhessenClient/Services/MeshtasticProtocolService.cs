@@ -2605,7 +2605,8 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
     {
         UserInfo, Position,
         DeviceMetrics, EnvironmentMetrics, AirQualityMetrics,
-        PowerMetrics, LocalStats, HostMetrics, PaxCounter
+        PowerMetrics, LocalStats, HostMetrics, PaxCounter,
+        NeighborInfo
     }
 
     /// <summary>Record that we just sent an explicit info-request to a node (see <see cref="_recentInfoRequests"/>).</summary>
@@ -2661,6 +2662,32 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                 case InfoRequestType.PaxCounter:
                     portnum = 34; // PAXCOUNTER_APP
                     payload = new Paxcount().ToByteString();
+                    break;
+
+                case InfoRequestType.NeighborInfo:
+                    // NEIGHBORINFO_APP — the module answers want_response with the node's neighbour table
+                    // (NeighborInfoModule::allocReply, throttled to one reply per 3 min). Remote nodes get an
+                    // empty payload like the Android app sends; our own node gets Android's "dummy" NeighborInfo
+                    // (one neighbour id 0 / snr 0, which the firmware recognises and ignores) so it answers
+                    // without recording a phantom neighbour first. The reply lands in the rf_links table.
+                    portnum = 71;
+                    payload = destinationId == _myNodeId
+                        ? new NeighborInfo
+                        {
+                            NodeId = _myNodeId,
+                            LastSentById = _myNodeId,
+                            NodeBroadcastIntervalSecs = 3600,
+                            Neighbors =
+                            {
+                                new Neighbor
+                                {
+                                    NodeId = 0, Snr = 0f,
+                                    LastRxTime = (uint)DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+                                    NodeBroadcastIntervalSecs = 3600,
+                                },
+                            },
+                        }.ToByteString()
+                        : ByteString.Empty;
                     break;
 
                 default:
@@ -3386,6 +3413,9 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
     {
         try
         {
+            // Direct message: hand our node the recipient's identity + key first (see EnsureLocalContactForDmAsync)
+            await EnsureLocalContactForDmAsync(destinationId);
+
             uint packetId = (uint)Random.Shared.Next(1, int.MaxValue); // never 0
             var meshPacket = new MeshPacket
             {
@@ -4478,39 +4508,113 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
     /// (firmware 2.6+; older firmware silently ignores the unknown field).
     /// Used before set_favorite_node so the target actually knows the node.
     /// </summary>
-    public async Task SendRemoteAddContactAsync(uint destNodeId, uint contactNodeId)
+    /// <returns>The packet id to wait for with <see cref="WaitForAckAsync"/>, or null when the contact was NOT
+    /// sent because we hold no public key for it — like the Android app refuses: the firmware copies the user
+    /// into the target's NodeDB unconditionally, and before 2.7 an empty key erased the one the target held
+    /// (PKI_SEND_FAIL on its next DM). Ask the node for its user info first.</returns>
+    public async Task<uint?> SendRemoteAddContactAsync(uint destNodeId, uint contactNodeId)
     {
-        ModelNodeInfo? info;
-        lock (_dataLock) { _knownNodes.TryGetValue(contactNodeId, out info); }
-
-        var user = new User
+        var contact = BuildSharedContact(contactNodeId);
+        if (contact == null)
         {
-            Id        = $"!{contactNodeId:x8}",
-            LongName  = !string.IsNullOrEmpty(info?.LongName) ? info!.LongName
-                      : !string.IsNullOrEmpty(info?.Name)     ? info!.Name
-                      : $"Node-{contactNodeId:x4}",
-            ShortName = !string.IsNullOrEmpty(info?.ShortName) ? info!.ShortName : $"{contactNodeId & 0xFFFF:x4}",
-        };
-        if (info?.HardwareModel is { Length: > 0 } hw &&
-            Enum.TryParse<HardwareModel>(hw, ignoreCase: true, out var hwEnum))
-            user.HwModel = hwEnum;
-        if (_nodeKeyService?.GetPublicKey(contactNodeId) is { } pkB64)
-        {
-            try { user.PublicKey = ByteString.CopyFrom(Convert.FromBase64String(pkB64)); }
-            catch { /* malformed CSV entry — send without key */ }
+            Logger.WriteLine($"[RemoteAdmin] add_contact !{contactNodeId:x8} → !{destNodeId:x8} NOT sent: no public key known");
+            return null;
         }
-
-        var adminMsg = new AdminMessage
-        {
-            AddContact = new SharedContact { NodeNum = contactNodeId, User = user }
-        };
-        await SendRemoteAdminWriteAsync(destNodeId, adminMsg);
-        Logger.WriteLine($"[RemoteAdmin] add_contact !{contactNodeId:x8} ({user.ShortName}) → !{destNodeId:x8} " +
-            $"pubkey={(user.PublicKey.Length > 0 ? "yes" : "no")}");
+        uint pktId = await SendRemoteAdminWriteAsync(destNodeId, new AdminMessage { AddContact = contact });
+        Logger.WriteLine($"[RemoteAdmin] add_contact !{contactNodeId:x8} ({contact.User.ShortName}) → !{destNodeId:x8} pktId={pktId:x8}");
+        return pktId;
     }
 
-    /// <summary>Sends an admin write to a remote node (fire-and-forget after obtaining session key).</summary>
-    public async Task SendRemoteAdminWriteAsync(uint destNodeId, AdminMessage adminMsg)
+    /// <summary>A node's identity as a SharedContact for add_contact, or null when we hold no 32-byte public key
+    /// for it (a keyless contact must never be sent — see the callers). Names: live node list → local
+    /// identity store → key store → placeholder: a node the device has evicted is exactly the one worth
+    /// pushing, and its names are still known locally.</summary>
+    private SharedContact? BuildSharedContact(uint contactNodeId)
+    {
+        ModelNodeInfo? info;
+        TelemetryDatabaseService.NodeIdentity? stored;
+        lock (_dataLock)
+        {
+            _knownNodes.TryGetValue(contactNodeId, out info);
+            _identityCache.TryGetValue(contactNodeId, out stored);
+        }
+        var keyEntry = _nodeKeyService?.GetEntry(contactNodeId);
+
+        string longName = info?.LongName is { Length: > 0 } l1 ? l1
+                        : info?.Name is { Length: > 0 } n1 && !ModelNodeInfo.IsPlaceholderName(n1, contactNodeId) ? n1
+                        : stored?.LongName is { Length: > 0 } l2 ? l2
+                        : keyEntry?.LongName is { Length: > 0 } l3 ? l3
+                        : ModelNodeInfo.DefaultName(contactNodeId);
+        string shortName = info?.ShortName is { Length: > 0 } s1 ? s1
+                         : stored?.ShortName is { Length: > 0 } s2 ? s2
+                         : keyEntry?.ShortName is { Length: > 0 } s3 ? s3
+                         : $"{contactNodeId & 0xFFFF:x4}";
+        var user = new User { Id = $"!{contactNodeId:x8}", LongName = longName, ShortName = shortName };
+        string? hwName = info?.HardwareModel is { Length: > 0 } h1 ? h1 : stored?.HwModel;
+        if (hwName is { Length: > 0 } hw && Enum.TryParse<HardwareModel>(hw, ignoreCase: true, out var hwEnum))
+            user.HwModel = hwEnum;
+        if (keyEntry?.PublicKeyBase64 is { Length: > 0 } pkB64)
+        {
+            try { user.PublicKey = ByteString.CopyFrom(Convert.FromBase64String(pkB64)); }
+            catch { /* malformed CSV entry — treated as "no key" */ }
+        }
+        if (user.PublicKey.Length != 32) return null;
+        return new SharedContact { NodeNum = contactNodeId, User = user };
+    }
+
+    // Once per node and 10 minutes is plenty: the push only matters when the device lost the key (guarded by _dataLock)
+    private readonly Dictionary<uint, DateTime> _localContactPushed = new();
+    private static readonly TimeSpan LocalContactPushInterval = TimeSpan.FromMinutes(10);
+
+    /// <summary>Before a direct message: make sure OUR node holds the recipient's identity and public key. The
+    /// Android app does this before every DM ("clients may hold a larger node database with public keys than
+    /// the radio holds" — firmware NodeDB::addFromContact). Without it a DM to a node the device evicted goes
+    /// out channel-encrypted on the primary channel, readable by everyone there, or fails with PKI_SEND_FAIL.
+    /// Firmware ≥ 2.7.12 takes add_contact; older firmware gets Android's legacy fallback and favourites the
+    /// node so it is not evicted. Best effort, never blocks the message.</summary>
+    private async Task EnsureLocalContactForDmAsync(uint destinationId)
+    {
+        if (destinationId == 0 || destinationId == 0xFFFFFFFF || destinationId == _myNodeId || _myNodeId == 0) return;
+        lock (_dataLock)
+        {
+            if (_localContactPushed.TryGetValue(destinationId, out var last) && DateTime.UtcNow - last < LocalContactPushInterval)
+                return;
+            _localContactPushed[destinationId] = DateTime.UtcNow;
+        }
+        try
+        {
+            if (FirmwareCaps.Parse(GetFirmwareVersion()) is { } fw && fw >= new Version(2, 7, 12))
+            {
+                var contact = BuildSharedContact(destinationId);
+                if (contact == null)
+                {
+                    Logger.WriteLine($"[DM] no public key known for !{destinationId:x8} — nothing to push to our node (it decides: PKI if it holds the key, else channel)");
+                    return;
+                }
+                await SendAdminMessageAsync(new AdminMessage { AddContact = contact });
+                Logger.WriteLine($"[DM] add_contact !{destinationId:x8} ({contact.User.ShortName}) pushed to our node before the DM");
+                await Task.Delay(100);   // ToRadio is handled in order; a breath for the NodeDB write before the DM is encrypted
+            }
+            else
+            {
+                bool favorite;
+                lock (_dataLock) { favorite = _knownNodes.TryGetValue(destinationId, out var n) && n.IsFavorite; }
+                if (!favorite)
+                {
+                    await AddFavoriteNodeAsync(destinationId);
+                    Logger.WriteLine($"[DM] firmware < 2.7.12: favourited !{destinationId:x8} on our node (legacy eviction guard, as Android does)");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.WriteLine($"[DM] local contact push for !{destinationId:x8} failed: {ex.Message}");
+        }
+    }
+
+    /// <summary>Sends an admin write to a remote node (fire-and-forget after obtaining session key). Returns the
+    /// packet id so callers that need the outcome can <see cref="WaitForAckAsync"/> it.</summary>
+    public async Task<uint> SendRemoteAdminWriteAsync(uint destNodeId, AdminMessage adminMsg)
     {
         byte[]? key;
         lock (_dataLock) { _remoteSessionKeys.TryGetValue(destNodeId, out key); }
@@ -4537,6 +4641,30 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             $"pktId={meshPacket.Id:x8} pki={(meshPacket.PkiEncrypted ? "yes" : "no")} " +
             $"passkey={(key is { Length: > 0 } ? "yes" : "NONE")} " +
             $"payload[{payload.Length}]={Convert.ToHexString(payload.ToByteArray()).ToLowerInvariant()}");
+        return meshPacket.Id;
+    }
+
+    /// <summary>Wait for the routing ACK/NAK of one of our packets: true = acknowledged, false = NAK, null =
+    /// nothing within <paramref name="timeout"/>. The Android app sequences remote favourites this way —
+    /// set_favorite_node only after add_contact was acknowledged, since the target ignores favourites for
+    /// nodes it does not hold.</summary>
+    public async Task<bool?> WaitForAckAsync(uint packetId, TimeSpan timeout)
+    {
+        var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        void Handler(object? s, (uint PacketId, bool Delivered, int AckProofStatus) e)
+        {
+            if (e.PacketId == packetId) tcs.TrySetResult(e.Delivered);
+        }
+        MessageDeliveryUpdated += Handler;
+        try
+        {
+            var done = await Task.WhenAny(tcs.Task, Task.Delay(timeout));
+            return done == tcs.Task ? tcs.Task.Result : null;
+        }
+        finally
+        {
+            MessageDeliveryUpdated -= Handler;
+        }
     }
 
     public void ClearRemoteSessionKey(uint destNodeId)

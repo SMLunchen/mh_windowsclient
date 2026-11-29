@@ -1987,6 +1987,14 @@ Green ≤15% | Yellow 15–25% | Red &gt;25% | Gray = no airtime data</sys:Strin
     <sys:String x:Key="StrFunkEchoScopeBrightnessTip">Brightness of the map underneath. Nodes, pings and traceroute lines always glow at full strength – the darker the map, the better they stand out. Saved.</sys:String>
     <sys:String x:Key="StrFunkEchoScopeRouters">Routers</sys:String>
     <sys:String x:Key="StrFunkEchoScopeRoutersTip">Show routers, router-clients, repeaters and router-late nodes with a known position permanently as diamonds – the infrastructure around you stays visible even without packets. Saved.</sys:String>
+    <sys:String x:Key="StrJumpToReplied">Jump to the quoted message</sys:String>
+    <sys:String x:Key="StrReplyOriginNotLoaded">The quoted message is not loaded (older than the shown history).</sys:String>
+    <sys:String x:Key="StrReqNeighborInfo">🧭 Neighbor info (direct neighbours)</sys:String>
+    <sys:String x:Key="StrReqNeighborInfoTip">Asks the node for its neighbour table (who it hears directly over the radio, with SNR). It only answers if the neighbor-info module runs there, and at most every 3 minutes. The reply feeds the node's RF links (right-click → neighbours) and the map.</sys:String>
+    <sys:String x:Key="StrNeighborAllLinks">All RF links (neighbor info, traceroute)</sys:String>
+    <sys:String x:Key="StrNeighborAllLinksTip">Additionally the radio links between other stations as known from neighbor-info replies and traceroute legs (last 24 h, 30 days with "permanent"). Colour = SNR like your own links.</sys:String>
+    <sys:String x:Key="StrRaFavoriteNoKey">No public key is known for {0} – the contact is not sent without a key (older firmware would erase the key the target holds). Use "Request information → User info" first, then try again.</sys:String>
+    <sys:String x:Key="StrRaFavoriteAckFailed">{0}: no acknowledgement from the target ({1}) – the favourite was not set.</sys:String>
     <sys:String x:Key="StrFunkEchoScopeLegend">Dot = packet heard · ring = packet to its receiver (request to us: out and back) · line = traceroute · radius 70 km</sys:String>
     <sys:String x:Key="StrFunkEchoScopeNoPos">No own position known – set it in the settings (map). Without a centre there is no situation map.</sys:String>
     <sys:String x:Key="StrFunkEchoScopeNoMap">No map tiles for this area (offline or not loaded) – heard nodes are still shown.</sys:String>

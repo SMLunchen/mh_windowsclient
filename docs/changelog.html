@@ -211,6 +211,8 @@
           <li><strong>„Benutzerinfo anfordern“ löschte beim Gegenüber unseren Namen:</strong> Die manuelle Anfrage schickte ein leeres Payload; die Firmware schreibt das als User mit leeren Namen in ihre Node-DB. Jetzt geht wie bei Android unser eigener User mit (Name, Hardware, Public Key) – ein echter Austausch, der Gegenüber lernt dabei auch unseren Schlüssel. Dazu wurden die eigenen Namen beim Verbinden gar nicht übernommen (nur das Hardware-Modell), so dass selbst die automatische Anfrage nur die ID schickte – behoben.</li>
           <li><strong>Traceroute-Fenster minimierte beim Schließen das Hauptfenster:</strong> fehlender Owner-Handler, ebenso in Node-Konfiguration und Plot-Fenster – alle drei ergänzt.</li>
           <li><strong>Traceroute-Fenster besser lesbar:</strong> feste Spaltenbreiten (Entfernung und SNR rutschten je nach Badge hin und her und klebten am Scrollbalken), etwas größeres Fenster, Hin- und Rückweg als getönte Abschnittsbalken, der Rückweg mit kräftigem Akzentrand abgesetzt.</li>
+          <li><strong>#90 Antwort auf eine Direktnachricht ging in den Primärkanal:</strong> „Antworten“ wechselte immer auf den Kanal der Nachricht; DMs tragen Kanalindex 0, also ging die private Antwort öffentlich raus. Antworten auf eine DM bleiben jetzt in dieser Unterhaltung.</li>
+          <li><strong>#89 Zur zitierten Nachricht springen:</strong> Klick auf das Zitat einer Antwort (Kanal-Chat und DM-Fenster) scrollt zur zitierten Nachricht und markiert sie, bei Bedarf wird deren Unterhaltung erst geöffnet.</li>
         </ul>
       </div>
     </div>
@@ -220,7 +222,11 @@
       <div class="cl-group">
         <ul class="cl-list">
           <li><strong>#86 Rolle in der Node-Liste:</strong> Spalte „Rolle“ (Client, Router, Client Mute, Repeater, …) hinter der ID, sortierbar und im Textfilter; in der Kachelansicht als Sortieroption.</li>
-          <li><strong>Funk-Echo: neuer Reiter „🗺️ Lagebild“:</strong> ein Pip-Boy-artiges Sichtgerät in Phosphorgrün – unser Standort in der Mitte, 70 km Radius, nicht zoombar, die konfigurierte Karte absichtlich grob und verpixelt. Jedes gehörte Paket lässt den Absender an seinem Standort aufleuchten, Anfragen an uns spielen den Sonar-Ping hin und zurück, Traceroutes zeichnen ihren Weg animiert über die beteiligten Nodes, jede Station mit Kurznamen. Alles verblasst nach der oben einstellbaren Zeit (30–60 s); ein zweiter Regler dimmt die Karte, ein Haken hält Router dauerhaft als Rauten auf dem Lagebild.</li>
+          <li><strong>Funk-Echo: neuer Reiter „🗺️ Lagebild“:</strong> ein Pip-Boy-artiges Sichtgerät in Phosphorgrün – unser Standort in der Mitte, 70 km Radius, nicht zoombar, die konfigurierte Karte absichtlich grob und verpixelt. Jedes gehörte Paket lässt den Absender an seinem Standort aufleuchten, Anfragen an uns spielen den Sonar-Ping hin und zurück, Traceroutes zeichnen ihren Weg animiert über die beteiligten Nodes, jede Station mit Kurznamen. Alles verblasst nach der oben einstellbaren Zeit (30–60 s); ein zweiter Regler dimmt die Karte, ein Haken hält Router dauerhaft als Rauten auf dem Lagebild. Radius 76 km mit Ringen bei 25/50 km und letzter Markierungslinie bei 75 km.</li>
+          <li><strong>„Nachbarinfo anfordern“</strong> im Rechtsklick-Menü: fragt wie die Android-App die Nachbartabelle eines Nodes an (wen er direkt hört, mit SNR). Die Antwort landet unter Rechtsklick → Nachbarn und in den HF-Links der Karte.</li>
+          <li><strong>Karte: „Alle HF-Links (Nachbarinfo, Traceroute)“:</strong> zusätzlich zu den eigenen Funkstrecken die bekannten Links zwischen anderen Stationen, Farbe = SNR.</li>
+          <li><strong>Remote-Favoriten wie Android:</strong> Kontakt nur mit bekanntem Public Key, Favorit erst nach bestätigtem add_contact, Meldung mit dem echten Ergebnis statt immer „erledigt“.</li>
+          <li><strong>Kontakt vor jeder DM an den eigenen Node:</strong> wie die Android-App schickt der Client dem eigenen Node vor einer Direktnachricht Identität und Public Key des Empfängers (ab Firmware 2.7.12 per add_contact, älter als Favorit). Sonst ging eine DM an einen vom Gerät verdrängten Node für alle lesbar über den Primärkanal oder scheiterte an PKI.</li>
         </ul>
       </div>
     </div>
@@ -1609,6 +1615,8 @@
           <li><strong>"Request user info" wiped our name on the peer:</strong> the manual request sent an empty payload, which the firmware writes into its NodeDB as a user with empty names. The request now carries our own user (name, hardware, public key) like Android does – a real exchange, and the peer learns our key at the same time. On top, our own names were never taken from the device on connect (only the hardware model), so even the automatic request only sent the id – fixed.</li>
           <li><strong>Closing the traceroute window minimised the main window:</strong> missing owner handler, likewise in the node configuration and plot windows – all three added.</li>
           <li><strong>Traceroute window easier to read:</strong> fixed column widths (distance and SNR shifted depending on badges and sat flush against the scrollbar), slightly larger window, outbound and return legs as tinted section bars, the return leg set off with a strong accent rule.</li>
+          <li><strong>#90 Replying to a direct message went to the primary channel:</strong> "Reply" always switched to the message's channel; DMs carry channel index 0, so the private reply went out in public. Replies to a DM now stay in that conversation.</li>
+          <li><strong>#89 Jump to the quoted message:</strong> clicking the quote of a reply (channel chat and DM window) scrolls to the quoted message and selects it, opening its conversation first if needed.</li>
         </ul>
       </div>
     </div>
@@ -1618,7 +1626,11 @@
       <div class="cl-group">
         <ul class="cl-list">
           <li><strong>#86 Role in the node list:</strong> "Role" column (Client, Router, Client Mute, Repeater, …) after the ID, sortable and part of the text filter; a sort option in tile view as well.</li>
-          <li><strong>Funk-Echo: new "🗺️ Situation map" tab:</strong> a Pip-Boy style scope in phosphor green – our position in the centre, 70 km radius, no zoom, the configured map deliberately coarse and pixelated. Every packet we hear lights up the sender at its position, requests to us play the sonar ping out and back, traceroutes draw their path over the nodes involved, animated from start to end, every station with its short name. Everything fades after the time set at the top (30–60 s); a second slider dims the map, a checkbox keeps routers on the map permanently as diamonds.</li>
+          <li><strong>Funk-Echo: new "🗺️ Situation map" tab:</strong> a Pip-Boy style scope in phosphor green – our position in the centre, 70 km radius, no zoom, the configured map deliberately coarse and pixelated. Every packet we hear lights up the sender at its position, requests to us play the sonar ping out and back, traceroutes draw their path over the nodes involved, animated from start to end, every station with its short name. Everything fades after the time set at the top (30–60 s); a second slider dims the map, a checkbox keeps routers on the map permanently as diamonds. Radius 76 km with rings at 25/50 km and the last marking line at 75 km.</li>
+          <li><strong>"Request neighbor info"</strong> in the right-click menu: asks a node for its neighbour table like the Android app does (who it hears directly, with SNR). The reply shows under right-click → neighbours and in the map's RF links.</li>
+          <li><strong>Map: "All RF links (neighbor info, traceroute)":</strong> in addition to your own radio links, the known links between other stations, colour = SNR.</li>
+          <li><strong>Remote favourites like Android:</strong> contact only with a known public key, favourite only after the acknowledged add_contact, and a message with the real result instead of an unconditional "done".</li>
+          <li><strong>Contact pushed to our own node before every DM:</strong> like the Android app, the client hands its node the recipient's identity and public key before a direct message (add_contact from firmware 2.7.12, a favourite on older firmware). Otherwise a DM to a node the device had evicted went out readable for everyone on the primary channel or failed with PKI.</li>
         </ul>
       </div>
     </div>

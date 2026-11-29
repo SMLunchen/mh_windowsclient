@@ -7,7 +7,7 @@
 * **Multi-channel** – all channels from your device loaded automatically; channels with AEAD encryption (firmware 2.8, experimental) are marked 🛡 in the channel list. Channel names may be at most 11 bytes (umlauts count twice) — the "Add channel" dialog validates this
 * **Direct Messages (DMs)** with a dedicated chat window in a tabbed layout
 * **PKI decryption** – client-side decryption of PKI-encrypted DMs (X25519 + AES-256-CCM, firmware-accurate); private key is loaded automatically from the connected device
-* **Node public key database** – local CSV file (`node_keys.csv`) that the client maintains automatically with the public keys of received nodes (manual edits are read on the next start)
+* **Node public key database** – local CSV file (`node_keys.csv`) that the client maintains automatically with the public keys of received nodes (manual edits are read on the next start). Before every direct message the client hands its own node the recipient's identity and key from this file (`add_contact` from firmware 2.7.12, a favourite on older firmware) – like the Android app, so a DM to a node the device has evicted neither goes out channel-encrypted for everyone nor fails
 * **Tap-back reactions** – react to messages with emoji (32 emojis, like the Android app); right-click a message → emoji picker; works in channel chat and DMs
 * **Reply function** – reply to individual messages (protocol-level), quoted block with accent-colored highlight
 * **Selectable & copyable messages** – select text, copy to clipboard, click links; right-click any message → "Copy Message" (always copies the right-clicked message)

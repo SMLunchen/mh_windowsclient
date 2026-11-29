@@ -21,7 +21,9 @@ namespace MeshhessenClient;
 /// </summary>
 public partial class RequestEchoWindow
 {
-    private const double ScopeRadiusKm = 70;
+    private const double ScopeRadiusKm = 76;                                 // scope edge (user wish: 76 km)
+    private static readonly double[] ScopeRingsKm = { 25, 50, 75 };          // dashed, dashed, solid "last marking line"
+    private readonly HashSet<uint> _scopeRouterIds = new();                  // nodes the router overlay currently labels
     // Base map at full resolution: a reduced one made place names unreadable as soon as the window grew
     // (bigger scope → next tile zoom → smaller labels). The coarse look comes from drawing the tiles
     // enlarged with nearest-neighbour instead (see ScopeTileUpscale), plus the posterised green ramp.
@@ -243,12 +245,17 @@ public partial class RequestEchoWindow
     private void RaiseScopeSettings() =>
         ScopeSettingsChanged?.Invoke((int)_scopeTtlSeconds, _scopeBrightness, _scopeShowRouters);
 
+    /// <summary>True while the router overlay is on and currently labels this node — blips and path dots then
+    /// skip their own name (it showed twice at a router on a traceroute path).</summary>
+    private bool RouterLabelled(uint nodeId) => _scopeShowRouters && _scopeRouterIds.Contains(nodeId);
+
     /// <summary>Infrastructure nodes (router, router-client, repeater, router-late) with a known position as
     /// permanent diamond markers — the backbone stays visible between packets. Inside the radius only;
     /// heard-packet blips draw on top of them.</summary>
     private void DrawScopeRouters()
     {
         _scopeRouters.Children.Clear();
+        _scopeRouterIds.Clear();
         if (_scope == null || !_scopeShowRouters || _routerNodes == null) return;
         IReadOnlyList<(uint Id, string Role, double Lat, double Lon)> routers;
         try { routers = _routerNodes(); }
@@ -261,6 +268,7 @@ public partial class RequestEchoWindow
         {
             var (x, y) = _scope.ToScope(r.Lat, r.Lon);
             if (_scope.ClampToRim(x, y, 6).Outside) continue;
+            _scopeRouterIds.Add(r.Id);
 
             var marker = new System.Windows.Shapes.Path
             {
@@ -300,29 +308,34 @@ public partial class RequestEchoWindow
         Canvas.SetTop(rim, cy - maxR);
         _scopeStatic.Children.Add(rim);
 
+        // Range rings at 25 / 50 km (dashed) and the last marking line at 75 km (solid circle); the rim at
+        // 76 km is only the clip edge.
         var gridBrush = new SolidColorBrush(Color.FromArgb(120, PhosGrid.R, PhosGrid.G, PhosGrid.B));
-        foreach (double rr in new[] { 1.0 / 3, 2.0 / 3 })
+        var lastBrush = new SolidColorBrush(Color.FromArgb(210, PhosDim.R, PhosDim.G, PhosDim.B));
+        foreach (double km in ScopeRingsKm)
         {
+            double rr = km / ScopeRadiusKm;
+            bool last = km == ScopeRingsKm[^1];
             var ring = new Ellipse
             {
                 Width = maxR * 2 * rr, Height = maxR * 2 * rr,
-                Stroke = gridBrush, StrokeThickness = 1, StrokeDashArray = new DoubleCollection { 4, 4 },
+                Stroke = last ? lastBrush : gridBrush,
+                StrokeThickness = last ? 1.5 : 1,
+                StrokeDashArray = last ? null : new DoubleCollection { 4, 4 },
             };
             Canvas.SetLeft(ring, cx - maxR * rr);
             Canvas.SetTop(ring, cy - maxR * rr);
             _scopeStatic.Children.Add(ring);
-        }
-        foreach (double rr in new[] { 1.0 / 3, 2.0 / 3, 1.0 })
-        {
-            var km = new TextBlock
+
+            var label = new TextBlock
             {
-                Text = string.Format(Loc("StrFunkEchoScopeRing"), Math.Round(ScopeRadiusKm * rr)),
+                Text = string.Format(Loc("StrFunkEchoScopeRing"), km),
                 FontFamily = new FontFamily("Consolas"), FontSize = 9,
                 Foreground = new SolidColorBrush(Color.FromArgb(200, PhosDim.R, PhosDim.G, PhosDim.B)),
             };
-            Canvas.SetLeft(km, cx + 4);
-            Canvas.SetTop(km, cy - maxR * rr + 2);
-            _scopeStatic.Children.Add(km);
+            Canvas.SetLeft(label, cx + 4);
+            Canvas.SetTop(label, cy - maxR * rr + 2);
+            _scopeStatic.Children.Add(label);
         }
         _scopeStatic.Children.Add(new Line { X1 = cx - maxR, Y1 = cy, X2 = cx + maxR, Y2 = cy, Stroke = gridBrush, StrokeThickness = 1 });
         _scopeStatic.Children.Add(new Line { X1 = cx, Y1 = cy - maxR, X2 = cx, Y2 = cy + maxR, Stroke = gridBrush, StrokeThickness = 1 });
@@ -599,24 +612,29 @@ public partial class RequestEchoWindow
         _scopeLive.Children.Add(dot);
         item.Visuals.Add(dot);
 
-        string text = _shortLabel(obs.FromId);
-        if (outside) text = string.Format(Loc("StrFunkEchoScopeOutside"), text, Math.Round(distKm));
-        else if (obs.Hops is int hops && hops > 0) text += $" ↪{hops}";
-        var label = new TextBlock
+        // The router overlay already names this node → only the hop suffix, else the name would show twice
+        bool routerLabelled = RouterLabelled(obs.FromId);
+        string text = routerLabelled ? string.Empty : _shortLabel(obs.FromId);
+        if (outside) text = string.Format(Loc("StrFunkEchoScopeOutside"), _shortLabel(obs.FromId), Math.Round(distKm));
+        else if (obs.Hops is int hops && hops > 0) text = text.Length > 0 ? $"{text} ↪{hops}" : $"↪{hops}";
+        if (text.Length > 0)
         {
-            Text = text, FontFamily = new FontFamily("Consolas"), FontSize = 10,
-            Foreground = new SolidColorBrush(Color.FromArgb(230, PhosMid.R, PhosMid.G, PhosMid.B)),
-            IsHitTestVisible = false,
-        };
-        label.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        double lx = x - label.DesiredSize.Width / 2, ly = y + dotR + 2;
-        // keep the label inside the scope host
-        lx = Math.Clamp(lx, 2, Math.Max(2, _scopeHost.ActualWidth - label.DesiredSize.Width - 2));
-        if (ly + label.DesiredSize.Height > _scopeHost.ActualHeight - 2) ly = y - dotR - label.DesiredSize.Height - 2;
-        Canvas.SetLeft(label, lx);
-        Canvas.SetTop(label, ly);
-        _scopeLive.Children.Add(label);
-        item.Visuals.Add(label);
+            var label = new TextBlock
+            {
+                Text = text, FontFamily = new FontFamily("Consolas"), FontSize = 10,
+                Foreground = new SolidColorBrush(Color.FromArgb(230, PhosMid.R, PhosMid.G, PhosMid.B)),
+                IsHitTestVisible = false,
+            };
+            label.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            double lx = x - label.DesiredSize.Width / 2, ly = y + dotR + 2;
+            // keep the label inside the scope host
+            lx = Math.Clamp(lx, 2, Math.Max(2, _scopeHost.ActualWidth - label.DesiredSize.Width - 2));
+            if (ly + label.DesiredSize.Height > _scopeHost.ActualHeight - 2) ly = y - dotR - label.DesiredSize.Height - 2;
+            Canvas.SetLeft(label, lx);
+            Canvas.SetTop(label, ly);
+            _scopeLive.Children.Add(label);
+            item.Visuals.Add(label);
+        }
 
         _scopeItems.Add(item);
         _scopeBlips[obs.FromId] = item;
@@ -747,7 +765,7 @@ public partial class RequestEchoWindow
 
             // Short name at every station on the path — not ours (the mast) and not one that already carries
             // a blip label — fading in together with its dot.
-            if (ids[i] != myNodeId && !_scopeBlips.ContainsKey(ids[i]))
+            if (ids[i] != myNodeId && !_scopeBlips.ContainsKey(ids[i]) && !RouterLabelled(ids[i]))
             {
                 var name = new TextBlock
                 {
