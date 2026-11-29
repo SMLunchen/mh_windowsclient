@@ -1085,7 +1085,9 @@ public partial class RemoteAdminWindow : Window
                 Loc("StrRemoteAdminTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        var contactAck = await _svc.WaitForAckAsync(contactPkt.Value, ackTimeout);
+        // Only the target's own ack counts — the implicit ack our node mints when a relay repeats the
+        // packet says nothing about whether the target holds the contact yet.
+        var contactAck = await _svc.WaitForAckAsync(contactPkt.Value, ackTimeout, _targetNode.NodeId);
         if (contactAck != true)
         {
             MessageBox.Show(string.Format(Loc("StrRaFavoriteAckFailed"), item.Content, contactAck == false ? "NAK" : "Timeout"),
@@ -1094,7 +1096,7 @@ public partial class RemoteAdminWindow : Window
         }
         uint favPkt = await _svc.SendRemoteAdminWriteAsync(_targetNode.NodeId,
             new AdminMessage { SetFavoriteNode = nodeId }); // field 39
-        var favAck = await _svc.WaitForAckAsync(favPkt, ackTimeout);
+        var favAck = await _svc.WaitForAckAsync(favPkt, ackTimeout, _targetNode.NodeId);
         if (favAck == true)
             MessageBox.Show(string.Format(Loc("StrRaFavoritesAdded"), item.Content),
                 Loc("StrRemoteAdminTitle"), MessageBoxButton.OK, MessageBoxImage.Information);

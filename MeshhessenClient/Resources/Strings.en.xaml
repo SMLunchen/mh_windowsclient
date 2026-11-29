@@ -1435,6 +1435,7 @@ Remedy: reduce the distance or use a Bluetooth adapter with an external antenna.
     <!-- Delivery status (send ticks) -->
     <sys:String x:Key="StrMsgSending">Sending…</sys:String>
     <sys:String x:Key="StrMsgSent">Sent</sys:String>
+    <sys:String x:Key="StrMsgRelayed">Relayed – another node has passed the message on, the recipient has not confirmed yet</sys:String>
     <sys:String x:Key="StrMsgDelivered">Delivered (acknowledged)</sys:String>
     <sys:String x:Key="StrMsgFailed">Not delivered – tap to resend</sys:String>
     <sys:String x:Key="StrResend">Resend</sys:String>

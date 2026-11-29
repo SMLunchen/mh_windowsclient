@@ -1434,6 +1434,7 @@ Abhilfe: Abstand verringern oder einen Bluetooth-Adapter mit externer Antenne nu
     <!-- Delivery status (send ticks) -->
     <sys:String x:Key="StrMsgSending">Wird gesendet…</sys:String>
     <sys:String x:Key="StrMsgSent">Gesendet</sys:String>
+    <sys:String x:Key="StrMsgRelayed">Weitergeleitet – ein anderer Node hat die Nachricht weitergegeben, der Empfänger hat noch nicht bestätigt</sys:String>
     <sys:String x:Key="StrMsgDelivered">Zugestellt (bestätigt)</sys:String>
     <sys:String x:Key="StrMsgFailed">Nicht zugestellt – zum erneuten Senden tippen</sys:String>
     <sys:String x:Key="StrResend">Erneut senden</sys:String>

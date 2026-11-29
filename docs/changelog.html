@@ -213,6 +213,7 @@
           <li><strong>Traceroute-Fenster besser lesbar:</strong> feste Spaltenbreiten (Entfernung und SNR rutschten je nach Badge hin und her und klebten am Scrollbalken), etwas größeres Fenster, Hin- und Rückweg als getönte Abschnittsbalken, der Rückweg mit kräftigem Akzentrand abgesetzt.</li>
           <li><strong>#90 Antwort auf eine Direktnachricht ging in den Primärkanal:</strong> „Antworten“ wechselte immer auf den Kanal der Nachricht; DMs tragen Kanalindex 0, also ging die private Antwort öffentlich raus. Antworten auf eine DM bleiben jetzt in dieser Unterhaltung.</li>
           <li><strong>#89 Zur zitierten Nachricht springen:</strong> Klick auf das Zitat einer Antwort (Kanal-Chat und DM-Fenster) scrollt zur zitierten Nachricht und markiert sie, bei Bedarf wird deren Unterhaltung erst geöffnet.</li>
+          <li><strong>Zugestellte Nachricht (✓✓) sprang später auf „nicht zugestellt“:</strong> Jedes Routing-ACK galt als Bestätigung des Empfängers, jeder NAK als Fehlschlag – egal von wem. Die Firmware meldet aber schon einen impliziten ACK, sobald irgendein Node unser Paket weitergibt; laufen danach die eigenen Wiederholungen aus (MAX_RETRANSMIT), wurde aus ✓✓ rot. Jetzt wie in der Android-App: ACK vom Empfänger = ✓✓ grün (endgültig), ACK eines Relais = neuer Zustand „weitergeleitet“ (✓✓ grau), MAX_RETRANSMIT danach wird ignoriert, andere NAKs nennen den Grund im Tooltip; Ereignisse zu einer durch „Erneut senden“ abgelösten Paket-ID werden ignoriert.</li>
         </ul>
       </div>
     </div>
@@ -1617,6 +1618,7 @@
           <li><strong>Traceroute window easier to read:</strong> fixed column widths (distance and SNR shifted depending on badges and sat flush against the scrollbar), slightly larger window, outbound and return legs as tinted section bars, the return leg set off with a strong accent rule.</li>
           <li><strong>#90 Replying to a direct message went to the primary channel:</strong> "Reply" always switched to the message's channel; DMs carry channel index 0, so the private reply went out in public. Replies to a DM now stay in that conversation.</li>
           <li><strong>#89 Jump to the quoted message:</strong> clicking the quote of a reply (channel chat and DM window) scrolls to the quoted message and selects it, opening its conversation first if needed.</li>
+          <li><strong>Delivered message (✓✓) later flipped to "not delivered":</strong> every routing ACK counted as the recipient's receipt and every NAK as a failure – whoever sent it. The firmware already reports an implicit ACK as soon as any node repeats our packet; when our own retries then ran out (MAX_RETRANSMIT), ✓✓ turned red. Now like the Android app: ACK from the recipient = ✓✓ green (final), ACK from a relay = new state "relayed" (✓✓ grey), MAX_RETRANSMIT after that is ignored, other NAKs show the reason in the tooltip; events for a packet id superseded by "Resend" are ignored.</li>
         </ul>
       </div>
     </div>

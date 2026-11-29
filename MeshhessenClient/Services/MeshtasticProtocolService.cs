@@ -80,12 +80,11 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
     private const int MAX_PACKET_LENGTH = 512; // Per Meshtastic spec: >512 = corrupted
 
     public event EventHandler<MessageItem>? MessageReceived;
-    /// <summary>Raised on a ROUTING_APP ACK/NAK for one of our sent packets. <c>Delivered</c> is true
-    /// on ACK (Error.None), false on NAK — lets the UI show a delivered/failed tick + offer resend.</summary>
-    /// <summary>Delivery update for an own sent message. AckProofStatus mirrors
-    /// MeshPacket.ack_proof_status (FW 2.8 authenticated acks): 0 absent, 1 valid,
-    /// 2 invalid (forged), 3 no key — pre-2.8 firmware always reports 0.</summary>
-    public event EventHandler<(uint PacketId, bool Delivered, int AckProofStatus)>? MessageDeliveryUpdated;
+    /// <summary>Raised on a ROUTING_APP ACK/NAK for one of our sent packets. Carries who answered
+    /// (the addressed node = a receipt; our own node = the firmware's implicit ack for a relay's
+    /// rebroadcast, or its own NAK), the routing error and the FW 2.8 ack proof — the UI decides
+    /// delivered / relayed / failed from that (<see cref="MeshhessenClient.Models.MessageItem.ApplyDelivery"/>).</summary>
+    public event EventHandler<MeshhessenClient.Models.DeliveryUpdate>? MessageDeliveryUpdated;
     public event EventHandler<ModelNodeInfo>? NodeInfoReceived;
     /// <summary>Raised when the internal known-node cache is cleared (see <see cref="ClearKnownNodes"/>).</summary>
     public event EventHandler? NodeDbCleared;
@@ -2150,7 +2149,8 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                     {
                         bool ok = routing.ErrorReason == Routing.Types.Error.None;
                         if (ok)
-                            Logger.WriteLine($"[Routing] ACK from !{packet.From:x8} for request {data.RequestId:x8}");
+                            Logger.WriteLine($"[Routing] ACK from !{packet.From:x8} for request {data.RequestId:x8}" +
+                                (packet.RelayNode != 0 ? $" (relay …{packet.RelayNode:x2})" : ""));
                         else
                             Logger.WriteLine($"[Routing] *** NAK from !{packet.From:x8} for request {data.RequestId:x8}: {routing.ErrorReason} ***");
 
@@ -2175,10 +2175,12 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                             nakTcs?.TrySetResult(null!);
                         }
 
-                        // Notify the chat UI about delivery of one of our own sent messages.
-                        // ack_proof_status rides on the enclosing packet (FW 2.8+, else 0).
+                        // Notify the chat UI about delivery of one of our own sent messages: who answered
+                        // (addressed node = receipt, our own node = implicit relay ack / own NAK), the error
+                        // and the relayer's byte. ack_proof_status rides on the enclosing packet (FW 2.8+, else 0).
                         if (data.RequestId != 0)
-                            MessageDeliveryUpdated?.Invoke(this, (data.RequestId, ok, (int)packet.AckProofStatus));
+                            MessageDeliveryUpdated?.Invoke(this, new MeshhessenClient.Models.DeliveryUpdate(
+                                data.RequestId, packet.From, routing.ErrorReason, (int)packet.AckProofStatus, packet.RelayNode));
                     }
                 }
                 catch (Exception ex)
@@ -4645,15 +4647,26 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
     }
 
     /// <summary>Wait for the routing ACK/NAK of one of our packets: true = acknowledged, false = NAK, null =
-    /// nothing within <paramref name="timeout"/>. The Android app sequences remote favourites this way —
+    /// nothing within <paramref name="timeout"/>. With <paramref name="fromNode"/> set, only an ack from
+    /// that node counts: the firmware mints an implicit ack from OUR node as soon as any relay repeats the
+    /// packet, which says nothing about the target — and a MAX_RETRANSMIT after such a relay ack is ignored,
+    /// the packet is already travelling. The Android app sequences remote favourites this way —
     /// set_favorite_node only after add_contact was acknowledged, since the target ignores favourites for
     /// nodes it does not hold.</summary>
-    public async Task<bool?> WaitForAckAsync(uint packetId, TimeSpan timeout)
+    public async Task<bool?> WaitForAckAsync(uint packetId, TimeSpan timeout, uint fromNode = 0)
     {
         var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        void Handler(object? s, (uint PacketId, bool Delivered, int AckProofStatus) e)
+        bool relayed = false;
+        void Handler(object? s, MeshhessenClient.Models.DeliveryUpdate e)
         {
-            if (e.PacketId == packetId) tcs.TrySetResult(e.Delivered);
+            if (e.PacketId != packetId) return;
+            if (e.IsAck)
+            {
+                if (fromNode == 0 || e.FromId == fromNode) tcs.TrySetResult(true);
+                else relayed = true;
+            }
+            else if (!(relayed && e.Error == Routing.Types.Error.MaxRetransmit))
+                tcs.TrySetResult(false);
         }
         MessageDeliveryUpdated += Handler;
         try

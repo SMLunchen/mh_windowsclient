@@ -1522,8 +1522,9 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>A sent message stays "Sent"/"Sending" until its ACK flips it to Delivered (or a NAK
-    /// to Failed). If neither arrives within <see cref="SendAckTimeout"/>, flag it Failed for resend.</summary>
+    /// <summary>A sent message stays "Sent"/"Sending" until its ACK flips it to Delivered or Relayed (or a
+    /// NAK to Failed). If nothing arrives within <see cref="SendAckTimeout"/>, flag it Failed for resend.
+    /// A relayed message keeps its grey double check — it did reach the mesh.</summary>
     private async Task AwaitDeliveryAsync(MessageItem item, uint packetId)
     {
         await Task.Delay(SendAckTimeout);
@@ -1531,17 +1532,17 @@ public partial class MainWindow : Window
             item.Status = SendState.Failed;
     }
 
-    private void OnMessageDeliveryUpdated(object? sender, (uint PacketId, bool Delivered, int AckProofStatus) e)
+    private void OnMessageDeliveryUpdated(object? sender, DeliveryUpdate e)
     {
         Dispatcher.BeginInvoke(() =>
         {
-            if (_messageById.TryGetValue(e.PacketId, out var msg) && msg.IsOwnMessage)
-            {
-                // Flag-only by decision: a forged ack proof marks the bubble (‼ + red),
-                // it never changes the delivery outcome itself.
-                msg.AckProofStatus = e.AckProofStatus;
-                msg.Status = e.Delivered ? SendState.Delivered : SendState.Failed;
-            }
+            // The bubble decides (MessageItem.ApplyDelivery): a receipt from the addressed node → Delivered
+            // (final), the firmware's implicit ack for a relay's rebroadcast → Relayed, MAX_RETRANSMIT after
+            // that is ignored, other NAKs → Failed with the reason. The forged-ack proof stays flag-only
+            // (‼ + red), it never changes the outcome. An id superseded by a resend stays mapped here so a
+            // late event still finds its bubble — ApplyDelivery ignores it because the item carries the new id.
+            if (_messageById.TryGetValue(e.PacketId, out var msg))
+                msg.ApplyDelivery(e);
         });
     }
 
