@@ -1444,7 +1444,7 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                             // firmware's own NodeDB and the Android app do. Before, only position/telemetry/
                             // user packets refreshed the row: a text message or a traceroute reply left
                             // SNR/RSSI/"last seen" in the node list stale (issue #85).
-                            var now = DateTime.Now;
+                            var now = PacketHeardAt(packet);
                             knownNode.LastSeen         = FormatLastSeen(now);
                             knownNode.LastSeenDateTime = now;
                             if (packet.RxRssi != 0) knownNode.Rssi = packet.RxRssi.ToString();
@@ -1754,6 +1754,7 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             Logger.WriteLine($"[PKI] Late-decrypted DM ({via}) from !{item.FromId:x8} (pktId={item.Id:x8})");
             item.Message = text;
             item.IsEncrypted = false;
+            item.IsPki = 1;   // decrypted with the sender's public key → it was a PKI DM
             // In-place update if a placeholder was already shown…
             PkiMessageDecrypted?.Invoke(this, new PkiLateDecryptedEventArgs
             {
@@ -2329,6 +2330,9 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                 HopCount = hops,
                 RxSnr  = hops == 0 && !packet.ViaMqtt && packet.RxSnr  != 0f ? packet.RxSnr  : null,
                 RxRssi = hops == 0 && !packet.ViaMqtt && packet.RxRssi != 0  ? packet.RxRssi : null,
+                // A decoded DM: the firmware leaves pki_encrypted set when IT decrypted via PKI; false means the
+                // sender used the channel key (no key for us). Channel messages carry no flag.
+                IsPki = packet.To != 0xFFFFFFFF && packet.To != 0 ? (packet.PkiEncrypted ? 1 : 0) : -1,
             };
 
             MessageReceived?.Invoke(this, messageItem);
@@ -2937,8 +2941,8 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                 Snr = packet.RxSnr != 0f ? packet.RxSnr.ToString("F1") : "-",
                 SnrValue = packet.RxSnr != 0f && IsDirectRx(packet) ? packet.RxSnr : null,
                 Rssi = packet.RxRssi != 0 ? packet.RxRssi.ToString() : "-",
-                LastSeen = FormatLastSeen(DateTime.Now),
-                LastSeenDateTime = DateTime.Now,
+                LastSeen = FormatLastSeen(PacketHeardAt(packet)),
+                LastSeenDateTime = PacketHeardAt(packet),
                 HardwareModel = user.HwModel != HardwareModel.Unset ? user.HwModel.ToString() : "",
                 PkiKeyKnown = _nodeKeyService?.GetPublicKey(packet.From) != null,
                 Role = user.Role.ToString()
@@ -3142,8 +3146,8 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                     {
                         Logger.WriteLine($"  Position ignored (LatI=LonI=0, no GPS fix)");
                     }
-                    nodeInfo.LastSeen = FormatLastSeen(DateTime.Now);
-                    nodeInfo.LastSeenDateTime = DateTime.Now;
+                    nodeInfo.LastSeen = FormatLastSeen(PacketHeardAt(packet));
+                    nodeInfo.LastSeenDateTime = PacketHeardAt(packet);
                     if (packet.RxRssi != 0) nodeInfo.Rssi = packet.RxRssi.ToString();
                     if (packet.RxSnr != 0f)
                     {
@@ -3281,8 +3285,8 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             {
                 if (_knownNodes.TryGetValue(packet.From, out var nodeInfo))
                 {
-                    nodeInfo.LastSeen = FormatLastSeen(DateTime.Now);
-                    nodeInfo.LastSeenDateTime = DateTime.Now;
+                    nodeInfo.LastSeen = FormatLastSeen(PacketHeardAt(packet));
+                    nodeInfo.LastSeenDateTime = PacketHeardAt(packet);
                     if (packet.RxRssi != 0) nodeInfo.Rssi = packet.RxRssi.ToString();
                     if (packet.RxSnr != 0f)
                     {
@@ -5103,6 +5107,22 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             sb.Append(input[i]);
         }
         return sb.ToString().Trim();
+    }
+
+    /// <summary>When a packet was heard: its rx_time (stamped by the radio that received it — also for copies
+    /// that travelled via MQTT or store-and-forward) when plausible, else now. The firmware's NodeDB does the
+    /// same (<c>last_heard = mp.rx_time</c>), so "last seen" is the real contact time, not the moment the client
+    /// happened to process the packet — after a connect a burst of relayed packets stamped almost every node with
+    /// the connect time (#97). Radios without a valid clock stamp 0 or 1970; a clock ahead of ours is capped.</summary>
+    internal static DateTime PacketHeardAt(MeshPacket packet, DateTime? now = null)
+    {
+        var n = now ?? DateTime.Now;
+        if (packet.RxTime == 0) return n;
+        DateTime t;
+        try { t = DateTimeOffset.FromUnixTimeSeconds(packet.RxTime).LocalDateTime; }
+        catch { return n; }
+        if (t.Year < 2020) return n;
+        return t > n.AddMinutes(5) ? n : t;
     }
 
     private static string FormatLastSeen(DateTime dt)

@@ -248,6 +248,38 @@ public class MessageItem : INotifyPropertyChanged
     private static string Loc(string key) =>
         System.Windows.Application.Current?.TryFindResource(key) as string ?? key;
 
+    /// <summary>How a direct message was encrypted: 1 = PKI (end-to-end, X25519 + AES-CCM, only the peer can
+    /// read it), 0 = channel key (readable by everyone holding that channel — the sending node had no public
+    /// key for the peer), -1 = unknown (channel messages, old database rows, still-undecryptable ciphertext).
+    /// A DM rides on channel index 0 either way, so the channel name never tells.</summary>
+    private int _isPki = -1;
+    public int IsPki
+    {
+        get => _isPki;
+        set
+        {
+            _isPki = value;
+            foreach (var p in new[] { nameof(IsPki), nameof(PkiGlyph), nameof(PkiTooltip), nameof(HasPkiGlyph) })
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(p));
+        }
+    }
+    /// <summary>The text @mentions our own node (#93) — badge on the bubble and its own toast.</summary>
+    private bool _mentionsMe;
+    public bool MentionsMe
+    {
+        get => _mentionsMe;
+        set { _mentionsMe = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(MentionsMe))); }
+    }
+
+    public bool HasPkiGlyph => _isPki >= 0;
+    public string PkiGlyph => _isPki switch { 1 => "\U0001F512", 0 => "\U0001F513", _ => string.Empty }; // 🔒 / 🔓
+    public string PkiTooltip => _isPki switch
+    {
+        1 => Loc("StrDmPkiTooltip"),
+        0 => Loc("StrDmChannelKeyTooltip"),
+        _ => string.Empty,
+    };
+
     public bool ShowStatus => _isOwnMessage && _status != SendState.None;
     public bool IsFailed => _status == SendState.Failed;
     /// <summary>The resend affordance shows only for a failed own message.</summary>

@@ -7,7 +7,7 @@
 1. **Download:** Get the latest `MeshhessenClient.exe` from [Releases](https://github.com/SMLunchen/mh_windowsclient/releases) — the EXE ships with the complete .NET runtime (self-contained), **nothing to install**
 2. **Connect device:** Plug in your Meshtastic device via USB (or have TCP/Bluetooth ready)
 3. **Launch:** Double-click `MeshhessenClient.exe` – the app runs directly, no installer
-4. **Connect:** Select connection type (Serial, TCP, or Bluetooth) → click "Connect"
+4. **Connect:** Select connection type (Serial, TCP, or Bluetooth) → click "Connect". If you always use the same device, enable "Connect automatically to the last used device on start" under Settings → Connection – for Bluetooth the client scans for devices first
 5. **Start:** Wait 3–10 seconds for channels to load, then send messages
 
 > Only if you [build the client from source](technical.md#building-from-source) do you need the .NET 8 SDK.

@@ -283,7 +283,8 @@ public partial class DirectMessagesWindow : Window
             SenderNote    = e.SenderNote,
             HopCount      = e.HopCount,
             RxSnr         = e.RxSnr,
-            RxRssi        = e.RxRssi
+            RxRssi        = e.RxRssi,
+            IsPki         = e.IsPki
         };
     }
 
@@ -510,24 +511,40 @@ public partial class DirectMessagesWindow : Window
         sendGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         sendGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         sendGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        sendGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        sendGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        // No character cap any more: one packet carries 233 bytes of encoded Data, and Hebrew/umlauts/emoji take
+        // 2–4 bytes per character — the old 200-character limit let a 400-byte text through to a TooLarge NAK
+        // (#98). The counter below the box shows the byte budget, sending is refused when it is exceeded.
+        var byteCounter = new TextBlock
+        {
+            FontSize = 10, Foreground = Brushes.Gray, HorizontalAlignment = HorizontalAlignment.Right,
+            Margin = new Thickness(0, 2, 0, 0), ToolTip = Loc("StrMsgByteCounterTip")
+        };
+        Grid.SetRow(byteCounter, 1);
+        Grid.SetColumn(byteCounter, 0);
+        sendGrid.Children.Add(byteCounter);
 
         var textBox = new TextBox
         {
             VerticalContentAlignment = VerticalAlignment.Center,
             Padding = new Thickness(10),
-            MaxLength = 200,
             AcceptsReturn = true,
             TextWrapping = TextWrapping.Wrap,
             MaxHeight = 120,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             Text = ""
         };
+        textBox.TextChanged += (_, _) =>
+            Helpers.MessageComposeHelper.UpdateByteCounter(byteCounter, textBox.Text, dmReplyTarget?.Id ?? 0);
         textBox.PreviewKeyDown += (s, e) =>
         {
             // Enter sends; Shift+Enter falls through to AcceptsReturn and inserts a line break (#72)
             if (e.Key == Key.Enter && (Keyboard.Modifiers & ModifierKeys.Shift) == 0)
             {
                 e.Handled = true;
+                if (!DmTextFits(textBox.Text, dmReplyTarget?.Id ?? 0)) return;
                 var reply = dmReplyTarget;
                 dmReplyTarget = null;
                 replyIndicatorBorder.Visibility = Visibility.Collapsed;
@@ -597,6 +614,7 @@ public partial class DirectMessagesWindow : Window
         };
         sendButton.Click += (s, e) =>
         {
+            if (!DmTextFits(textBox.Text, dmReplyTarget?.Id ?? 0)) return;
             var reply = dmReplyTarget;
             dmReplyTarget = null;
             replyIndicatorBorder.Visibility = Visibility.Collapsed;
@@ -608,7 +626,7 @@ public partial class DirectMessagesWindow : Window
         sendGrid.Children.Add(sendButton);
 
         // Text formatting toolbar (wraps the selection in the input box)
-        var formatBar = Helpers.TextFormattingHelper.CreateFormatBar(textBox, Loc);
+        var formatBar = Helpers.TextFormattingHelper.CreateFormatBar(textBox, Loc, emojiPicker: true);
         formatBar.Margin = new Thickness(10, 4, 10, 0);
         sendPanel.Children.Add(formatBar);
 
@@ -745,51 +763,100 @@ public partial class DirectMessagesWindow : Window
         }
     }
 
-    private async void SendDirectMessage(uint toNodeId, string messageText, uint replyId = 0, MessageItem? replyTarget = null)
+    /// <summary>Send a DM and show it with delivery ticks like the main chat (#98): Sending → Sent → Relayed /
+    /// Delivered on the routing acks, Failed on a NAK (our own node's TooLarge or PKI errors included), an
+    /// exception or the 5-minute timeout. <paramref name="resend"/> reuses a failed bubble under a new packet id.</summary>
+    private async void SendDirectMessage(uint toNodeId, string messageText, uint replyId = 0, MessageItem? replyTarget = null,
+                                         MessageItem? resend = null)
     {
         if (string.IsNullOrWhiteSpace(messageText))
             return;
+
+        var conversation = _conversations.FirstOrDefault(c => c.NodeId == toNodeId);
+        var item = resend;
+        if (item == null)
+        {
+            item = new MessageItem
+            {
+                Time = DateTime.Now.ToString("HH:mm"),
+                From = Loc("StrSentFrom"),
+                Message = messageText,
+                FromId = _myNodeId,
+                ToId = toNodeId,
+                IsOwnMessage = true,
+                ReplyId = replyId,
+                ReplyFromName = replyTarget?.From ?? string.Empty,
+                ReplyPreview = replyTarget?.Message?.Length > 60 ? replyTarget.Message[..60] + "…" : replyTarget?.Message ?? string.Empty,
+                // Our node encrypts with PKI whenever it holds the peer's key (pushed before every DM)
+                IsPki = PeerKeyKnown(toNodeId) ? 1 : 0,
+            };
+            conversation?.Messages.Add(item);
+        }
+        item.Status = SendState.Sending;
 
         try
         {
             uint packetId = await _protocolService.SendTextMessageAsync(messageText, toNodeId, 0, replyId);
             Services.Logger.WriteLine($"DM sent to {toNodeId:X8}: {messageText}");
+            item.Id = packetId;
+            if (packetId != 0) _dmMessageById[packetId] = item;
+            item.Status = SendState.Sent;
+            _ = AwaitDmDeliveryAsync(item, packetId);
 
-            // Zeige gesendete Nachricht im Chat
-            var conversation = _conversations.FirstOrDefault(c => c.NodeId == toNodeId);
-            if (conversation != null)
+            if (resend == null && conversation != null)
             {
-                var sentMessage = new MessageItem
-                {
-                    Id = packetId,
-                    Time = DateTime.Now.ToString("HH:mm"),
-                    From = Loc("StrSentFrom"),
-                    Message = messageText,
-                    FromId = _myNodeId,
-                    ToId = toNodeId,
-                    IsOwnMessage = true,
-                    ReplyId = replyId,
-                    ReplyFromName = replyTarget?.From ?? string.Empty,
-                    ReplyPreview = replyTarget?.Message?.Length > 60 ? replyTarget.Message[..60] + "…" : replyTarget?.Message ?? string.Empty
-                };
-                if (packetId != 0) _dmMessageById[packetId] = sentMessage;
-                conversation.Messages.Add(sentMessage);
-
                 if (_messageDbManager != null)
                 {
-                    var msgToSave = sentMessage;
+                    var msgToSave = item;
                     Task.Run(() => _messageDbManager.InsertDmMessage(toNodeId, msgToSave));
                 }
-
-                // Log die Nachricht
                 Services.MessageLogger.LogDirectMessage(toNodeId, conversation.NodeName, Loc("StrSentFrom"), messageText, false);
             }
         }
         catch (Exception ex)
         {
+            item.Status = SendState.Failed;
             Services.Logger.WriteLine($"ERROR sending DM: {ex.Message}");
             MessageBox.Show($"Fehler beim Senden: {ex.Message}", "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
         }
+    }
+
+    private bool PeerKeyKnown(uint nodeId)
+    {
+        try { return _protocolService.GetKnownNodes().TryGetValue(nodeId, out var n) && n.PkiKeyKnown; }
+        catch { return false; }
+    }
+
+    /// <summary>Routing ACK/NAK for one of our DMs, forwarded by the main window (which owns the service events).</summary>
+    public void ApplyDelivery(DeliveryUpdate e)
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (_dmMessageById.TryGetValue(e.PacketId, out var m)) m.ApplyDelivery(e);
+        });
+    }
+
+    private static async Task AwaitDmDeliveryAsync(MessageItem item, uint packetId)
+    {
+        await Task.Delay(TimeSpan.FromMinutes(5));
+        if (item.Id == packetId && item.Status is SendState.Sending or SendState.Sent)
+            item.Status = SendState.Failed;
+    }
+
+    private void DmResend_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not MessageItem item || !item.IsOwnMessage) return;
+        SendDirectMessage(item.ToId, item.Message, item.ReplyId, null, resend: item);
+    }
+
+    /// <summary>False (with a beep and a status hint) when the text does not fit one packet — the box no
+    /// longer caps characters, because Hebrew, umlauts and emoji take 2–4 bytes each.</summary>
+    private bool DmTextFits(string text, uint replyId)
+    {
+        if (TextMessageBudget.Fits(text, replyId)) return true;
+        System.Media.SystemSounds.Beep.Play();
+        StatusText.Text = string.Format(Loc("StrMsgTooLong"), TextMessageBudget.BytesOf(text), TextMessageBudget.MaxTextBytes(replyId));
+        return false;
     }
 
     private void UpdateStatusBar()

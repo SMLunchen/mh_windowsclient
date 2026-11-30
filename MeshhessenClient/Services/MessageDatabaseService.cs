@@ -51,7 +51,8 @@ CREATE TABLE IF NOT EXISTS messages (
     cipher          BLOB,
     hop_count       INTEGER NOT NULL DEFAULT -1,
     rx_snr          REAL,
-    rx_rssi         INTEGER
+    rx_rssi         INTEGER,
+    is_pki          INTEGER NOT NULL DEFAULT -1
 );
 CREATE INDEX IF NOT EXISTS idx_msg_timestamp ON messages(timestamp);
 CREATE INDEX IF NOT EXISTS idx_msg_partner   ON messages(partner_id, timestamp);
@@ -61,7 +62,9 @@ CREATE INDEX IF NOT EXISTS idx_msg_partner   ON messages(partner_id, timestamp);
         // Migrate older DBs (ADD COLUMN has no IF NOT EXISTS — a duplicate throws and is ignored):
         // cipher = PKI ciphertext (1.7.x); hop_count / rx_snr / rx_rssi = the bubble's "↪ N" and
         // SNR/RSSI, which were lost on every reload from the DB (they only existed live).
-        foreach (var column in new[] { "cipher BLOB", "hop_count INTEGER NOT NULL DEFAULT -1", "rx_snr REAL", "rx_rssi INTEGER" })
+        // is_pki = how a DM was encrypted (1 PKI, 0 channel key, -1 unknown) for the bubble's lock glyph.
+        foreach (var column in new[] { "cipher BLOB", "hop_count INTEGER NOT NULL DEFAULT -1", "rx_snr REAL", "rx_rssi INTEGER",
+                                       "is_pki INTEGER NOT NULL DEFAULT -1" })
         {
             try
             {
@@ -93,12 +96,12 @@ INSERT INTO messages
     (timestamp, from_name, from_id, to_id, packet_id, message,
      channel_index, channel_name, is_encrypted, is_via_mqtt,
      reply_id, reply_from_name, reply_preview, sender_color, sender_note, partner_id, cipher,
-     hop_count, rx_snr, rx_rssi)
+     hop_count, rx_snr, rx_rssi, is_pki)
 VALUES
     ($ts, $fn, $fi, $ti, $pi, $msg,
      $ci, $cn, $enc, $mqtt,
      $rid, $rfn, $rp, $sc, $sn, $pid, $cipher,
-     $hops, $snr, $rssi)";
+     $hops, $snr, $rssi, $pki)";
 
             cmd.Parameters.AddWithValue("$ts",   DateTimeOffset.UtcNow.ToUnixTimeSeconds());
             cmd.Parameters.AddWithValue("$fn",   msg.From ?? string.Empty);
@@ -120,6 +123,7 @@ VALUES
             cmd.Parameters.AddWithValue("$hops", msg.HopCount);
             cmd.Parameters.AddWithValue("$snr",  msg.RxSnr.HasValue  ? (double)msg.RxSnr.Value : DBNull.Value);
             cmd.Parameters.AddWithValue("$rssi", msg.RxRssi.HasValue ? msg.RxRssi.Value         : DBNull.Value);
+            cmd.Parameters.AddWithValue("$pki",  msg.IsPki);
             cmd.ExecuteNonQuery();
         }
     }
@@ -187,6 +191,27 @@ SELECT * FROM (
             }
             cmd.Parameters.AddWithValue("$ts",  beforeUnixSeconds);
             cmd.Parameters.AddWithValue("$lim", count);
+            return ReadAll(cmd);
+        }
+    }
+
+    /// <summary>Newest <paramref name="count"/> rows regardless of age, oldest first.</summary>
+    public List<MessageDbEntry> LoadNewest(int count) => LoadBefore(long.MaxValue, count);
+
+    /// <summary>Newest <paramref name="perPartner"/> rows of every conversation (partner_id ≠ 0), oldest first —
+    /// the sidebar lists every conversation from this, however old its last message is.</summary>
+    public List<MessageDbEntry> LoadNewestPerPartner(int perPartner)
+    {
+        lock (_lock)
+        {
+            using var con = Open();
+            using var cmd = con.CreateCommand();
+            cmd.CommandText = @"
+SELECT * FROM (
+    SELECT *, ROW_NUMBER() OVER (PARTITION BY partner_id ORDER BY timestamp DESC, id DESC) AS rn
+    FROM messages WHERE partner_id <> 0
+) WHERE rn <= $n ORDER BY timestamp ASC";
+            cmd.Parameters.AddWithValue("$n", perPartner);
             return ReadAll(cmd);
         }
     }
@@ -263,7 +288,8 @@ SELECT * FROM (
                 Cipher:         r.IsDBNull(r.GetOrdinal("cipher")) ? null : (byte[])r.GetValue(r.GetOrdinal("cipher")),
                 HopCount:       r.IsDBNull(r.GetOrdinal("hop_count")) ? -1 : (int)r.GetInt64(r.GetOrdinal("hop_count")),
                 RxSnr:          r.IsDBNull(r.GetOrdinal("rx_snr"))  ? null : (float)r.GetDouble(r.GetOrdinal("rx_snr")),
-                RxRssi:         r.IsDBNull(r.GetOrdinal("rx_rssi")) ? null : (int)r.GetInt64(r.GetOrdinal("rx_rssi"))
+                RxRssi:         r.IsDBNull(r.GetOrdinal("rx_rssi")) ? null : (int)r.GetInt64(r.GetOrdinal("rx_rssi")),
+                IsPki:          r.IsDBNull(r.GetOrdinal("is_pki"))  ? -1   : (int)r.GetInt64(r.GetOrdinal("is_pki"))
             ));
         }
         return list;

@@ -71,6 +71,41 @@ public class NodeIdentityTests : IDisposable
         },
     };
 
+    // ── "last seen" follows the packet's rx_time, not the moment we processed it (#97) ──
+
+    private static FromRadio TextAt(uint from, uint rxTime, uint id) => new()
+    {
+        Packet = new MeshPacket
+        {
+            From = from, To = 0xFFFFFFFF, Id = id, HopStart = 3, HopLimit = 2, RxSnr = 1f, RxRssi = -100, RxTime = rxTime,
+            Decoded = new Data { Portnum = PortNum.TextMessageApp, Payload = ByteString.CopyFromUtf8("x") },
+        },
+    };
+
+    [Fact]
+    public void Last_seen_follows_the_packets_rx_time()
+    {
+        var (svc, fake) = NewService();
+        fake.Receive(Frame(UserBroadcast(0x42, "ABC", "ABC Node")));
+
+        // A copy heard two hours ago (relayed late via MQTT / store-and-forward) must not read as "now"
+        uint twoHoursAgo = (uint)DateTimeOffset.UtcNow.AddHours(-2).ToUnixTimeSeconds();
+        fake.Receive(Frame(TextAt(0x42, twoHoursAgo, id: 21)));
+        var seen = svc.GetKnownNodes()[0x42].LastSeenDateTime!.Value;
+        Assert.InRange((DateTime.Now.AddHours(-2) - seen).Duration().TotalSeconds, 0, 60);
+
+        // No valid clock on the radio (rx_time 0 or 1970) → now
+        fake.Receive(Frame(TextAt(0x42, 0, id: 22)));
+        Assert.InRange((DateTime.Now - svc.GetKnownNodes()[0x42].LastSeenDateTime!.Value).TotalSeconds, 0, 5);
+        fake.Receive(Frame(TextAt(0x42, 1000, id: 23)));
+        Assert.InRange((DateTime.Now - svc.GetKnownNodes()[0x42].LastSeenDateTime!.Value).TotalSeconds, 0, 5);
+
+        // A clock ahead of ours is capped at now
+        uint inAnHour = (uint)DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds();
+        fake.Receive(Frame(TextAt(0x42, inAnHour, id: 24)));
+        Assert.InRange((DateTime.Now - svc.GetKnownNodes()[0x42].LastSeenDateTime!.Value).TotalSeconds, 0, 5);
+    }
+
     // ── placeholder detection ────────────────────────────────────────────────
 
     [Theory]

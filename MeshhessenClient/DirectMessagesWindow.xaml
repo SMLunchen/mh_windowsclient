@@ -18,6 +18,7 @@
     <Window.Resources>
         <converters:AlertBellIconConverter x:Key="AlertBellIconConverter"/>
         <converters:HexToTintBrushConverter x:Key="HexToTintBrushConverter"/>
+        <converters:HexToColorConverter x:Key="HexToColorConverter"/>
         <converters:MessageDocumentConverter x:Key="MsgDocConverter"/>
         <converters:IsNotEmptyConverter x:Key="IsNotEmptyConverter"/>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
@@ -245,7 +246,21 @@
                                     </TextBlock>
                                     <TextBlock Text="{Binding Time}"
                                                FontSize="10" Foreground="{DynamicResource MsgSubtleFg}"
-                                               VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                               VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <!-- DM encryption: 🔒 PKI end-to-end, 🔓 channel key -->
+                                    <TextBlock Text="{Binding PkiGlyph}" FontSize="10" FontFamily="Segoe UI Emoji"
+                                               ToolTip="{Binding PkiTooltip}" VerticalAlignment="Center" Margin="0,0,6,0"
+                                               Visibility="{Binding HasPkiGlyph, Converter={StaticResource BoolToVis}}"/>
+                                    <!-- Delivery status (own messages, #98): …/✓/✓✓/⚠ + resend on failure -->
+                                    <TextBlock Text="{Binding StatusGlyph}" FontSize="11" FontWeight="Bold"
+                                               Foreground="{Binding StatusColorHex, Converter={StaticResource HexToColorConverter}}"
+                                               ToolTip="{Binding StatusTooltip}" VerticalAlignment="Center" Margin="0,0,6,0"
+                                               Visibility="{Binding ShowStatus, Converter={StaticResource BoolToVis}}"/>
+                                    <Button Content="↻" FontSize="12" Padding="4,0" MinWidth="0" Cursor="Hand"
+                                            Background="Transparent" BorderThickness="0" Foreground="#E53935"
+                                            ToolTip="{DynamicResource StrResend}" Click="DmResend_Click"
+                                            VerticalAlignment="Center" Margin="0,0,10,0"
+                                            Visibility="{Binding CanResend, Converter={StaticResource BoolToVis}}"/>
                                 </StackPanel>
                             </DockPanel>
                         </StackPanel>

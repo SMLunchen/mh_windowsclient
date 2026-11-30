@@ -190,10 +190,46 @@
 <div class="section active" id="de">
 <main>
 
-  <!-- ── v1.7.3.7 ── -->
+  <!-- ── v1.7.3.8 ── -->
   <div class="version-entry current">
     <div class="version-header">
-      <span class="version-tag tag-latest">v1.7.3.7</span>
+      <span class="version-tag tag-latest">v1.7.3.8</span>
+      <span class="version-date">2026-11-30</span>
+      Issue-Runde: Virtual-Node-Port, Node-Filter, „Zuletzt gesehen“, DM-Fenster mit Haken, Emoji-Picker, @-Erwähnungen, Auto-Connect
+    </div>
+    <p class="version-desc">Fünf GitHub-Issues aus der Community behoben, drei Wünsche umgesetzt und drei Rückmeldungen zu 1.7.3.7 geklärt: Alte Nachrichten tauchten nach dem Start „von selbst“ auf, DM-Unterhaltungen fehlten in der Seitenleiste und Direktnachrichten trugen den Kanalnamen „LongFast“. Alle drei hatten eine konkrete Ursache im Client, ein Löschen der Datenbanken war nicht nötig.</p>
+
+    <div class="cl-section fixed">
+      <h3>🐛 Behoben</h3>
+      <div class="cl-group">
+        <ul class="cl-list">
+          <li><strong>#95 Virtual-Node-Port sprang auf 4404:</strong> Beim Laden der Einstellungen speicherte der Handler der Aktivieren-Checkbox, bevor das Port-Feld gefüllt war. Reihenfolge gedreht, Handler während des Ladens stumm, Fallback ist der gespeicherte Port.</li>
+          <li><strong>#96 Node-Filter werden gespeichert:</strong> „Gesehen“, „MQTT ausblenden“, „nur Favoriten“ und „nur direkt“ überleben den Neustart.</li>
+          <li><strong>#97 „Zuletzt gesehen“ zeigte die Verbindungszeit:</strong> Jedes verarbeitete Paket stempelte den Node mit der Uhrzeit des Clients, auch verspätet über MQTT eintreffende. Jetzt zählt wie bei der Firmware die Empfangszeit aus dem Paket; der „Gesehen“-Filter stimmt nach dem Reconnect wieder.</li>
+          <li><strong>#98 DM-Fenster ohne Zustell-Haken, zu lange Nachrichten:</strong> Das separate DM-Fenster zeigt jetzt dieselben Haken wie der Kanal-Chat samt Erneut-senden. Die Eingabe war auf 200 Zeichen begrenzt, das Paket fasst aber 233 Bytes: Hebräisch, Kyrillisch und Umlaute brauchen 2 Bytes je Zeichen, Emojis 4. Ein Byte-Zähler an beiden Eingabefeldern zeigt den Verbrauch, zu lange Nachrichten werden nicht abgeschickt statt mit TooLarge zu scheitern.</li>
+          <li><strong>Alte Nachrichten „von selbst“ geladen:</strong> Der Nachlader feuerte bei jedem Scroll-Ereignis, solange die Liste oben stand – eine kurze Liste steht immer oben, also wurde die ganze Datenbank geladen. Jetzt lädt nur echtes Hochscrollen nach; jeder Kanal und jede Unterhaltung startet mit den neuesten 20 Nachrichten plus den letzten 24 h, und eine Unterhaltung, die das Fenster nicht füllt, holt beim Öffnen genau eine Seite mehr.</li>
+          <li><strong>DM-Unterhaltungen fehlten in der Seitenleiste:</strong> Sie wurde nur aus den DMs der letzten 24 h aufgebaut. Jetzt listet sie alle Unterhaltungen, neueste zuerst.</li>
+          <li><strong>Direktnachrichten mit „LongFast“ beschriftet:</strong> Das war nur der Name von Kanalindex 0, auf dem jede DM läuft – über die Verschlüsselung sagte es nichts. Jetzt nennt die Fußzeile den Gesprächspartner, und ein Schloss zeigt sie: 🔒 Ende-zu-Ende (PKI), 🔓 Kanalschlüssel (der Absender hatte keinen Public Key des Gegenübers).</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="cl-section added">
+      <h3>✨ Neu</h3>
+      <div class="cl-group">
+        <ul class="cl-list">
+          <li><strong>#99 Automatisch verbinden beim Start:</strong> Einstellungen → Verbindung; gilt für den zuletzt benutzten Typ, bei Bluetooth sucht der Client erst nach Geräten.</li>
+          <li><strong>#94 / #92 Emoji-Picker:</strong> 😀-Knopf in der Formatierungsleiste des Kanal-Chats und des DM-Fensters, kompletter Emoji-Katalog nach Kategorien mit Suche, Schnellauswahl und zuletzt verwendete; derselbe Picker bei den Reaktionen.</li>
+          <li><strong>#93 @-Erwähnungen:</strong> „@“ öffnet eine Vorschlagsliste aus der Node-Liste. Gesendet wird die Node-ID wie bei der Android-App, angezeigt der Name; wer dich erwähnt, bekommt @-Markierung und eigenen Toast.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── v1.7.3.7 ── -->
+  <div class="version-entry">
+    <div class="version-header">
+      <span class="version-tag tag-release">v1.7.3.7</span>
       <span class="version-date">2026-11-29</span>
       Zustell-Haken wie Android, Lagebild im Funk-Echo, Nachbarinfo und HF-Links, Kontakt-Push vor DMs
     </div>
@@ -1621,10 +1657,46 @@
 <div class="section" id="en">
 <main>
 
-  <!-- ── v1.7.3.7 (EN) ── -->
+  <!-- ── v1.7.3.8 (EN) ── -->
   <div class="version-entry current">
     <div class="version-header">
-      <span class="version-tag tag-latest">v1.7.3.7</span>
+      <span class="version-tag tag-latest">v1.7.3.8</span>
+      <span class="version-date">2026-11-30</span>
+      Issue round: virtual node port, node filters, "last seen", DM window with ticks, emoji picker, @mentions, auto-connect
+    </div>
+    <p class="version-desc">Five community GitHub issues fixed, three wishes implemented and three reports about 1.7.3.7 cleared up: old messages appeared "on their own" after a start, DM conversations were missing from the sidebar and direct messages carried the channel name "LongFast". All three had a concrete cause in the client; deleting the databases was not necessary.</p>
+
+    <div class="cl-section fixed">
+      <h3>🐛 Fixed</h3>
+      <div class="cl-group">
+        <ul class="cl-list">
+          <li><strong>#95 Virtual node port reset to 4404:</strong> while loading the settings, the enable checkbox's handler saved before the port box was filled. Order swapped, handler muted while loading, the fallback is the stored port.</li>
+          <li><strong>#96 Node filters are saved:</strong> "Seen", "Hide MQTT", "Only favourites" and "Only direct" survive a restart.</li>
+          <li><strong>#97 "Last seen" showed the connect time:</strong> every processed packet stamped the node with the client's clock, late MQTT copies included. Now the packet's receive time counts, as in the firmware; the "Seen" filter is right again after a reconnect.</li>
+          <li><strong>#98 DM window without delivery ticks, overlong messages:</strong> the separate DM window now shows the same ticks as the channel chat, resend included. The input was capped at 200 characters while a packet holds 233 bytes: Hebrew, Cyrillic and umlauts take 2 bytes per character, emoji 4. A byte counter next to both inputs shows the budget; messages that do not fit are refused instead of failing with TooLarge.</li>
+          <li><strong>Old messages loaded "on their own":</strong> the history loader fired on every scroll event while the list sat at the top – a short list always does, so the whole database came in. Now only a real scroll-up loads more; every channel and conversation starts with its newest 20 messages plus the last 24 h, and a conversation that does not fill the window pulls exactly one more page when opened.</li>
+          <li><strong>DM conversations missing from the sidebar:</strong> it was built from the last 24 h of DMs only. It now lists every conversation, most recent first.</li>
+          <li><strong>Direct messages labelled "LongFast":</strong> that was merely the name of channel index 0, which every DM rides on – it said nothing about encryption. The footer now names the partner, and a lock shows it: 🔒 end-to-end (PKI), 🔓 channel key (the sender had no public key for the peer).</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="cl-section added">
+      <h3>✨ Added</h3>
+      <div class="cl-group">
+        <ul class="cl-list">
+          <li><strong>#99 Auto-connect on start:</strong> Settings → Connection; applies to the last used connection type, Bluetooth scans for devices first.</li>
+          <li><strong>#94 / #92 Emoji picker:</strong> 😀 button in the formatting bar of the channel chat and the DM window, the full emoji catalogue by category with search, quick picks and recently used; the same picker for reactions.</li>
+          <li><strong>#93 @mentions:</strong> "@" opens suggestions from the node list. The node id is sent, like the Android app does, the name is shown; being mentioned gets an @ badge and a toast of its own.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── v1.7.3.7 (EN) ── -->
+  <div class="version-entry">
+    <div class="version-header">
+      <span class="version-tag tag-release">v1.7.3.7</span>
       <span class="version-date">2026-11-29</span>
       Delivery ticks like Android, situation map in Funk-Echo, neighbor info and RF links, contact push before DMs
     </div>

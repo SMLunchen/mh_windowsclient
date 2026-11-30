@@ -26,6 +26,9 @@ public class DmSidebarItem : INotifyPropertyChanged
 
     public string ColorHex { get; set; } = string.Empty;
 
+    /// <summary>Time of the newest message either way — the sidebar is ordered by it (most recent first).</summary>
+    public DateTime LastActivity { get; set; } = DateTime.MinValue;
+
     private int _unread;
     public int Unread
     {

@@ -75,7 +75,7 @@ public static class TextFormattingHelper
 
     /// <summary>Build the horizontal formatting toolbar wired to <paramref name="target"/>.
     /// Used by the DM window (the channel tab defines the same bar in XAML).</summary>
-    public static StackPanel CreateFormatBar(TextBox target, Func<string, string> loc)
+    public static StackPanel CreateFormatBar(TextBox target, Func<string, string> loc, bool emojiPicker = true)
     {
         var bar = new StackPanel { Orientation = Orientation.Horizontal };
         bar.Children.Add(MakeButton(Glyph("B", bold: true),  loc("StrFormatBold"),   () => Wrap(target, "**", "**")));
@@ -83,6 +83,10 @@ public static class TextFormattingHelper
         bar.Children.Add(MakeButton(Glyph("S", strike: true), loc("StrFormatStrike"), () => Wrap(target, "~~", "~~")));
         bar.Children.Add(MakeButton(Glyph("</>", mono: true), loc("StrFormatMono"),   () => Wrap(target, "`", "`")));
         bar.Children.Add(MakeButton(Glyph("🔗", emoji: true), loc("StrFormatLink"),   () => InsertLink(target, loc("StrFormatLinkLabel"))));
+        if (emojiPicker)   // #94: the same picker as the main chat, inserting at the caret
+            bar.Children.Add(MakeButton(Glyph("😀", emoji: true), loc("StrEmojiPickerTip"),
+                () => EmojiPickerPopup.Show(target, loc, e => MessageComposeHelper.InsertAtCaret(target, e),
+                                            System.Windows.Controls.Primitives.PlacementMode.Top)));
         return bar;
     }
 

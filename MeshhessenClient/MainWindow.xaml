@@ -1171,6 +1171,14 @@
                                                                 ToolTip="{DynamicResource StrResend}" Click="ResendButton_Click"
                                                                 VerticalAlignment="Center" Margin="0,0,6,0"
                                                                 Visibility="{Binding CanResend, Converter={StaticResource BoolToVis}}"/>
+                                                        <!-- @mention of our own node (#93) -->
+                                                        <TextBlock Text="@" FontSize="11" FontWeight="Bold" Foreground="#20C997"
+                                                                   ToolTip="{DynamicResource StrMentionBadgeTip}" VerticalAlignment="Center" Margin="0,0,6,0"
+                                                                   Visibility="{Binding MentionsMe, Converter={StaticResource BoolToVis}}"/>
+                                                        <!-- DM encryption: 🔒 PKI end-to-end, 🔓 channel key -->
+                                                        <TextBlock Text="{Binding PkiGlyph}" FontSize="10" FontFamily="Segoe UI Emoji"
+                                                                   ToolTip="{Binding PkiTooltip}" VerticalAlignment="Center" Margin="0,0,6,0"
+                                                                   Visibility="{Binding HasPkiGlyph, Converter={StaticResource BoolToVis}}"/>
                                                         <TextBlock Text="{Binding ChannelName}"
                                                                    FontSize="9.5" Foreground="{DynamicResource MsgSubtleFg}"
                                                                    VerticalAlignment="Center" Margin="0,0,10,0">
@@ -1323,6 +1331,15 @@
                                 ToolTip="{DynamicResource StrFormatLink}" Click="FormatLink_Click">
                             <TextBlock Text="🔗" FontFamily="Segoe UI Emoji"/>
                         </Button>
+                        <!-- Emoji picker for the input (#94) -->
+                        <Button Width="30" Height="26" Padding="0" Margin="0,0,4,0"
+                                ToolTip="{DynamicResource StrEmojiPickerTip}" Click="EmojiPicker_Click">
+                            <TextBlock Text="😀" FontFamily="Segoe UI Emoji"/>
+                        </Button>
+                        <!-- Bytes of the current text vs. what one packet carries (#98) -->
+                        <TextBlock x:Name="MessageByteCounter" FontSize="10" Foreground="Gray"
+                                   VerticalAlignment="Center" Margin="10,0,0,0"
+                                   ToolTip="{DynamicResource StrMsgByteCounterTip}"/>
                     </StackPanel>
 
                     <Grid Margin="10">
@@ -1338,7 +1355,7 @@
                                 ui:ControlHelper.PlaceholderText="{DynamicResource StrMessagePlaceholder}"
                                 VerticalContentAlignment="Center"
                                 Padding="10"
-                                MaxLength="200"
+                                TextChanged="MessageTextBox_TextChanged"
                                 AcceptsReturn="True"
                                 TextWrapping="Wrap"
                                 MaxHeight="120"
@@ -2597,6 +2614,16 @@
                                     <TextBlock Text="{DynamicResource StrKioskForgotHint}"
                                               FontStyle="Italic" Foreground="Gray" FontSize="11"
                                               TextWrapping="Wrap" Margin="0,8,0,0"/>
+                                </StackPanel>
+                            </GroupBox>
+
+                            <!-- Connection (#99) -->
+                            <GroupBox Header="{DynamicResource StrConnectionGroup}" Margin="0,0,0,16">
+                                <StackPanel Margin="10">
+                                    <CheckBox x:Name="AutoConnectCheckBox"
+                                             Content="{DynamicResource StrAutoConnectOnStart}" Margin="0,0,0,6"/>
+                                    <TextBlock Text="{DynamicResource StrAutoConnectOnStartHint}"
+                                               TextWrapping="Wrap" FontSize="11" Foreground="Gray"/>
                                 </StackPanel>
                             </GroupBox>
 
