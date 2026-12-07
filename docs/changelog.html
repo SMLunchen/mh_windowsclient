@@ -194,10 +194,10 @@
   <div class="version-entry current">
     <div class="version-header">
       <span class="version-tag tag-latest">v1.7.3.8</span>
-      <span class="version-date">2026-11-30</span>
-      Issue-Runde: Virtual-Node-Port, Node-Filter, „Zuletzt gesehen“, DM-Fenster mit Haken, Emoji-Picker, @-Erwähnungen, Auto-Connect
+      <span class="version-date">2026-12-07</span>
+      Issue-Runde: Virtual-Node-Port und -Replay, Node-Filter, „Zuletzt gesehen“, DM-Fenster mit Haken, Emoji-Picker, @-Erwähnungen, Auto-Connect, Nodes ignorieren/löschen, Direktverbindung aus dem eigenen Gedächtnis
     </div>
-    <p class="version-desc">Fünf GitHub-Issues aus der Community behoben, drei Wünsche umgesetzt und drei Rückmeldungen zu 1.7.3.7 geklärt: Alte Nachrichten tauchten nach dem Start „von selbst“ auf, DM-Unterhaltungen fehlten in der Seitenleiste und Direktnachrichten trugen den Kanalnamen „LongFast“. Alle drei hatten eine konkrete Ursache im Client, ein Löschen der Datenbanken war nicht nötig.</p>
+    <p class="version-desc">Fünf GitHub-Issues aus der Community behoben, drei Wünsche umgesetzt und drei Rückmeldungen zu 1.7.3.7 geklärt: Alte Nachrichten tauchten nach dem Start „von selbst“ auf, DM-Unterhaltungen fehlten in der Seitenleiste und Direktnachrichten trugen den Kanalnamen „LongFast“. Alle drei hatten eine konkrete Ursache im Client, ein Löschen der Datenbanken war nicht nötig. Nachtrag vom 7.12.: Der Virtual Node spielt PC-Nachrichten ans Handy (#100), der Reaktions-Tooltip passt zum Chat (#101), Nodes lassen sich löschen und ignorieren (#103, #104), und ob ein Node „direkt“ ist, entscheidet das eigene Gedächtnis des Clients statt des zuletzt gehörten Pakets.</p>
 
     <div class="cl-section fixed">
       <h3>🐛 Behoben</h3>
@@ -210,6 +210,7 @@
           <li><strong>Alte Nachrichten „von selbst“ geladen:</strong> Der Nachlader feuerte bei jedem Scroll-Ereignis, solange die Liste oben stand – eine kurze Liste steht immer oben, also wurde die ganze Datenbank geladen. Jetzt lädt nur echtes Hochscrollen nach; jeder Kanal und jede Unterhaltung startet mit den neuesten 20 Nachrichten plus den letzten 24 h, und eine Unterhaltung, die das Fenster nicht füllt, holt beim Öffnen genau eine Seite mehr.</li>
           <li><strong>DM-Unterhaltungen fehlten in der Seitenleiste:</strong> Sie wurde nur aus den DMs der letzten 24 h aufgebaut. Jetzt listet sie alle Unterhaltungen, neueste zuerst.</li>
           <li><strong>Direktnachrichten mit „LongFast“ beschriftet:</strong> Das war nur der Name von Kanalindex 0, auf dem jede DM läuft – über die Verschlüsselung sagte es nichts. Jetzt nennt die Fußzeile den Gesprächspartner, und ein Schloss zeigt sie: 🔒 Ende-zu-Ende (PKI), 🔓 Kanalschlüssel (der Absender hatte keinen Public Key des Gegenübers).</li>
+          <li><strong>#101 Mouseover auf Reaktionen im Stil der Reaktionen:</strong> Der Tooltip „wer hat womit reagiert“ ist jetzt eine abgerundete Blase in den Farben der Sprechblasen, eine Zeile je Emoji in Chip-Größe plus Namen – im Kanal-Chat und im DM-Fenster.</li>
         </ul>
       </div>
     </div>
@@ -221,6 +222,10 @@
           <li><strong>#99 Automatisch verbinden beim Start:</strong> Einstellungen → Verbindung; gilt für den zuletzt benutzten Typ, bei Bluetooth sucht der Client erst nach Geräten.</li>
           <li><strong>#94 / #92 Emoji-Picker:</strong> 😀-Knopf in der Formatierungsleiste des Kanal-Chats und des DM-Fensters, kompletter Emoji-Katalog nach Kategorien mit Suche, Schnellauswahl und zuletzt verwendete; derselbe Picker bei den Reaktionen.</li>
           <li><strong>#93 @-Erwähnungen:</strong> „@“ öffnet eine Vorschlagsliste aus der Node-Liste. Gesendet wird die Node-ID wie bei der Android-App, angezeigt der Name; wer dich erwähnt, bekommt @-Markierung und eigenen Toast.</li>
+          <li><strong>#100 Virtual Node spielt PC-Nachrichten ans Handy:</strong> Was am PC getippt wird (Kanal, DM, Reaktion), bekommt jede verbundene App als Kopie, gestempelt wie vom Gerät und mit derselben Paket-ID – also auch mit den Zustell-Haken. Die Firmware selbst spiegelt eigene Pakete eines Clients nur, wenn sie an den Node adressiert sind.</li>
+          <li><strong>#103 Node aus der Node-DB löschen:</strong> Rechtsklick → „🗑 Aus Node-DB löschen“ schickt remove_by_nodenum ans Gerät und entfernt den Node aus Liste, Karte und Namensspeicher; Telemetrie und Nachrichten bleiben, der Node kommt wieder, sobald er gehört wird.</li>
+          <li><strong>#104 Node ignorieren wie Android:</strong> Rechtsklick → „🚫 Node ignorieren“ setzt das Flag am Gerät, die Firmware verwirft dann alle Pakete des Nodes im Router. Ignorierte Nodes tragen 🚫 und sind ausgeblendet, bis der neue Filter „Ignorierte anzeigen“ gesetzt ist.</li>
+          <li><strong>Direktverbindung aus dem eigenen Gedächtnis:</strong> Ob ein Node „direkt“ ist, entscheidet nicht mehr das zuletzt gehörte Paket, sondern was der Client selbst gesehen hat: direkt gehörte Pakete, Funkpakete beliebiger Hop-Zahl, MQTT-Kopien und Nachbarinfo-/Traceroute-Belege, dass der Node uns direkt hört. Funkkontakte zählen 48 Stunden; eine MQTT- oder Relais-Kopie wirft einen Nachbarn nicht mehr raus, ein Nur-MQTT-Node rotiert nach zwei Tagen. Das Wissen überlebt Neustarts (telemetry.db), die Node-DB des Geräts ist nur noch Ersatz. Filter, Kachelfarbe und Nachbarlinien folgen dem; die SNR-Spalte zeigt weiter „4,5 / MQTT“ und erklärt im Tooltip die Einstufung. Unbekannte Hop-Zahl zählt nicht mehr als direkt („? Hops“), wie in der Android-App.</li>
         </ul>
       </div>
     </div>
@@ -1661,10 +1666,10 @@
   <div class="version-entry current">
     <div class="version-header">
       <span class="version-tag tag-latest">v1.7.3.8</span>
-      <span class="version-date">2026-11-30</span>
-      Issue round: virtual node port, node filters, "last seen", DM window with ticks, emoji picker, @mentions, auto-connect
+      <span class="version-date">2026-12-07</span>
+      Issue round: virtual node port and replay, node filters, "last seen", DM window with ticks, emoji picker, @mentions, auto-connect, ignore/delete nodes, direct link from our own memory
     </div>
-    <p class="version-desc">Five community GitHub issues fixed, three wishes implemented and three reports about 1.7.3.7 cleared up: old messages appeared "on their own" after a start, DM conversations were missing from the sidebar and direct messages carried the channel name "LongFast". All three had a concrete cause in the client; deleting the databases was not necessary.</p>
+    <p class="version-desc">Five community GitHub issues fixed, three wishes implemented and three reports about 1.7.3.7 cleared up: old messages appeared "on their own" after a start, DM conversations were missing from the sidebar and direct messages carried the channel name "LongFast". All three had a concrete cause in the client; deleting the databases was not necessary. Addendum of 7 Dec: the virtual node replays PC messages to the phone (#100), the reaction tooltip matches the chat (#101), nodes can be deleted and ignored (#103, #104), and whether a node is "direct" is decided by the client's own memory instead of the last packet heard.</p>
 
     <div class="cl-section fixed">
       <h3>🐛 Fixed</h3>
@@ -1677,6 +1682,7 @@
           <li><strong>Old messages loaded "on their own":</strong> the history loader fired on every scroll event while the list sat at the top – a short list always does, so the whole database came in. Now only a real scroll-up loads more; every channel and conversation starts with its newest 20 messages plus the last 24 h, and a conversation that does not fill the window pulls exactly one more page when opened.</li>
           <li><strong>DM conversations missing from the sidebar:</strong> it was built from the last 24 h of DMs only. It now lists every conversation, most recent first.</li>
           <li><strong>Direct messages labelled "LongFast":</strong> that was merely the name of channel index 0, which every DM rides on – it said nothing about encryption. The footer now names the partner, and a lock shows it: 🔒 end-to-end (PKI), 🔓 channel key (the sender had no public key for the peer).</li>
+          <li><strong>#101 Reaction mouseover in the style of the reactions:</strong> the "who reacted with what" tooltip is now a rounded bubble in the chat bubble colours, one line per emoji at chip size plus the names – in the channel chat and the DM window.</li>
         </ul>
       </div>
     </div>
@@ -1688,6 +1694,10 @@
           <li><strong>#99 Auto-connect on start:</strong> Settings → Connection; applies to the last used connection type, Bluetooth scans for devices first.</li>
           <li><strong>#94 / #92 Emoji picker:</strong> 😀 button in the formatting bar of the channel chat and the DM window, the full emoji catalogue by category with search, quick picks and recently used; the same picker for reactions.</li>
           <li><strong>#93 @mentions:</strong> "@" opens suggestions from the node list. The node id is sent, like the Android app does, the name is shown; being mentioned gets an @ badge and a toast of its own.</li>
+          <li><strong>#100 Virtual node replays PC messages to the phone:</strong> whatever is typed on the PC (channel, DM, reaction) reaches every connected app as a copy stamped like the device would, with the same packet id – so the delivery ticks follow. The firmware itself only mirrors a client's own packets when they are addressed to the node.</li>
+          <li><strong>#103 Delete a node from the node DB:</strong> right-click → "🗑 Delete from node DB" sends remove_by_nodenum to the device and drops the node from list, map and name store; telemetry and messages stay, the node returns once it is heard again.</li>
+          <li><strong>#104 Ignore a node like Android:</strong> right-click → "🚫 Ignore node" sets the flag on the device, the firmware then drops all of the node's packets in the router. Ignored nodes carry 🚫 and stay hidden until the new "Show ignored" filter is ticked.</li>
+          <li><strong>Direct link from our own memory:</strong> whether a node is "direct" is no longer decided by the last packet heard but by what the client itself has seen: packets heard directly, radio packets with any hop count, MQTT copies, and neighbor-info/traceroute evidence that the node hears us directly. Radio contacts count for 48 hours; an MQTT or relayed copy no longer throws a neighbour out, an MQTT-only node rotates out after two days. The memory survives restarts (telemetry.db), the device's NodeDB is only a fallback. Filters, tile colour and neighbour lines follow it; the SNR column keeps showing "4.5 / MQTT" and explains the classification in its tooltip. An unknown hop count no longer counts as direct ("? Hops"), as in the Android app.</li>
         </ul>
       </div>
     </div>
