@@ -257,12 +257,7 @@ public partial class DirectMessagesWindow : Window
     private static Models.MessageItem DbEntryToMessageItem(Models.MessageDbEntry e)
     {
         var dt = DateTimeOffset.FromUnixTimeSeconds(e.Timestamp).ToLocalTime().DateTime;
-        var today = DateTime.Today;
-        var timeStr = dt.Date == today
-            ? dt.ToString("HH:mm")
-            : dt.Date == today.AddDays(-1)
-                ? $"Gestern {dt:HH:mm}"
-                : dt.ToString("dd.MM. HH:mm");
+        var timeStr = Models.MessageItem.FormatTime(dt);
         return new Models.MessageItem
         {
             Id            = e.PacketId,

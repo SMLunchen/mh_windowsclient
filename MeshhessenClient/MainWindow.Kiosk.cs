@@ -634,12 +634,7 @@ public partial class MainWindow
     private static Models.MessageItem DbEntryToMessageItem(Models.MessageDbEntry e)
     {
         var dt = DateTimeOffset.FromUnixTimeSeconds(e.Timestamp).ToLocalTime();
-        var today = DateTime.Today;
-        string timeStr = dt.Date == today
-            ? dt.ToString("HH:mm")
-            : dt.Date == today.AddDays(-1)
-                ? $"Gestern {dt:HH:mm}"
-                : dt.ToString("dd.MM. HH:mm");
+        string timeStr = Models.MessageItem.FormatTime(dt.LocalDateTime);
 
         return new Models.MessageItem
         {
