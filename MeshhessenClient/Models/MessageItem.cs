@@ -18,10 +18,20 @@ public class MessageItem : INotifyPropertyChanged
 {
     public string Time { get; set; } = string.Empty;
 
-    // Sortable timestamp for chronological ordering of the chat (live = arrival
-    // time, DB-restored = the stored time). Defaults to construction time so a
-    // message without an explicit value still sorts sensibly.
+    // Sortable timestamp for chronological ordering of the chat (received = the packet's rx_time, i.e. when
+    // OUR node heard it — the firmware back-dates packets it queued for the phone while no app was connected,
+    // so a connect backlog keeps its real times, as in the Android app; own = send time; DB-restored = the
+    // stored time). Defaults to construction time so a message without an explicit value still sorts sensibly.
     public DateTime SortTime { get; set; } = DateTime.Now;
+
+    /// <summary>Chat time label: "HH:mm" today, "Gestern HH:mm" yesterday, "dd.MM. HH:mm" before that.</summary>
+    public static string FormatTime(DateTime dt)
+    {
+        var today = DateTime.Today;
+        if (dt.Date == today) return dt.ToString("HH:mm");
+        if (dt.Date == today.AddDays(-1)) return $"{Loc("StrTimeYesterday")} {dt:HH:mm}";
+        return dt.ToString("dd.MM. HH:mm");
+    }
 
     /// <summary>Insert <paramref name="msg"/> into a time-ordered list at the right
     /// position (ascending SortTime). Scans from the end, so appending the newest

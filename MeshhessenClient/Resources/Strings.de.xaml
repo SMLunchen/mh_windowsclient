@@ -1433,6 +1433,9 @@ Abhilfe: Abstand verringern oder einen Bluetooth-Adapter mit externer Antenne nu
     <sys:String x:Key="StrNodeDeleteConfirm">{0} ({1}) aus der Node-DB des Geräts und aus diesem Client löschen?&#10;&#10;Der Node erscheint wieder, sobald er das nächste Mal gehört wird. Telemetrie-Verlauf und Nachrichten bleiben erhalten.</sys:String>
     <sys:String x:Key="StrNodeDeleted">{0} aus der Node-DB gelöscht</sys:String>
 
+    <!-- Chat time label for a message from the previous day ("Gestern 08:31") -->
+    <sys:String x:Key="StrTimeYesterday">Gestern</sys:String>
+
     <!-- Waypoint status -->
     <sys:String x:Key="StrWpCreatedStatus">Waypoint {0} erstellt und gesendet.</sys:String>
 

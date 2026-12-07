@@ -1601,9 +1601,11 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             int encHops = (packet.HopStart == 0 || packet.HopLimit > packet.HopStart)
                 ? -1 : (int)(packet.HopStart - packet.HopLimit);
 
+            var encHeardAt = PacketHeardAt(packet);
             var messageItem = new MessageItem
             {
-                Time = DateTime.Now.ToString("HH:mm"),
+                Time = MessageItem.FormatTime(encHeardAt),
+                SortTime = encHeardAt,
                 From = fromName,
                 FromId = packet.From,
                 ToId = packet.To,
@@ -2344,10 +2346,15 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             int hops = (packet.HopStart == 0 || packet.HopLimit > packet.HopStart)
                 ? -1 : (int)(packet.HopStart - packet.HopLimit);
 
+            // The packet's rx_time (when our node heard it), not the moment we process it: the firmware queues
+            // packets for the phone while no app is connected and back-dates their rx_time, so a backlog after
+            // connecting keeps its real times — before, every backlog message carried the connect time.
+            var heardAt = PacketHeardAt(packet);
             var messageItem = new MessageItem
             {
                 Id = packet.Id,
-                Time = DateTime.Now.ToString("HH:mm"),
+                Time = MessageItem.FormatTime(heardAt),
+                SortTime = heardAt,
                 From = fromName,
                 FromId = packet.From,
                 ToId = packet.To,

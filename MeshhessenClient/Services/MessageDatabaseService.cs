@@ -103,7 +103,9 @@ VALUES
      $rid, $rfn, $rp, $sc, $sn, $pid, $cipher,
      $hops, $snr, $rssi, $pki)";
 
-            cmd.Parameters.AddWithValue("$ts",   DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+            // The message's own time (rx_time of the packet / send time), not the insert moment: a backlog
+            // delivered after connecting keeps its real times in the history as well.
+            cmd.Parameters.AddWithValue("$ts",   new DateTimeOffset(msg.SortTime).ToUnixTimeSeconds());
             cmd.Parameters.AddWithValue("$fn",   msg.From ?? string.Empty);
             cmd.Parameters.AddWithValue("$fi",   (long)msg.FromId);
             cmd.Parameters.AddWithValue("$ti",   (long)msg.ToId);
