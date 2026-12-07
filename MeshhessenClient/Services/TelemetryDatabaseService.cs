@@ -43,7 +43,8 @@ CREATE TABLE IF NOT EXISTS packet_rx (
     rx_rssi      INTEGER,
     hop_count    INTEGER,
     want_ack     INTEGER DEFAULT 0,
-    ack_received INTEGER DEFAULT 0
+    ack_received INTEGER DEFAULT 0,
+    via_mqtt     INTEGER
 );
 CREATE INDEX IF NOT EXISTS idx_pkt_node_time ON packet_rx(node_id, timestamp);
 CREATE INDEX IF NOT EXISTS idx_pkt_id ON packet_rx(packet_id);
@@ -204,6 +205,16 @@ CREATE TABLE IF NOT EXISTS node_identity (
             }
             catch { /* column already exists */ }
         }
+
+        // packet_rx.via_mqtt — added with the RF-memory link classification (NodeInfo.Link). NULL = row predates
+        // the column; such rows count as a radio reception only when they carry an RSSI (an MQTT reception has none).
+        try
+        {
+            using var add = con.CreateCommand();
+            add.CommandText = "ALTER TABLE packet_rx ADD COLUMN via_mqtt INTEGER";
+            add.ExecuteNonQuery();
+        }
+        catch { /* column already exists */ }
 
         // Cleanup (idempotent): SNR 0 in traceroute evidence means "no RF measurement"
         // (rx_snr of an MQTT-downlinked packet is 0; the firmware appends it unfiltered).
@@ -444,15 +455,16 @@ ORDER BY timestamp ASC";
 
     // ── Write methods ─────────────────────────────────────────────────────────
 
-    public void InsertPacketRx(uint nodeId, uint packetId, DateTime timestamp, float snr, int rssi, int? hopCount, bool wantAck)
+    public void InsertPacketRx(uint nodeId, uint packetId, DateTime timestamp, float snr, int rssi, int? hopCount, bool wantAck,
+                               bool viaMqtt = false)
     {
         lock (_lock)
         {
             using var con = Open();
             using var cmd = con.CreateCommand();
             cmd.CommandText = @"
-INSERT INTO packet_rx (node_id, packet_id, timestamp, rx_snr, rx_rssi, hop_count, want_ack, ack_received)
-VALUES ($n, $pid, $ts, $snr, $rssi, $hops, $wa, 0)";
+INSERT INTO packet_rx (node_id, packet_id, timestamp, rx_snr, rx_rssi, hop_count, want_ack, ack_received, via_mqtt)
+VALUES ($n, $pid, $ts, $snr, $rssi, $hops, $wa, 0, $mqtt)";
             cmd.Parameters.AddWithValue("$n",    (long)nodeId);
             cmd.Parameters.AddWithValue("$pid",  (long)packetId);
             cmd.Parameters.AddWithValue("$ts",   ToUnix(timestamp));
@@ -460,9 +472,14 @@ VALUES ($n, $pid, $ts, $snr, $rssi, $hops, $wa, 0)";
             cmd.Parameters.AddWithValue("$rssi", rssi != 0  ? rssi : (object)DBNull.Value);
             cmd.Parameters.AddWithValue("$hops", hopCount.HasValue ? hopCount.Value : (object)DBNull.Value);
             cmd.Parameters.AddWithValue("$wa",   wantAck ? 1 : 0);
+            cmd.Parameters.AddWithValue("$mqtt", viaMqtt ? 1 : 0);
             cmd.ExecuteNonQuery();
         }
     }
+
+    /// <summary>Direct reception as the SNR/RSSI queries define it: 0 hops (an unknown hop count is NOT local),
+    /// not via MQTT. Rows older than the via_mqtt column pass; they never carry an RSSI/SNR for MQTT receptions.</summary>
+    private const string DirectRxFilter = "hop_count = 0 AND (via_mqtt IS NULL OR via_mqtt = 0)";
 
     public void MarkAckReceived(uint packetId)
     {
@@ -770,10 +787,10 @@ VALUES ($o, $n, $snr, $src, $ts)";
         if (observer == myNodeId && myNodeId != 0)
         {
             using var cmd = con.CreateCommand();
-            cmd.CommandText = @"
+            cmd.CommandText = $@"
 SELECT rx_snr FROM packet_rx
 WHERE node_id=$n AND timestamp>=$s AND rx_snr IS NOT NULL
-  AND (hop_count = 0 OR hop_count IS NULL)";
+  AND {DirectRxFilter}";
             cmd.Parameters.AddWithValue("$n", (long)neighbor);
             cmd.Parameters.AddWithValue("$s", since);
             using var r = cmd.ExecuteReader();
@@ -790,10 +807,10 @@ WHERE node_id=$n AND timestamp>=$s AND rx_snr IS NOT NULL
         var samples = new List<double>();
         using var con = Open();
         using var cmd = con.CreateCommand();
-        cmd.CommandText = @"
+        cmd.CommandText = $@"
 SELECT rx_rssi FROM packet_rx
 WHERE node_id=$n AND timestamp>=$s AND rx_rssi IS NOT NULL AND rx_rssi != 0
-  AND (hop_count = 0 OR hop_count IS NULL)";
+  AND {DirectRxFilter}";
         cmd.Parameters.AddWithValue("$n", (long)nodeId);
         cmd.Parameters.AddWithValue("$s", since);
         using var r = cmd.ExecuteReader();
@@ -1231,10 +1248,10 @@ LIMIT 50";
         };
 
         // SNR/RSSI describe OUR link to the node — only direct receptions count (a relayed
-        // packet's rx_snr/rssi is the last hop's, not the originator's). NULL hop count
-        // (old firmware) is treated as local, like everywhere else in the client.
+        // packet's rx_snr/rssi is the last hop's, not the originator's; an unknown hop count
+        // is not direct, like everywhere else in the client).
         string hopFilter = table == "packet_rx" && (col == "rx_snr" || col == "rx_rssi")
-            ? " AND (hop_count = 0 OR hop_count IS NULL)"
+            ? $" AND {DirectRxFilter}"
             : "";
 
         using var con = Open();
@@ -1375,7 +1392,7 @@ ORDER BY bucket";
 
         // Direct receptions only for SNR/RSSI (see GetTimeSeries)
         string hopFilter = table == "packet_rx" && (col == "rx_snr" || col == "rx_rssi")
-            ? " AND (hop_count = 0 OR hop_count IS NULL)"
+            ? $" AND {DirectRxFilter}"
             : "";
 
         var sums   = new double[effectiveDays, 24];
@@ -2278,17 +2295,17 @@ GROUP BY node_id";
         long since = Since(days);
         using var con = Open();
         using var cmd = con.CreateCommand();
-        // Direct receptions only (hop_count 0; NULL = unknown is treated as local, like the
-        // rest of the client) — a relayed packet's rx_snr is the LAST HOP's SNR and must not
-        // be restored as the originator's signal quality (it painted far nodes red/green).
-        cmd.CommandText = @"
+        // Direct receptions only (hop_count 0, not MQTT; an unknown hop count is not local) — a
+        // relayed packet's rx_snr is the LAST HOP's SNR and must not be restored as the
+        // originator's signal quality (it painted far nodes red/green).
+        cmd.CommandText = $@"
 SELECT node_id, rx_snr FROM packet_rx
 WHERE timestamp = (
     SELECT MAX(timestamp) FROM packet_rx p2
     WHERE p2.node_id = packet_rx.node_id AND p2.timestamp >= $s AND p2.rx_snr IS NOT NULL
-      AND (p2.hop_count = 0 OR p2.hop_count IS NULL)
+      AND p2.hop_count = 0 AND (p2.via_mqtt IS NULL OR p2.via_mqtt = 0)
 )
-AND timestamp >= $s AND rx_snr IS NOT NULL AND (hop_count = 0 OR hop_count IS NULL)";
+AND timestamp >= $s AND rx_snr IS NOT NULL AND {DirectRxFilter}";
         cmd.Parameters.AddWithValue("$s", since);
         var result = new Dictionary<uint, float>();
         using var r = cmd.ExecuteReader();
@@ -2330,7 +2347,7 @@ AND timestamp >= $s AND battery_percent IS NOT NULL";
         return con;
     }
 
-    /// Returns the most recent 0-hop (direct HF) contact for a node: timestamp + SNR + RSSI.
+    /// Returns the most recent 0-hop (direct HF, not MQTT) contact for a node: timestamp + SNR + RSSI.
     public (DateTime? LastSeen, float? Snr, int? Rssi) GetDirectNeighborContact(uint nodeId)
     {
         lock (_lock)
@@ -2340,7 +2357,7 @@ AND timestamp >= $s AND battery_percent IS NOT NULL";
             // SQLite: non-aggregated columns come from the MAX(timestamp) row
             cmd.CommandText =
                 "SELECT MAX(timestamp), rx_snr, rx_rssi FROM packet_rx " +
-                "WHERE node_id = $n AND hop_count = 0 GROUP BY node_id";
+                $"WHERE node_id = $n AND rx_rssi IS NOT NULL AND {DirectRxFilter} GROUP BY node_id";
             cmd.Parameters.AddWithValue("$n", (long)nodeId);
             using var r = cmd.ExecuteReader();
             if (!r.Read() || r.IsDBNull(0)) return (null, null, null);
@@ -2348,6 +2365,130 @@ AND timestamp >= $s AND battery_percent IS NOT NULL";
             float? snr  = r.IsDBNull(1) ? null : (float)r.GetDouble(1);
             int?   rssi = r.IsDBNull(2) ? null : (int)r.GetInt64(2);
             return (ts, snr, rssi);
+        }
+    }
+
+    /// <summary>What our own records say about how a node reached us — the basis of <c>NodeInfo.Link</c>,
+    /// independent of the device NodeDB whose rows rotate out. Direct = our radio heard it with 0 hops (real
+    /// RSSI, not MQTT; or an rf_links row we observed), RF = any hop count over our radio, MQTT = packets flagged
+    /// via_mqtt, HeardUs = the node's own report (NeighborInfo list / traceroute leg) of hearing us directly.
+    /// Rows written before the via_mqtt column count as radio receptions only when they carry an RSSI.</summary>
+    public sealed record LinkEvidence(uint NodeId)
+    {
+        public DateTime? LastRfAt     { get; init; }
+        public int?      LastRfHops   { get; init; }
+        public DateTime? LastDirectAt { get; init; }
+        public float?    DirectSnr    { get; init; }
+        public int?      DirectRssi   { get; init; }
+        public DateTime? LastMqttAt   { get; init; }
+        public DateTime? HeardUsAt    { get; init; }
+        public float?    HeardUsSnr   { get; init; }
+    }
+
+    public Dictionary<uint, LinkEvidence> GetLinkEvidence(uint myNodeId)
+    {
+        var result = new Dictionary<uint, LinkEvidence>();
+        LinkEvidence Get(uint id) => result.TryGetValue(id, out var e) ? e : (result[id] = new LinkEvidence(id));
+        const string radio = "rx_rssi IS NOT NULL AND (via_mqtt IS NULL OR via_mqtt = 0)";
+
+        lock (_lock)
+        {
+            using var con = Open();
+
+            // SQLite: the bare columns of a MAX() query come from the row holding the maximum.
+            using (var cmd = con.CreateCommand())
+            {
+                cmd.CommandText = $"SELECT node_id, MAX(timestamp), hop_count FROM packet_rx WHERE {radio} GROUP BY node_id";
+                using var r = cmd.ExecuteReader();
+                while (r.Read())
+                {
+                    var id = (uint)r.GetInt64(0);
+                    result[id] = Get(id) with
+                    {
+                        LastRfAt   = FromUnix(r.GetInt64(1)),
+                        LastRfHops = r.IsDBNull(2) ? null : (int)r.GetInt64(2),
+                    };
+                }
+            }
+            using (var cmd = con.CreateCommand())
+            {
+                cmd.CommandText = $"SELECT node_id, MAX(timestamp), rx_snr, rx_rssi FROM packet_rx WHERE {radio} AND hop_count = 0 GROUP BY node_id";
+                using var r = cmd.ExecuteReader();
+                while (r.Read())
+                {
+                    var id = (uint)r.GetInt64(0);
+                    result[id] = Get(id) with
+                    {
+                        LastDirectAt = FromUnix(r.GetInt64(1)),
+                        DirectSnr    = r.IsDBNull(2) ? null : (float)r.GetDouble(2),
+                        DirectRssi   = r.IsDBNull(3) ? null : (int)r.GetInt64(3),
+                    };
+                }
+            }
+            using (var cmd = con.CreateCommand())
+            {
+                cmd.CommandText = "SELECT node_id, MAX(timestamp) FROM packet_rx WHERE via_mqtt = 1 GROUP BY node_id";
+                using var r = cmd.ExecuteReader();
+                while (r.Read())
+                {
+                    var id = (uint)r.GetInt64(0);
+                    result[id] = Get(id) with { LastMqttAt = FromUnix(r.GetInt64(1)) };
+                }
+            }
+            if (myNodeId != 0)
+            {
+                // Links WE observed (own 0-hop receptions, the last leg of a traceroute reply): direct evidence
+                // with no retention limit — the map's "permanent" neighbour lines rely on it.
+                using (var cmd = con.CreateCommand())
+                {
+                    cmd.CommandText = "SELECT neighbor, MAX(last_seen), snr FROM rf_links WHERE observer = $me GROUP BY neighbor";
+                    cmd.Parameters.AddWithValue("$me", (long)myNodeId);
+                    using var r = cmd.ExecuteReader();
+                    while (r.Read())
+                    {
+                        var id = (uint)r.GetInt64(0);
+                        var at = FromUnix(r.GetInt64(1));
+                        var e  = Get(id);
+                        if (e.LastDirectAt is DateTime known && known >= at) continue;
+                        result[id] = e with
+                        {
+                            LastDirectAt = at,
+                            DirectSnr    = r.IsDBNull(2) ? e.DirectSnr : (float)r.GetDouble(2),
+                        };
+                    }
+                }
+                // Links where WE are the neighbour: the observer reported hearing us directly.
+                using (var cmd = con.CreateCommand())
+                {
+                    cmd.CommandText = "SELECT observer, MAX(last_seen), snr FROM rf_links WHERE neighbor = $me GROUP BY observer";
+                    cmd.Parameters.AddWithValue("$me", (long)myNodeId);
+                    using var r = cmd.ExecuteReader();
+                    while (r.Read())
+                    {
+                        var id = (uint)r.GetInt64(0);
+                        result[id] = Get(id) with
+                        {
+                            HeardUsAt  = FromUnix(r.GetInt64(1)),
+                            HeardUsSnr = r.IsDBNull(2) ? null : (float)r.GetDouble(2),
+                        };
+                    }
+                }
+            }
+        }
+        return result;
+    }
+
+    /// <summary>Forgets a node's locally remembered identity (names, hardware, role) — used when the node is
+    /// deleted from the device NodeDB so it does not come back named from this store.</summary>
+    public void DeleteNodeIdentity(uint nodeId)
+    {
+        lock (_lock)
+        {
+            using var con = Open();
+            using var cmd = con.CreateCommand();
+            cmd.CommandText = "DELETE FROM node_identity WHERE node_id = $n";
+            cmd.Parameters.AddWithValue("$n", (long)nodeId);
+            cmd.ExecuteNonQuery();
         }
     }
 

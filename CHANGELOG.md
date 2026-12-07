@@ -7,6 +7,21 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ---
 
+## [Unreleased]
+
+### 🐛 Fehlerbehebungen
+
+- **#101 Mouseover auf Reaktionen im Stil der Reaktionen:** Der Tooltip „wer hat womit reagiert“ war der nackte System-Tooltip. Jetzt ist er eine abgerundete Blase in den Farben der Sprechblasen, eine Zeile je Emoji (Farb-Emoji in Chip-Größe, dahinter die Namen), im Kanal-Chat und im DM-Fenster. Test: `ReactionLinesTests`
+
+### ✨ Neu
+
+- **#100 Virtual Node spielt PC-Nachrichten ans Handy:** Was am PC getippt wurde (Kanalnachrichten, DMs, Reaktionen), erschien in einer über den Virtual Node verbundenen Handy-App nicht – die Firmware spiegelt eigene Pakete eines Clients nur dann an die anderen Clients, wenn sie an den Node selbst adressiert sind. Der Client schickt jetzt nach jedem Senden eine Kopie des Pakets an alle Virtual-Node-Clients, gestempelt wie vom Gerät (Absender = eigener Node, `rx_time`, `pki_encrypted` bei Ende-zu-Ende-DMs, damit die Android-App sie in der PKI-Unterhaltung ablegt); die Paket-ID bleibt dieselbe, also sieht das Handy auch die Zustell-Haken aus den Routing-ACKs. Tests: `LocalEchoTests`
+- **#103 Node aus der Node-DB löschen:** Rechtsklick (Liste und Kachel) → „🗑 Aus Node-DB löschen“ schickt wie die Android-App `remove_by_nodenum` ans Gerät und entfernt den Node aus Liste, Karte und dem lokalen Namensspeicher; Telemetrie-Verlauf und Nachrichten bleiben. Der Node kommt wieder, sobald er das nächste Mal gehört wird. Nicht für den eigenen Node
+- **#104 Node ignorieren (wie Android):** Rechtsklick → „🚫 Node ignorieren“ / „Nicht mehr ignorieren“ setzt `set_ignored_node` / `remove_ignored_node` am Gerät; die Firmware verwirft dann alle Pakete des Nodes schon im Router (keine Nachrichten, keine Updates, an keine App). Das Flag `is_ignored` wird aus der Node-DB übernommen, ignorierte Nodes tragen 🚫 und sind in der Liste ausgeblendet, bis der neue Filter „Ignorierte anzeigen“ (gespeichert, `NodeFilterShowIgnored`) gesetzt ist; selbst entschlüsselte Pakete (MQTT-Proxy) ignorierter Nodes bleiben ebenfalls draußen. Tests: `NodeIgnoreRemoveTests`
+- **Direktverbindung aus dem eigenen Gedächtnis statt aus dem letzten Paket:** Bisher entschied allein das zuletzt gehörte Paket, ob ein Node „direkt“ war – eine über MQTT oder per Relais hereingekommene Kopie warf einen Nachbarn sofort aus dem Filter, und beim Verbinden galt nur, was die Node-DB des Geräts noch wusste (deren Zeilen rotieren raus). Jetzt führt der Client je Node eine eigene Link-Einstufung (`NodeInfo.Link`: direkt / Funk / nur MQTT / unbekannt) aus dem, was *er selbst* gesehen hat: direkt gehörte Pakete (0 Hops, nicht MQTT, mit RSSI), per Funk gehörte Pakete beliebiger Hop-Zahl, MQTT-Kopien, und Nachbarinfo-/Traceroute-Belege, dass der Node *uns* direkt hört (nur für Nodes, die wir selbst per Funk hören – eine MQTT-Kopie kann nie zum Direktkontakt werden). Funkkontakte zählen 48 Stunden; ein Node, der nur noch über MQTT kommt, rotiert danach raus. Beim Verbinden wird dieses Wissen aus `telemetry.db` (`packet_rx` mit neuer Spalte `via_mqtt`, `rf_links`) wiederhergestellt, die Node-DB des Geräts dient nur noch als Ersatz, wenn wir selbst nichts haben. Folgen: Filter „Nur Direktverbindungen“, „MQTT ausblenden“ (blendet jetzt *nur-MQTT*-Nodes aus), Kachel-/Avatarfarbe und Nachbarlinien der Karte (48 h statt 24 h, auch für „hört uns“) folgen dieser Einstufung; die SNR-Spalte zeigt weiter den Weg des letzten Pakets („7,5“, „2 Hops“, „4,5 / MQTT“) und erklärt im Tooltip die Einstufung samt Alter und Quelle. **Unbekannte Hop-Zahl zählt nicht mehr als direkt** (wie in der Android-App): die Spalte zeigt „? Hops“ statt eines Signalwerts, die Telemetrie-Abfragen für SNR/RSSI werten nur noch Pakete mit 0 Hops und nicht über MQTT; das 📶 der Firmware 2.8 ist Funk-, kein Direkt-Beleg (Tooltip korrigiert). Tests: `LinkClassTests`, `LinkEvidenceTests`, `NodeSortKeysTests` angepasst
+
+---
+
 ## [1.7.3.8] - 2026-11-30
 
 ### 🐛 Fehlerbehebungen

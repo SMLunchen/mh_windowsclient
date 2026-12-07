@@ -84,6 +84,8 @@
                         <Separator/>
                         <MenuItem Header="{DynamicResource StrFavorite}"       Click="NodeContextMenu_Favorite_Click"/>
                         <MenuItem Header="{DynamicResource StrPin}"            Click="NodeContextMenu_Pin_Click"/>
+                        <MenuItem Header="{DynamicResource StrNodeIgnore}"     Click="NodeContextMenu_Ignore_Click"/>
+                        <MenuItem Header="{DynamicResource StrNodeDelete}"     Click="NodeContextMenu_Delete_Click"/>
                         <Separator/>
                         <MenuItem Header="{DynamicResource StrTraceroute}"     Click="NodeContextMenu_Traceroute_Click"/>
                         <MenuItem Header="{DynamicResource StrShowPath}"       Click="NodeContextMenu_ShowPath_Click"/>
@@ -166,6 +168,9 @@
                                 <TextBlock Text="📶" FontSize="12" Margin="3,0,0,0"
                                            Visibility="{Binding ShowRfHeard, Converter={StaticResource BoolToVis}}"
                                            ToolTip="{DynamicResource StrRfHeardTooltip}"/>
+                                <TextBlock Text="🚫" FontSize="12" Margin="3,0,0,0"
+                                           Visibility="{Binding IsIgnored, Converter={StaticResource BoolToVis}}"
+                                           ToolTip="{DynamicResource StrNodeIgnoredTip}"/>
                             </StackPanel>
                         </Grid>
 
@@ -232,7 +237,7 @@
                         </Grid>
 
                         <!-- ── Zeile 3: Hops + RSSI + SNR + Qualität ──── -->
-                        <Grid Margin="0,3,0,0"
+                        <Grid Margin="0,3,0,0" ToolTip="{Binding LinkTooltip}"
                               Visibility="{Binding HasHops, Converter={StaticResource BoolToVis}}">
                             <!-- Links: Hops -->
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
@@ -1103,8 +1108,35 @@
                                                     <!-- Right: reactions · hops · time · channel -->
                                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                                                         <emoji:TextBlock Text="{Binding ReactionsDisplay}" FontSize="12"
-                                                                         ToolTip="{Binding ReactionsTooltip}"
                                                                          VerticalAlignment="Center" Margin="0,0,8,0">
+                                                            <!-- #101: who reacted, styled like the reaction chip itself
+                                                                 (bubble colours, rounded corners, colour emoji) instead of the plain system tooltip -->
+                                                            <emoji:TextBlock.ToolTip>
+                                                                <ToolTip Background="{DynamicResource MsgBubbleOtherBg}"
+                                                                         BorderBrush="{DynamicResource MsgBubbleOtherBorder}"
+                                                                         Padding="0" HasDropShadow="True">
+                                                                    <ToolTip.Template>
+                                                                        <ControlTemplate TargetType="ToolTip">
+                                                                            <Border Background="{TemplateBinding Background}"
+                                                                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                                                                    BorderThickness="1" CornerRadius="12" Padding="10,6">
+                                                                                <ContentPresenter/>
+                                                                            </Border>
+                                                                        </ControlTemplate>
+                                                                    </ToolTip.Template>
+                                                                    <ItemsControl ItemsSource="{Binding ReactionLines}">
+                                                                        <ItemsControl.ItemTemplate>
+                                                                            <DataTemplate>
+                                                                                <StackPanel Orientation="Horizontal" Margin="0,2">
+                                                                                    <emoji:TextBlock Text="{Binding Emoji}" FontSize="16" VerticalAlignment="Center"/>
+                                                                                    <TextBlock Text="{Binding Names}" FontSize="12" Margin="8,0,0,0"
+                                                                                               VerticalAlignment="Center"/>
+                                                                                </StackPanel>
+                                                                            </DataTemplate>
+                                                                        </ItemsControl.ItemTemplate>
+                                                                    </ItemsControl>
+                                                                </ToolTip>
+                                                            </emoji:TextBlock.ToolTip>
                                                             <emoji:TextBlock.Style>
                                                                 <Style TargetType="emoji:TextBlock">
                                                                     <Style.Triggers>
@@ -1439,6 +1471,7 @@
                         </StackPanel>
                         <CheckBox x:Name="HideMqttNodesCheckBox"
                                   Content="{DynamicResource StrNodeFilterHideMqtt}"
+                                  ToolTip="{DynamicResource StrNodeFilterHideMqttTip}"
                                   FontSize="11" VerticalAlignment="Center"
                                   Margin="0,0,10,0"
                                   Checked="NodeAdvancedFilter_Changed"
@@ -1452,6 +1485,13 @@
                         <CheckBox x:Name="OnlyDirectNodesCheckBox"
                                   Content="{DynamicResource StrNodeFilterOnlyDirect}"
                                   ToolTip="{DynamicResource StrNodeFilterOnlyDirectTip}"
+                                  FontSize="11" VerticalAlignment="Center"
+                                  Margin="0,0,10,0"
+                                  Checked="NodeAdvancedFilter_Changed"
+                                  Unchecked="NodeAdvancedFilter_Changed"/>
+                        <CheckBox x:Name="ShowIgnoredNodesCheckBox"
+                                  Content="{DynamicResource StrNodeFilterShowIgnored}"
+                                  ToolTip="{DynamicResource StrNodeFilterShowIgnoredTip}"
                                   FontSize="11" VerticalAlignment="Center"
                                   Margin="0,0,10,0"
                                   Checked="NodeAdvancedFilter_Changed"
@@ -1625,6 +1665,9 @@
                                                     <TextBlock Text="📶" FontSize="11" Margin="4,0,0,0"
                                                                Visibility="{Binding ShowRfHeard, Converter={StaticResource BoolToVis}}"
                                                                ToolTip="{DynamicResource StrRfHeardTooltip}"/>
+                                                    <TextBlock Text="🚫" FontSize="11" Margin="4,0,0,0"
+                                                               Visibility="{Binding IsIgnored, Converter={StaticResource BoolToVis}}"
+                                                               ToolTip="{DynamicResource StrNodeIgnoredTip}"/>
                                                 </StackPanel>
                                             </Grid>
                                         </DataTemplate>
@@ -1671,14 +1714,16 @@
                                     </GridViewColumn.DisplayMemberBinding>
                                 </GridViewColumn>
 
-                                <!-- SNR (HF-Wert, oder letzter HF-SNR / MQTT) -->
+                                <!-- SNR (HF-Wert, oder letzter HF-SNR / MQTT, oder "N Hops"); Tooltip = Link-Einstufung (NodeInfo.LinkTooltip) -->
                                 <GridViewColumn Width="105">
                                     <GridViewColumn.Header>
                                         <GridViewColumnHeader Content="SNR" Click="NodeColumnHeader_Click" Tag="Snr"/>
                                     </GridViewColumn.Header>
-                                    <GridViewColumn.DisplayMemberBinding>
-                                        <Binding Path="SnrDisplay"/>
-                                    </GridViewColumn.DisplayMemberBinding>
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding SnrDisplay}" ToolTip="{Binding LinkTooltip}" Margin="6,0"/>
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
                                 </GridViewColumn>
 
                                 <!-- RSSI (nur bei 0-Hop direkt) -->
@@ -1807,6 +1852,8 @@
                                 <Separator/>
                                 <MenuItem x:Name="FavoriteNodeMenuItem" Header="{DynamicResource StrFavorite}" Click="NodeContextMenu_Favorite_Click"/>
                                 <MenuItem x:Name="PinNodeMenuItem" Header="{DynamicResource StrPin}" Click="NodeContextMenu_Pin_Click"/>
+                                <MenuItem x:Name="IgnoreNodeMenuItem" Header="{DynamicResource StrNodeIgnore}" Click="NodeContextMenu_Ignore_Click"/>
+                                <MenuItem x:Name="DeleteNodeMenuItem" Header="{DynamicResource StrNodeDelete}" Click="NodeContextMenu_Delete_Click"/>
                                 <MenuItem x:Name="ShowPathNodeMenuItem" Header="{DynamicResource StrShowPath}" Click="NodeContextMenu_ShowPath_Click"/>
                                 <MenuItem x:Name="HidePathMenuItem" Header="{DynamicResource StrHidePath}" Click="NodeContextMenu_HidePath_Click" Visibility="Collapsed"/>
                                 <MenuItem Header="{DynamicResource StrTraceroute}" Click="NodeContextMenu_Traceroute_Click"/>

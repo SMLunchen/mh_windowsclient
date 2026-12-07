@@ -650,7 +650,7 @@
     <sys:String x:Key="StrNodeStatusCleared">Status gelöscht</sys:String>
     <sys:String x:Key="StrNodeStatusNotConnected">Nicht verbunden – Status kann erst mit Geräteverbindung gesetzt werden</sys:String>
     <sys:String x:Key="StrNodeStatusLabel">Status</sys:String>
-    <sys:String x:Key="StrRfHeardTooltip">Direkt per Funk gehört (auf dem aktuellen LoRa-Slot, laut Gerät)</sys:String>
+    <sys:String x:Key="StrRfHeardTooltip">Per Funk gehört (beliebige Hop-Zahl, auf dem aktuellen LoRa-Slot, laut Gerät) – kein Beleg für eine Direktverbindung</sys:String>
     <sys:String x:Key="StrChannelAeadTooltip">AEAD-Kanal (AES-CCM, authentifiziert, Firmware 2.8, experimentell) – alle Nodes auf dem Kanal müssen AEAD aktiviert haben</sys:String>
     <sys:String x:Key="StrRadiationSievert">Strahlung in µSv/h anzeigen (statt µR/h)</sys:String>
     <sys:String x:Key="StrRadiationSievertTip">Umrechnung 1 µSv/h = 100 µR/h. Gilt für Karten-Infoboxen und Dashboard; gespeichert wird weiter in µR/h.</sys:String>
@@ -1393,16 +1393,45 @@ Abhilfe: Abstand verringern oder einen Bluetooth-Adapter mit externer Antenne nu
     <sys:String x:Key="StrNeighborLines">Nachbar-Linien (0-Hop HF)</sys:String>
     <sys:String x:Key="StrNeighborColorSnr">SNR</sys:String>
     <sys:String x:Key="StrNeighborColorAge">Alter</sys:String>
-    <sys:String x:Key="StrNeighborPermanent">Dauerhaft (kein 24h-Limit)</sys:String>
+    <sys:String x:Key="StrNeighborPermanent">Dauerhaft (kein 48h-Limit)</sys:String>
 
     <!-- Node list advanced filters -->
     <sys:String x:Key="StrNodeFilterLastSeen">Gesehen:</sys:String>
     <sys:String x:Key="StrNodeFilterHideMqtt">MQTT ausblenden</sys:String>
+    <sys:String x:Key="StrNodeFilterHideMqttTip">Blendet Nodes aus, die in den letzten 48 Stunden nur über MQTT hereinkamen. Ein Node mit eigenem Funkkontakt in dieser Zeit bleibt sichtbar, auch wenn sein letztes Paket über MQTT kam (SNR-Spalte „x / MQTT“).</sys:String>
     <sys:String x:Key="StrNodeFilterOnlyFavorites">Favoriten ⭐ only</sys:String>
     <sys:String x:Key="StrNodeFilterOnlyDirect">Nur Direktverbindungen</sys:String>
-    <sys:String x:Key="StrNodeFilterOnlyDirectTip">Nur Nodes, die dein Node selbst per Funk gehört hat: letztes Paket mit 0 Hops und nicht über MQTT – also die Zeilen, bei denen die SNR-Spalte einen Wert statt „N Hops“ oder „MQTT“ zeigt.</sys:String>
+    <sys:String x:Key="StrNodeFilterOnlyDirectTip">Nur Nodes mit direktem Funkkontakt in den letzten 48 Stunden: dein Node hat sie selbst mit 0 Hops gehört (nicht über MQTT), oder sie melden per Nachbarinfo/Traceroute, dass sie dich direkt hören. Eine zwischendurch über MQTT oder per Relais gehörte Kopie ändert daran nichts; eine unbekannte Hop-Zahl zählt nicht als direkt. Der Tooltip der SNR-Spalte nennt die Quelle.</sys:String>
+    <sys:String x:Key="StrNodeFilterShowIgnored">Ignorierte anzeigen</sys:String>
+    <sys:String x:Key="StrNodeFilterShowIgnoredTip">Ignorierte Nodes (🚫) sind sonst ausgeblendet. Das Gerät verwirft alle ihre Pakete – wie „Ignorieren“ in der Android-App.</sys:String>
     <sys:String x:Key="StrNodeFilterSnrColor">SNR-Farbe</sys:String>
-    <sys:String x:Key="StrNodeFilterSnrColorTooltip">Avatar-Kreis nach SNR einfärben (nur direkte HF-Pakete, kein MQTT)</sys:String>
+    <sys:String x:Key="StrNodeFilterSnrColorTooltip">Avatar-Kreis nach SNR einfärben (nur bei direktem Funkkontakt in den letzten 48 h)</sys:String>
+
+    <!-- Link classification (NodeInfo.Link): tooltip of the SNR column / tile hop row -->
+    <sys:String x:Key="StrLinkDirectHeard">Direkt gehört {0} (SNR {1})</sys:String>
+    <sys:String x:Key="StrLinkDirectDevice">Direkt gehört {0} (laut Node-DB des Geräts)</sys:String>
+    <sys:String x:Key="StrLinkHeardUs">Hört uns direkt {0} (SNR {1}, per Nachbarinfo/Traceroute)</sys:String>
+    <sys:String x:Key="StrLinkRf">Über Funk gehört {0} ({1} Hops)</sys:String>
+    <sys:String x:Key="StrLinkMqttOnly">Nur über MQTT – kein eigener Funkkontakt</sys:String>
+    <sys:String x:Key="StrLinkMqttOnlyLastRf">Nur über MQTT – letzter Funkkontakt {0}</sys:String>
+    <sys:String x:Key="StrLinkUnknown">Kein eigener Funkkontakt bekannt</sys:String>
+    <sys:String x:Key="StrLinkLastViaMqtt">Letztes Paket kam über MQTT</sys:String>
+    <sys:String x:Key="StrLinkHopsUnknown">Hop-Zahl des letzten Pakets unbekannt (zählt nicht als direkt)</sys:String>
+    <sys:String x:Key="StrLinkMemory">Funkkontakte zählen {0} Stunden lang</sys:String>
+    <sys:String x:Key="StrLinkAgeNow">gerade eben</sys:String>
+    <sys:String x:Key="StrLinkAgeMin">vor {0} min</sys:String>
+    <sys:String x:Key="StrLinkAgeH">vor {0} h</sys:String>
+    <sys:String x:Key="StrLinkAgeD">vor {0} Tagen</sys:String>
+
+    <!-- Node context menu: ignore (#104) / delete from NodeDB (#103) -->
+    <sys:String x:Key="StrNodeIgnore">🚫 Node ignorieren</sys:String>
+    <sys:String x:Key="StrNodeUnignore">🚫 Nicht mehr ignorieren</sys:String>
+    <sys:String x:Key="StrNodeIgnoredTip">Ignoriert – das Gerät verwirft alle Pakete dieses Nodes (wie „Ignorieren“ in der Android-App)</sys:String>
+    <sys:String x:Key="StrNodeIgnored">{0} wird jetzt ignoriert</sys:String>
+    <sys:String x:Key="StrNodeUnignored">{0} wird nicht mehr ignoriert</sys:String>
+    <sys:String x:Key="StrNodeDelete">🗑 Aus Node-DB löschen</sys:String>
+    <sys:String x:Key="StrNodeDeleteConfirm">{0} ({1}) aus der Node-DB des Geräts und aus diesem Client löschen?&#10;&#10;Der Node erscheint wieder, sobald er das nächste Mal gehört wird. Telemetrie-Verlauf und Nachrichten bleiben erhalten.</sys:String>
+    <sys:String x:Key="StrNodeDeleted">{0} aus der Node-DB gelöscht</sys:String>
 
     <!-- Waypoint status -->
     <sys:String x:Key="StrWpCreatedStatus">Waypoint {0} erstellt und gesendet.</sys:String>

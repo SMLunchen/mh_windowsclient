@@ -756,6 +756,22 @@ public partial class MainWindow
         PushNodePinsToVectorMap();
     }
 
+    /// <summary>Drops one node's pin (and its neighbour line) from both map backends — used when a node is
+    /// deleted from the NodeDB (#103).</summary>
+    private void RemoveNodePinFromMap(uint nodeId)
+    {
+        _nodeFeatures.RemoveAll(f => f["nodeid"] is uint id && id == nodeId);
+        _nodePinPositions.Remove(nodeId);
+        if (_nodeLayer != null)
+        {
+            _nodeLayer.Features = _nodeFeatures;
+            _nodeLayer.DataHasChanged();
+        }
+        MapControl?.Refresh();
+        if (_showNeighborLines) DrawNeighborLines();
+        PushNodePinsToVectorMap();
+    }
+
     private static string CssColor(Mapsui.Styles.Color c) =>
         $"rgba({c.R},{c.G},{c.B},{(c.A / 255.0).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)})";
 
@@ -876,22 +892,23 @@ public partial class MainWindow
 
             if (myLat != 0 || myLon != 0)
             {
-                var cutoff = _neighborPermanent ? DateTime.MinValue : DateTime.Now.AddHours(-24);
+                var cutoff = _neighborPermanent ? DateTime.MinValue : DateTime.Now - NodeInfo.RfMemory;
                 var outlineCss = CssColor(Mapsui.Styles.Color.FromArgb(200, 20, 20, 20));
 
                 foreach (var node in _allNodes)
                 {
                     if (node.NodeId == _myNodeId) continue;
-                    if (!node.DirectNeighborAt.HasValue || node.DirectNeighborAt < cutoff) continue;
+                    var (heardAt, heardSnr) = NeighborLineEvidence(node);
+                    if (!heardAt.HasValue || heardAt < cutoff) continue;
                     if (!node.Latitude.HasValue || !node.Longitude.HasValue) continue;
 
                     Mapsui.Styles.Color color;
                     if (_neighborColorByAge)
-                        color = NeighborColorByAge(node.DirectNeighborAt);
+                        color = NeighborColorByAge(heardAt);
                     else
                     {
-                        if (!node.DirectNeighborSnr.HasValue) continue;
-                        color = NeighborColorBySnr(node.DirectNeighborSnr);
+                        if (!heardSnr.HasValue) continue;
+                        color = NeighborColorBySnr(heardSnr);
                     }
 
                     features.Add(LineFeature(myLon, myLat, node.Longitude.Value, node.Latitude.Value,

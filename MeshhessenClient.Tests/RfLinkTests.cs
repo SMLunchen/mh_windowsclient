@@ -119,16 +119,16 @@ public class RfLinkTests : IDisposable
     {
         const uint me = 42, remote = 7;
         _db.InsertPacketRx(remote, 100, DateTime.UtcNow.AddMinutes(-30), 5.0f, -90, 0, false);
-        _db.InsertPacketRx(remote, 101, DateTime.UtcNow.AddMinutes(-20), 7.0f, -80, null, false); // old firmware = direct
-        _db.InsertPacketRx(remote, 102, DateTime.UtcNow.AddMinutes(-10), 1.0f, -120, 2, false);   // relayed → excluded
+        _db.InsertPacketRx(remote, 101, DateTime.UtcNow.AddMinutes(-20), 7.0f, -80, null, false);            // hop count unknown → not direct (as Android)
+        _db.InsertPacketRx(remote, 102, DateTime.UtcNow.AddMinutes(-10), 1.0f, -120, 2, false);              // relayed → excluded
+        _db.InsertPacketRx(remote, 103, DateTime.UtcNow.AddMinutes(-5), 9.0f, -70, 0, false, viaMqtt: true); // 0 hops on the wire but via MQTT → excluded
 
         // "me heard remote": packet_rx counts only when the observer IS our node
-        Assert.Equal(2, _db.GetRfLinkSnrSamples(me, remote, myNodeId: me, days: 0).Count);
+        Assert.Equal(new[] { 5.0 }, _db.GetRfLinkSnrSamples(me, remote, myNodeId: me, days: 0));
         Assert.Empty(_db.GetRfLinkSnrSamples(remote, me, myNodeId: me, days: 0));
 
         var rssi = _db.GetDirectRssiSamples(remote, 0);
-        Assert.Equal(2, rssi.Count);
-        Assert.DoesNotContain(-120.0, rssi);
+        Assert.Equal(new[] { -90.0 }, rssi);
     }
 
     [Fact]

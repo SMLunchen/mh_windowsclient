@@ -71,6 +71,7 @@ public record AppSettings
     public bool NodeFilterHideMqtt { get; init; } = false;     // Nodes tab "Hide MQTT" (#96)
     public bool NodeFilterOnlyFavorites { get; init; } = false; // Nodes tab "Only favourites" (#96)
     public bool NodeFilterOnlyDirect { get; init; } = false;   // Nodes tab "Only direct" (#96)
+    public bool NodeFilterShowIgnored { get; init; } = false;  // Nodes tab "Show ignored" (#104); ignored nodes are hidden by default
     public Dictionary<uint, string> NodeStationNames { get; init; } = new();  // NodeId -> per-node station name
     public bool FancyNodeList { get; init; } = false;          // Tile view instead of table in Nodes tab
     public bool FancyNodeListColorful { get; init; } = true;   // Color tiles by signal quality
@@ -270,6 +271,7 @@ public static class SettingsService
                 NodeFilterHideMqtt = values.TryGetValue("NodeFilterHideMqtt", out var nfm) && bool.TryParse(nfm, out var nfmBool) && nfmBool,
                 NodeFilterOnlyFavorites = values.TryGetValue("NodeFilterOnlyFavorites", out var nff) && bool.TryParse(nff, out var nffBool) && nffBool,
                 NodeFilterOnlyDirect = values.TryGetValue("NodeFilterOnlyDirect", out var nfd) && bool.TryParse(nfd, out var nfdBool) && nfdBool,
+                NodeFilterShowIgnored = values.TryGetValue("NodeFilterShowIgnored", out var nfi) && bool.TryParse(nfi, out var nfiBool) && nfiBool,
                 NodeStationNames = nodeStationNames,
                 FancyNodeList = values.TryGetValue("FancyNodeList", out var fnl) && bool.TryParse(fnl, out var fnlBool) && fnlBool,
                 FancyNodeListColorful = !values.TryGetValue("FancyNodeListColorful", out var fnc) || !bool.TryParse(fnc, out var fncBool) || fncBool,
@@ -359,6 +361,7 @@ public static class SettingsService
                 $"NodeFilterHideMqtt={settings.NodeFilterHideMqtt}",
                 $"NodeFilterOnlyFavorites={settings.NodeFilterOnlyFavorites}",
                 $"NodeFilterOnlyDirect={settings.NodeFilterOnlyDirect}",
+                $"NodeFilterShowIgnored={settings.NodeFilterShowIgnored}",
                 $"FancyNodeList={settings.FancyNodeList}",
                 $"FancyNodeListColorful={settings.FancyNodeListColorful}",
                 $"KioskModeEnabled={settings.KioskModeEnabled}",

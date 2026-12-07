@@ -218,8 +218,34 @@
                                 </StackPanel>
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                                     <emoji:TextBlock Text="{Binding ReactionsDisplay}" FontSize="12"
-                                                     ToolTip="{Binding ReactionsTooltip}"
                                                      VerticalAlignment="Center" Margin="0,0,8,0">
+                                        <!-- #101: who reacted, styled like the reaction chip itself (see MainWindow.xaml) -->
+                                        <emoji:TextBlock.ToolTip>
+                                            <ToolTip Background="{DynamicResource MsgBubbleOtherBg}"
+                                                     BorderBrush="{DynamicResource MsgBubbleOtherBorder}"
+                                                     Padding="0" HasDropShadow="True">
+                                                <ToolTip.Template>
+                                                    <ControlTemplate TargetType="ToolTip">
+                                                        <Border Background="{TemplateBinding Background}"
+                                                                BorderBrush="{TemplateBinding BorderBrush}"
+                                                                BorderThickness="1" CornerRadius="12" Padding="10,6">
+                                                            <ContentPresenter/>
+                                                        </Border>
+                                                    </ControlTemplate>
+                                                </ToolTip.Template>
+                                                <ItemsControl ItemsSource="{Binding ReactionLines}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <StackPanel Orientation="Horizontal" Margin="0,2">
+                                                                <emoji:TextBlock Text="{Binding Emoji}" FontSize="16" VerticalAlignment="Center"/>
+                                                                <TextBlock Text="{Binding Names}" FontSize="12" Margin="8,0,0,0"
+                                                                           VerticalAlignment="Center"/>
+                                                            </StackPanel>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </ToolTip>
+                                        </emoji:TextBlock.ToolTip>
                                         <emoji:TextBlock.Style>
                                             <Style TargetType="emoji:TextBlock">
                                                 <Style.Triggers>

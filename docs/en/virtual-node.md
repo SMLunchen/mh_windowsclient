@@ -6,7 +6,7 @@
 * **Configurable in the Tools tab:** port (default: 4404), enable/disable, "Block admin commands from clients"
 * **Auto-start:** the "Enable Virtual Node" checkbox is persisted — the server then starts automatically as soon as a connection to the physical node is established
 * **Config replay:** connecting apps receive all channels, node list and device config immediately
-* **Bidirectional visibility:** messages sent in the app appear in connected apps – and vice versa
+* **Bidirectional visibility:** messages sent in the app appear in the client and in the other connected apps – and whatever is typed on the PC (channel messages, DMs, reactions) is replayed by the client to every connected app, so the phone shows the whole conversation including delivery ticks (the firmware itself does not mirror a client's own packets)
 * **Multi-client:** multiple apps can connect simultaneously; status and connected IPs are shown in the Tools tab
 
 ## How-to: connect your phone app through the PC

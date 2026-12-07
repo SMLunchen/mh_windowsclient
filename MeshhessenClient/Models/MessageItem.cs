@@ -321,6 +321,17 @@ public class MessageItem : INotifyPropertyChanged
         set { _reactionsTooltip = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ReactionsTooltip))); }
     }
 
+    /// <summary>One line per emoji for the styled reaction tooltip (#101): the emoji as in the chip, the
+    /// senders' names, most-used first.</summary>
+    public sealed record ReactionLine(string Emoji, string Names, int Count);
+
+    private List<ReactionLine> _reactionLines = new();
+    public List<ReactionLine> ReactionLines
+    {
+        get => _reactionLines;
+        private set { _reactionLines = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ReactionLines))); }
+    }
+
     // Internal reaction storage: emoji -> list of sender node IDs
     public Dictionary<string, List<uint>> ReactionsByEmoji { get; } = new();
     // Sender node id -> display name, for the reaction tooltip.
@@ -347,8 +358,9 @@ public class MessageItem : INotifyPropertyChanged
             .Select(kv => kv.Value.Count > 1 ? $"{kv.Key} ×{kv.Value.Count}" : kv.Key));
 
         // Rebuild tooltip: one line per emoji with the sender names
-        ReactionsTooltip = string.Join("\n", ordered
-            .Select(kv => $"{kv.Key}  " + string.Join(", ", kv.Value.Select(id =>
-                _reactionSenderNames.TryGetValue(id, out var n) && !string.IsNullOrEmpty(n) ? n : $"!{id:x8}"))));
+        string Names(List<uint> ids) => string.Join(", ", ids.Select(id =>
+            _reactionSenderNames.TryGetValue(id, out var n) && !string.IsNullOrEmpty(n) ? n : $"!{id:x8}"));
+        ReactionsTooltip = string.Join("\n", ordered.Select(kv => $"{kv.Key}  {Names(kv.Value)}"));
+        ReactionLines = ordered.Select(kv => new ReactionLine(kv.Key, Names(kv.Value), kv.Value.Count)).ToList();
     }
 }
