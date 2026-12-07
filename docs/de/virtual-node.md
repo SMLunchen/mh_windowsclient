@@ -6,7 +6,7 @@
 * **Konfigurierbar im Tools-Tab:** Port (Standard: 4404), ein-/ausschalten, „Admin-Befehle von Clients blockieren“
 * **Automatischer Start:** Die Checkbox „Virtual Node aktivieren“ bleibt gespeichert — der Server startet dann automatisch, sobald eine Verbindung mit dem physischen Node besteht
 * **Config-Replay:** verbindende Apps erhalten sofort alle Kanäle, Node-Liste und Gerätekonfig
-* **Bidirektionale Sichtbarkeit:** Nachrichten aus der App erscheinen in verbundenen Apps – und umgekehrt
+* **Bidirektionale Sichtbarkeit:** Nachrichten aus der App erscheinen im Client und in den anderen verbundenen Apps – und was am PC getippt wird (Kanalnachrichten, DMs, Reaktionen), spielt der Client als Kopie an alle verbundenen Apps, damit das Handy die ganze Unterhaltung samt Zustell-Haken zeigt (die Firmware selbst spiegelt eigene Pakete eines Clients nicht)
 * **Multi-Client:** mehrere Apps gleichzeitig verbindbar; Status und verbundene IPs werden im Tools-Tab angezeigt
 
 ## How-to: Handy-App über den PC verbinden

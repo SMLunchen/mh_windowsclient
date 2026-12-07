@@ -94,7 +94,8 @@ public partial class MainWindow : Window
     private int  _nodeFilterLastSeenMinutes = 0;
     private bool _nodeFilterHideMqtt        = false;
     private bool _nodeFilterOnlyFavorites   = false;
-    private bool _nodeFilterOnlyDirect      = false;   // only nodes our own radio heard (NodeSortKeys.IsDirectLink)
+    private bool _nodeFilterOnlyDirect      = false;   // only direct RF neighbours by our own memory (NodeInfo.Link)
+    private bool _nodeFilterShowIgnored     = false;   // ignored nodes (#104) are hidden unless this is on
     private bool _nodeSortAscending = true;
     private LoRaConfig? _currentLoRaConfig;
 
@@ -343,6 +344,7 @@ public partial class MainWindow : Window
 
         // Tile-Migration nach dem Laden des Fensters prüfen
         this.Loaded += async (s, e) => await CheckAndRunTileMigration();
+        this.Loaded += async (s, e) => await TryAutoConnectAsync();   // #99, MainWindow.AutoConnect.cs
     }
 
     private async Task CheckAndRunTileMigration()
@@ -528,11 +530,31 @@ public partial class MainWindow : Window
             else
                 UpdateKioskLockButton();
 
-            // Virtual Node
-            if (VirtualNodeEnableCheckBox != null) VirtualNodeEnableCheckBox.IsChecked = settings.VirtualNodeEnabled;
+            // Virtual Node — port and admin flag BEFORE the enable checkbox: its Checked handler saves the
+            // settings and read the port from the still-empty box (fallback 4404), so a configured 4405 was
+            // written back as 4404 on every start (#95). The handler is also muted while loading now.
             if (VirtualNodePortBox != null) VirtualNodePortBox.Text = settings.VirtualNodePort.ToString();
             if (VirtualNodeBlockAdminCheckBox != null) VirtualNodeBlockAdminCheckBox.IsChecked = settings.VirtualNodeBlockAdmin;
+            if (VirtualNodeEnableCheckBox != null) VirtualNodeEnableCheckBox.IsChecked = settings.VirtualNodeEnabled;
             RefreshVirtualNodeStatus();
+
+            // Nodes-tab filters (#96): restored here, written back by NodeAdvancedFilter_Changed (muted while loading)
+            _nodeFilterLastSeenMinutes = settings.NodeFilterLastSeenMinutes;
+            _nodeFilterHideMqtt        = settings.NodeFilterHideMqtt;
+            _nodeFilterOnlyFavorites   = settings.NodeFilterOnlyFavorites;
+            _nodeFilterOnlyDirect      = settings.NodeFilterOnlyDirect;
+            _nodeFilterShowIgnored     = settings.NodeFilterShowIgnored;
+            if (NodeLastSeenFilterComboBox != null)
+                foreach (System.Windows.Controls.ComboBoxItem item in NodeLastSeenFilterComboBox.Items)
+                    if (item.Tag is string mt && int.TryParse(mt, out var mins) && mins == settings.NodeFilterLastSeenMinutes)
+                    { NodeLastSeenFilterComboBox.SelectedItem = item; break; }
+            if (HideMqttNodesCheckBox != null)       HideMqttNodesCheckBox.IsChecked       = settings.NodeFilterHideMqtt;
+            if (OnlyFavoritesFilterCheckBox != null) OnlyFavoritesFilterCheckBox.IsChecked = settings.NodeFilterOnlyFavorites;
+            if (OnlyDirectNodesCheckBox != null)     OnlyDirectNodesCheckBox.IsChecked     = settings.NodeFilterOnlyDirect;
+            if (ShowIgnoredNodesCheckBox != null)    ShowIgnoredNodesCheckBox.IsChecked    = settings.NodeFilterShowIgnored;
+
+            // Auto-connect on start (#99)
+            if (AutoConnectCheckBox != null) AutoConnectCheckBox.IsChecked = settings.AutoConnectOnStart;
 
             // Message DB
             EnableMessageDbCheckBox.IsChecked = settings.EnableMessageDb;
@@ -935,7 +957,11 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void ScanBluetooth_Click(object sender, RoutedEventArgs e)
+    private async void ScanBluetooth_Click(object sender, RoutedEventArgs e) => await ScanBluetoothAsync(interactive: true);
+
+    /// <summary>Fill the Bluetooth device list (paired first, then unpaired) and pre-select the last used
+    /// device. <paramref name="interactive"/> false (auto-connect at startup) skips the "nothing found" box.</summary>
+    private async Task ScanBluetoothAsync(bool interactive)
     {
         try
         {
@@ -981,7 +1007,7 @@ public partial class MainWindow : Window
                 if (match != null) BluetoothDeviceComboBox.SelectedItem = match;
             }
 
-            if (_bluetoothDevices.Count == 0)
+            if (_bluetoothDevices.Count == 0 && interactive)
             {
                 MessageBox.Show("Keine Bluetooth-Geräte gefunden.\n\nStellen Sie sicher, dass:\n- Bluetooth aktiviert ist\n- Das Gerät eingeschaltet ist\n- Das Gerät im BLE-Modus ist", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
             }
@@ -1170,6 +1196,7 @@ public partial class MainWindow : Window
 
                 // Create new protocol service with the new connection
                 // (Protocol service subscribes to DataReceived in its constructor)
+                _linkEvidence = null;   // new node objects on this connection → reload our link memory for them
                 _protocolService = new MeshtasticProtocolService(_connectionService);
                 _pollingService?.AttachProtocol(_protocolService);
                 _protocolService.MessageReceived += OnMessageReceived;
@@ -1418,6 +1445,8 @@ public partial class MainWindow : Window
 
     private async void MessageTextBox_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        // "@" autocomplete open: arrows / Enter / Tab / Escape belong to it (#93, MainWindow.Compose.cs)
+        if (HandleMentionKey(e)) return;
         // Enter sends; Shift+Enter falls through to AcceptsReturn and inserts a line break (#72)
         if (e.Key == Key.Enter && (Keyboard.Modifiers & ModifierKeys.Shift) == 0)
         {
@@ -1431,6 +1460,18 @@ public partial class MainWindow : Window
         var message = MessageTextBox.Text.Trim();
         if (string.IsNullOrEmpty(message))
         {
+            return;
+        }
+
+        // One packet holds 233 bytes of encoded Data, not 200 characters: umlauts take 2 bytes, Hebrew and
+        // Cyrillic 2 per letter, emoji 4 — the old character cap let a 400-byte text through to a TooLarge
+        // NAK from our own node (#98). The counter under the box shows the budget while typing.
+        uint replyIdForBudget = _replyToMessage?.Id ?? 0;
+        if (!Models.TextMessageBudget.Fits(message, replyIdForBudget))
+        {
+            System.Media.SystemSounds.Beep.Play();
+            UpdateStatusBar(string.Format(Loc("StrMsgTooLong"),
+                Models.TextMessageBudget.BytesOf(message), Models.TextMessageBudget.MaxTextBytes(replyIdForBudget)));
             return;
         }
 
@@ -1534,6 +1575,7 @@ public partial class MainWindow : Window
 
     private void OnMessageDeliveryUpdated(object? sender, DeliveryUpdate e)
     {
+        _dmWindow?.ApplyDelivery(e);   // the separate DM window keeps its own id → bubble map (#98)
         Dispatcher.BeginInvoke(() =>
         {
             // The bubble decides (MessageItem.ApplyDelivery): a receipt from the addressed node → Delivered
@@ -1579,11 +1621,14 @@ public partial class MainWindow : Window
             IsOwnMessage = true,
             Status = SendState.Sending,
             ChannelName = dmName,
+            // Our node encrypts a DM with PKI whenever it holds the recipient's key (we push it before each DM)
+            IsPki = _allNodes.FirstOrDefault(n => n.NodeId == partnerId)?.PkiKeyKnown == true ? 1 : 0,
             ReplyId = replyTarget?.Id ?? 0,
             ReplyFromName = replyTarget?.From ?? string.Empty,
             ReplyPreview = replyTarget?.Message?.Length > 60 ? replyTarget.Message[..60] + "…" : replyTarget?.Message ?? string.Empty
         };
         _allMessages.Add(msg);
+        if (dmItem != null) { dmItem.LastActivity = DateTime.Now; SortDmSidebar(); }
         if (_currentDmPartner == partnerId)
         {
             MessageItem.InsertByTime(_messages, msg);
@@ -2065,7 +2110,8 @@ public partial class MainWindow : Window
                 MessageDbRetentionDays = int.TryParse((MessageDbRetentionComboBox.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Tag as string, out var mdr) ? mdr : 90,
                 RemoteAdminTimeoutSeconds = int.TryParse(RemoteAdminTimeoutTextBox.Text, out var rats) ? Math.Clamp(rats, 5, 120) : 30,
                 VirtualNodeEnabled = VirtualNodeEnableCheckBox?.IsChecked == true,
-                VirtualNodePort = int.TryParse(VirtualNodePortBox?.Text, out var vnp) ? Math.Clamp(vnp, 1, 65535) : 4404,
+                VirtualNodePort = int.TryParse(VirtualNodePortBox?.Text, out var vnp) ? Math.Clamp(vnp, 1, 65535) : _currentSettings.VirtualNodePort,
+                AutoConnectOnStart = AutoConnectCheckBox?.IsChecked == true,
                 VirtualNodeBlockAdmin = VirtualNodeBlockAdminCheckBox?.IsChecked == true,
                 FancyNodeList = FancyNodeListCheckBox?.IsChecked == true,
                 FancyNodeListColorful = Models.NodeInfo.FancyColorful,
@@ -2170,6 +2216,7 @@ public partial class MainWindow : Window
                     _allMessages.Clear();
                     _messageById.Clear();
                     _dbOldestTimestamp = long.MaxValue;
+                    _historyExhausted.Clear();
                     // The inline DM sidebar mirrors the (now cleared) message list — drop it too, or its
                     // entries stay behind with nothing in them. Ready → LoadMessagesFromDbAsync rebuilds
                     // it from dm.db together with the channel history.
@@ -2313,6 +2360,7 @@ public partial class MainWindow : Window
                     _ => throw new InvalidOperationException()
                 };
 
+                _linkEvidence = null;   // new node objects on this connection → reload our link memory for them
                 _protocolService = new MeshtasticProtocolService(_connectionService);
                 _pollingService?.AttachProtocol(_protocolService);
                 _protocolService.MessageReceived += OnMessageReceived;
@@ -2505,6 +2553,8 @@ public partial class MainWindow : Window
 
                 // (To≠broadcast alone is wrong: overheard packets to other nodes were treated as DMs.)
                 bool isDirectMessage = IsDmMessage(message);
+                if (!message.IsOwnMessage && Models.Mention.MentionsNode(message.Message, _myNodeId))
+                    message.MentionsMe = true;   // #93: badge + own toast title below
 
                 // Windows toast for new incoming messages (toggleable in settings), only while the
                 // app is not in the foreground — so it doesn't pop while the user is already reading.
@@ -2515,7 +2565,9 @@ public partial class MainWindow : Window
                     // per-message toasts — only genuinely fresh messages notify.
                     && message.SortTime > DateTime.Now.AddMinutes(-3))
                 {
-                    var toastTitle = isDirectMessage
+                    var toastTitle = message.MentionsMe
+                        ? string.Format(Loc("StrMentionedYou"), message.From)
+                        : isDirectMessage
                         ? message.From
                         : (string.IsNullOrEmpty(message.ChannelName) ? message.From : $"{message.From} · {message.ChannelName}");
                     Services.ToastService.ShowMessage(toastTitle, message.Message);
@@ -2528,6 +2580,11 @@ public partial class MainWindow : Window
                     {
                         uint partner = message.FromId;
                         var dmItem = GetOrCreateDmItem(partner, message.From, message.SenderColorHex);
+                        // Footer shows the partner, not the name of channel index 0 ("LongFast"): a DM rides on
+                        // index 0 whether it was PKI- or channel-encrypted — the lock glyph (IsPki) tells which.
+                        message.ChannelName = dmItem.Name;
+                        dmItem.LastActivity = DateTime.Now;
+                        SortDmSidebar();
                         _allMessages.Add(message);
                         if (message.Id != 0) _messageById[message.Id] = message;
                         // Persist like the DM window does (dm.db, keyed by partner) — inline DMs were never
@@ -2712,20 +2769,9 @@ public partial class MainWindow : Window
                     LocationLogger.Log(node);
                 }
 
-                // Restore direct-neighbour data from telemetry DB (only if no live data yet)
-                if (!node.DirectNeighborAt.HasValue && _db != null)
-                {
-                    var (lastSeen, snr, rssi) = _db.GetDirectNeighborContact(node.NodeId);
-                    if (lastSeen.HasValue) node.DirectNeighborAt = lastSeen;
-                    if (snr.HasValue)
-                    {
-                        node.DirectNeighborSnr = snr;
-                        node.SnrValue          = snr;
-                        node.Snr               = $"{snr.Value:F1}";
-                    }
-                    if (rssi.HasValue && rssi != 0)
-                        node.Rssi = rssi.Value.ToString();
-                }
+                // Merge what OUR database remembers about the link (direct/RF/MQTT contacts, "hears us"):
+                // the device NodeDB only knows the last packet, and its rows rotate out.
+                ApplyLinkEvidence(node);
 
                 // Update in _allNodes
                 var existingInAll = _allNodes.FirstOrDefault(n => n.Id == node.Id);
@@ -2782,6 +2828,7 @@ public partial class MainWindow : Window
             {
                 _nodes.Clear();
                 _allNodes.Clear();
+                _linkEvidence = null;   // reload our link memory for the fresh node objects
                 ApplyNodeSortAndFilterCore();
                 ClearAllNodePinsFromMap();
                 Services.Logger.WriteLine("[Nodes] Internal node DB cleared — UI list and map pins reset");
@@ -2857,6 +2904,11 @@ public partial class MainWindow : Window
 
                 // Speichere eigene Node-ID für DM-Fenster
                 _myNodeId = deviceInfo.NodeId;
+                // @mentions (#93): the bubble renderer shows "@Name" for "@!id" and highlights our own node
+                Converters.MessageDocumentConverter.MyNodeId = _myNodeId;
+                Converters.MessageDocumentConverter.ResolveNodeName ??= id =>
+                    _allNodes.FirstOrDefault(n => n.NodeId == id) is { } mentioned
+                    && !Models.NodeInfo.IsPlaceholderName(mentioned.Name, id) ? mentioned.Name : null;
                 OwnNodeIdText.Text = $"!{_myNodeId:x8}";
                 StationNameEditButton.Visibility = Visibility.Visible;
 
@@ -2998,6 +3050,7 @@ public partial class MainWindow : Window
         // Unsubscribe in case it was left wired to the old protocol service
         // (safe no-op if already unsubscribed)
         try { _protocolService.RawFrameReceived -= OnVnRawFrame; } catch { }
+        try { _protocolService.LocalPacketSent  -= OnVnLocalPacket; } catch { }
 
         _virtualNodeService = new Services.VirtualNodeService(
             _connectionService!,
@@ -3011,6 +3064,7 @@ public partial class MainWindow : Window
         _virtualNodeService.LogMessage += (_, msg) => Services.Logger.WriteLine($"[VN] {msg}");
         _virtualNodeService.ClientPacketReceived += OnVnClientPacket;
         _protocolService.RawFrameReceived += OnVnRawFrame;
+        _protocolService.LocalPacketSent  += OnVnLocalPacket;   // #100: replay PC-sent messages to the phones
     }
 
     // Phase 2: called after Ready – starts the TCP listener
@@ -3052,7 +3106,10 @@ public partial class MainWindow : Window
     private void StopVirtualNode()
     {
         if (_protocolService != null)
+        {
             _protocolService.RawFrameReceived -= OnVnRawFrame;
+            _protocolService.LocalPacketSent  -= OnVnLocalPacket;
+        }
         if (_virtualNodeService != null)
             _virtualNodeService.ClientPacketReceived -= OnVnClientPacket;
         _virtualNodeService?.Stop();
@@ -3063,6 +3120,9 @@ public partial class MainWindow : Window
 
     private void OnVnRawFrame(object? sender, byte[] frame)
         => _virtualNodeService?.OnRawFrameFromPhysical(frame);
+
+    private void OnVnLocalPacket(object? sender, Meshtastic.Protobufs.MeshPacket packet)
+        => _virtualNodeService?.OnLocalPacketSent(packet);
 
     private void OnVnClientPacket(object? sender, byte[] fromRadioBytes)
         => _protocolService?.ProcessExternalPacket(fromRadioBytes);
@@ -3091,10 +3151,13 @@ public partial class MainWindow : Window
 
     private void VirtualNodeSettings_Changed(object sender, RoutedEventArgs e)
     {
-        // Immediate apply without full settings save (save happens via SaveSettings_Click)
+        // Immediate apply without full settings save (save happens via SaveSettings_Click).
+        // Not while LoadSettings populates the controls: the Checked event fired before the port box had
+        // its value and wrote the fallback port into the INI on every start (#95).
+        if (_suppressDirtyTracking) return;
         var enabled = VirtualNodeEnableCheckBox?.IsChecked == true;
         var blockAdmin = VirtualNodeBlockAdminCheckBox?.IsChecked == true;
-        int port = int.TryParse(VirtualNodePortBox?.Text, out var p) ? Math.Clamp(p, 1, 65535) : 4404;
+        int port = int.TryParse(VirtualNodePortBox?.Text, out var p) ? Math.Clamp(p, 1, 65535) : _currentSettings.VirtualNodePort;
 
         _currentSettings = _currentSettings with
         {
@@ -3158,7 +3221,7 @@ public partial class MainWindow : Window
             if (myLat != 0 || myLon != 0)
             {
                 var myPos  = SphericalMercator.FromLonLat(myLon, myLat);
-                var cutoff = _neighborPermanent ? DateTime.MinValue : DateTime.Now.AddHours(-24);
+                var cutoff = _neighborPermanent ? DateTime.MinValue : DateTime.Now - Models.NodeInfo.RfMemory;
 
                 // Collect segments first so we can draw outlines before colors
                 var segments = new List<(NetTopologySuite.Geometries.LineString line, Mapsui.Styles.Color color)>();
@@ -3166,18 +3229,19 @@ public partial class MainWindow : Window
                 foreach (var node in _allNodes)
                 {
                     if (node.NodeId == _myNodeId) continue;
-                    if (!node.DirectNeighborAt.HasValue || node.DirectNeighborAt < cutoff) continue;
+                    var (heardAt, heardSnr) = NeighborLineEvidence(node);
+                    if (!heardAt.HasValue || heardAt < cutoff) continue;
                     if (!node.Latitude.HasValue || !node.Longitude.HasValue) continue;
 
                     Mapsui.Styles.Color color;
                     if (_neighborColorByAge)
                     {
-                        color = NeighborColorByAge(node.DirectNeighborAt);
+                        color = NeighborColorByAge(heardAt);
                     }
                     else
                     {
-                        if (!node.DirectNeighborSnr.HasValue) continue;
-                        color = NeighborColorBySnr(node.DirectNeighborSnr);
+                        if (!heardSnr.HasValue) continue;
+                        color = NeighborColorBySnr(heardSnr);
                     }
 
                     var nPos = SphericalMercator.FromLonLat(node.Longitude.Value, node.Latitude.Value);
@@ -3382,6 +3446,13 @@ public partial class MainWindow : Window
                     item.Header = n.IsFavorite ? Loc("StrUnfavorite") : Loc("StrFavorite");
                 else if (h == Loc("StrPin") || h == Loc("StrUnpin"))
                     item.Header = n.IsPinned ? Loc("StrUnpin") : Loc("StrPin");
+                else if (h == Loc("StrNodeIgnore") || h == Loc("StrNodeUnignore"))
+                {
+                    item.Header     = n.IsIgnored ? Loc("StrNodeUnignore") : Loc("StrNodeIgnore");
+                    item.Visibility = isOwn ? Visibility.Collapsed : Visibility.Visible;
+                }
+                else if (h == Loc("StrNodeDelete"))
+                    item.Visibility = isOwn ? Visibility.Collapsed : Visibility.Visible;
                 else if (h == Loc("StrRemoteAdmin"))
                     item.Visibility = IsKioskFeatureLocked("RemoteAdmin") ? Visibility.Collapsed : Visibility.Visible;
             }
@@ -3461,7 +3532,20 @@ public partial class MainWindow : Window
         _nodeFilterHideMqtt      = HideMqttNodesCheckBox.IsChecked == true;
         _nodeFilterOnlyFavorites = OnlyFavoritesFilterCheckBox.IsChecked == true;
         _nodeFilterOnlyDirect    = OnlyDirectNodesCheckBox?.IsChecked == true;
+        _nodeFilterShowIgnored   = ShowIgnoredNodesCheckBox?.IsChecked == true;
         ApplyNodeSortAndFilterCore();
+
+        // Keep the filters across restarts (#96) — not while LoadSettings is applying them.
+        if (_suppressDirtyTracking) return;
+        _currentSettings = _currentSettings with
+        {
+            NodeFilterLastSeenMinutes = _nodeFilterLastSeenMinutes,
+            NodeFilterHideMqtt        = _nodeFilterHideMqtt,
+            NodeFilterOnlyFavorites   = _nodeFilterOnlyFavorites,
+            NodeFilterOnlyDirect      = _nodeFilterOnlyDirect,
+            NodeFilterShowIgnored     = _nodeFilterShowIgnored,
+        };
+        try { SettingsService.Save(_currentSettings); } catch (Exception ex) { Services.Logger.WriteLine($"[Settings] node filter save: {ex.Message}"); }
     }
 
     // ========== Message Context Menu Handlers ==========
@@ -3818,6 +3902,10 @@ public partial class MainWindow : Window
         {
             PinNodeMenuItem.Header      = node.IsPinned    ? Loc("StrUnpin")       : Loc("StrPin");
             FavoriteNodeMenuItem.Header = node.IsFavorite  ? Loc("StrUnfavorite")  : Loc("StrFavorite");
+            bool ownNode = node.NodeId == _myNodeId;
+            IgnoreNodeMenuItem.Header     = node.IsIgnored ? Loc("StrNodeUnignore") : Loc("StrNodeIgnore");
+            IgnoreNodeMenuItem.Visibility = ownNode ? Visibility.Collapsed : Visibility.Visible;
+            DeleteNodeMenuItem.Visibility = ownNode ? Visibility.Collapsed : Visibility.Visible;
             bool pathActive = _pathLayers.ContainsKey(node.NodeId);
             ShowPathNodeMenuItem.Visibility = pathActive ? Visibility.Collapsed : Visibility.Visible;
             HidePathMenuItem.Visibility = pathActive ? Visibility.Visible : Visibility.Collapsed;
@@ -6207,70 +6295,23 @@ public partial class MainWindow : Window
         });
     }
 
+    /// <summary>Tap-back reaction: the full emoji picker (quick reactions first, then the whole catalogue, #92).</summary>
     private void ShowEmojiPickerForMessage(MessageItem message, uint destinationId, uint channel)
     {
-        var quickEmojis = Helpers.EmojiPalette.Reactions;
-
-        var popup = new System.Windows.Controls.Primitives.Popup
+        Helpers.EmojiPickerPopup.Show(null, Loc, async emoji =>
         {
-            StaysOpen = false,
-            AllowsTransparency = true,
-            Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint,
-        };
-
-        var border = new Border
-        {
-            Background = (System.Windows.Media.Brush)FindResource("SystemControlBackgroundChromeMediumLowBrush"),
-            BorderBrush = (System.Windows.Media.Brush)FindResource("SystemControlForegroundBaseLowBrush"),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(6),
-            Padding = new Thickness(8),
-            Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 10, ShadowDepth = 2, Opacity = 0.3 },
-        };
-
-        var panel = new WrapPanel { MaxWidth = 380 }; // 8 columns – ~47px
-
-        foreach (var emoji in quickEmojis)
-        {
-            var emojiBlock = new Emoji.Wpf.TextBlock
+            try
             {
-                Text = emoji,
-                FontSize = 24,
-                VerticalAlignment = VerticalAlignment.Center,
-            };
-            var btn = new Button
+                await _protocolService.SendReactionAsync(emoji, message.Id, destinationId, channel);
+                // Show our own reaction immediately
+                message.AddReaction(emoji, _myNodeId, Loc("StrMe"));
+                if (message.Id != 0) _messageById[message.Id] = message;
+            }
+            catch (Exception ex)
             {
-                Content = emojiBlock,
-                Padding = new Thickness(4),
-                Margin = new Thickness(2),
-                Background = Brushes.Transparent,
-                BorderThickness = new Thickness(0),
-                Cursor = Cursors.Hand,
-                ToolTip = emoji,
-                MinWidth = 40,
-                MinHeight = 40,
-            };
-            btn.Click += async (_, _) =>
-            {
-                popup.IsOpen = false;
-                try
-                {
-                    await _protocolService.SendReactionAsync(emoji, message.Id, destinationId, channel);
-                    // Show our own reaction immediately
-                    message.AddReaction(emoji, _myNodeId, Loc("StrMe"));
-                    if (message.Id != 0) _messageById[message.Id] = message;
-                }
-                catch (Exception ex)
-                {
-                    Services.Logger.WriteLine($"Error sending reaction: {ex.Message}");
-                }
-            };
-            panel.Children.Add(btn);
-        }
-
-        border.Child = panel;
-        popup.Child = border;
-        popup.IsOpen = true;
+                Services.Logger.WriteLine($"Error sending reaction: {ex.Message}");
+            }
+        });
     }
 
     private void MessageContextMenu_React_Click(object sender, RoutedEventArgs e)
@@ -6307,7 +6348,7 @@ public partial class MainWindow : Window
     private void RefreshChannelNames()
     {
         foreach (var m in _allMessages)
-            if (uint.TryParse(m.Channel, out var idx))
+            if (!IsDmMessage(m) && uint.TryParse(m.Channel, out var idx))   // a DM's footer carries its partner, not "LongFast"
                 m.ChannelName = ResolveChannelName(idx);
     }
 

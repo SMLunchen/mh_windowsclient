@@ -126,10 +126,44 @@ public class MessageDbManager : IDisposable
         }
     }
 
+    /// <summary>Newest <paramref name="count"/> messages of every channel_*.db, regardless of age — the floor a
+    /// channel starts with so a quiet channel is not empty (and the lazy loader has something to scroll from).</summary>
+    public List<MessageDbEntry> LoadAllChannelMessagesNewest(int count)
+    {
+        var result = new List<MessageDbEntry>();
+        try
+        {
+            foreach (var path in Directory.EnumerateFiles(_baseDir, "channel_*.db"))
+            {
+                var key = Path.GetFileNameWithoutExtension(path)["channel_".Length..];
+                MessageDatabaseService svc;
+                lock (_lock)
+                {
+                    if (!_channelDbs.TryGetValue(key, out svc!))
+                    {
+                        svc = new MessageDatabaseService(path);
+                        _channelDbs[key] = svc;
+                    }
+                }
+                result.AddRange(svc.LoadNewest(count));
+            }
+        }
+        catch (Exception ex) { Logger.WriteLine($"[MsgDB] LoadAllChannelsNewest: {ex.Message}"); }
+        return result;
+    }
+
     public List<MessageDbEntry> LoadDmMessagesSince(long sinceUnixSeconds)
     {
         try   { return GetOrCreateDmDb().LoadSince(sinceUnixSeconds); }
         catch (Exception ex) { Logger.WriteLine($"[MsgDB] LoadDmSince: {ex.Message}"); return new(); }
+    }
+
+    /// <summary>Newest <paramref name="perPartner"/> messages of EVERY conversation — one query for the whole
+    /// sidebar, so a conversation keeps its entry however old its last message is.</summary>
+    public List<MessageDbEntry> LoadDmNewestPerPartner(int perPartner)
+    {
+        try   { return GetOrCreateDmDb().LoadNewestPerPartner(perPartner); }
+        catch (Exception ex) { Logger.WriteLine($"[MsgDB] LoadDmNewestPerPartner: {ex.Message}"); return new(); }
     }
 
     public List<MessageDbEntry> LoadDmConversationBefore(uint partnerId,

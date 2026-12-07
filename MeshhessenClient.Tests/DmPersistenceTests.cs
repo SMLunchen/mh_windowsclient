@@ -95,6 +95,41 @@ public class DmPersistenceTests : IDisposable
     }
 
     [Fact]
+    public void Pki_flag_survives_the_round_trip_and_unknown_stays_unknown()
+    {
+        _mgr.InsertDmMessage(Partner, new MessageItem { Id = 31, FromId = Partner, ToId = Me, Message = "pki", IsPki = 1 });
+        _mgr.InsertDmMessage(Partner, new MessageItem { Id = 32, FromId = Partner, ToId = Me, Message = "channel key", IsPki = 0 });
+        _mgr.InsertChannelMessage(0, "LongFast", new MessageItem { Id = 33, FromId = Partner, ToId = 0xFFFFFFFF, Message = "broadcast" });
+
+        var dms = _mgr.LoadDmMessagesSince(0);
+        Assert.Equal(1, Assert.Single(dms, e => e.PacketId == 31).IsPki);
+        Assert.Equal(0, Assert.Single(dms, e => e.PacketId == 32).IsPki);
+        Assert.Equal(-1, Assert.Single(_mgr.LoadAllChannelMessagesSince(0)).IsPki);
+    }
+
+    [Fact]
+    public void Newest_per_partner_lists_every_conversation_and_newest_per_channel_floors_the_history()
+    {
+        // Two conversations: an old one (no message in the 24 h window) and a busy one
+        const uint Old = 0x11111111;
+        for (int i = 0; i < 5; i++)
+            _mgr.InsertDmMessage(Partner, new MessageItem { Id = (uint)(100 + i), FromId = Partner, ToId = Me, Message = $"busy {i}" });
+        _mgr.InsertDmMessage(Old, new MessageItem { Id = 200, FromId = Old, ToId = Me, Message = "long ago" });
+        for (int i = 0; i < 4; i++)
+            _mgr.InsertChannelMessage(0, "LongFast", new MessageItem { Id = (uint)(300 + i), FromId = Partner, ToId = 0xFFFFFFFF, Message = $"chan {i}" });
+
+        var perPartner = _mgr.LoadDmNewestPerPartner(2);
+        Assert.Equal(2, perPartner.Count(e => e.PartnerId == Partner));   // capped per conversation
+        Assert.Single(perPartner, e => e.PartnerId == Old);               // the old conversation is still listed
+        Assert.Contains(perPartner, e => e.PacketId == 104);              // and it is the NEWEST two that come
+
+        var newest = _mgr.LoadAllChannelMessagesNewest(2);
+        Assert.Equal(2, newest.Count);
+        Assert.Contains(newest, e => e.PacketId == 303);
+        Assert.DoesNotContain(newest, e => e.PacketId == 300);
+    }
+
+    [Fact]
     public void Old_db_without_hop_columns_is_migrated_on_open()
     {
         var path = Path.Combine(_dir, "legacy.db");
@@ -121,6 +156,7 @@ INSERT INTO messages (timestamp, from_id, to_id, packet_id, message, partner_id)
         Assert.Equal(-1, old.HopCount);
         Assert.Null(old.RxSnr);
         Assert.Null(old.Cipher);
+        Assert.Equal(-1, old.IsPki);   // is_pki added by the same migration, old rows read "unknown"
 
         svc.Insert(new MessageItem { Id = 4, FromId = 1, ToId = 2, Message = "new row", HopCount = 1, RxSnr = 3f, RxRssi = -70 }, 0, "", partnerId: 2);
         var rows = svc.LoadSince(0);

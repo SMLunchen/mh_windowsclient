@@ -499,10 +499,19 @@ public partial class MainWindow
             if (_messageDbManager == null) return;
             var since = DateTimeOffset.UtcNow.AddHours(-24).ToUnixTimeSeconds();
             var entries = _messageDbManager.LoadAllChannelMessagesSince(since);
+            // Every channel also starts with its newest HistoryFloor messages, however old: a quiet channel
+            // used to come up empty, and an empty list (scroll offset 0) made the lazy loader page in the whole
+            // history. Now there is always a little context, and only a real scroll-up loads more.
+            foreach (var e in _messageDbManager.LoadAllChannelMessagesNewest(HistoryFloor))
+                if (!entries.Any(x => x.ChannelIndex == e.ChannelIndex && x.ChannelName == e.ChannelName && x.Id == e.Id))
+                    entries.Add(e);
             // Inline (WhatsApp-style) DMs live in the same list as channel messages and are restored here;
-            // in window mode the DM window loads its own history. Inline DMs were never restored before —
-            // after every reconnect the sidebar entry (if it survived) opened an empty conversation.
+            // in window mode the DM window loads its own history. The newest messages of EVERY conversation
+            // come along, so the sidebar lists all partners, not only those of the last 24 h.
             var dmEntries = DmInline ? _messageDbManager.LoadDmMessagesSince(since) : new List<Models.MessageDbEntry>();
+            if (DmInline)
+                foreach (var e in _messageDbManager.LoadDmNewestPerPartner(HistoryFloor))
+                    if (!dmEntries.Any(x => x.Id == e.Id)) dmEntries.Add(e);
             if (entries.Count == 0 && dmEntries.Count == 0) return;
 
             // Sort by timestamp
@@ -535,6 +544,7 @@ public partial class MainWindow
 
                 // Resolve stored "Kanal N" names against the current channel list, then rebuild.
                 RefreshChannelNames();
+                SortDmSidebar();
                 RebuildVisibleMessages();
                 ScrollMessagesToBottom();
             });
@@ -545,26 +555,46 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Load N messages before the oldest displayed. Called when user scrolls to top.</summary>
+    /// <summary>Newest messages every channel / conversation starts with regardless of age (on top of the 24 h window).</summary>
+    private const int HistoryFloor = 20;
+    private bool _lazyLoading;
+
+    /// <summary>Load 50 messages before the oldest displayed of the OPEN context — the inline DM conversation or
+    /// every channel, each with its own oldest timestamp (the former global oldest skipped a conversation whose
+    /// history was newer than another's). Called when the user scrolls to the top.</summary>
     private void LazyLoadOlderMessages()
     {
-        if (_messageDbManager == null || _dbOldestTimestamp == long.MaxValue) return;
+        if (_messageDbManager == null || _lazyLoading) return;
+        _lazyLoading = true;
+        try { LazyLoadOlderMessagesCore(); }
+        finally { _lazyLoading = false; }
+    }
 
-        // Collect entries older than current oldest: the open inline DM conversation, or all channel DBs
+    private long OldestLoadedUnix(Func<Models.MessageItem, bool> inContext)
+    {
+        DateTime? oldest = null;
+        foreach (var m in _allMessages)
+            if (inContext(m) && (oldest == null || m.SortTime < oldest.Value)) oldest = m.SortTime;
+        return oldest == null
+            ? DateTimeOffset.UtcNow.ToUnixTimeSeconds()
+            : new DateTimeOffset(DateTime.SpecifyKind(oldest.Value, DateTimeKind.Local)).ToUnixTimeSeconds();
+    }
+
+    private void LazyLoadOlderMessagesCore()
+    {
         var allEntries = new List<Models.MessageDbEntry>();
 
         if (_currentDmPartner != 0)
         {
-            allEntries.AddRange(_messageDbManager.LoadDmConversationBefore(_currentDmPartner, _dbOldestTimestamp, 50));
+            long before = OldestLoadedUnix(m => IsDmWithPartner(m, _currentDmPartner));
+            allEntries.AddRange(_messageDbManager!.LoadDmConversationBefore(_currentDmPartner, before, 50));
         }
         else
         {
-            // We load 50 messages older than the oldest timestamp per channel
             foreach (var channel in _channels)
             {
-                var entries = _messageDbManager.LoadChannelMessagesBefore(
-                    channel.Index, channel.Name, _dbOldestTimestamp, 50);
-                allEntries.AddRange(entries);
+                long before = OldestLoadedUnix(m => !IsDmMessage(m) && uint.TryParse(m.Channel, out var ci) && ci == (uint)channel.Index);
+                allEntries.AddRange(_messageDbManager!.LoadChannelMessagesBefore(channel.Index, channel.Name, before, 50));
             }
         }
 
@@ -633,7 +663,8 @@ public partial class MainWindow
             SenderNote      = e.SenderNote,
             HopCount        = e.HopCount,
             RxSnr           = e.RxSnr,
-            RxRssi          = e.RxRssi
+            RxRssi          = e.RxRssi,
+            IsPki           = e.IsPki
         };
     }
 
@@ -666,7 +697,11 @@ public partial class MainWindow
         }
 
         var color = !string.IsNullOrEmpty(partnerNode?.ColorHex) ? partnerNode!.ColorHex : entry.SenderColorHex ?? string.Empty;
-        GetOrCreateDmItem(entry.PartnerId, partnerName, color);
+        var dmItem = GetOrCreateDmItem(entry.PartnerId, partnerName, color);
+        // Footer shows the partner, not the name of channel index 0 ("LongFast"); the lock glyph says how it
+        // was encrypted. The sidebar orders conversations by their latest message.
+        msg.ChannelName = partnerName;
+        if (msg.SortTime > dmItem.LastActivity) dmItem.LastActivity = msg.SortTime;
 
         if (prepend) _allMessages.Insert(0, msg); else _allMessages.Add(msg);
         if (entry.PacketId != 0) _messageById[entry.PacketId] = msg;
@@ -676,6 +711,18 @@ public partial class MainWindow
         {
             try { _protocolService.RetryOrRequestPendingDm(msg); }
             catch (Exception ex) { Services.Logger.WriteLine($"[MsgDB] DM retry failed: {ex.Message}"); }
+        }
+    }
+
+    /// <summary>Most recent conversation first, like any messenger. Called after the database restore (which
+    /// lists every conversation, not only the last 24 h) and whenever a DM arrives or goes out.</summary>
+    private void SortDmSidebar()
+    {
+        var ordered = _dmSidebarItems.OrderByDescending(d => d.LastActivity).ToList();
+        for (int i = 0; i < ordered.Count; i++)
+        {
+            int cur = _dmSidebarItems.IndexOf(ordered[i]);
+            if (cur != i) _dmSidebarItems.Move(cur, i);
         }
     }
 
@@ -709,8 +756,11 @@ public partial class MainWindow
         // Don't lazy-load until the initial scroll-to-bottom has happened — otherwise the
         // startup layout pass (VerticalOffset 0) would immediately drag us back to the top.
         if (!_initialScrollDone) return;
-        // When scrolled to (near) the top, lazy-load older messages from DB
-        if (e.VerticalOffset < 10 && _messageDbManager != null && _dbOldestTimestamp != long.MaxValue)
+        // Only a real scroll-up into the top edge of a scrollable list loads older history: a short list
+        // (quiet channel, few messages in the window) sits at offset 0 permanently, and every layout pass
+        // used to re-trigger the load until weeks-old messages were on screen "by themselves".
+        if (_messageDbManager != null
+            && Models.MessageHistory.ShouldLoadOlder(e.ExtentHeight, e.ViewportHeight, e.VerticalOffset, e.VerticalChange))
             LazyLoadOlderMessages();
     }
 
@@ -724,7 +774,41 @@ public partial class MainWindow
             if (_messages.Count > 0)
                 MessageListView.ScrollIntoView(_messages[^1]);
             _initialScrollDone = true;
+            FillIfNotScrollable();
         }), System.Windows.Threading.DispatcherPriority.Background);
+    }
+
+    /// <summary>Contexts ("dm:<partner>" / "ch:<index>") whose history returned nothing more — no further fill attempts.</summary>
+    private readonly HashSet<string> _historyExhausted = new();
+
+    /// <summary>After a rebuild: a conversation whose start messages do not fill the viewport cannot be scrolled,
+    /// so scrolling can never reach its older history. Pull exactly one more page then (bounded — not the old
+    /// runaway loop) and stay at the newest message; a context with nothing more is remembered.</summary>
+    private void FillIfNotScrollable()
+    {
+        if (_messageDbManager == null) return;
+        string ctx = _currentDmPartner != 0 ? $"dm:{_currentDmPartner}" : $"ch:{_messageChannelFilter?.Index ?? -1}";
+        if (_historyExhausted.Contains(ctx)) return;
+        var sv = FindScrollViewer(MessageListView);
+        if (sv == null || !Models.MessageHistory.NeedsFill(sv.ExtentHeight, sv.ViewportHeight)) return;
+
+        int before = _allMessages.Count;
+        LazyLoadOlderMessages();
+        if (_allMessages.Count == before) { _historyExhausted.Add(ctx); return; }
+        if (_messages.Count > 0) MessageListView.ScrollIntoView(_messages[^1]);
+    }
+
+    private static ScrollViewer? FindScrollViewer(DependencyObject? root)
+    {
+        if (root == null) return null;
+        if (root is ScrollViewer sv) return sv;
+        int n = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (int i = 0; i < n; i++)
+        {
+            var found = FindScrollViewer(System.Windows.Media.VisualTreeHelper.GetChild(root, i));
+            if (found != null) return found;
+        }
+        return null;
     }
 
     private void ClearChannelMessages_Click(object sender, RoutedEventArgs e)

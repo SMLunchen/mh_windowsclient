@@ -18,6 +18,7 @@
     <Window.Resources>
         <converters:AlertBellIconConverter x:Key="AlertBellIconConverter"/>
         <converters:HexToTintBrushConverter x:Key="HexToTintBrushConverter"/>
+        <converters:HexToColorConverter x:Key="HexToColorConverter"/>
         <converters:MessageDocumentConverter x:Key="MsgDocConverter"/>
         <converters:IsNotEmptyConverter x:Key="IsNotEmptyConverter"/>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
@@ -217,8 +218,34 @@
                                 </StackPanel>
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                                     <emoji:TextBlock Text="{Binding ReactionsDisplay}" FontSize="12"
-                                                     ToolTip="{Binding ReactionsTooltip}"
                                                      VerticalAlignment="Center" Margin="0,0,8,0">
+                                        <!-- #101: who reacted, styled like the reaction chip itself (see MainWindow.xaml) -->
+                                        <emoji:TextBlock.ToolTip>
+                                            <ToolTip Background="{DynamicResource MsgBubbleOtherBg}"
+                                                     BorderBrush="{DynamicResource MsgBubbleOtherBorder}"
+                                                     Padding="0" HasDropShadow="True">
+                                                <ToolTip.Template>
+                                                    <ControlTemplate TargetType="ToolTip">
+                                                        <Border Background="{TemplateBinding Background}"
+                                                                BorderBrush="{TemplateBinding BorderBrush}"
+                                                                BorderThickness="1" CornerRadius="12" Padding="10,6">
+                                                            <ContentPresenter/>
+                                                        </Border>
+                                                    </ControlTemplate>
+                                                </ToolTip.Template>
+                                                <ItemsControl ItemsSource="{Binding ReactionLines}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <StackPanel Orientation="Horizontal" Margin="0,2">
+                                                                <emoji:TextBlock Text="{Binding Emoji}" FontSize="16" VerticalAlignment="Center"/>
+                                                                <TextBlock Text="{Binding Names}" FontSize="12" Margin="8,0,0,0"
+                                                                           VerticalAlignment="Center"/>
+                                                            </StackPanel>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </ToolTip>
+                                        </emoji:TextBlock.ToolTip>
                                         <emoji:TextBlock.Style>
                                             <Style TargetType="emoji:TextBlock">
                                                 <Style.Triggers>
@@ -245,7 +272,21 @@
                                     </TextBlock>
                                     <TextBlock Text="{Binding Time}"
                                                FontSize="10" Foreground="{DynamicResource MsgSubtleFg}"
-                                               VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                               VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <!-- DM encryption: 🔒 PKI end-to-end, 🔓 channel key -->
+                                    <TextBlock Text="{Binding PkiGlyph}" FontSize="10" FontFamily="Segoe UI Emoji"
+                                               ToolTip="{Binding PkiTooltip}" VerticalAlignment="Center" Margin="0,0,6,0"
+                                               Visibility="{Binding HasPkiGlyph, Converter={StaticResource BoolToVis}}"/>
+                                    <!-- Delivery status (own messages, #98): …/✓/✓✓/⚠ + resend on failure -->
+                                    <TextBlock Text="{Binding StatusGlyph}" FontSize="11" FontWeight="Bold"
+                                               Foreground="{Binding StatusColorHex, Converter={StaticResource HexToColorConverter}}"
+                                               ToolTip="{Binding StatusTooltip}" VerticalAlignment="Center" Margin="0,0,6,0"
+                                               Visibility="{Binding ShowStatus, Converter={StaticResource BoolToVis}}"/>
+                                    <Button Content="↻" FontSize="12" Padding="4,0" MinWidth="0" Cursor="Hand"
+                                            Background="Transparent" BorderThickness="0" Foreground="#E53935"
+                                            ToolTip="{DynamicResource StrResend}" Click="DmResend_Click"
+                                            VerticalAlignment="Center" Margin="0,0,10,0"
+                                            Visibility="{Binding CanResend, Converter={StaticResource BoolToVis}}"/>
                                 </StackPanel>
                             </DockPanel>
                         </StackPanel>

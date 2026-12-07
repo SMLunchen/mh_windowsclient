@@ -109,6 +109,23 @@ public class VirtualNodeService : IDisposable
         BroadcastToClients(frame);
     }
 
+    /// <summary>Replays a packet this client sent (text, reaction) to every connected app, framed like a
+    /// FromRadio from the device (#100). The firmware only echoes a client's own packet back to other
+    /// phones when it is addressed to the node itself, so without this a phone never sees what was typed
+    /// on the PC. Packets from a phone are already mirrored to the other phones in HandleClientMessageAsync.</summary>
+    public void OnLocalPacketSent(MeshPacket packet)
+    {
+        if (!IsRunning) return;
+        try
+        {
+            BroadcastToClients(BuildFrame(new FromRadio { Packet = packet }.ToByteArray()));
+        }
+        catch (Exception ex)
+        {
+            Log($"local echo failed: {ex.Message}");
+        }
+    }
+
     private async Task AcceptClientsAsync(CancellationToken ct)
     {
         try

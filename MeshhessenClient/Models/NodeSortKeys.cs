@@ -34,19 +34,22 @@ public static class NodeSortKeys
         return metres ? v / 1000.0 : v;
     }
 
-    /// <summary>"Direct link": our own radio heard the node itself — last packet with 0 hops (unknown hop count
-    /// counts as local, like the SNR column does) and not via MQTT. The firmware-2.8 "heard on current LoRa" flag
-    /// is NOT a hop criterion (it is set for relayed packets too) and is deliberately not used here.</summary>
-    public static bool IsDirectLink(NodeInfo n) => !n.IsViaMqtt && n.HopsToReach is null or 0;
+    /// <summary>"Direct link" filter: a direct RF neighbour by our own memory (<see cref="NodeInfo.Link"/>) —
+    /// we heard the node with 0 hops (not MQTT) within <see cref="NodeInfo.RfMemory"/>, or it reports hearing
+    /// us directly. The last packet alone no longer decides, and an unknown hop count is never direct. The
+    /// firmware-2.8 "heard on current LoRa" flag is RF evidence, not a hop criterion.</summary>
+    public static bool IsDirectLink(NodeInfo n) => n.IsDirectLink;
 
     private static bool HasValue(string? s) => TryParseNumber(s, out var v) && Math.Abs(v) >= 0.01;
 
     /// <summary>Group shared by the SNR and RSSI columns, in display order: 0 direct link with a value,
-    /// 1 relayed ("N Hops"), 2 MQTT with an earlier direct SNR ("x / MQTT"), 3 MQTT only, 4 nothing known.</summary>
+    /// 1 relayed ("N Hops"), 2 MQTT with an earlier direct SNR ("x / MQTT"), 3 MQTT only, 4 nothing known
+    /// (no value, or hop count unknown — "? Hops").</summary>
     private static int LinkGroup(NodeInfo n, string? value)
     {
         if (n.IsViaMqtt) return n.DirectNeighborSnr.HasValue ? 2 : 3;
         if (n.HopsToReach > 0) return 1;
+        if (n.HopsToReach is null) return 4;
         return HasValue(value) ? 0 : 4;
     }
 
@@ -56,6 +59,7 @@ public static class NodeSortKeys
     {
         if (n.IsViaMqtt) return n.DirectNeighborSnr ?? 0;
         if (n.HopsToReach > 0) return -n.HopsToReach.Value;
+        if (n.HopsToReach is null) return 0;
         return TryParseNumber(value, out var v) ? v : 0;
     }
 

@@ -5,11 +5,14 @@
 * **Nachrichten** senden und empfangen (Broadcast & Direct Messages)
   * **Mehrzeilige Nachrichten:** Umschalt+Enter fügt einen Zeilenumbruch ein (wie in der Android-App), Enter allein sendet — das Eingabefeld wächst mit
 * **Multi-Channel** – alle Kanäle deines Geräts automatisch geladen; Kanäle mit AEAD-Verschlüsselung (Firmware 2.8, experimentell) sind in der Kanalliste mit 🛡 markiert. Kanalnamen dürfen maximal 11 Byte lang sein (Umlaute zählen doppelt) — der „Kanal hinzufügen"-Dialog prüft das
-* **Direktnachrichten (DMs)** mit separatem Chat-Fenster im Tabbed-Layout
-* **PKI-Entschlüsselung** – client-seitige Entschlüsselung von PKI-verschlüsselten DMs (X25519 + AES-256-CCM, firmware-konform); Private Key wird automatisch vom verbundenen Gerät geladen
+* **Direktnachrichten (DMs)** mit separatem Chat-Fenster im Tabbed-Layout – mit denselben Zustell-Haken wie der Kanal-Chat
+* **PKI-Entschlüsselung** – client-seitige Entschlüsselung von PKI-verschlüsselten DMs (X25519 + AES-256-CCM, firmware-konform); Private Key wird automatisch vom verbundenen Gerät geladen. Jede Direktnachricht trägt ein Schloss: 🔒 = Ende-zu-Ende verschlüsselt (PKI, nur der Empfänger kann lesen), 🔓 = nur mit dem Kanalschlüssel verschlüsselt (der sendende Node hatte keinen Public Key des Gegenübers – jeder im Kanal kann mitlesen). Die Fußzeile einer DM nennt den Gesprächspartner; der Kanalname sagt bei DMs nichts über die Verschlüsselung, jede DM läuft auf Kanalindex 0
+* **Byte-Zähler** – neben dem Eingabefeld (Kanal-Chat und DM-Fenster): ein Paket fasst 233 Bytes Nutzdaten, also etwa 228 Zeichen ASCII; Umlaute, Hebräisch und Kyrillisch brauchen 2 Bytes je Zeichen, Emojis 4, eine Antwort 5 Bytes extra. Zu lange Nachrichten werden mit Hinweis nicht abgeschickt, statt vom Funkgerät abgelehnt zu werden
+* **@-Erwähnungen** – „@“ tippen öffnet eine Vorschlagsliste aus der Node-Liste (Kurzname, Langname oder ID eintippen; ↑↓, Enter/Tab übernimmt, Esc schließt). Gesendet wird wie bei der Android-App die Node-ID (`@!ffccee11`), damit alle Apps die Erwähnung gleich erkennen; angezeigt wird der Name. Wer dich erwähnt: @-Markierung an der Sprechblase und ein eigener Toast
+* **Emoji-Picker im Eingabefeld** – 😀-Knopf in der Formatierungsleiste (Kanal-Chat und DM-Fenster): kompletter Emoji-Katalog nach Kategorien, Suche nach dem englischen Namen, Schnellauswahl und zuletzt verwendete; fügt an der Schreibmarke ein
 * **Node-Public-Key-Datenbank** – lokale CSV-Datei (`node_keys.csv`), die der Client automatisch mit den Public Keys empfangener Nodes pflegt (manuelle Änderungen werden beim nächsten Start eingelesen). Vor jeder Direktnachricht reicht der Client dem eigenen Node Identität und Schlüssel des Empfängers aus dieser Datei (ab Firmware 2.7.12 per `add_contact`, älter als Favorit) – wie die Android-App, damit eine DM an einen vom Gerät verdrängten Node nicht unverschlüsselt für den Kanal oder gar nicht rausgeht
-* **Tap-Back Reaktionen** – auf Nachrichten mit Emoji reagieren (32 Emojis, wie Android-App)
-  * Rechtsklick auf Nachricht → Emoji-Picker
+* **Tap-Back Reaktionen** – auf Nachrichten mit Emoji reagieren (wie Android-App)
+  * Rechtsklick auf Nachricht → Emoji-Picker (32 Schnellreaktionen, dazu der komplette Katalog mit Suche)
   * Reaktionen werden direkt an Sender/Kanal übermittelt und angezeigt
   * Funktioniert in Kanal-Chat und DMs
 * **Antwort-Funktion** – auf einzelne Nachrichten antworten (Protokoll-Level)
@@ -23,7 +26,8 @@
   * Visuell: rote blinkende Umrandung + Notification-Bar mit „📍 Zur Karte"-Button
 * **Persistente Nachrichten-Datenbank** – Kanal- und DM-Nachrichten dauerhaft in lokaler SQLite-DB (standardmäßig aktiv; abschaltbar in den Einstellungen unter „Nachrichten-Datenbank")
   * Letzten 24 Stunden beim Verbinden automatisch geladen; ältere Nachrichten per Hochscrollen nachladen – mit Hop-Anzahl („↪ N“) und bei Direktempfang SNR/RSSI, wie bei live empfangenen Nachrichten
-  * **DM-History:** Alle Konversationen der letzten 24 h erscheinen beim Öffnen des DM-Fensters automatisch – und im Inline-Modus (DMs in der Seitenleiste) beim Verbinden in der Seitenleiste; dort werden gesendete und empfangene DMs genauso gespeichert, beim Trennen leert sich die Seitenleiste mit dem Chat und wird beim Neuverbinden aus der Datenbank neu aufgebaut. Hochscrollen in einer offenen DM lädt ältere Nachrichten dieser Unterhaltung nach
+  * **DM-History:** Alle Konversationen der letzten 24 h erscheinen beim Öffnen des DM-Fensters automatisch – und im Inline-Modus (DMs in der Seitenleiste) beim Verbinden in der Seitenleiste, die *alle* Unterhaltungen listet (neueste zuerst, je mit den letzten 20 Nachrichten); dort werden gesendete und empfangene DMs genauso gespeichert, beim Trennen leert sich die Seitenleiste mit dem Chat und wird beim Neuverbinden aus der Datenbank neu aufgebaut. Hochscrollen in einer offenen DM lädt ältere Nachrichten dieser Unterhaltung nach
+  * Jeder Kanal startet mit seinen neuesten 20 Nachrichten plus allem aus den letzten 24 h; älteres lädt nur echtes Hochscrollen nach
   * **Pro-Kanal-Löschung** direkt im Kanäle-Tab: „Nachrichten-DB leeren"-Spalte mit Zeitraum-Dialog (Alle / 30 / 90 / 365 Tage)
   * Bestätigung vor dem Löschen einer DM-Konversation (kein versehentliches Wischen)
   * Aufbewahrungsdauer konfigurierbar (30 / 90 / 365 Tage / unbegrenzt — Standard: 90 Tage)

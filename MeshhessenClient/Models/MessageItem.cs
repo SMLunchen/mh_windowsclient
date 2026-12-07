@@ -248,6 +248,38 @@ public class MessageItem : INotifyPropertyChanged
     private static string Loc(string key) =>
         System.Windows.Application.Current?.TryFindResource(key) as string ?? key;
 
+    /// <summary>How a direct message was encrypted: 1 = PKI (end-to-end, X25519 + AES-CCM, only the peer can
+    /// read it), 0 = channel key (readable by everyone holding that channel — the sending node had no public
+    /// key for the peer), -1 = unknown (channel messages, old database rows, still-undecryptable ciphertext).
+    /// A DM rides on channel index 0 either way, so the channel name never tells.</summary>
+    private int _isPki = -1;
+    public int IsPki
+    {
+        get => _isPki;
+        set
+        {
+            _isPki = value;
+            foreach (var p in new[] { nameof(IsPki), nameof(PkiGlyph), nameof(PkiTooltip), nameof(HasPkiGlyph) })
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(p));
+        }
+    }
+    /// <summary>The text @mentions our own node (#93) — badge on the bubble and its own toast.</summary>
+    private bool _mentionsMe;
+    public bool MentionsMe
+    {
+        get => _mentionsMe;
+        set { _mentionsMe = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(MentionsMe))); }
+    }
+
+    public bool HasPkiGlyph => _isPki >= 0;
+    public string PkiGlyph => _isPki switch { 1 => "\U0001F512", 0 => "\U0001F513", _ => string.Empty }; // 🔒 / 🔓
+    public string PkiTooltip => _isPki switch
+    {
+        1 => Loc("StrDmPkiTooltip"),
+        0 => Loc("StrDmChannelKeyTooltip"),
+        _ => string.Empty,
+    };
+
     public bool ShowStatus => _isOwnMessage && _status != SendState.None;
     public bool IsFailed => _status == SendState.Failed;
     /// <summary>The resend affordance shows only for a failed own message.</summary>
@@ -289,6 +321,17 @@ public class MessageItem : INotifyPropertyChanged
         set { _reactionsTooltip = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ReactionsTooltip))); }
     }
 
+    /// <summary>One line per emoji for the styled reaction tooltip (#101): the emoji as in the chip, the
+    /// senders' names, most-used first.</summary>
+    public sealed record ReactionLine(string Emoji, string Names, int Count);
+
+    private List<ReactionLine> _reactionLines = new();
+    public List<ReactionLine> ReactionLines
+    {
+        get => _reactionLines;
+        private set { _reactionLines = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ReactionLines))); }
+    }
+
     // Internal reaction storage: emoji -> list of sender node IDs
     public Dictionary<string, List<uint>> ReactionsByEmoji { get; } = new();
     // Sender node id -> display name, for the reaction tooltip.
@@ -315,8 +358,9 @@ public class MessageItem : INotifyPropertyChanged
             .Select(kv => kv.Value.Count > 1 ? $"{kv.Key} ×{kv.Value.Count}" : kv.Key));
 
         // Rebuild tooltip: one line per emoji with the sender names
-        ReactionsTooltip = string.Join("\n", ordered
-            .Select(kv => $"{kv.Key}  " + string.Join(", ", kv.Value.Select(id =>
-                _reactionSenderNames.TryGetValue(id, out var n) && !string.IsNullOrEmpty(n) ? n : $"!{id:x8}"))));
+        string Names(List<uint> ids) => string.Join(", ", ids.Select(id =>
+            _reactionSenderNames.TryGetValue(id, out var n) && !string.IsNullOrEmpty(n) ? n : $"!{id:x8}"));
+        ReactionsTooltip = string.Join("\n", ordered.Select(kv => $"{kv.Key}  {Names(kv.Value)}"));
+        ReactionLines = ordered.Select(kv => new ReactionLine(kv.Key, Names(kv.Value), kv.Value.Count)).ToList();
     }
 }

@@ -151,19 +151,56 @@ public class MessageDocumentConverter : IValueConverter
         FlushLiteral();
     }
 
-    // Append literal text, auto-linking any bare http(s) URLs inside it.
+    /// <summary>Resolves a mentioned node id to a display name (set by the main window from its node list);
+    /// null or unknown → the id itself is shown.</summary>
+    public static Func<uint, string?>? ResolveNodeName { get; set; }
+    /// <summary>Our own node id — a mention of it gets the highlighted style.</summary>
+    public static uint MyNodeId { get; set; }
+
+    private static readonly Brush MentionBrush        = Frozen(new SolidColorBrush(Color.FromRgb(0x20, 0xC9, 0x97)));
+    private static readonly Brush MentionMeBrush      = Frozen(new SolidColorBrush(Color.FromRgb(0x19, 0x87, 0x54)));
+    private static readonly Brush MentionMeBackground = Frozen(new SolidColorBrush(Color.FromArgb(0x33, 0x20, 0xC9, 0x97)));
+    private static Brush Frozen(Brush b) { b.Freeze(); return b; }
+
+    // Append literal text, auto-linking bare http(s) URLs and rendering @!xxxxxxxx mentions (#93) as names.
     private static void AppendWithUrls(InlineCollection target, string text)
     {
-        int last = 0;
+        var spans = new List<(int Index, int Length, Inline Inline)>();
         foreach (Match m in UrlRegex.Matches(text))
+            spans.Add((m.Index, m.Length, BuildLink(m.Value, m.Value)));
+        foreach (Match m in MeshhessenClient.Models.Mention.Token.Matches(text))
+            if (!spans.Any(s => m.Index >= s.Index && m.Index < s.Index + s.Length))   // not part of a URL
+                spans.Add((m.Index, m.Length, BuildMention(m.Groups[1].Value)));
+        spans.Sort((a, b) => a.Index.CompareTo(b.Index));
+
+        int last = 0;
+        foreach (var s in spans)
         {
-            if (m.Index > last)
-                target.Add(new Run(text[last..m.Index]));
-            target.Add(BuildLink(m.Value, m.Value));
-            last = m.Index + m.Length;
+            if (s.Index < last) continue;
+            if (s.Index > last)
+                target.Add(new Run(text[last..s.Index]));
+            target.Add(s.Inline);
+            last = s.Index + s.Length;
         }
         if (last < text.Length)
             target.Add(new Run(text[last..]));
+    }
+
+    /// <summary>"@Name" for a mention token ("!xxxxxxxx"); our own node highlighted, the id in the tooltip.</summary>
+    private static Inline BuildMention(string idToken)
+    {
+        if (!MeshhessenClient.Models.Mention.TryParseId(idToken, out var id))
+            return new Run("@" + idToken);
+        var name = ResolveNodeName?.Invoke(id);
+        bool me = MyNodeId != 0 && id == MyNodeId;
+        var run = new Run("@" + (string.IsNullOrEmpty(name) ? idToken : name))
+        {
+            FontWeight = FontWeights.SemiBold,
+            Foreground = me ? MentionMeBrush : MentionBrush,
+            ToolTip = idToken,
+        };
+        if (me) run.Background = MentionMeBackground;
+        return run;
     }
 
     private static Inline BuildLink(string url, string display)

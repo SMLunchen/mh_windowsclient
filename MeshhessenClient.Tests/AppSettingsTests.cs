@@ -20,6 +20,11 @@ public class AppSettingsTests
         Assert.Equal(90, s.TelemetryRetentionDays);
         Assert.Equal(4403, s.LastTcpPort);
         Assert.Equal(4404, s.VirtualNodePort);
+        Assert.False(s.AutoConnectOnStart);          // #99 opt-in
+        Assert.Equal(0, s.NodeFilterLastSeenMinutes); // #96 filters start neutral
+        Assert.False(s.NodeFilterHideMqtt);
+        Assert.False(s.NodeFilterOnlyFavorites);
+        Assert.False(s.NodeFilterOnlyDirect);
         Assert.Equal(PskMismatchAction.Overwrite, s.NodeKeyMismatchAction);
         Assert.Equal(string.Empty, s.MapOverlays);
         Assert.NotNull(s.NodeColors);

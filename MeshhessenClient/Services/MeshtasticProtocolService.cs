@@ -85,6 +85,11 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
     /// rebroadcast, or its own NAK), the routing error and the FW 2.8 ack proof — the UI decides
     /// delivered / relayed / failed from that (<see cref="MeshhessenClient.Models.MessageItem.ApplyDelivery"/>).</summary>
     public event EventHandler<MeshhessenClient.Models.DeliveryUpdate>? MessageDeliveryUpdated;
+    /// <summary>Fires with a copy of every text / reaction packet this client sent, stamped as the device would
+    /// hand it to a phone (from = our node, rx_time = now, pki flag for an end-to-end DM). The Virtual Node
+    /// replays it to connected phone apps so their conversation shows what was typed on the PC (#100) — the
+    /// firmware itself only echoes a client's own packet when it is addressed to the node.</summary>
+    public event EventHandler<MeshPacket>? LocalPacketSent;
     public event EventHandler<ModelNodeInfo>? NodeInfoReceived;
     /// <summary>Raised when the internal known-node cache is cleared (see <see cref="ClearKnownNodes"/>).</summary>
     public event EventHandler? NodeDbCleared;
@@ -211,12 +216,12 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
     // --- Buffered positions for not-yet-known nodes -----------------------
     // A Position from a node we have no NodeInfo for yet is kept here (instead of
     // being discarded) and applied to the node once it becomes known.
-    /// <summary>True when the packet reached us directly over RF: not via MQTT and
-    /// 0 hops (unknown hop count — hop_start 0 on old firmware — is treated as local,
-    /// matching the rest of the client). Relayed packets carry the LAST HOP's SNR/RSSI,
+    /// <summary>True when the packet reached us directly over RF: not via MQTT and exactly 0 hops
+    /// (hop_start set and still equal to hop_limit). An unknown hop count (hop_start 0, firmware before
+    /// 2.3) is NOT direct — as in the Android app. Relayed packets carry the LAST HOP's SNR/RSSI,
     /// which must never be attributed to the originator's link quality.</summary>
     private static bool IsDirectRx(MeshPacket p) =>
-        !p.ViaMqtt && (p.HopStart == 0 || p.HopLimit >= p.HopStart);
+        !p.ViaMqtt && p.HopStart != 0 && p.HopLimit == p.HopStart;
 
     private sealed class PendingPosition
     {
@@ -1417,7 +1422,8 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                         snr:       packet.RxSnr,
                         rssi:      packet.RxRssi,
                         hopCount:  hops,
-                        wantAck:   packet.WantAck);
+                        wantAck:   packet.WantAck,
+                        viaMqtt:   packet.ViaMqtt);
                 }
                 catch (Exception ex)
                 {
@@ -1427,7 +1433,12 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                 // Update direct-neighbor / routing metadata on every decoded packet
                 if (packet.From != _myNodeId)
                 {
-                    bool directRf = hops == 0 && !packet.ViaMqtt;
+                    // Heard over OUR radio: not an MQTT copy, and it carries an RSSI — a packet the firmware replays
+                    // from its store after the NodeDB dump has none (the Android app's NodeDB-replay guard), and
+                    // neither has anything that came from the broker. Direct = that with exactly 0 hops; an unknown
+                    // hop count is never direct.
+                    bool heardOnRadio = !packet.ViaMqtt && packet.RxRssi != 0;
+                    bool directRf = heardOnRadio && hops == 0;
                     ModelNodeInfo? heard = null;
                     lock (_dataLock)
                     {
@@ -1435,6 +1446,12 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                         {
                             knownNode.IsViaMqtt   = packet.ViaMqtt;
                             knownNode.HopsToReach = hops;
+                            if (packet.ViaMqtt) knownNode.LastMqttAt = DateTime.Now;
+                            if (heardOnRadio)
+                            {
+                                knownNode.LastRfAt   = DateTime.Now;
+                                knownNode.LastRfHops = hops;
+                            }
                             if (directRf && packet.RxSnr != 0f)
                             {
                                 knownNode.DirectNeighborAt  = DateTime.Now;
@@ -1444,7 +1461,7 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                             // firmware's own NodeDB and the Android app do. Before, only position/telemetry/
                             // user packets refreshed the row: a text message or a traceroute reply left
                             // SNR/RSSI/"last seen" in the node list stale (issue #85).
-                            var now = DateTime.Now;
+                            var now = PacketHeardAt(packet);
                             knownNode.LastSeen         = FormatLastSeen(now);
                             knownNode.LastSeenDateTime = now;
                             if (packet.RxRssi != 0) knownNode.Rssi = packet.RxRssi.ToString();
@@ -1754,6 +1771,7 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             Logger.WriteLine($"[PKI] Late-decrypted DM ({via}) from !{item.FromId:x8} (pktId={item.Id:x8})");
             item.Message = text;
             item.IsEncrypted = false;
+            item.IsPki = 1;   // decrypted with the sender's public key → it was a PKI DM
             // In-place update if a placeholder was already shown…
             PkiMessageDecrypted?.Invoke(this, new PkiLateDecryptedEventArgs
             {
@@ -2268,6 +2286,17 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
     {
         try
         {
+            // Ignored node (#104): the firmware already drops its packets at the router, so this only matters
+            // for packets the client decodes itself (MQTT proxy) — keep those out of the chat as well.
+            lock (_dataLock)
+            {
+                if (_knownNodes.TryGetValue(packet.From, out var ignoredNode) && ignoredNode.IsIgnored)
+                {
+                    Logger.WriteLine($"[MSG] dropped: !{packet.From:x8} is ignored");
+                    return;
+                }
+            }
+
             // Check if this is a tap-back reaction (emoji flag != 0, reply_id set)
             // emoji is a fixed32 indicator flag (=1); actual emoji string is in payload
             if (data.Emoji != 0 && data.ReplyId != 0)
@@ -2329,6 +2358,9 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                 HopCount = hops,
                 RxSnr  = hops == 0 && !packet.ViaMqtt && packet.RxSnr  != 0f ? packet.RxSnr  : null,
                 RxRssi = hops == 0 && !packet.ViaMqtt && packet.RxRssi != 0  ? packet.RxRssi : null,
+                // A decoded DM: the firmware leaves pki_encrypted set when IT decrypted via PKI; false means the
+                // sender used the channel key (no key for us). Channel messages carry no flag.
+                IsPki = packet.To != 0xFFFFFFFF && packet.To != 0 ? (packet.PkiEncrypted ? 1 : 0) : -1,
             };
 
             MessageReceived?.Invoke(this, messageItem);
@@ -2381,7 +2413,9 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
 
     /// <summary>NEIGHBORINFO_APP: the reporting node lists every node it hears DIRECTLY
     /// over RF, with SNR. The packet may reach us over any route (relays, MQTT) — the
-    /// content still describes genuine RF links at the reporter, so it feeds rf_links.</summary>
+    /// content still describes genuine RF links at the reporter, so it feeds rf_links.
+    /// If WE are in the list, the reporter hears us directly: that is neighbour evidence
+    /// for the node list and map (see NoteHeardUsDirect for the MQTT guard).</summary>
     private void HandleNeighborInfoPacket(MeshPacket packet, Data data)
     {
         try
@@ -2398,12 +2432,58 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                         n.Snr != 0f ? n.Snr : null, "neighborinfo", DateTime.UtcNow);
                 }
                 catch { /* non-critical */ }
+                if (n.NodeId == _myNodeId && _myNodeId != 0)
+                    NoteHeardUsDirect(ni.NodeId, n.Snr != 0f ? n.Snr : null);
             }
         }
         catch (Exception ex)
         {
             Logger.WriteLine($"NeighborInfo parse failed: {ex.Message}");
         }
+    }
+
+    /// <summary>Evidence that <paramref name="reporter"/> hears OUR node directly: its NeighborInfo lists us, or
+    /// the first leg of a traceroute from us carried a real SNR measured by it. Accepted only for nodes we hear
+    /// over RF ourselves within <see cref="ModelNodeInfo.RfMemory"/> (any hop count): a node that only ever
+    /// reaches us via MQTT cannot become a direct neighbour through a claim in a payload — however that payload
+    /// got here, and whatever the firmware's own neighbour table (which does not check via_mqtt) believes.</summary>
+    private void NoteHeardUsDirect(uint reporter, float? snr)
+    {
+        if (reporter == 0 || reporter == _myNodeId) return;
+        ModelNodeInfo? changed = null;
+        lock (_dataLock)
+        {
+            if (_knownNodes.TryGetValue(reporter, out var n) && n.Link is LinkClass.Rf or LinkClass.Direct)
+            {
+                n.HeardUsDirectAt = DateTime.Now;
+                if (snr.HasValue) n.HeardUsSnr = snr;
+                changed = n;
+            }
+        }
+        if (changed != null)
+        {
+            Logger.WriteLine($"[Links] !{reporter:x8} reports hearing us directly (snr {snr?.ToString("F1") ?? "?"})");
+            NodeInfoReceived?.Invoke(this, changed);
+        }
+    }
+
+    /// <summary>Our own radio heard <paramref name="neighbor"/> directly: the last leg of a traceroute reply
+    /// is received and measured by our node (a reply that came via MQTT carries no RF SNR there and is
+    /// filtered before this is called).</summary>
+    private void NoteWeHeardDirect(uint neighbor, float? snr)
+    {
+        if (neighbor == 0 || neighbor == _myNodeId) return;
+        ModelNodeInfo? changed = null;
+        lock (_dataLock)
+        {
+            if (_knownNodes.TryGetValue(neighbor, out var n))
+            {
+                n.DirectNeighborAt = DateTime.Now;
+                if (snr.HasValue) n.DirectNeighborSnr = snr;
+                changed = n;
+            }
+        }
+        if (changed != null) NodeInfoReceived?.Invoke(this, changed);
     }
 
     private void HandleTraceroutePacket(MeshPacket packet, Data data)
@@ -2445,6 +2525,11 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                         if (i >= snrs.Count || Models.TracerouteResult.IsNonRfSnr(snrs[i])) continue;
                         _db?.UpsertRfLink(observer: path[i + 1], neighbor: path[i],
                             snr: snrs[i] / 4f, source: "traceroute", timestamp: DateTime.UtcNow);
+                        // Legs touching our own node are neighbour evidence: the leg INTO us was measured by
+                        // our radio (we heard path[i] directly), the leg OUT of us by its receiver (it hears us).
+                        if (_myNodeId == 0) continue;
+                        if (path[i + 1] == _myNodeId) NoteWeHeardDirect(path[i], snrs[i] / 4f);
+                        else if (path[i] == _myNodeId) NoteHeardUsDirect(path[i + 1], snrs[i] / 4f);
                     }
                 }
                 var fwd = new List<uint> { result.SourceNodeId };
@@ -2590,6 +2675,7 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
 
             var toRadio = new ToRadio { Packet = meshPacket };
             await SendToRadioAsync(toRadio);
+            RaiseLocalPacketSent(meshPacket);
             Logger.WriteLine($"Reaction '{emoji}' sent for msg {replyId} to !{destinationId:x8}");
         }
         catch (Exception ex)
@@ -2830,6 +2916,7 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
 
             nodeInfo.PkiKeyKnown  = _nodeKeyService?.GetPublicKey(protoNodeInfo.Num) != null;
             nodeInfo.IsFavorite   = protoNodeInfo.IsFavorite;
+            nodeInfo.IsIgnored    = protoNodeInfo.IsIgnored;
             nodeInfo.IsViaMqtt    = protoNodeInfo.ViaMqtt;
             // hops_away is optional: unset (older firmware / never heard) must stay "unknown", not become 0 hops.
             nodeInfo.HopsToReach  = protoNodeInfo.HasHopsAway ? (int)protoNodeInfo.HopsAway : null;
@@ -2937,8 +3024,8 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                 Snr = packet.RxSnr != 0f ? packet.RxSnr.ToString("F1") : "-",
                 SnrValue = packet.RxSnr != 0f && IsDirectRx(packet) ? packet.RxSnr : null,
                 Rssi = packet.RxRssi != 0 ? packet.RxRssi.ToString() : "-",
-                LastSeen = FormatLastSeen(DateTime.Now),
-                LastSeenDateTime = DateTime.Now,
+                LastSeen = FormatLastSeen(PacketHeardAt(packet)),
+                LastSeenDateTime = PacketHeardAt(packet),
                 HardwareModel = user.HwModel != HardwareModel.Unset ? user.HwModel.ToString() : "",
                 PkiKeyKnown = _nodeKeyService?.GetPublicKey(packet.From) != null,
                 Role = user.Role.ToString()
@@ -3047,6 +3134,7 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         if (deviceFlags)
         {
             target.IsFavorite  = incoming.IsFavorite;
+            target.IsIgnored   = incoming.IsIgnored;
             target.IsViaMqtt   = incoming.IsViaMqtt;
             if (incoming.HopsToReach.HasValue)   // a snapshot without hop info must not erase a live hop count
                 target.HopsToReach = incoming.HopsToReach;
@@ -3142,8 +3230,8 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                     {
                         Logger.WriteLine($"  Position ignored (LatI=LonI=0, no GPS fix)");
                     }
-                    nodeInfo.LastSeen = FormatLastSeen(DateTime.Now);
-                    nodeInfo.LastSeenDateTime = DateTime.Now;
+                    nodeInfo.LastSeen = FormatLastSeen(PacketHeardAt(packet));
+                    nodeInfo.LastSeenDateTime = PacketHeardAt(packet);
                     if (packet.RxRssi != 0) nodeInfo.Rssi = packet.RxRssi.ToString();
                     if (packet.RxSnr != 0f)
                     {
@@ -3281,8 +3369,8 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             {
                 if (_knownNodes.TryGetValue(packet.From, out var nodeInfo))
                 {
-                    nodeInfo.LastSeen = FormatLastSeen(DateTime.Now);
-                    nodeInfo.LastSeenDateTime = DateTime.Now;
+                    nodeInfo.LastSeen = FormatLastSeen(PacketHeardAt(packet));
+                    nodeInfo.LastSeenDateTime = PacketHeardAt(packet);
                     if (packet.RxRssi != 0) nodeInfo.Rssi = packet.RxRssi.ToString();
                     if (packet.RxSnr != 0f)
                     {
@@ -3445,6 +3533,7 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             };
 
             await SendToRadioAsync(toRadio);
+            RaiseLocalPacketSent(meshPacket);
             return packetId;
         }
         catch (Exception ex)
@@ -3452,6 +3541,28 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             Logger.WriteLine($"Error sending text message: {ex.Message}");
             throw;
         }
+    }
+
+    /// <summary>The copy of a sent packet that phone apps get to see (see <see cref="LocalPacketSent"/>): the
+    /// original is left untouched. from = our node (the Android app files packets from its own node as sent
+    /// messages), rx_time = now, pki_encrypted so a PKI DM lands in the phone's end-to-end conversation
+    /// (Android maps that flag to its PKC channel slot on receive).</summary>
+    public static MeshPacket LocalEcho(MeshPacket sent, uint myNodeId, bool pki, DateTime now)
+    {
+        var echo = sent.Clone();
+        echo.From = myNodeId;
+        echo.RxTime = (uint)new DateTimeOffset(now.ToUniversalTime()).ToUnixTimeSeconds();
+        echo.PkiEncrypted = pki;
+        return echo;
+    }
+
+    private void RaiseLocalPacketSent(MeshPacket sent)
+    {
+        if (LocalPacketSent is not { } handlers) return;
+        bool dm = sent.To != 0 && sent.To != 0xFFFFFFFF;
+        bool pki = dm && _nodeKeyService?.GetPublicKey(sent.To) != null;
+        try { handlers.Invoke(this, LocalEcho(sent, _myNodeId, pki, DateTime.Now)); }
+        catch (Exception ex) { Logger.WriteLine($"LocalPacketSent handler failed: {ex.Message}"); }
     }
 
     private async Task EnsureSessionKeyAsync()
@@ -4428,6 +4539,38 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         Logger.WriteLine($"RemoveFavoriteNode sent for node !{nodeId:x8}");
     }
 
+    /// <summary>Deletes a node from the DEVICE's NodeDB (admin remove_by_nodenum, the Android app's "Remove
+    /// node") and from this client's own node store (#103). The node reappears as soon as it is heard again;
+    /// telemetry history and messages are kept.</summary>
+    public async Task RemoveNodeFromDeviceAsync(uint nodeId)
+    {
+        await EnsureSessionKeyAsync();
+        var adminMsg = new AdminMessage { RemoveByNodenum = nodeId }; // field 38
+        await SendAdminMessageAsync(adminMsg);
+        lock (_dataLock) { _knownNodes.Remove(nodeId); }
+        try { _db?.DeleteNodeIdentity(nodeId); } catch { /* non-critical */ }
+        Logger.WriteLine($"RemoveByNodenum sent for node !{nodeId:x8}");
+    }
+
+    /// <summary>Marks a node ignored on the device (admin set_ignored_node / remove_ignored_node, the Android
+    /// app's "Ignore", #104): the firmware drops every packet from it at the router, so neither messages nor
+    /// updates reach any connected app; the NodeDB keeps the row (protected like a favourite).</summary>
+    public async Task SetNodeIgnoredAsync(uint nodeId, bool ignored)
+    {
+        await EnsureSessionKeyAsync();
+        var adminMsg = ignored
+            ? new AdminMessage { SetIgnoredNode = nodeId }      // field 47
+            : new AdminMessage { RemoveIgnoredNode = nodeId };  // field 48
+        await SendAdminMessageAsync(adminMsg);
+        ModelNodeInfo? changed = null;
+        lock (_dataLock)
+        {
+            if (_knownNodes.TryGetValue(nodeId, out var n)) { n.IsIgnored = ignored; changed = n; }
+        }
+        if (changed != null) NodeInfoReceived?.Invoke(this, changed);
+        Logger.WriteLine($"{(ignored ? "SetIgnoredNode" : "RemoveIgnoredNode")} sent for node !{nodeId:x8}");
+    }
+
     // ===== Remote Admin =====
 
     /// <summary>Sends an admin request to a remote node and waits for the response (or timeout).</summary>
@@ -5103,6 +5246,22 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             sb.Append(input[i]);
         }
         return sb.ToString().Trim();
+    }
+
+    /// <summary>When a packet was heard: its rx_time (stamped by the radio that received it — also for copies
+    /// that travelled via MQTT or store-and-forward) when plausible, else now. The firmware's NodeDB does the
+    /// same (<c>last_heard = mp.rx_time</c>), so "last seen" is the real contact time, not the moment the client
+    /// happened to process the packet — after a connect a burst of relayed packets stamped almost every node with
+    /// the connect time (#97). Radios without a valid clock stamp 0 or 1970; a clock ahead of ours is capped.</summary>
+    internal static DateTime PacketHeardAt(MeshPacket packet, DateTime? now = null)
+    {
+        var n = now ?? DateTime.Now;
+        if (packet.RxTime == 0) return n;
+        DateTime t;
+        try { t = DateTimeOffset.FromUnixTimeSeconds(packet.RxTime).LocalDateTime; }
+        catch { return n; }
+        if (t.Year < 2020) return n;
+        return t > n.AddMinutes(5) ? n : t;
     }
 
     private static string FormatLastSeen(DateTime dt)

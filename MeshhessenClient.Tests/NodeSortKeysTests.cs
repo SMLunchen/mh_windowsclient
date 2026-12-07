@@ -72,7 +72,7 @@ public class NodeSortKeysTests
     public void Snr_groups_follow_the_column_display()
     {
         Assert.Equal(0, NodeSortKeys.SnrGroup(Direct("12,5")));                                   // value shown
-        Assert.Equal(0, NodeSortKeys.SnrGroup(Direct("12,5", hops: null)));                       // unknown hops = treated as local
+        Assert.Equal(4, NodeSortKeys.SnrGroup(Direct("12,5", hops: null)));                       // unknown hops: column shows "? Hops"
         Assert.Equal(1, NodeSortKeys.SnrGroup(Direct("12,5", hops: 2)));                          // column shows "2 Hops"
         Assert.Equal(2, NodeSortKeys.SnrGroup(new NodeInfo { IsViaMqtt = true, DirectNeighborSnr = 7.5f })); // "7,5 / MQTT"
         Assert.Equal(3, NodeSortKeys.SnrGroup(new NodeInfo { IsViaMqtt = true, Snr = "9,0" }));   // "MQTT" — the raw SNR is irrelevant
@@ -107,7 +107,7 @@ public class NodeSortKeysTests
     public void Rssi_uses_the_same_groups_as_snr_and_orders_relayed_nodes_by_hops()
     {
         Assert.Equal(0, NodeSortKeys.RssiGroup(Direct("1", "-87")));
-        Assert.Equal(0, NodeSortKeys.RssiGroup(Direct("1", "-87", hops: null)));
+        Assert.Equal(4, NodeSortKeys.RssiGroup(Direct("1", "-87", hops: null)));         // unknown hops: RssiDisplay is empty
         Assert.Equal(1, NodeSortKeys.RssiGroup(Direct("1", "-87", hops: 2)));          // RssiDisplay is empty for relayed nodes
         Assert.Equal(3, NodeSortKeys.RssiGroup(new NodeInfo { IsViaMqtt = true, Rssi = "-60" }));
         Assert.Equal(4, NodeSortKeys.RssiGroup(Direct("1", "-")));
@@ -120,13 +120,16 @@ public class NodeSortKeysTests
     }
 
     [Fact]
-    public void Direct_link_filter_means_zero_hops_and_not_mqtt_like_the_snr_column()
+    public void Direct_link_filter_follows_our_own_link_memory_not_the_last_packet()
     {
-        Assert.True(NodeSortKeys.IsDirectLink(new NodeInfo { HopsToReach = 0 }));
-        Assert.True(NodeSortKeys.IsDirectLink(new NodeInfo { HopsToReach = null }));                 // unknown = local, as SnrDisplay
-        Assert.False(NodeSortKeys.IsDirectLink(new NodeInfo { HopsToReach = 0, IsViaMqtt = true }));
-        Assert.False(NodeSortKeys.IsDirectLink(new NodeInfo { HopsToReach = 1 }));
-        Assert.False(NodeSortKeys.IsDirectLink(new NodeInfo { HopsToReach = 4, HeardOnCurrentLora = true }));   // 📶 is not "0 hops"
-        Assert.False(NodeSortKeys.IsDirectLink(new NodeInfo { HopsToReach = 2, DirectNeighborAt = DateTime.Now }));
+        var now = DateTime.Now;
+        Assert.True(NodeSortKeys.IsDirectLink(new NodeInfo { HopsToReach = 0, LastSeenDateTime = now }));            // device: last packet direct, recent
+        Assert.False(NodeSortKeys.IsDirectLink(new NodeInfo { HopsToReach = null, LastSeenDateTime = now }));        // unknown hops is NOT direct (as Android)
+        Assert.False(NodeSortKeys.IsDirectLink(new NodeInfo { HopsToReach = 0, IsViaMqtt = true, LastSeenDateTime = now }));
+        Assert.False(NodeSortKeys.IsDirectLink(new NodeInfo { HopsToReach = 1, LastSeenDateTime = now }));
+        Assert.False(NodeSortKeys.IsDirectLink(new NodeInfo { HopsToReach = 4, HeardOnCurrentLora = true, LastSeenDateTime = now }));   // 📶 is RF evidence, not "0 hops"
+        // A relayed copy no longer demotes a neighbour we heard directly an hour ago — but the memory expires.
+        Assert.True(NodeSortKeys.IsDirectLink(new NodeInfo { HopsToReach = 2, DirectNeighborAt = now.AddHours(-1), LastSeenDateTime = now }));
+        Assert.False(NodeSortKeys.IsDirectLink(new NodeInfo { HopsToReach = 2, DirectNeighborAt = now.AddDays(-3), LastSeenDateTime = now }));
     }
 }
