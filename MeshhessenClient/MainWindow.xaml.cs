@@ -61,6 +61,11 @@ public partial class MainWindow : Window
     // Inline (WhatsApp-style) DM state — used when Settings.DmStyle == "inline".
     private readonly ObservableCollection<DmSidebarItem> _dmSidebarItems = new();
     private readonly Dictionary<uint, DmSidebarItem> _dmByPartner = new();
+    // Partner -> unix time of the hide, kept until that chat is opened, so every message
+    // heard after the hide (the ones that brought the row back) can be highlighted.
+    private readonly Dictionary<uint, long> _dmNewSince = new();
+    private readonly Dictionary<uint, CancellationTokenSource> _dmHighlightFade = new();
+    private static readonly TimeSpan DmFreshHighlightDuration = TimeSpan.FromSeconds(6);
     private uint _currentDmPartner = 0;   // 0 = a channel is open; else the open DM partner node id
     private bool DmInline => _currentSettings.DmStyle == "inline";
     private uint _myNodeId = 0;
@@ -741,6 +746,7 @@ public partial class MainWindow : Window
             if (IsDmWithPartner(msg, dm.PartnerId))
                 _messages.Add(msg);
         }
+        BeginFreshHighlightFade(dm.PartnerId);
         ScrollMessagesToBottom();
     }
 
@@ -784,6 +790,82 @@ public partial class MainWindow : Window
             dm.Name = name;
         }
         return dm;
+    }
+
+    /// <summary>
+    /// A hidden sidebar chat stays hidden for messages heard at or before the hide (including the
+    /// database restore on restart). A later message drops the hide so the row comes back.
+    /// </summary>
+    private bool ShouldShowDmSidebar(uint partnerId, DateTime heardAt)
+    {
+        if (!_currentSettings.HiddenDmPartners.TryGetValue(partnerId, out var hiddenAt))
+            return true;
+        if (ToUnix(heardAt) <= hiddenAt)
+            return false;
+        // Remember the hide time until the chat is opened. Later messages in the same
+        // burst are newer than this and get the same highlight.
+        _dmNewSince[partnerId] = hiddenAt;
+        _currentSettings.HiddenDmPartners.Remove(partnerId);
+        try { SettingsService.Save(_currentSettings); } catch { }
+        return true;
+    }
+
+    /// <summary>Mark a DM that was heard after the hide which brought this chat back.</summary>
+    private void NoteUnhiddenMessage(uint partnerId, MessageItem msg)
+    {
+        if (!_dmNewSince.TryGetValue(partnerId, out var since)) return;
+        if (ToUnix(msg.SortTime) <= since) return;
+        msg.HighlightFresh = true;
+    }
+
+    /// <summary>The green ring stays for <see cref="DmFreshHighlightDuration"/> after the chat is opened, then drops off.</summary>
+    private void BeginFreshHighlightFade(uint partnerId)
+    {
+        _dmNewSince.Remove(partnerId);
+        bool any = false;
+        foreach (var msg in _allMessages)
+            if (msg.HighlightFresh && IsDmWithPartner(msg, partnerId)) { any = true; break; }
+        if (!any) return;
+
+        if (_dmHighlightFade.TryGetValue(partnerId, out var previous))
+        {
+            previous.Cancel();
+            previous.Dispose();
+        }
+        var cts = new CancellationTokenSource();
+        _dmHighlightFade[partnerId] = cts;
+        _ = FadeFreshHighlightAsync(partnerId, cts.Token);
+    }
+
+    private async Task FadeFreshHighlightAsync(uint partnerId, CancellationToken token)
+    {
+        try { await Task.Delay(DmFreshHighlightDuration, token); }
+        catch (OperationCanceledException) { return; }
+
+        await Dispatcher.InvokeAsync(() =>
+        {
+            if (token.IsCancellationRequested) return;
+            foreach (var msg in _allMessages)
+                if (msg.HighlightFresh && IsDmWithPartner(msg, partnerId))
+                    msg.HighlightFresh = false;
+            if (_dmHighlightFade.TryGetValue(partnerId, out var cts) && cts.Token == token)
+            {
+                _dmHighlightFade.Remove(partnerId);
+                cts.Dispose();
+            }
+        });
+    }
+
+    private void UnhideDmSidebar(uint partnerId)
+    {
+        if (!_currentSettings.HiddenDmPartners.Remove(partnerId)) return;
+        try { SettingsService.Save(_currentSettings); } catch { }
+    }
+
+    private static long ToUnix(DateTime t)
+    {
+        if (t.Kind == DateTimeKind.Utc) return new DateTimeOffset(t).ToUnixTimeSeconds();
+        return new DateTimeOffset(DateTime.SpecifyKind(t, DateTimeKind.Local)).ToUnixTimeSeconds();
     }
 
     /// <summary>Show/hide the inline DM section per the DmStyle setting. In window mode the inline
@@ -2579,13 +2661,22 @@ public partial class MainWindow : Window
                     if (DmInline)
                     {
                         uint partner = message.FromId;
-                        var dmItem = GetOrCreateDmItem(partner, message.From, message.SenderColorHex);
+                        // Hide only drops the sidebar row. The message is still stored (session list + dm.db).
+                        // A packet heard after the hide shows the row again.
+                        bool show = ShouldShowDmSidebar(partner, message.SortTime);
+                        DmSidebarItem? dmItem = show
+                            ? GetOrCreateDmItem(partner, message.From, message.SenderColorHex)
+                            : null;
                         // Footer shows the partner, not the name of channel index 0 ("LongFast"): a DM rides on
                         // index 0 whether it was PKI- or channel-encrypted — the lock glyph (IsPki) tells which.
-                        message.ChannelName = dmItem.Name;
-                        dmItem.LastActivity = DateTime.Now;
-                        SortDmSidebar();
+                        message.ChannelName = dmItem?.Name ?? message.From;
+                        if (dmItem != null)
+                        {
+                            dmItem.LastActivity = DateTime.Now;
+                            SortDmSidebar();
+                        }
                         _allMessages.Add(message);
+                        NoteUnhiddenMessage(partner, message);
                         if (message.Id != 0) _messageById[message.Id] = message;
                         // Persist like the DM window does (dm.db, keyed by partner) — inline DMs were never
                         // stored, so every reconnect/restart showed an empty conversation. A not-yet-
@@ -2596,13 +2687,13 @@ public partial class MainWindow : Window
                             var persisted = message;
                             Task.Run(() => _messageDbManager.InsertDmMessage(pid, persisted));
                         }
-                        if (_currentDmPartner == partner)
+                        if (dmItem != null && _currentDmPartner == partner)
                         {
                             MessageItem.InsertByTime(_messages, message);
                             MessageListView.ScrollIntoView(message);
                             dmItem.Unread = 0;
                         }
-                        else
+                        else if (dmItem != null)
                         {
                             dmItem.Unread++;
                         }
@@ -3598,7 +3689,21 @@ public partial class MainWindow : Window
     // ===== DM chat-list (sidebar) context menu — operates on the partner's node ID =====
 
     private static Models.DmSidebarItem? DmItemFromSender(object sender)
-        => (sender as FrameworkElement)?.DataContext as Models.DmSidebarItem;
+    {
+        if ((sender as FrameworkElement)?.DataContext is Models.DmSidebarItem direct)
+            return direct;
+
+        DependencyObject? node = sender as DependencyObject;
+        while (node != null)
+        {
+            if (node is ContextMenu menu
+                && menu.PlacementTarget is FrameworkElement target
+                && target.DataContext is Models.DmSidebarItem placed)
+                return placed;
+            node = LogicalTreeHelper.GetParent(node);
+        }
+        return null;
+    }
 
     private void DmContext_RequestInfo_Click(object sender, RoutedEventArgs e)
     {
@@ -3629,6 +3734,27 @@ public partial class MainWindow : Window
         }
         MainTabs.SelectedIndex = 3;
         CenterMapOnNode(node.Latitude.Value, node.Longitude.Value);
+    }
+
+    /// <summary>Remove one inline DM from the sidebar only. The messages stay in the list and in dm.db.</summary>
+    private void DmContext_HideChat_Click(object sender, RoutedEventArgs e)
+    {
+        if (DmItemFromSender(sender) is not DmSidebarItem dm) return;
+
+        bool wasOpen = _currentDmPartner == dm.PartnerId;
+        _dmSidebarItems.Remove(dm);
+        _dmByPartner.Remove(dm.PartnerId);
+        _currentSettings.HiddenDmPartners[dm.PartnerId] = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        try { SettingsService.Save(_currentSettings); } catch { }
+
+        if (!wasOpen) return;
+
+        _currentDmPartner = 0;
+        var channel = _channels.FirstOrDefault(c => IsPrimaryRole(c.Role)) ?? _channels.FirstOrDefault();
+        if (channel != null)
+            ConversationList.SelectedItem = channel;
+        else
+            _messages.Clear();
     }
 
     private void MessageContextMenu_ShowOnMap_Click(object sender, RoutedEventArgs e)

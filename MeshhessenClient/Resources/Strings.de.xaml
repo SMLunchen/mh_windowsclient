@@ -1462,6 +1462,7 @@ Abhilfe: Abstand verringern oder einen Bluetooth-Adapter mit externer Antenne nu
     <sys:String x:Key="StrChannelsHeader">Kanäle</sys:String>
     <sys:String x:Key="StrDirectMessagesHeader">Direktnachrichten</sys:String>
     <sys:String x:Key="StrDmNodeUnknownAskRequest">Dieser Node ist noch nicht bekannt. Jetzt Nutzer-Info anfordern?</sys:String>
+    <sys:String x:Key="StrHideDmChat">Chat ausblenden</sys:String>
 
     <!-- Delivery status (send ticks) -->
     <sys:String x:Key="StrMsgSending">Wird gesendet…</sys:String>

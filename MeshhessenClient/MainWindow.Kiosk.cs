@@ -692,12 +692,17 @@ public partial class MainWindow
         }
 
         var color = !string.IsNullOrEmpty(partnerNode?.ColorHex) ? partnerNode!.ColorHex : entry.SenderColorHex ?? string.Empty;
-        var dmItem = GetOrCreateDmItem(entry.PartnerId, partnerName, color);
+        // A hide drops the sidebar row only. The message still goes back into the list. A message
+        // heard after the hide (or opening this person again) brings the row back.
+        DmSidebarItem? dmItem = ShouldShowDmSidebar(entry.PartnerId, msg.SortTime)
+            ? GetOrCreateDmItem(entry.PartnerId, partnerName, color)
+            : null;
         // Footer shows the partner, not the name of channel index 0 ("LongFast"); the lock glyph says how it
         // was encrypted. The sidebar orders conversations by their latest message.
         msg.ChannelName = partnerName;
-        if (msg.SortTime > dmItem.LastActivity) dmItem.LastActivity = msg.SortTime;
+        if (dmItem != null && msg.SortTime > dmItem.LastActivity) dmItem.LastActivity = msg.SortTime;
 
+        NoteUnhiddenMessage(entry.PartnerId, msg);
         if (prepend) _allMessages.Insert(0, msg); else _allMessages.Add(msg);
         if (entry.PacketId != 0) _messageById[entry.PacketId] = msg;
         if (entry.Timestamp < _dbOldestTimestamp) _dbOldestTimestamp = entry.Timestamp;

@@ -129,6 +129,20 @@ public class MessageItem : INotifyPropertyChanged
     }
     public bool HasAlertBell { get; set; } = false;
 
+    // Set on DMs that arrived after a sidebar hide and brought the chat back.
+    // Cleared a few seconds after that chat is opened.
+    private bool _highlightFresh;
+    public bool HighlightFresh
+    {
+        get => _highlightFresh;
+        set
+        {
+            if (_highlightFresh == value) return;
+            _highlightFresh = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HighlightFresh)));
+        }
+    }
+
     private bool _isOwnMessage = false;
     public bool IsOwnMessage
     {
