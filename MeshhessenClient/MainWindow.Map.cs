@@ -1480,8 +1480,41 @@ public partial class MainWindow
     {
         DateTime? firstSeen = null;
         try { firstSeen = _db?.GetFirstSeen(node.NodeId); } catch { /* non-critical */ }
-        var win = new NodeInfoWindow(node, firstSeen) { Owner = this };
-        win.ShowDialog();
+        var win = new NodeInfoWindow(node, firstSeen, ClientPosition(),
+            () => SendInfoRequest(node.NodeId, node.Name, "Position", Loc("StrReqPosition")))
+        { Owner = this };
+
+        void OnNode(object? sender, NodeInfo updated)
+        {
+            if (updated.NodeId != node.NodeId && updated.NodeId != _myNodeId) return;
+            win.Dispatcher.BeginInvoke(() =>
+            {
+                if (!win.IsLoaded) return;
+                var current = _allNodes.FirstOrDefault(n => n.NodeId == node.NodeId) ?? updated;
+                win.ApplyPosition(current, ClientPosition());
+            });
+        }
+
+        if (_protocolService != null)
+            _protocolService.NodeInfoReceived += OnNode;
+        try { win.ShowDialog(); }
+        finally
+        {
+            if (_protocolService != null)
+                _protocolService.NodeInfoReceived -= OnNode;
+        }
+    }
+
+    /// <summary>Position of this client: the connected node's fix when it has one, otherwise the
+    /// position saved in settings. (0, 0) is treated as unknown, the same as the map.</summary>
+    private (double Lat, double Lon)? ClientPosition()
+    {
+        var mine = _myNodeId != 0 ? _allNodes.FirstOrDefault(n => n.NodeId == _myNodeId) : null;
+        if (mine?.Latitude is double lat && mine.Longitude is double lon && (lat != 0 || lon != 0))
+            return (lat, lon);
+        if (_currentSettings.MyLatitude != 0 || _currentSettings.MyLongitude != 0)
+            return (_currentSettings.MyLatitude, _currentSettings.MyLongitude);
+        return null;
     }
 
     private void DownloadTiles_Click(object sender, RoutedEventArgs e)

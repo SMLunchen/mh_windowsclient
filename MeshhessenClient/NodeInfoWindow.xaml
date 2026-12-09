@@ -160,6 +160,9 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
                 <TextBlock Grid.Row="0" Text="{DynamicResource StrNiCoordinates}" Style="{StaticResource NiLabel}"/>
@@ -168,6 +171,19 @@
 
                 <TextBlock Grid.Row="1" Text="{DynamicResource StrNiAltitude}" Style="{StaticResource NiLabel}"/>
                 <TextBlock Grid.Row="1" Grid.Column="1" x:Name="AltText" Style="{StaticResource NiValue}"/>
+
+                <TextBlock Grid.Row="2" Text="{DynamicResource StrNiDistance}" Style="{StaticResource NiLabel}"/>
+                <TextBlock Grid.Row="2" Grid.Column="1" x:Name="DistanceText" Style="{StaticResource NiValue}"/>
+
+                <TextBlock Grid.Row="3" Text="{DynamicResource StrNiDirection}" Style="{StaticResource NiLabel}"/>
+                <TextBlock Grid.Row="3" Grid.Column="1" x:Name="DirectionText" Style="{StaticResource NiValue}"/>
+
+                <Button Grid.Row="4" Grid.ColumnSpan="2"
+                        Content="{DynamicResource StrNiRequestPosition}"
+                        HorizontalAlignment="Stretch"
+                        Margin="0,8,0,0"
+                        Padding="10,5"
+                        Click="RequestPosition_Click"/>
             </Grid>
         </Border>
 
