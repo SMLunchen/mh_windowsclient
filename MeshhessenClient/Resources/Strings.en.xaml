@@ -1463,7 +1463,8 @@ Remedy: reduce the distance or use a Bluetooth adapter with an external antenna.
     <sys:String x:Key="StrChannelsHeader">Channels</sys:String>
     <sys:String x:Key="StrDirectMessagesHeader">Direct messages</sys:String>
     <sys:String x:Key="StrDmNodeUnknownAskRequest">This node is not known yet. Request user info now?</sys:String>
-    <sys:String x:Key="StrHideDmChat">Hide chat</sys:String>
+    <sys:String x:Key="StrHideDmChat">🙈 Hide chat</sys:String>
+    <sys:String x:Key="StrDeleteDmChat">🗑 Delete chat</sys:String>
 
     <!-- Delivery status (send ticks) -->
     <sys:String x:Key="StrMsgSending">Sending…</sys:String>

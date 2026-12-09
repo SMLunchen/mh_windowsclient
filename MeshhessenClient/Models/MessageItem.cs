@@ -24,6 +24,10 @@ public class MessageItem : INotifyPropertyChanged
     // stored time). Defaults to construction time so a message without an explicit value still sorts sensibly.
     public DateTime SortTime { get; set; } = DateTime.Now;
 
+    /// <summary>Radio rx_time in unix seconds when the stamp is plausible, otherwise 0.
+    /// A missing or reset clock must not be treated as "heard just now".</summary>
+    public long RxUnix { get; set; }
+
     /// <summary>Chat time label: "HH:mm" today, "Gestern HH:mm" yesterday, "dd.MM. HH:mm" before that.</summary>
     public static string FormatTime(DateTime dt)
     {

@@ -673,6 +673,10 @@ public partial class MainWindow
         if (entry.PacketId != 0 && _messageById.ContainsKey(entry.PacketId)) return;
 
         var msg = DbEntryToMessageItem(entry);
+        // The stored unix time is the radio time from when the row was written. Compare that,
+        // not SortTime: a local round-trip is unnecessary, and a row saved before the hide must
+        // stay hidden across restart.
+        msg.RxUnix = entry.Timestamp;
         uint me = MyNodeIdOrLive;
         msg.IsOwnMessage = me != 0 && msg.FromId == me;
 
@@ -692,9 +696,9 @@ public partial class MainWindow
         }
 
         var color = !string.IsNullOrEmpty(partnerNode?.ColorHex) ? partnerNode!.ColorHex : entry.SenderColorHex ?? string.Empty;
-        // A hide drops the sidebar row only. The message still goes back into the list. A message
-        // heard after the hide (or opening this person again) brings the row back.
-        DmSidebarItem? dmItem = ShouldShowDmSidebar(entry.PartnerId, msg.SortTime)
+        // A hide drops the sidebar row only. The stored message still goes back into the list.
+        // Only a stored time after the hide (or opening this person again) brings the row back.
+        DmSidebarItem? dmItem = ShouldShowDmSidebar(entry.PartnerId, entry.Timestamp)
             ? GetOrCreateDmItem(entry.PartnerId, partnerName, color)
             : null;
         // Footer shows the partner, not the name of channel index 0 ("LongFast"); the lock glyph says how it

@@ -793,14 +793,16 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// A hidden sidebar chat stays hidden for messages heard at or before the hide (including the
-    /// database restore on restart). A later message drops the hide so the row comes back.
+    /// A hidden sidebar chat stays hidden unless <paramref name="rxUnix"/> is a real radio
+    /// rx_time strictly after the hide. Zero means the clock was missing or reset (reconnect
+    /// replay); that must not clear the hide. The same rule applies to the database restore
+    /// on restart, which passes the stored unix time.
     /// </summary>
-    private bool ShouldShowDmSidebar(uint partnerId, DateTime heardAt)
+    private bool ShouldShowDmSidebar(uint partnerId, long rxUnix)
     {
         if (!_currentSettings.HiddenDmPartners.TryGetValue(partnerId, out var hiddenAt))
             return true;
-        if (ToUnix(heardAt) <= hiddenAt)
+        if (rxUnix <= 0 || rxUnix <= hiddenAt)
             return false;
         // Remember the hide time until the chat is opened. Later messages in the same
         // burst are newer than this and get the same highlight.
@@ -810,11 +812,11 @@ public partial class MainWindow : Window
         return true;
     }
 
-    /// <summary>Mark a DM that was heard after the hide which brought this chat back.</summary>
+    /// <summary>Mark a DM whose radio time is after the hide which brought this chat back.</summary>
     private void NoteUnhiddenMessage(uint partnerId, MessageItem msg)
     {
         if (!_dmNewSince.TryGetValue(partnerId, out var since)) return;
-        if (ToUnix(msg.SortTime) <= since) return;
+        if (msg.RxUnix <= 0 || msg.RxUnix <= since) return;
         msg.HighlightFresh = true;
     }
 
@@ -860,12 +862,6 @@ public partial class MainWindow : Window
     {
         if (!_currentSettings.HiddenDmPartners.Remove(partnerId)) return;
         try { SettingsService.Save(_currentSettings); } catch { }
-    }
-
-    private static long ToUnix(DateTime t)
-    {
-        if (t.Kind == DateTimeKind.Utc) return new DateTimeOffset(t).ToUnixTimeSeconds();
-        return new DateTimeOffset(DateTime.SpecifyKind(t, DateTimeKind.Local)).ToUnixTimeSeconds();
     }
 
     /// <summary>Show/hide the inline DM section per the DmStyle setting. In window mode the inline
@@ -2661,12 +2657,14 @@ public partial class MainWindow : Window
                     if (DmInline)
                     {
                         uint partner = message.FromId;
-                        // Hide only drops the sidebar row. The message is still stored (session list + dm.db).
-                        // A packet heard after the hide shows the row again.
-                        bool show = ShouldShowDmSidebar(partner, message.SortTime);
-                        DmSidebarItem? dmItem = show
-                            ? GetOrCreateDmItem(partner, message.From, message.SenderColorHex)
-                            : null;
+                        // Hide only drops the sidebar row. A packet whose radio rx_time is after the
+                        // hide shows the row again. A reconnect replay with no usable rx_time (or an
+                        // older one) must not: storing it with "now" would look new on the next load
+                        // and would also refill a chat the user deleted.
+                        bool show = ShouldShowDmSidebar(partner, message.RxUnix);
+                        if (!show)
+                            return;
+                        DmSidebarItem? dmItem = GetOrCreateDmItem(partner, message.From, message.SenderColorHex);
                         // Footer shows the partner, not the name of channel index 0 ("LongFast"): a DM rides on
                         // index 0 whether it was PKI- or channel-encrypted — the lock glyph (IsPki) tells which.
                         message.ChannelName = dmItem?.Name ?? message.From;
@@ -3747,8 +3745,73 @@ public partial class MainWindow : Window
         _currentSettings.HiddenDmPartners[dm.PartnerId] = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         try { SettingsService.Save(_currentSettings); } catch { }
 
-        if (!wasOpen) return;
+        if (wasOpen) CloseDmIfCurrent();
+    }
 
+    /// <summary>Remove one inline DM from the sidebar and from the local history.
+    /// A later packet whose radio rx_time is after this moment may start a fresh chat.
+    /// Other conversations are left alone.</summary>
+    private void DmContext_DeleteChat_Click(object sender, RoutedEventArgs e)
+    {
+        if (DmItemFromSender(sender) is not DmSidebarItem dm) return;
+
+        uint partner = dm.PartnerId;
+        bool wasOpen = _currentDmPartner == partner;
+        _dmSidebarItems.Remove(dm);
+        _dmByPartner.Remove(partner);
+        _dmNewSince.Remove(partner);
+        if (_dmHighlightFade.TryGetValue(partner, out var fade))
+        {
+            fade.Cancel();
+            fade.Dispose();
+            _dmHighlightFade.Remove(partner);
+        }
+
+        uint me = MyNodeIdOrLive;
+        for (int i = _allMessages.Count - 1; i >= 0; i--)
+        {
+            var m = _allMessages[i];
+            if (!IsDmWith(m, partner, me)) continue;
+            _allMessages.RemoveAt(i);
+            if (m.Id != 0) _messageById.Remove(m.Id);
+        }
+
+        _messageDbManager?.ClearDmConversation(partner);
+        DeleteDmLogFiles(partner);
+
+        // Same gate as hide: a reconnect replay of the old packets must not recreate the row
+        // or write them back. A packet with a later radio rx_time clears this and starts fresh.
+        _currentSettings.HiddenDmPartners[partner] = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        try { SettingsService.Save(_currentSettings); } catch { }
+
+        if (wasOpen) CloseDmIfCurrent();
+    }
+
+    private static bool IsDmWith(MessageItem msg, uint partner, uint me)
+    {
+        if (msg.ToId == 0 || msg.ToId == 0xFFFFFFFF) return false;
+        if (me != 0)
+            return (msg.FromId == partner && msg.ToId == me) || (msg.FromId == me && msg.ToId == partner);
+        return msg.FromId == partner || msg.ToId == partner;
+    }
+
+    private static void DeleteDmLogFiles(uint partnerId)
+    {
+        try
+        {
+            var dir = MessageLogger.GetLogDirectory();
+            if (!Directory.Exists(dir)) return;
+            foreach (var path in Directory.EnumerateFiles(dir, $"DM_{partnerId:X8}_*.log"))
+            {
+                try { File.Delete(path); }
+                catch { }
+            }
+        }
+        catch { }
+    }
+
+    private void CloseDmIfCurrent()
+    {
         _currentDmPartner = 0;
         var channel = _channels.FirstOrDefault(c => IsPrimaryRole(c.Role)) ?? _channels.FirstOrDefault();
         if (channel != null)

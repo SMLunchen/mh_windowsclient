@@ -843,6 +843,7 @@
                                     </MenuItem>
                                     <Separator/>
                                     <MenuItem Header="{DynamicResource StrHideDmChat}" Click="DmContext_HideChat_Click"/>
+                                    <MenuItem Header="{DynamicResource StrDeleteDmChat}" Click="DmContext_DeleteChat_Click"/>
                                 </ContextMenu>
                                 <Style x:Key="DmItemContainerStyle" TargetType="ListBoxItem" BasedOn="{StaticResource SidebarItemContainerStyle}">
                                     <Setter Property="ContextMenu" Value="{StaticResource DmItemContextMenu}"/>
