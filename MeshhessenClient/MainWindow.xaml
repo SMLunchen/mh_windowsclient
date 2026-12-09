@@ -1936,8 +1936,13 @@
             </TabItem>
 
             <!-- Karte Tab -->
-            <TabItem Header="{DynamicResource StrTabMap}">
-                <Grid>
+            <TabItem x:Name="TabItemMap" Header="{DynamicResource StrTabMap}">
+                <TabItem.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="{DynamicResource StrMapOwnWindow}" Click="MapOwnWindow_Click"/>
+                    </ContextMenu>
+                </TabItem.ContextMenu>
+                <Grid x:Name="MapTabRoot">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>

@@ -342,6 +342,10 @@ public partial class MainWindow : Window
         // Karte initialisieren
         InitializeMap();
 
+        // Echo and the torn-out map are owned windows, so they close with the app.
+        // Reopen them once the main window is on screen, if they were open at the last exit.
+        Dispatcher.BeginInvoke(RestoreOpenChildWindows, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+
         // Tile-Migration nach dem Laden des Fensters prüfen
         this.Loaded += async (s, e) => await CheckAndRunTileMigration();
         this.Loaded += async (s, e) => await TryAutoConnectAsync();   // #99, MainWindow.AutoConnect.cs
@@ -590,6 +594,8 @@ public partial class MainWindow : Window
                 _messageDbManager?.Dispose();
                 _messageDbManager = null;
             }
+
+            RestoreMainWindowPlacement(settings);
         }
         catch (Exception ex)
         {
@@ -600,6 +606,77 @@ public partial class MainWindow : Window
         {
             _suppressDirtyTracking = false;
             SetSettingsDirty(false);
+        }
+    }
+
+    /// <summary>Apply the saved rectangle, then maximized. Off-screen rectangles stay at the XAML default.</summary>
+    private void RestoreMainWindowPlacement(AppSettings settings) =>
+        WindowPlacement.Apply(this, settings.WindowLeft, settings.WindowTop, settings.WindowWidth, settings.WindowHeight, settings.WindowMaximized);
+
+    /// <summary>Called from the first OnClosing, before the window is hidden.
+    /// Owned windows are still open here, so this is the moment that remembers
+    /// whether Echo and the map window should come back on the next start.</summary>
+    private void SaveWindowPlacement()
+    {
+        bool echoOpen = _funkEchoWindow is { IsLoaded: true };
+        bool mapOpen = _mapFloat is { IsLoaded: true };
+        try
+        {
+            if (WindowPlacement.TryCapture(this, out var b))
+            {
+                _currentSettings = _currentSettings with
+                {
+                    WindowLeft = b.Left,
+                    WindowTop = b.Top,
+                    WindowWidth = b.Width,
+                    WindowHeight = b.Height,
+                    WindowMaximized = b.Maximized,
+                    EchoWindowOpen = echoOpen,
+                    MapWindowOpen = mapOpen,
+                };
+            }
+            else
+            {
+                _currentSettings = _currentSettings with
+                {
+                    EchoWindowOpen = echoOpen,
+                    MapWindowOpen = mapOpen,
+                };
+            }
+            SettingsService.Save(_currentSettings);
+        }
+        catch (Exception ex)
+        {
+            Services.Logger.WriteLine($"Window placement save failed: {ex.Message}");
+        }
+    }
+
+    private void RestoreOpenChildWindows()
+    {
+        try
+        {
+            if (_currentSettings.MapWindowOpen)
+                OpenMapWindow(activate: false);
+            if (_currentSettings.EchoWindowOpen && _db != null)
+                ShowFunkEchoWindow(activate: false);
+        }
+        catch (Exception ex)
+        {
+            Services.Logger.WriteLine($"Restoring child windows failed: {ex.Message}");
+        }
+    }
+
+    private void RememberPlacement(Window window, Func<AppSettings, WindowPlacement.Snapshot, AppSettings> merge)
+    {
+        try
+        {
+            if (!WindowPlacement.TryCapture(window, out var snap)) return;
+            _currentSettings = merge(_currentSettings, snap);
+            SettingsService.Save(_currentSettings);
+        }
+        catch (Exception ex)
+        {
+            Services.Logger.WriteLine($"Window placement save failed: {ex.Message}");
         }
     }
 
