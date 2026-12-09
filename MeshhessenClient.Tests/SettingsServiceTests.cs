@@ -80,6 +80,7 @@ public class SettingsServiceTests
             PinnedNodes = new() { [0xAABBCCDD] = true },
             FavoriteNodes = new() { [0x11223344] = true },
             NodeStationNames = new() { [0x55667788] = "Node A" },
+            HiddenDmPartners = new() { [0x00ABCDEF] = 1_700_000_000L },
         };
 
         SettingsService.Save(original);
@@ -90,5 +91,6 @@ public class SettingsServiceTests
         Assert.True(loaded.PinnedNodes[0xAABBCCDD]);
         Assert.True(loaded.FavoriteNodes[0x11223344]);
         Assert.Equal("Node A", loaded.NodeStationNames[0x55667788]);
+        Assert.Equal(1_700_000_000L, loaded.HiddenDmPartners[0x00ABCDEF]);
     }
 }

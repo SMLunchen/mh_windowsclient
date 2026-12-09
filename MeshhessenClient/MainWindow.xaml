@@ -824,7 +824,8 @@
                                      directly from the sidebar — works even for still-unknown partners.
                                      NOTE: the ContextMenu is a keyed resource (NOT inlined in the Style
                                      setter) — inline event handlers inside a Style setter crash startup. -->
-                                <ContextMenu x:Key="DmItemContextMenu">
+                                <ContextMenu x:Key="DmItemContextMenu"
+                                             DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
                                     <MenuItem Header="{DynamicResource StrNodeInfo}" Click="DmContext_NodeInfo_Click"/>
                                     <MenuItem Header="{DynamicResource StrShowOnMap}" Click="DmContext_ShowOnMap_Click"/>
                                     <Separator/>
@@ -840,6 +841,9 @@
                                         <MenuItem Header="{DynamicResource StrReqPax}"           Tag="PaxCounter"         Click="DmContext_RequestInfo_Click"/>
                                         <MenuItem Header="{DynamicResource StrReqNeighborInfo}"  Tag="NeighborInfo"       Click="DmContext_RequestInfo_Click" ToolTip="{DynamicResource StrReqNeighborInfoTip}"/>
                                     </MenuItem>
+                                    <Separator/>
+                                    <MenuItem Header="{DynamicResource StrHideDmChat}" Click="DmContext_HideChat_Click"/>
+                                    <MenuItem Header="{DynamicResource StrDeleteDmChat}" Click="DmContext_DeleteChat_Click"/>
                                 </ContextMenu>
                                 <Style x:Key="DmItemContainerStyle" TargetType="ListBoxItem" BasedOn="{StaticResource SidebarItemContainerStyle}">
                                     <Setter Property="ContextMenu" Value="{StaticResource DmItemContextMenu}"/>
@@ -931,13 +935,13 @@
                             <DataTemplate>
                                 <Grid Margin="6,3,6,3">
                                     <!-- Outer bubble border — theme-aware bg, switches side for own messages -->
-                                    <Border MaxWidth="560" CornerRadius="4,14,14,14"
-                                            BorderThickness="1">
+                                    <Border MaxWidth="560" CornerRadius="4,14,14,14">
                                         <Border.Style>
                                             <Style TargetType="Border">
                                                 <Setter Property="HorizontalAlignment" Value="Left"/>
                                                 <Setter Property="Background"    Value="{DynamicResource MsgBubbleOtherBg}"/>
                                                 <Setter Property="BorderBrush"   Value="{DynamicResource MsgBubbleOtherBorder}"/>
+                                                <Setter Property="BorderThickness" Value="1"/>
                                                 <Setter Property="CornerRadius"  Value="4,14,14,14"/>
                                                 <Setter Property="Margin"        Value="0,0,80,0"/>
                                                 <Style.Triggers>
@@ -947,6 +951,11 @@
                                                         <Setter Property="BorderBrush"   Value="{DynamicResource MsgBubbleSelfBorder}"/>
                                                         <Setter Property="CornerRadius"  Value="14,4,14,14"/>
                                                         <Setter Property="Margin"        Value="80,0,0,0"/>
+                                                    </DataTrigger>
+                                                    <!-- Messages that brought a hidden DM back: green ring while the chat is first opened. -->
+                                                    <DataTrigger Binding="{Binding HighlightFresh}" Value="True">
+                                                        <Setter Property="BorderBrush" Value="#25D366"/>
+                                                        <Setter Property="BorderThickness" Value="2"/>
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>

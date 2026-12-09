@@ -24,6 +24,10 @@ public class MessageItem : INotifyPropertyChanged
     // stored time). Defaults to construction time so a message without an explicit value still sorts sensibly.
     public DateTime SortTime { get; set; } = DateTime.Now;
 
+    /// <summary>Radio rx_time in unix seconds when the stamp is plausible, otherwise 0.
+    /// A missing or reset clock must not be treated as "heard just now".</summary>
+    public long RxUnix { get; set; }
+
     /// <summary>Chat time label: "HH:mm" today, "Gestern HH:mm" yesterday, "dd.MM. HH:mm" before that.</summary>
     public static string FormatTime(DateTime dt)
     {
@@ -128,6 +132,20 @@ public class MessageItem : INotifyPropertyChanged
         set { _senderNote = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SenderNote))); }
     }
     public bool HasAlertBell { get; set; } = false;
+
+    // Set on DMs that arrived after a sidebar hide and brought the chat back.
+    // Cleared a few seconds after that chat is opened.
+    private bool _highlightFresh;
+    public bool HighlightFresh
+    {
+        get => _highlightFresh;
+        set
+        {
+            if (_highlightFresh == value) return;
+            _highlightFresh = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HighlightFresh)));
+        }
+    }
 
     private bool _isOwnMessage = false;
     public bool IsOwnMessage

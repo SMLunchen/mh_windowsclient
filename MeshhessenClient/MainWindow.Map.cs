@@ -1469,6 +1469,7 @@ public partial class MainWindow
     private void OpenInlineDm(uint nodeId, string name, string color)
     {
         if (nodeId == 0 || nodeId == _myNodeId) return;
+        UnhideDmSidebar(nodeId);
         var dm = GetOrCreateDmItem(nodeId, name, color);
         MainTabs.SelectedIndex = 0;                    // Messages tab
         bool alreadyOpen = _currentDmPartner == nodeId;

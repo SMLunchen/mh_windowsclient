@@ -673,6 +673,10 @@ public partial class MainWindow
         if (entry.PacketId != 0 && _messageById.ContainsKey(entry.PacketId)) return;
 
         var msg = DbEntryToMessageItem(entry);
+        // The stored unix time is the radio time from when the row was written. Compare that,
+        // not SortTime: a local round-trip is unnecessary, and a row saved before the hide must
+        // stay hidden across restart.
+        msg.RxUnix = entry.Timestamp;
         uint me = MyNodeIdOrLive;
         msg.IsOwnMessage = me != 0 && msg.FromId == me;
 
@@ -692,12 +696,17 @@ public partial class MainWindow
         }
 
         var color = !string.IsNullOrEmpty(partnerNode?.ColorHex) ? partnerNode!.ColorHex : entry.SenderColorHex ?? string.Empty;
-        var dmItem = GetOrCreateDmItem(entry.PartnerId, partnerName, color);
+        // A hide drops the sidebar row only. The stored message still goes back into the list.
+        // Only a stored time after the hide (or opening this person again) brings the row back.
+        DmSidebarItem? dmItem = ShouldShowDmSidebar(entry.PartnerId, entry.Timestamp)
+            ? GetOrCreateDmItem(entry.PartnerId, partnerName, color)
+            : null;
         // Footer shows the partner, not the name of channel index 0 ("LongFast"); the lock glyph says how it
         // was encrypted. The sidebar orders conversations by their latest message.
         msg.ChannelName = partnerName;
-        if (msg.SortTime > dmItem.LastActivity) dmItem.LastActivity = msg.SortTime;
+        if (dmItem != null && msg.SortTime > dmItem.LastActivity) dmItem.LastActivity = msg.SortTime;
 
+        NoteUnhiddenMessage(entry.PartnerId, msg);
         if (prepend) _allMessages.Insert(0, msg); else _allMessages.Add(msg);
         if (entry.PacketId != 0) _messageById[entry.PacketId] = msg;
         if (entry.Timestamp < _dbOldestTimestamp) _dbOldestTimestamp = entry.Timestamp;

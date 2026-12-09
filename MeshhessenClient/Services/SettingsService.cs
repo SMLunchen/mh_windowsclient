@@ -40,6 +40,9 @@ public record AppSettings
     public bool AlertBellSound { get; init; } = true;           // Play sound on alert bell character
     public bool MessageToasts { get; init; } = true;            // Windows toast notification on new incoming message
     public string DmStyle { get; init; } = "window";           // Direct messages: "window" (separate) or "inline" (WhatsApp-style)
+    // Inline sidebar chats the user hid. Partner node id -> unix seconds of the hide.
+    // A later message (heard after this) or opening the person again drops the entry.
+    public Dictionary<uint, long> HiddenDmPartners { get; init; } = new();
     public bool DmAutoPopup { get; init; } = true;             // Auto-open DM window on incoming message
     public bool FunkEchoEnabled { get; init; } = true;         // Funk-Echo: show incoming-request pulse/journal
     public string FunkEchoTone { get; init; } = "casual";      // Funk-Echo message style: "casual" or "factual"
@@ -176,6 +179,21 @@ public static class SettingsService
                 }
             }
 
+            // Inline DM sidebar hides: HiddenDm_<nodeId hex>=<unix seconds>
+            var hiddenDmPartners = new Dictionary<uint, long>();
+            foreach (var key in values.Keys)
+            {
+                if (key.StartsWith("HiddenDm_", StringComparison.OrdinalIgnoreCase))
+                {
+                    var nodeIdHex = key.Substring(9);
+                    if (uint.TryParse(nodeIdHex, NumberStyles.HexNumber, null, out uint nodeId)
+                        && long.TryParse(values[key], NumberStyles.Integer, CultureInfo.InvariantCulture, out long hiddenAt))
+                    {
+                        hiddenDmPartners[nodeId] = hiddenAt;
+                    }
+                }
+            }
+
             // Load per-node station names
             var nodeStationNames = new Dictionary<uint, string>();
             foreach (var key in values.Keys)
@@ -240,6 +258,7 @@ public static class SettingsService
                 AlertBellSound =!values.TryGetValue("AlertBellSound", out var abs) || !bool.TryParse(abs, out var absBool) || absBool,
                 MessageToasts = !values.TryGetValue("MessageToasts", out var mtb) || !bool.TryParse(mtb, out var mtbBool) || mtbBool,
                 DmStyle = values.TryGetValue("DmStyle", out var dmsv) ? dmsv : "window",
+                HiddenDmPartners = hiddenDmPartners,
                 DmAutoPopup = !values.TryGetValue("DmAutoPopup", out var dap) || !bool.TryParse(dap, out var dapBool) || dapBool,
                 FunkEchoEnabled = !values.TryGetValue("FunkEchoEnabled", out var fee) || !bool.TryParse(fee, out var feeBool) || feeBool,
                 FunkEchoTone = values.TryGetValue("FunkEchoTone", out var fet) && fet == "factual" ? "factual" : "casual",
@@ -397,6 +416,9 @@ public static class SettingsService
             {
                 lines.Add($"PinnedNode_{kvp.Key:X8}=true");
             }
+
+            foreach (var kvp in settings.HiddenDmPartners)
+                lines.Add($"HiddenDm_{kvp.Key:X8}={kvp.Value.ToString(CultureInfo.InvariantCulture)}");
 
             // Save favorite nodes
             foreach (var kvp in settings.FavoriteNodes.Where(p => p.Value))
