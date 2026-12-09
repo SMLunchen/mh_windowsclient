@@ -195,7 +195,11 @@ public partial class RequestEchoWindow
             if (++_scopeTickCount % 240 == 0) DrawScopeRouters();   // every 60 s: routers learned meanwhile
         };
         _scopeTick.Start();
-        Closed += (_, _) => { _scopeTick.Stop(); _scopeRelayout.Stop(); _scopeMapCts?.Cancel(); };
+        Closed += (_, _) =>
+        {
+            try { _scopeTick.Stop(); _scopeRelayout.Stop(); _scopeMapCts?.Cancel(); }
+            catch { /* must not block the main window's Closed handler, which drops the instance */ }
+        };
 
         UpdateScopeFooter();
         return grid;
