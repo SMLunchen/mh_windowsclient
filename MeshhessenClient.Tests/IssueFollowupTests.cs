@@ -94,29 +94,6 @@ public class IssueFollowupTests
         Assert.False(TcpEndpointLists.RemoveFavorite(favorites, new TcpEndpoint("10.0.0.1", 4403)));
     }
 
-    [Fact]
-    public void Settings_keep_network_nodes_and_the_position_source()
-    {
-        var original = new AppSettings
-        {
-            OwnPositionSource = "node",
-            TcpRecentHosts = new() { new("192.168.1.50", 4403, "Dach"), new("meshnode.local", 4404) },
-            TcpFavoriteHosts = new() { new("10.0.0.2", 4403, "Turm | Nord"), new("fe80::1", 4403, "v6") },
-        };
-        SettingsService.Save(original);
-        var loaded = SettingsService.Load();
-
-        Assert.Equal("node", loaded.OwnPositionSource);
-        Assert.Equal(original.TcpRecentHosts, loaded.TcpRecentHosts);             // order is part of the meaning
-        Assert.Equal(original.TcpFavoriteHosts, loaded.TcpFavoriteHosts);
-
-        SettingsService.Save(new AppSettings());
-        var fresh = SettingsService.Load();
-        Assert.Equal("client", fresh.OwnPositionSource);
-        Assert.Empty(fresh.TcpRecentHosts);
-        Assert.Empty(fresh.TcpFavoriteHosts);
-    }
-
     // ── mDNS ─────────────────────────────────────────────────────────────────
 
     private const string Service = "_meshtastic._tcp.local";

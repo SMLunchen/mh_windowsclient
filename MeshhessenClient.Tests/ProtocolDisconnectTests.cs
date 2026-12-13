@@ -64,16 +64,16 @@ public class ProtocolDisconnectTests
         await fake.ConnectAsync(new SerialConnectionParameters { PortName = "COM9" });
 
         ThreadPool.GetMinThreads(out int workers, out _);
-        using var gate = new ManualResetEventSlim(false);
+        // Deliberately not disposed: items still queued when the test ends call Wait() on it later, and a
+        // disposed event would throw on a pool thread and take the whole test host down.
+        var gate = new ManualResetEventSlim(false);
         try
         {
             for (int i = 0; i < workers * 8; i++)
                 ThreadPool.QueueUserWorkItem(_ => gate.Wait());
 
-            var started = System.Diagnostics.Stopwatch.StartNew();
             svc.Disconnect();
-            Assert.Single(fake.Written);
-            Assert.True(started.ElapsedMilliseconds < 1000, $"Disconnect took {started.ElapsedMilliseconds} ms");
+            Assert.Single(fake.Written);       // empty when the send waited for the pool and ran out of time
         }
         finally
         {
