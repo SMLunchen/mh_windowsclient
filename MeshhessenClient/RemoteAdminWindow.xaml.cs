@@ -7,6 +7,8 @@ using Mapsui.Tiling.Layers;
 using Meshtastic.Protobufs;
 using MeshhessenClient.Services;
 using ModelNodeInfo = MeshhessenClient.Models.NodeInfo;
+using AckOutcome = MeshhessenClient.Models.AckOutcome;
+using RoutingErrorText = MeshhessenClient.Models.RoutingErrorText;
 
 namespace MeshhessenClient;
 
@@ -50,6 +52,7 @@ public partial class RemoteAdminWindow : Window
         Func<TileLayer>? tileLayerFactory = null)
     {
         InitializeComponent();
+        MeshhessenClient.Models.ModemPresetInfo.MarkDeprecated(LoraPresetCombo, Loc("StrDeprecated"));
         _svc = svc;
         _targetNode = targetNode;
         _timeoutMs = timeoutMs;
@@ -780,8 +783,17 @@ public partial class RemoteAdminWindow : Window
 
         try
         {
-            await _svc.SendRemoteAdminWriteAsync(_targetNode.NodeId,
-                new AdminMessage { BeginEditSettings = true });
+            // Every write is tracked: the target answers each with a routing ACK or — since FW 2.8.3 — a NAK
+            // that names why it refused. Before, the window reported "saved" as soon as the packets were out.
+            // The transaction start is waited for, so a refusal (no admin key, expired session) ends the save
+            // before anything else is sent.
+            var begin = await BeginEditConfirmedAsync();
+            if (begin.IsNak)
+            {
+                ReportRefusedWrite("StrRaWriteBegin", begin.Error);
+                return;
+            }
+            var batch = new List<PendingWrite>();
             await Task.Delay(300);
 
             // Owner
@@ -791,9 +803,7 @@ public partial class RemoteAdminWindow : Window
                 newOwner.ShortName  = OwnerShortName.Text.Trim();
                 newOwner.LongName   = OwnerLongName.Text.Trim();
                 newOwner.IsLicensed = OwnerLicensed.IsChecked == true;
-                await _svc.SendRemoteAdminWriteAsync(_targetNode.NodeId,
-                    new AdminMessage { SetOwner = newOwner });
-                await Task.Delay(200);
+                await QueueWriteAsync(batch, "StrRaTabOwner", new AdminMessage { SetOwner = newOwner });
             }
 
             // Device config
@@ -802,9 +812,7 @@ public partial class RemoteAdminWindow : Window
                 var d = _loadedDevice.Clone();
                 d.Role = (Role)(GetComboTag(DeviceRoleCombo) ?? 0);
                 if (uint.TryParse(DeviceNodeInfoInterval.Text, out var ni)) d.NodeInfoBroadcastSecs = ni;
-                await _svc.SendRemoteAdminWriteAsync(_targetNode.NodeId,
-                    new AdminMessage { SetConfig = new Config { Device = d } });
-                await Task.Delay(200);
+                await QueueWriteAsync(batch, "StrRaTabDevice", new AdminMessage { SetConfig = new Config { Device = d } });
             }
 
             // Position config — mirrors Meshtastic Android RadioConfig:
@@ -821,9 +829,7 @@ public partial class RemoteAdminWindow : Window
                 bool fixedEnabled = PosFixedEnabled.IsChecked == true;
                 bool wasFixed = _loadedPosition.FixedPosition;
                 p.FixedPosition = fixedEnabled;
-                await _svc.SendRemoteAdminWriteAsync(_targetNode.NodeId,
-                    new AdminMessage { SetConfig = new Config { Position = p } });
-                await Task.Delay(200);
+                await QueueWriteAsync(batch, "StrRaTabPosition", new AdminMessage { SetConfig = new Config { Position = p } });
 
                 if (fixedEnabled &&
                     TryParseCoord(PosFixedLat.Text, out var lat) &&
@@ -838,7 +844,7 @@ public partial class RemoteAdminWindow : Window
 
                     if (coordsChanged)
                     {
-                        await _svc.SendRemoteAdminWriteAsync(_targetNode.NodeId,
+                        await QueueWriteAsync(batch, "StrRaTabPosition",
                             new AdminMessage { SetFixedPosition = new Position
                             {
                                 LatitudeI  = (int)(lat * 1e7),
@@ -850,14 +856,11 @@ public partial class RemoteAdminWindow : Window
                         _targetNode.Latitude  = lat;
                         _targetNode.Longitude = lon;
                         _targetNode.Altitude  = alt;
-                        await Task.Delay(200);
                     }
                 }
                 else if (!fixedEnabled && wasFixed)
                 {
-                    await _svc.SendRemoteAdminWriteAsync(_targetNode.NodeId,
-                        new AdminMessage { RemoveFixedPosition = true });
-                    await Task.Delay(200);
+                    await QueueWriteAsync(batch, "StrRaTabPosition", new AdminMessage { RemoveFixedPosition = true });
                 }
             }
 
@@ -870,9 +873,7 @@ public partial class RemoteAdminWindow : Window
                 if (uint.TryParse(LoraHopLimit.Text, out var hl)) l.HopLimit = hl;
                 if (int.TryParse(LoraTxPower.Text, out var tp))   l.TxPower  = tp;
                 l.TxEnabled = LoraTxEnabled.IsChecked == true;
-                await _svc.SendRemoteAdminWriteAsync(_targetNode.NodeId,
-                    new AdminMessage { SetConfig = new Config { Lora = l } });
-                await Task.Delay(200);
+                await QueueWriteAsync(batch, "StrRaTabLora", new AdminMessage { SetConfig = new Config { Lora = l } });
             }
 
             // Bluetooth config
@@ -882,9 +883,7 @@ public partial class RemoteAdminWindow : Window
                 b.Enabled = BtEnabled.IsChecked == true;
                 b.Mode    = (global::Meshtastic.Protobufs.Config.Types.BluetoothConfig.Types.PairingMode)(uint)(GetComboTag(BtModeCombo) ?? 0);
                 if (uint.TryParse(BtPin.Text, out var pin)) b.FixedPin = pin;
-                await _svc.SendRemoteAdminWriteAsync(_targetNode.NodeId,
-                    new AdminMessage { SetConfig = new Config { Bluetooth = b } });
-                await Task.Delay(200);
+                await QueueWriteAsync(batch, "StrRaTabBluetooth", new AdminMessage { SetConfig = new Config { Bluetooth = b } });
             }
 
             // Network config
@@ -896,9 +895,7 @@ public partial class RemoteAdminWindow : Window
                 n.WifiPsk     = WifiPsk.Password;
                 n.EthEnabled  = EthEnabled.IsChecked == true;
                 n.NtpServer   = NtpServer.Text.Trim();
-                await _svc.SendRemoteAdminWriteAsync(_targetNode.NodeId,
-                    new AdminMessage { SetConfig = new Config { Network = n } });
-                await Task.Delay(200);
+                await QueueWriteAsync(batch, "StrRaTabNetwork", new AdminMessage { SetConfig = new Config { Network = n } });
             }
 
             // Display config
@@ -909,9 +906,7 @@ public partial class RemoteAdminWindow : Window
                 d.FlipScreen = DisplayFlipScreen.IsChecked == true;
                 d.Units    = (global::Meshtastic.Protobufs.Config.Types.DisplayConfig.Types.DisplayUnits)(uint)(GetComboTag(DisplayUnitsCombo) ?? 0);
                 d.Oled     = (global::Meshtastic.Protobufs.Config.Types.DisplayConfig.Types.OledType)(uint)(GetComboTag(OledTypeCombo) ?? 0);
-                await _svc.SendRemoteAdminWriteAsync(_targetNode.NodeId,
-                    new AdminMessage { SetConfig = new Config { Display = d } });
-                await Task.Delay(200);
+                await QueueWriteAsync(batch, "StrRaTabDisplay", new AdminMessage { SetConfig = new Config { Display = d } });
             }
 
             // Security config
@@ -935,9 +930,7 @@ public partial class RemoteAdminWindow : Window
                     catch { /* skip malformed key */ }
                 }
 
-                await _svc.SendRemoteAdminWriteAsync(_targetNode.NodeId,
-                    new AdminMessage { SetConfig = new Config { Security = s } });
-                await Task.Delay(200);
+                await QueueWriteAsync(batch, "StrRaTabSecurity", new AdminMessage { SetConfig = new Config { Security = s } });
             }
 
             // Mesh Beacon (FW 2.8) — clone-and-update; broadcast_targets stay untouched
@@ -968,18 +961,13 @@ public partial class RemoteAdminWindow : Window
                     mb.BroadcastOfferChannel = null;
                 // chTag == -2 → "unverändert": the clone keeps the current offer
 
-                await _svc.SendRemoteAdminWriteAsync(_targetNode.NodeId,
+                await QueueWriteAsync(batch, "StrRaTabMeshBeacon",
                     new AdminMessage { SetModuleConfig = new ModuleConfig { MeshBeacon = mb } });
-                await Task.Delay(200);
             }
 
-            await _svc.SendRemoteAdminWriteAsync(_targetNode.NodeId,
-                new AdminMessage { CommitEditSettings = true });
+            await QueueWriteAsync(batch, "StrRaWriteCommit", new AdminMessage { CommitEditSettings = true }, paceMs: 0);
 
-            SetStatus("StrRemoteAdminSaved", "#4CAF50");
-            Dispatcher.Invoke(() => MessageBox.Show(
-                Loc("StrRemoteAdminSavedMsg"), Loc("StrRemoteAdminTitle"),
-                MessageBoxButton.OK, MessageBoxImage.Information));
+            await ReportBatchAsync(batch);
         }
         catch (Exception ex)
         {
@@ -1015,24 +1003,141 @@ public partial class RemoteAdminWindow : Window
         ReloadTabButton.IsEnabled = true;
     }
 
+    // ===== Write confirmation =====
+
+    /// <summary>One tracked write of a save: which part it was and the target's pending answer.</summary>
+    private sealed record PendingWrite(string LabelKey, Task<AckOutcome> Outcome);
+
+    /// <summary>How long the target gets to answer a write — at least 20 s, a relayed answer takes its time.</summary>
+    private TimeSpan WriteAckTimeout => TimeSpan.FromMilliseconds(Math.Max(_timeoutMs, 20000));
+
+    /// <summary>Send one write of a save batch at the usual pace and remember its pending answer.</summary>
+    private async Task QueueWriteAsync(List<PendingWrite> batch, string labelKey, AdminMessage msg, int paceMs = 200)
+    {
+        var outcome = await _svc.SendRemoteAdminWriteTrackedAsync(_targetNode.NodeId, msg, WriteAckTimeout);
+        batch.Add(new PendingWrite(labelKey, outcome));
+        if (paceMs > 0) await Task.Delay(paceMs);
+    }
+
+    /// <summary>begin_edit_settings, waited for. An expired session key (the target keeps one for 300 s — easily
+    /// exceeded while editing) is renewed once: before FW 2.8.3 such a save was acknowledged and silently
+    /// dropped.</summary>
+    private async Task<AckOutcome> BeginEditConfirmedAsync()
+    {
+        var timeout = TimeSpan.FromSeconds(Math.Min(15, WriteAckTimeout.TotalSeconds));
+        var outcome = await _svc.SendRemoteAdminWriteConfirmedAsync(_targetNode.NodeId,
+            new AdminMessage { BeginEditSettings = true }, timeout);
+        if (outcome.IsNak && outcome.Error == Routing.Types.Error.AdminBadSessionKey)
+        {
+            Services.Logger.WriteLine("[RemoteAdmin] session key refused — fetching a fresh one and retrying");
+            _svc.ClearRemoteSessionKey(_targetNode.NodeId);
+            var meta = await _svc.SendRemoteAdminRequestAsync(_targetNode.NodeId,
+                new AdminMessage { GetDeviceMetadataRequest = true }, _timeoutMs);
+            if (meta != null)
+                outcome = await _svc.SendRemoteAdminWriteConfirmedAsync(_targetNode.NodeId,
+                    new AdminMessage { BeginEditSettings = true }, timeout);
+        }
+        return outcome;
+    }
+
+    /// <summary>Reason line for a refused write, with the hint that fits the error.</summary>
+    private string RefusalText(Routing.Types.Error error)
+    {
+        var text = RoutingErrorText.Describe(error);
+        if (error is Routing.Types.Error.PkiFailed or Routing.Types.Error.PkiUnknownPubkey)
+            text += "\n" + Loc("StrRemoteAdminNakPkiHint");
+        return text;
+    }
+
+    private void ReportRefusedWrite(string labelKey, Routing.Types.Error error)
+    {
+        SetStatus("StrRemoteAdminRejected", "#F44336");
+        Dispatcher.Invoke(() => MessageBox.Show(
+            string.Format(Loc("StrRaWriteRefused"), Loc(labelKey), RefusalText(error)),
+            Loc("StrRemoteAdminTitle"), MessageBoxButton.OK, MessageBoxImage.Warning));
+    }
+
+    /// <summary>Wait for the answers of a save batch and say what the target did with it: everything
+    /// confirmed, parts refused (with the reason), or parts unanswered.</summary>
+    private async Task ReportBatchAsync(List<PendingWrite> batch)
+    {
+        SetStatus("StrRaWaitingAck", "#FF9800");
+        var outcomes = await Task.WhenAll(batch.Select(w => w.Outcome));
+        var refused = batch.Zip(outcomes).Where(x => x.Second.IsNak).ToList();
+        var silent  = batch.Zip(outcomes).Where(x => x.Second.TimedOut).Select(x => Loc(x.First.LabelKey)).Distinct().ToList();
+        Services.Logger.WriteLine($"[RemoteAdmin] save: {outcomes.Count(o => o.IsAck)} acked, {refused.Count} refused, " +
+            $"{outcomes.Count(o => o.TimedOut)} unanswered of {batch.Count}");
+
+        if (refused.Count > 0)
+        {
+            SetStatus("StrRemoteAdminRejected", "#F44336");
+            var lines = refused.Select(x => $"• {Loc(x.First.LabelKey)}: {RefusalText(x.Second.Error)}").Distinct();
+            Dispatcher.Invoke(() => MessageBox.Show(
+                string.Format(Loc("StrRaSaveRefused"), string.Join("\n", lines)),
+                Loc("StrRemoteAdminTitle"), MessageBoxButton.OK, MessageBoxImage.Warning));
+            return;
+        }
+        if (silent.Count > 0)
+        {
+            SetStatus("StrRaSaveUnconfirmed", "#FF9800");
+            Dispatcher.Invoke(() => MessageBox.Show(
+                string.Format(Loc("StrRaSaveUnconfirmedMsg"), string.Join(", ", silent)),
+                Loc("StrRemoteAdminTitle"), MessageBoxButton.OK, MessageBoxImage.Warning));
+            return;
+        }
+
+        SetStatus("StrRemoteAdminSaved", "#4CAF50");
+        // An ACK from firmware before 2.8.3 only proves arrival: it acknowledged refused writes as well.
+        var msg = Loc("StrRaSaveConfirmedMsg");
+        if (!FirmwareCaps.NaksRefusedAdminWrites(_remoteFirmwareVersion))
+            msg += "\n\n" + Loc("StrRaSaveLegacyNote");
+        Dispatcher.Invoke(() => MessageBox.Show(msg, Loc("StrRemoteAdminTitle"),
+            MessageBoxButton.OK, MessageBoxImage.Information));
+    }
+
+    /// <summary>A single write outside a save (reboot, shutdown, NodeDB reset, favourite): show the sent
+    /// state at once, then what the target answered. Returns true when it was acknowledged.</summary>
+    private async Task<bool> ConfirmSingleWriteAsync(string labelKey, string dotColor, AdminMessage msg)
+    {
+        SetStatus(labelKey, dotColor);
+        AckOutcome outcome;
+        try
+        {
+            outcome = await _svc.SendRemoteAdminWriteConfirmedAsync(_targetNode.NodeId, msg, WriteAckTimeout);
+        }
+        catch (Exception ex)
+        {
+            SetStatus("StrRemoteAdminError", "#F44336");
+            MessageBox.Show($"{Loc("StrRemoteAdminErrorMsg")}\n{ex.Message}", Loc("StrRemoteAdminTitle"),
+                MessageBoxButton.OK, MessageBoxImage.Error);
+            return false;
+        }
+        if (outcome.IsNak)
+        {
+            ReportRefusedWrite(labelKey, outcome.Error);
+            return false;
+        }
+        Dispatcher.Invoke(() =>
+        {
+            StatusLabel.Text = $"{Loc(labelKey)} – {Loc(outcome.IsAck ? "StrRaAckConfirmed" : "StrRaAckNone")}";
+        });
+        return outcome.IsAck;
+    }
+
     // ===== Control tab =====
 
     private async void RebootButton_Click(object sender, RoutedEventArgs e)
     {
         if (MessageBox.Show(Loc("StrRemoteAdminRebootConfirm"), Loc("StrRemoteAdminTitle"),
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
-        await _svc.SendRemoteAdminWriteAsync(_targetNode.NodeId,
-            new AdminMessage { RebootSeconds = 3 });
-        SetStatus("StrRemoteAdminRebooting", "#FF9800");
+        await ConfirmSingleWriteAsync("StrRemoteAdminRebooting", "#FF9800", new AdminMessage { RebootSeconds = 3 });
     }
 
     private async void ShutdownButton_Click(object sender, RoutedEventArgs e)
     {
         if (MessageBox.Show(Loc("StrRemoteAdminShutdownConfirm"), Loc("StrRemoteAdminTitle"),
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
-        await _svc.SendRemoteAdminWriteAsync(_targetNode.NodeId,
-            new AdminMessage { ShutdownSeconds = 3 });
-        SetStatus("StrRemoteAdminShutdown", "#9E9E9E");
+        await ConfirmSingleWriteAsync("StrRemoteAdminShutdown", "#9E9E9E", new AdminMessage { ShutdownSeconds = 3 });
     }
 
     private async void NodeDbResetButton_Click(object sender, RoutedEventArgs e)
@@ -1041,8 +1146,7 @@ public partial class RemoteAdminWindow : Window
         var dlg = new NodeDbResetDialog(showInternalOption: false) { Owner = this };
         if (dlg.ShowDialog() != true) return;
         // nodedb_reset value == keepFavorites → wipe favorites means sending false.
-        await _svc.SendRemoteAdminWriteAsync(_targetNode.NodeId,
-            new AdminMessage { NodedbReset = !dlg.WipeFavorites });
+        await ConfirmSingleWriteAsync("StrRaNodeDbResetSent", "#FF9800", new AdminMessage { NodedbReset = !dlg.WipeFavorites });
     }
 
     // ===== Favorite button =====
@@ -1087,33 +1191,40 @@ public partial class RemoteAdminWindow : Window
         }
         // Only the target's own ack counts — the implicit ack our node mints when a relay repeats the
         // packet says nothing about whether the target holds the contact yet.
-        var contactAck = await _svc.WaitForAckAsync(contactPkt.Value, ackTimeout, _targetNode.NodeId);
-        if (contactAck != true)
+        var contactAck = await _svc.WaitForAckOutcomeAsync(contactPkt.Value, ackTimeout, _targetNode.NodeId);
+        if (!contactAck.IsAck)
         {
-            MessageBox.Show(string.Format(Loc("StrRaFavoriteAckFailed"), item.Content, contactAck == false ? "NAK" : "Timeout"),
+            MessageBox.Show(string.Format(Loc("StrRaFavoriteAckFailed"), item.Content, AckFailureText(contactAck)),
                 Loc("StrRemoteAdminTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        uint favPkt = await _svc.SendRemoteAdminWriteAsync(_targetNode.NodeId,
-            new AdminMessage { SetFavoriteNode = nodeId }); // field 39
-        var favAck = await _svc.WaitForAckAsync(favPkt, ackTimeout, _targetNode.NodeId);
-        if (favAck == true)
+        var favAck = await _svc.SendRemoteAdminWriteConfirmedAsync(_targetNode.NodeId,
+            new AdminMessage { SetFavoriteNode = nodeId }, ackTimeout); // field 39
+        if (favAck.IsAck)
             MessageBox.Show(string.Format(Loc("StrRaFavoritesAdded"), item.Content),
                 Loc("StrRemoteAdminTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
         else
-            MessageBox.Show(string.Format(Loc("StrRaFavoriteAckFailed"), item.Content, favAck == false ? "NAK" : "Timeout"),
+            MessageBox.Show(string.Format(Loc("StrRaFavoriteAckFailed"), item.Content, AckFailureText(favAck)),
                 Loc("StrRemoteAdminTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
     }
+
+    /// <summary>Why a write did not get its acknowledgement: the NAK's reason, or "no answer".</summary>
+    private string AckFailureText(AckOutcome outcome) =>
+        outcome.IsNak ? RoutingErrorText.Describe(outcome.Error) : Loc("StrRaAckNone");
 
     private async void RemoveFavoriteNode_Click(object sender, RoutedEventArgs e)
     {
         if (FavoriteNodeCombo.SelectedItem is not ComboBoxItem item || item.Tag is not uint nodeId) return;
-        await _svc.SendRemoteAdminWriteAsync(_targetNode.NodeId,
-            new AdminMessage { RemoveFavoriteNode = nodeId });
-        MessageBox.Show(
-            string.Format(Loc("StrRaFavoritesRemoved"), item.Content),
-            Loc("StrRemoteAdminTitle"),
-            MessageBoxButton.OK, MessageBoxImage.Information);
+        var outcome = await _svc.SendRemoteAdminWriteConfirmedAsync(_targetNode.NodeId,
+            new AdminMessage { RemoveFavoriteNode = nodeId }, TimeSpan.FromSeconds(30));
+        if (outcome.IsAck)
+            MessageBox.Show(
+                string.Format(Loc("StrRaFavoritesRemoved"), item.Content),
+                Loc("StrRemoteAdminTitle"),
+                MessageBoxButton.OK, MessageBoxImage.Information);
+        else
+            MessageBox.Show(string.Format(Loc("StrRaFavoriteRemoveFailed"), item.Content, AckFailureText(outcome)),
+                Loc("StrRemoteAdminTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
     private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();

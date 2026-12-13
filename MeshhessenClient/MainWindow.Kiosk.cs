@@ -659,7 +659,9 @@ public partial class MainWindow
             HopCount        = e.HopCount,
             RxSnr           = e.RxSnr,
             RxRssi          = e.RxRssi,
-            IsPki           = e.IsPki
+            IsPki           = e.IsPki,
+            IsSigned        = e.IsSigned,
+            IsAutomated     = e.IsAutomated
         };
     }
 

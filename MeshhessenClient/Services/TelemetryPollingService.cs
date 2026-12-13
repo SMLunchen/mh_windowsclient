@@ -119,6 +119,25 @@ public sealed class TelemetryPollingService : IDisposable
         return null;
     }
 
+    /// <summary>A polled node moved to a new node number (FW 2.8): the plan follows it. An entry the new
+    /// number already has for the same type wins; returns true when the plan changed.</summary>
+    public bool RemapNode(uint oldId, uint newId)
+    {
+        if (oldId == 0 || newId == 0 || oldId == newId) return false;
+        lock (_lock)
+        {
+            var moved = _plan.Entries.Where(e => e.NodeId == oldId).ToList();
+            if (moved.Count == 0) return false;
+            foreach (var e in moved)
+            {
+                if (_plan.Entries.Any(x => x.NodeId == newId && x.Type == e.Type)) _plan.Entries.Remove(e);
+                else e.NodeId = newId;
+            }
+            Save_NoLock();
+            return true;
+        }
+    }
+
     private async Task TickAsync()
     {
         if (_sending) return;

@@ -188,6 +188,16 @@ CREATE TABLE IF NOT EXISTS node_identity (
     role       TEXT    NOT NULL DEFAULT '',
     timestamp  INTEGER NOT NULL
 );
+
+-- Node numbers that moved (firmware 2.8: number = crc32(public key), so a node is renumbered by the
+-- 2.7 -> 2.8 upgrade, a factory reset or a new key). old_id's history was re-filed under new_id; a stale
+-- row or packet still presenting old_id with the same key is not allowed to bring the old number back.
+CREATE TABLE IF NOT EXISTS node_renumber (
+    old_id    INTEGER PRIMARY KEY,
+    new_id    INTEGER NOT NULL,
+    key       TEXT    NOT NULL DEFAULT '',   -- public key (Base64) the move was recognised by, '' = own device
+    timestamp INTEGER NOT NULL
+);
 ";
         cmd.ExecuteNonQuery();
 
@@ -477,6 +487,23 @@ VALUES ($n, $pid, $ts, $snr, $rssi, $hops, $wa, 0, $mqtt)";
         }
     }
 
+    /// <summary>Remove the receptions filed under OUR OWN node number. Until 1.7.3.8 every packet the node
+    /// handed the client was recorded in packet_rx — also what it generated itself (its telemetry and position
+    /// readings for the app, texts typed on the device). None of that was received from anybody; it inflated
+    /// the reception rate, the packets-per-hour series and the activity grid. Returns the rows removed.</summary>
+    public int DeleteOwnPacketRx(uint myNodeId)
+    {
+        if (myNodeId == 0) return 0;
+        lock (_lock)
+        {
+            using var con = Open();
+            using var cmd = con.CreateCommand();
+            cmd.CommandText = "DELETE FROM packet_rx WHERE node_id = $me";
+            cmd.Parameters.AddWithValue("$me", (long)myNodeId);
+            return cmd.ExecuteNonQuery();
+        }
+    }
+
     /// <summary>Direct reception as the SNR/RSSI queries define it: 0 hops (an unknown hop count is NOT local),
     /// not via MQTT. Rows older than the via_mqtt column pass; they never carry an RSSI/SNR for MQTT receptions.</summary>
     private const string DirectRxFilter = "hop_count = 0 AND (via_mqtt IS NULL OR via_mqtt = 0)";
@@ -701,7 +728,9 @@ FROM local_stats WHERE node_id=$n ORDER BY timestamp DESC LIMIT 1";
 INSERT INTO rf_links (observer, neighbor, snr, source, last_seen)
 VALUES ($o, $n, $snr, $src, $ts)
 ON CONFLICT(observer, neighbor, source)
-DO UPDATE SET snr = COALESCE($snr, snr), last_seen = $ts";
+DO UPDATE SET snr       = CASE WHEN $ts >= last_seen THEN COALESCE($snr, snr) ELSE snr END,
+              last_seen = MAX(last_seen, $ts)";   // links are stamped with the HEARD time: a backlog packet
+                                                   // delivered after connecting must not pull a fresher contact back
             cmd.Parameters.AddWithValue("$o",   (long)observer);
             cmd.Parameters.AddWithValue("$n",   (long)neighbor);
             cmd.Parameters.AddWithValue("$snr", snr.HasValue ? snr.Value : (object)DBNull.Value);
@@ -1288,12 +1317,18 @@ LIMIT 50";
         public Dictionary<string, double> Values { get; } = new();
     }
 
-    /// <summary>Returns, for every node that ever reported environment data, its most
-    /// recent reading row. Used to render the on-map value boxes.</summary>
+    /// <summary>How far back from a node's newest sensor row its other readings still count as current.</summary>
+    public static readonly TimeSpan LatestEnvironmentWindow = TimeSpan.FromHours(6);
+
+    /// <summary>Returns, for every node that ever reported sensor data, its current reading: the newest
+    /// value of EVERY metric within <see cref="LatestEnvironmentWindow"/> before the node's newest row.
+    /// Each Telemetry variant (environment, air quality, soil/water, power …) is stored as a row of its own,
+    /// so "the newest row" alone would show a node's air quality and drop its temperature, or the other
+    /// way round, depending on which packet came last. Used to render the on-map value boxes.</summary>
     public List<EnvReading> GetLatestEnvironmentPerNode()
     {
         var cols = EnvironmentMetricInfo.EnvOnly.ToList();      // fixed order = read order (no virtual metrics)
-        var colList = string.Join(", ", cols.Select(m => m.Column));
+        var colList = string.Join(", ", cols.Select(m => "e." + m.Column));
         var result = new List<EnvReading>();
 
         using var con = Open();
@@ -1302,21 +1337,27 @@ LIMIT 50";
 SELECT e.node_id, e.timestamp, {colList}
 FROM environment_telemetry e
 JOIN (SELECT node_id, MAX(timestamp) AS mt FROM environment_telemetry GROUP BY node_id) m
-  ON e.node_id = m.node_id AND e.timestamp = m.mt";
+  ON e.node_id = m.node_id
+WHERE e.timestamp >= m.mt - $window
+ORDER BY e.node_id, e.timestamp DESC, e.id DESC";
+        cmd.Parameters.AddWithValue("$window", (long)LatestEnvironmentWindow.TotalSeconds);
         using var r = cmd.ExecuteReader();
+        EnvReading? reading = null;
         while (r.Read())
         {
-            var reading = new EnvReading
+            uint nodeId = (uint)r.GetInt64(0);
+            if (reading == null || reading.NodeId != nodeId)
             {
-                NodeId    = (uint)r.GetInt64(0),
-                Timestamp = FromUnix(r.GetInt64(1)),
-            };
+                // Rows arrive newest first: the first one opens the node's reading and gives it its time.
+                reading = new EnvReading { NodeId = nodeId, Timestamp = FromUnix(r.GetInt64(1)) };
+                result.Add(reading);
+            }
             for (int i = 0; i < cols.Count; i++)
             {
                 int ord = i + 2;                                // after node_id, timestamp
-                if (!r.IsDBNull(ord)) reading.Values[cols[i].Key] = r.GetDouble(ord);
+                if (!r.IsDBNull(ord) && !reading.Values.ContainsKey(cols[i].Key))
+                    reading.Values[cols[i].Key] = r.GetDouble(ord);
             }
-            result.Add(reading);
         }
         return result;
     }
@@ -2488,6 +2529,149 @@ AND timestamp >= $s AND battery_percent IS NOT NULL";
             using var cmd = con.CreateCommand();
             cmd.CommandText = "DELETE FROM node_identity WHERE node_id = $n";
             cmd.Parameters.AddWithValue("$n", (long)nodeId);
+            cmd.ExecuteNonQuery();
+        }
+    }
+
+    // ── Identity moves (FW 2.8: node number = crc32(public key)) ─────────────
+
+    /// <summary>A node number that was re-filed under another one.</summary>
+    public sealed record NodeRenumber(uint OldId, uint NewId, string KeyBase64, DateTime At);
+
+    /// <summary>Re-file everything stored under <paramref name="oldId"/> under <paramref name="newId"/> and
+    /// remember the move. One transaction: history rows are re-keyed, the per-node singletons (status,
+    /// identity, RF links) keep whichever row is newer, and a link a node would get to itself is dropped.
+    /// Returns the number of rows that changed.</summary>
+    public int MigrateNodeId(uint oldId, uint newId, string keyBase64)
+    {
+        if (oldId == 0 || newId == 0 || oldId == newId) return 0;
+        lock (_lock)
+        {
+            using var con = Open();
+            using var tx = con.BeginTransaction();
+            int changed = 0;
+
+            int Exec(string sql)
+            {
+                using var c = con.CreateCommand();
+                c.Transaction = tx;
+                c.CommandText = sql;
+                c.Parameters.AddWithValue("$old", (long)oldId);
+                c.Parameters.AddWithValue("$new", (long)newId);
+                return c.ExecuteNonQuery();
+            }
+
+            // History: plain re-key
+            foreach (var table in new[] { "packet_rx", "device_telemetry", "environment_telemetry", "local_stats",
+                                          "node_positions", "request_echo" })
+                changed += Exec($"UPDATE {table} SET node_id = $new WHERE node_id = $old");
+            foreach (var col in new[] { "source_node_id", "dest_node_id", "node_id" })
+                changed += Exec($"UPDATE traceroute_hops SET {col} = $new WHERE {col} = $old");
+            foreach (var col in new[] { "observer", "neighbor" })
+                changed += Exec($"UPDATE rf_link_obs SET {col} = $new WHERE {col} = $old");
+            foreach (var col in new[] { "locked_to", "from_node" })
+                changed += Exec($"UPDATE waypoints SET {col} = $new WHERE {col} = $old");
+
+            // RF links (primary key observer+neighbor+source): where the new number already has the link,
+            // the fresher of the two rows wins.
+            foreach (var (col, other) in new[] { ("observer", "neighbor"), ("neighbor", "observer") })
+            {
+                Exec($@"DELETE FROM rf_links WHERE {col} = $old AND EXISTS (
+                            SELECT 1 FROM rf_links n WHERE n.{col} = $new AND n.{other} = rf_links.{other}
+                              AND n.source = rf_links.source AND n.last_seen >= rf_links.last_seen)");
+                changed += Exec($"UPDATE OR REPLACE rf_links SET {col} = $new WHERE {col} = $old");
+            }
+            Exec("DELETE FROM rf_links WHERE observer = neighbor");
+            Exec("DELETE FROM rf_link_obs WHERE observer = neighbor");
+
+            // One row per node: keep the newer one
+            foreach (var table in new[] { "node_status", "node_identity" })
+            {
+                Exec($@"DELETE FROM {table} WHERE node_id = $new AND EXISTS (
+                            SELECT 1 FROM {table} o WHERE o.node_id = $old AND o.timestamp > {table}.timestamp)");
+                changed += Exec($"UPDATE OR IGNORE {table} SET node_id = $new WHERE node_id = $old");
+                Exec($"DELETE FROM {table} WHERE node_id = $old");
+            }
+
+            // A chain (A -> B earlier, now B -> C) keeps pointing at the newest number.
+            Exec("UPDATE node_renumber SET new_id = $new WHERE new_id = $old");
+            using (var ins = con.CreateCommand())
+            {
+                ins.Transaction = tx;
+                ins.CommandText = @"INSERT OR REPLACE INTO node_renumber (old_id, new_id, key, timestamp)
+                                    VALUES ($old, $new, $key, $ts)";
+                ins.Parameters.AddWithValue("$old", (long)oldId);
+                ins.Parameters.AddWithValue("$new", (long)newId);
+                ins.Parameters.AddWithValue("$key", keyBase64 ?? string.Empty);
+                ins.Parameters.AddWithValue("$ts", ToUnix(DateTime.UtcNow));
+                ins.ExecuteNonQuery();
+            }
+            // The number a node moved TO is alive by definition.
+            Exec("DELETE FROM node_renumber WHERE old_id = $new");
+
+            tx.Commit();
+            return changed;
+        }
+    }
+
+    /// <summary>All retired node numbers (old → where they went).</summary>
+    public Dictionary<uint, NodeRenumber> GetRetiredNodes()
+    {
+        var result = new Dictionary<uint, NodeRenumber>();
+        lock (_lock)
+        {
+            using var con = Open();
+            using var cmd = con.CreateCommand();
+            cmd.CommandText = "SELECT old_id, new_id, key, timestamp FROM node_renumber";
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+            {
+                uint oldId = (uint)r.GetInt64(0);
+                result[oldId] = new NodeRenumber(oldId, (uint)r.GetInt64(1), r.GetString(2), FromUnix(r.GetInt64(3)));
+            }
+        }
+        return result;
+    }
+
+    /// <summary>A retired number is in use again by a different node — stop suppressing it.</summary>
+    public void UnretireNode(uint oldId)
+    {
+        lock (_lock)
+        {
+            using var con = Open();
+            using var cmd = con.CreateCommand();
+            cmd.CommandText = "DELETE FROM node_renumber WHERE old_id = $n";
+            cmd.Parameters.AddWithValue("$n", (long)oldId);
+            cmd.ExecuteNonQuery();
+        }
+    }
+
+    /// <summary>Node number the device with this factory id (MyNodeInfo.device_id, hex) had when we last
+    /// connected to it; 0 = never seen. Lets the client follow its OWN device across a new key, where the
+    /// public key no longer links the old number to the new one.</summary>
+    public uint GetDeviceNodeNum(string deviceIdHex)
+    {
+        if (string.IsNullOrEmpty(deviceIdHex)) return 0;
+        lock (_lock)
+        {
+            using var con = Open();
+            using var cmd = con.CreateCommand();
+            cmd.CommandText = "SELECT value FROM meta WHERE key = $k";
+            cmd.Parameters.AddWithValue("$k", "device_node:" + deviceIdHex);
+            return cmd.ExecuteScalar() is string s && uint.TryParse(s, out var n) ? n : 0;
+        }
+    }
+
+    public void SetDeviceNodeNum(string deviceIdHex, uint nodeNum)
+    {
+        if (string.IsNullOrEmpty(deviceIdHex) || nodeNum == 0) return;
+        lock (_lock)
+        {
+            using var con = Open();
+            using var cmd = con.CreateCommand();
+            cmd.CommandText = "INSERT OR REPLACE INTO meta (key, value) VALUES ($k, $v)";
+            cmd.Parameters.AddWithValue("$k", "device_node:" + deviceIdHex);
+            cmd.Parameters.AddWithValue("$v", nodeNum.ToString());
             cmd.ExecuteNonQuery();
         }
     }

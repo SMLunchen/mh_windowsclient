@@ -367,8 +367,8 @@
                             <TextBlock Text="{DynamicResource StrNcModemPreset}" Margin="0,8,0,2"/>
                             <ComboBox x:Name="LoraPresetComboBox" Width="220" HorizontalAlignment="Left" IsEnabled="False">
                                 <ComboBoxItem Content="LONG_FAST" Tag="0"/>
-                                <ComboBoxItem Content="LONG_SLOW (veraltet)" Tag="1"/>
-                                <ComboBoxItem Content="VERY_LONG_SLOW (veraltet)" Tag="2"/>
+                                <ComboBoxItem Content="LONG_SLOW" Tag="1"/>
+                                <ComboBoxItem Content="VERY_LONG_SLOW" Tag="2"/>
                                 <ComboBoxItem Content="MEDIUM_SLOW" Tag="3"/>
                                 <ComboBoxItem Content="MEDIUM_FAST" Tag="4"/>
                                 <ComboBoxItem Content="SHORT_SLOW" Tag="5"/>

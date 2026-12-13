@@ -90,6 +90,7 @@
                         <MenuItem Header="{DynamicResource StrTraceroute}"     Click="NodeContextMenu_Traceroute_Click"/>
                         <MenuItem Header="{DynamicResource StrShowPath}"       Click="NodeContextMenu_ShowPath_Click"/>
                         <MenuItem Header="{DynamicResource StrHidePath}"       Click="NodeContextMenu_HidePath_Click"/>
+                        <MenuItem x:Name="TileVerifyKeyMenuItem" Header="{DynamicResource StrKvMenu}" Click="NodeContextMenu_VerifyKey_Click" ToolTip="{DynamicResource StrKvMenuTip}"/>
                         <Separator/>
                         <MenuItem Header="{DynamicResource StrRequestInfo}">
                             <MenuItem Header="{DynamicResource StrReqUserInfo}"      Tag="UserInfo"           Click="RequestInfo_Click"/>
@@ -464,16 +465,41 @@
                     <!-- TCP Connection UI -->
                     <StackPanel x:Name="TcpConnectionPanel" Orientation="Horizontal" Visibility="Collapsed">
                         <TextBlock Text="{DynamicResource StrTcpHost}" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                        <TextBox x:Name="TcpHostTextBox"
-                                Width="150"
-                                VerticalAlignment="Center"
-                                ui:ControlHelper.PlaceholderText="192.168.1.1"
-                                Text="192.168.1.1"/>
+                        <!-- Editable: type an address, or pick a favourite (★), a recently used address (🕘)
+                             or a node found on the network (🔍). The text stays a plain host (#113). -->
+                        <ComboBox x:Name="TcpHostBox"
+                                 Width="180"
+                                 VerticalAlignment="Center"
+                                 IsEditable="True"
+                                 IsTextSearchEnabled="False"
+                                 TextSearch.TextPath="Host"
+                                 ui:ControlHelper.PlaceholderText="192.168.1.1"
+                                 Text="192.168.1.1"
+                                 ToolTip="{DynamicResource StrTcpHostTip}"
+                                 SelectionChanged="TcpHostBox_SelectionChanged">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Label}"/>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
                         <TextBlock Text="{DynamicResource StrTcpPort}" VerticalAlignment="Center" Margin="8,0,5,0"/>
                         <TextBox x:Name="TcpPortTextBox"
-                                Width="90"
+                                Width="70"
                                 VerticalAlignment="Center"
                                 Text="4403"/>
+                        <Button x:Name="TcpFavoriteButton"
+                               Content="★"
+                               Margin="5,0,0,0"
+                               Width="40"
+                               ToolTip="{DynamicResource StrTcpFavoriteTip}"
+                               Click="TcpFavorite_Click"/>
+                        <Button x:Name="TcpDiscoverButton"
+                               Content="🔍"
+                               Margin="5,0,0,0"
+                               Width="40"
+                               ToolTip="{DynamicResource StrTcpDiscoverTip}"
+                               Click="TcpDiscover_Click"/>
                     </StackPanel>
 
                     <Button x:Name="ConnectButton"
@@ -540,10 +566,19 @@
                     </StackPanel>
                     <Button x:Name="OpenDashboardButton"
                            Content="📊"
-                           Margin="0,0,10,0"
+                           Margin="0,0,6,0"
                            Width="40"
                            Click="OpenDashboardMain_Click"
                            ToolTip="{DynamicResource StrOpenDashboard}"/>
+                    <!-- Display mirror (FW 2.8.3): shown only while the connected device reports a display -->
+                    <Button x:Name="OpenMirrorButton"
+                           Content="🖥"
+                           Margin="0,0,6,0"
+                           Width="40"
+                           Visibility="Collapsed"
+                           Click="DisplayMirrorBtn_Click"
+                           ToolTip="{DynamicResource StrOpenMirror}"/>
+                    <Border Width="4"/>
                     <Ellipse x:Name="StatusIndicator"
                             Width="12"
                             Height="12"
@@ -581,6 +616,36 @@
                                 <Button Content="{DynamicResource StrBleStatsCopy}"
                                         HorizontalAlignment="Left" Margin="0,8,0,0" Padding="8,3"
                                         Click="BleStatsCopy_Click"/>
+                            </StackPanel>
+                        </Border>
+                    </Popup>
+                    <!-- Battery of the connected node (its own device metrics): 🔋 87 % / 🔌 -->
+                    <TextBlock x:Name="OwnBatteryText"
+                              Text="🔋 –"
+                              Margin="10,0,0,0"
+                              VerticalAlignment="Center"
+                              Visibility="Collapsed">
+                        <TextBlock.ToolTip>
+                            <ToolTip>
+                                <TextBlock x:Name="OwnBatteryToolTipText"/>
+                            </ToolTip>
+                        </TextBlock.ToolTip>
+                    </TextBlock>
+                    <!-- Device notice (FromRadio.client_notification): transient, localized by type (FW 2.8.3) -->
+                    <Popup x:Name="DeviceNoticeFlyout"
+                           PlacementTarget="{Binding ElementName=StatusIndicator}"
+                           Placement="Bottom" HorizontalOffset="-220" VerticalOffset="12"
+                           AllowsTransparency="True" StaysOpen="True">
+                        <Border x:Name="DeviceNoticeBorder"
+                                Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}"
+                                BorderBrush="#FFC107" BorderThickness="1" CornerRadius="6"
+                                Padding="12,8" MaxWidth="440" Cursor="Hand"
+                                MouseLeftButtonUp="DeviceNoticeFlyout_Click">
+                            <StackPanel>
+                                <TextBlock x:Name="DeviceNoticeTitle" FontWeight="SemiBold" FontSize="12.5" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="DeviceNoticeBody" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                <TextBlock x:Name="DeviceNoticeDetail" FontSize="11" Opacity="0.7" TextWrapping="Wrap"
+                                           FontStyle="Italic" Margin="0,4,0,0"/>
                             </StackPanel>
                         </Border>
                     </Popup>
@@ -1220,6 +1285,13 @@
                                                         <TextBlock Text="{Binding PkiGlyph}" FontSize="10" FontFamily="Segoe UI Emoji"
                                                                    ToolTip="{Binding PkiTooltip}" VerticalAlignment="Center" Margin="0,0,6,0"
                                                                    Visibility="{Binding HasPkiGlyph, Converter={StaticResource BoolToVis}}"/>
+                                                        <!-- XEdDSA signature verified by the radio (FW 2.8) -->
+                                                        <TextBlock Text="{Binding SignedGlyph}" FontSize="10" FontFamily="Segoe UI Emoji"
+                                                                   ToolTip="{Binding SignedTooltip}" VerticalAlignment="Center" Margin="0,0,6,0"
+                                                                   Visibility="{Binding IsSigned, Converter={StaticResource BoolToVis}}"/>
+                                                        <TextBlock Text="{Binding AutomatedGlyph}" FontSize="10" FontFamily="Segoe UI Emoji"
+                                                                   ToolTip="{Binding AutomatedTooltip}" VerticalAlignment="Center" Margin="0,0,6,0"
+                                                                   Visibility="{Binding IsAutomated, Converter={StaticResource BoolToVis}}"/>
                                                         <TextBlock Text="{Binding ChannelName}"
                                                                    FontSize="9.5" Foreground="{DynamicResource MsgSubtleFg}"
                                                                    VerticalAlignment="Center" Margin="0,0,10,0">
@@ -1775,7 +1847,7 @@
                                 <!-- PKI-Schlüssel -->
                                 <GridViewColumn Width="48" DisplayMemberBinding="{Binding PkiKeyIcon}">
                                     <GridViewColumn.Header>
-                                        <GridViewColumnHeader Content="🔑" ToolTip="PKI Public Key bekannt"/>
+                                        <GridViewColumnHeader Content="🔑" ToolTip="{DynamicResource StrNodeKeyColumnTip}"/>
                                     </GridViewColumn.Header>
                                 </GridViewColumn>
 
@@ -1867,6 +1939,7 @@
                                 <MenuItem x:Name="HidePathMenuItem" Header="{DynamicResource StrHidePath}" Click="NodeContextMenu_HidePath_Click" Visibility="Collapsed"/>
                                 <MenuItem Header="{DynamicResource StrTraceroute}" Click="NodeContextMenu_Traceroute_Click"/>
                                 <MenuItem Header="{DynamicResource StrTelemetry}" Click="NodeContextMenu_Telemetry_Click"/>
+                                <MenuItem x:Name="VerifyKeyNodeMenuItem" Header="{DynamicResource StrKvMenu}" Click="NodeContextMenu_VerifyKey_Click" ToolTip="{DynamicResource StrKvMenuTip}"/>
                                 <Separator/>
                                 <MenuItem Header="{DynamicResource StrRequestInfo}">
                                     <MenuItem Header="{DynamicResource StrReqUserInfo}"      Tag="UserInfo"           Click="RequestInfo_Click"/>
@@ -2334,6 +2407,14 @@
                             <!-- d) Karte / Tiles -->
                             <GroupBox Header="{DynamicResource StrMapGroup}" Margin="0,0,0,16">
                                 <StackPanel Margin="10">
+
+                                    <!-- Eigener Standort: im Client gesetzt oder vom verbundenen Node (#107) -->
+                                    <CheckBox x:Name="OwnPositionFromNodeCheckBox"
+                                             Content="{DynamicResource StrOwnPositionFromNode}"
+                                             Checked="OwnPositionSource_Changed" Unchecked="OwnPositionSource_Changed"
+                                             Margin="0,0,0,4"/>
+                                    <TextBlock Text="{DynamicResource StrOwnPositionFromNodeHint}"
+                                              FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap" FontSize="11" Margin="0,0,0,12"/>
 
                                     <!-- Kartendarstellung: Raster / Vektor -->
                                     <TextBlock Text="{DynamicResource StrMapRenderMode}" Margin="0,0,0,6" FontWeight="SemiBold"/>

@@ -15,9 +15,15 @@ public record AppSettings
     public bool ShowEncryptedMessages { get; init; } = false;
     public double MyLatitude { get; init; } = 50.9;
     public double MyLongitude { get; init; } = 9.5;
+    // Where "here" comes from (#107): "client" = the position set on the map above,
+    // "node" = the connected node's own position while it has one, else the client position.
+    public string OwnPositionSource { get; init; } = "client";
     public string LastComPort { get; init; } = string.Empty;
     public string LastTcpHost { get; init; } = "192.168.1.1";   // Last TCP/WiFi hostname or IP
     public int LastTcpPort { get; init; } = 4403;               // Last TCP/WiFi port
+    // Network nodes (#113): addresses a connection succeeded to, newest first, and the ones the user named.
+    public List<MeshhessenClient.Models.TcpEndpoint> TcpRecentHosts { get; init; } = new();
+    public List<MeshhessenClient.Models.TcpEndpoint> TcpFavoriteHosts { get; init; } = new();
     // MeshStick assistant (Tools): TCP API port of the local meshtasticd service and the GitHub repo
     // whose releases carry the Windows MSI (the Meshhessen fork builds it until upstream ships one)
     public int MeshStickApiPort { get; init; } = 4403;
@@ -261,6 +267,8 @@ public static class SettingsService
                 MyLongitude = values.TryGetValue("MyLongitude", out var lon) && double.TryParse(lon, NumberStyles.Float, CultureInfo.InvariantCulture, out var lonVal) ? lonVal : defaults.MyLongitude,
                 LastComPort = lastComPort,
                 LastTcpHost = values.TryGetValue("LastTcpHost", out var tcpHost) ? tcpHost : defaults.LastTcpHost,
+                TcpRecentHosts = ReadTcpEndpoints(values, "TcpRecent_"),
+                TcpFavoriteHosts = ReadTcpEndpoints(values, "TcpFavorite_"),
                 LastTcpPort = values.TryGetValue("LastTcpPort", out var tcpPort) && int.TryParse(tcpPort, out var tcpPortInt) ? tcpPortInt : defaults.LastTcpPort,
                 MeshStickApiPort = values.TryGetValue("MeshStickApiPort", out var msPort) && int.TryParse(msPort, out var msPortInt) && msPortInt > 0 && msPortInt <= 65535 ? msPortInt : defaults.MeshStickApiPort,
                 MeshStickMirrorRepo = values.TryGetValue("MeshStickMirrorRepo", out var msRepo) && !string.IsNullOrWhiteSpace(msRepo) ? msRepo.Trim() : defaults.MeshStickMirrorRepo,
@@ -282,6 +290,7 @@ public static class SettingsService
                 AlertBellSound =!values.TryGetValue("AlertBellSound", out var abs) || !bool.TryParse(abs, out var absBool) || absBool,
                 MessageToasts = !values.TryGetValue("MessageToasts", out var mtb) || !bool.TryParse(mtb, out var mtbBool) || mtbBool,
                 DmStyle = values.TryGetValue("DmStyle", out var dmsv) ? dmsv : "window",
+                OwnPositionSource = values.TryGetValue("OwnPositionSource", out var ops) && ops == "node" ? "node" : "client",
                 HiddenDmPartners = hiddenDmPartners,
                 DmAutoPopup = !values.TryGetValue("DmAutoPopup", out var dap) || !bool.TryParse(dap, out var dapBool) || dapBool,
                 FunkEchoEnabled = !values.TryGetValue("FunkEchoEnabled", out var fee) || !bool.TryParse(fee, out var feeBool) || feeBool,
@@ -358,6 +367,20 @@ public static class SettingsService
         }
     }
 
+    /// <summary>Numbered lines "<prefix><n>=host:port|name", in the order of their numbers.</summary>
+    private static List<MeshhessenClient.Models.TcpEndpoint> ReadTcpEndpoints(Dictionary<string, string> values, string prefix)
+    {
+        var list = new List<MeshhessenClient.Models.TcpEndpoint>();
+        var numbered = values.Keys
+            .Where(k => k.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+                        && int.TryParse(k[prefix.Length..], NumberStyles.None, CultureInfo.InvariantCulture, out _))
+            .OrderBy(k => int.Parse(k[prefix.Length..], CultureInfo.InvariantCulture));
+        foreach (var key in numbered)
+            if (MeshhessenClient.Models.TcpEndpoint.Parse(values[key]) is { } endpoint && !list.Any(e => e.SameAddress(endpoint)))
+                list.Add(endpoint);
+        return list;
+    }
+
     private static double ReadFiniteDouble(Dictionary<string, string> values, string key)
     {
         if (values.TryGetValue(key, out var text)
@@ -366,6 +389,9 @@ public static class SettingsService
             return value;
         return double.NaN;
     }
+
+    /// <summary>A value typed by the user must not break the line-based file.</summary>
+    private static string OneLine(string value) => value.Replace('\r', ' ').Replace('\n', ' ');
 
     public static void Save(AppSettings settings)
     {
@@ -401,6 +427,7 @@ public static class SettingsService
                 $"AlertBellSound={settings.AlertBellSound}",
                 $"MessageToasts={settings.MessageToasts}",
                 $"DmStyle={settings.DmStyle}",
+                $"OwnPositionSource={settings.OwnPositionSource}",
                 $"DmAutoPopup={settings.DmAutoPopup}",
                 $"FunkEchoEnabled={settings.FunkEchoEnabled}",
                 $"FunkEchoTone={settings.FunkEchoTone}",
@@ -485,6 +512,11 @@ public static class SettingsService
 
             foreach (var kvp in settings.HiddenDmPartners)
                 lines.Add($"HiddenDm_{kvp.Key:X8}={kvp.Value.ToString(CultureInfo.InvariantCulture)}");
+
+            for (int i = 0; i < settings.TcpRecentHosts.Count; i++)
+                lines.Add($"TcpRecent_{i.ToString(CultureInfo.InvariantCulture)}={OneLine(settings.TcpRecentHosts[i].Serialize())}");
+            for (int i = 0; i < settings.TcpFavoriteHosts.Count; i++)
+                lines.Add($"TcpFavorite_{i.ToString(CultureInfo.InvariantCulture)}={OneLine(settings.TcpFavoriteHosts[i].Serialize())}");
 
             // Save favorite nodes
             foreach (var kvp in settings.FavoriteNodes.Where(p => p.Value))

@@ -5,6 +5,9 @@
 ## Telemetry database & dashboard
 
 * **Persistent telemetry database** – received packet and device data is stored locally in a SQLite database
+  * **Timestamp = when the node heard it.** The node buffers packets while no program is connected. That backlog is stored with the time the node heard it, not with the moment of connecting. If the node has no valid clock, the current time is used
+  * **Every telemetry kind is stored:** device and environment values, soil and water, **air quality** (particulate matter PM1 to PM10, particle counts, CO₂, VOC and NOx index, formaldehyde), **power metering** (voltage and current of channels 1 to 3), **health** (heart rate, oxygen saturation, body temperature) and **host values** of a Linux node (uptime, free memory, disk space, load). All of them can be selected in the dashboard; as a map overlay only the place-related ones
+  * **Own packets do not count as reception:** what the connected node produces itself is evaluated but does not appear in the packet statistics
 * **Telemetry Dashboard** – freely configurable widget dashboard with named dashboards (📊 button in the toolbar):
   * **14 widget types:** line, area, bar, scatter, gauge, stat value, heatmap, histogram, candlestick, state timeline, ranking, multi-stat, mesh health, clock
   * Multi-node support, all metrics: SNR, RSSI, battery, voltage, channel/TX utilization, temperature, humidity, pressure, **radiation** (µR/h, optionally in µSv/h — setting "Show radiation in µSv/h", 1 µSv/h = 100 µR/h), **⚡ lightning strikes/1 h and storm distance** (AS3935 lightning sensor; for storm alerts use the *lower* alarm bound: "alarm when distance < 10 km"), **soil moisture and soil pH** (soil/water probes), packets/h, noise floor, RX/TX stats, Funk-Echo

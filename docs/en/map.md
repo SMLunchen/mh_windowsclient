@@ -68,6 +68,8 @@ The vector map (MapLibre GL) – razor-sharp at every zoom level, with node pins
 
 ## On the map
 
+* **Map in its own window** – right-click the "Map" tab → "Own window". The map moves into a window of its own with toolbar, layers and markers, handy for a second monitor. The tab then shows "Bring back"; closing the window puts the map back as well. Position and size are remembered
+* **Your own position** – right-click the map → "Set my position here". Under Settings → Map you can choose instead: **"Use the connected node's position as my position"**. Pin, distances, bearings and day/night then follow the position the connected node reports (GPS or fixed position). If it reports none, the position set in the client still applies
 * **Node positions** as colored pins; right-click a node → node info, send DM, set color, edit note, pin, start traceroute, open telemetry/position track, request information
 * **Node paths** – record and display GPS position history
 * **Direct neighbor lines** – toggle in the legend box: lines to every node received **directly over RF (0 hops, no MQTT)**; gradient by **SNR** or **age**; a **"Permanent"** option shows every neighbor ever heard directly

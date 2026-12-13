@@ -128,6 +128,16 @@ public class AddWidgetDialog : Window
         _metricCombo = new ComboBox { Margin = new Thickness(0, 0, 0, 12) };
         foreach (var (key, label) in Metrics)
             _metricCombo.Items.Add(new ComboBoxItem { Tag = key, Content = label });
+        // Every stored sensor metric without a hand-written entry above — wind, rain, light, the remaining
+        // soil/water values, air quality, power channels, health and host metrics — labelled from the same
+        // resources as the map overlay. A metric added to the registry is chartable without touching this list.
+        var listed = Metrics.Select(m => m.key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var m in Services.EnvironmentMetricInfo.EnvOnly)
+        {
+            if (!listed.Add(m.Key)) continue;
+            var label = string.IsNullOrEmpty(m.Unit) ? Loc(m.LabelKey) : $"{Loc(m.LabelKey)} ({m.Unit})";
+            _metricCombo.Items.Add(new ComboBoxItem { Tag = m.Key, Content = label });
+        }
         _metricCombo.SelectedIndex = 0;
         _metricSection.Children.Add(_metricCombo);
         outerStack.Children.Add(_metricSection);

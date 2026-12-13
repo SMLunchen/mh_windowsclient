@@ -187,8 +187,10 @@ public class ProtobufV28FeatureTests
             .GetField("_sessionPasskey", BindingFlags.NonPublic | BindingFlags.Instance)!
             .SetValue(svc, new byte[] { 1, 2, 3, 4 });
 
-        // false is meaningful for this verb (stop mirroring) — the oneof must be present
-        await svc.SetDisplayMirrorAsync(false);
+        // false is meaningful for this verb (stop mirroring) — the oneof must be present.
+        // The fake never answers, so the short wait for the device's ACK/NAK simply runs out.
+        var outcome = await svc.SetDisplayMirrorAsync(false, TimeSpan.FromMilliseconds(50));
+        Assert.True(outcome.TimedOut);
 
         var frame = Assert.Single(fake.Written);
         var toRadio = ToRadio.Parser.ParseFrom(frame.AsSpan(4).ToArray());

@@ -256,10 +256,8 @@ public partial class MainWindow : Window
         _protocolService.StatusMessageConfigReceived += OnStatusMessageConfigReceived;
         _protocolService.LinkStale += OnLinkStale;
         _protocolService.DeviceTelemetryReceived += OnDeviceTelemetryReceived;
-        _protocolService.TimeDriftDetected += OnTimeDriftDetected;
-        _protocolService.WaypointReceived  += OnWaypointReceived;
-        _protocolService.WaypointDeleted   += (s, id) => Dispatcher.Invoke(() => OnWaypointDeleted(id));
         _protocolService.MqttConfigReceived += OnMqttConfigReceived;
+        WireSharedProtocolEvents();   // time drift, waypoints, device notices, identity moves — see there
 
         _mqttProxyService = new MqttProxyService(_protocolService);
         _mqttProxyService.StatusChanged += (s, msg) => Dispatcher.Invoke(() => UpdateStatusBar(msg));
@@ -310,8 +308,8 @@ public partial class MainWindow : Window
         {
             var dbPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "telemetry.db");
             _db = new TelemetryDatabaseService(dbPath);
-            _db.Latitude  = _currentSettings.MyLatitude;
-            _db.Longitude = _currentSettings.MyLongitude;
+            _db.Latitude  = OwnLat;
+            _db.Longitude = OwnLon;
             _db.RunRetentionCleanup(_currentSettings.TelemetryRetentionDays);
             _db.DeleteOldNodePositions(_currentSettings.PositionHistoryHours);
             _protocolService.SetDatabase(_db);
@@ -406,6 +404,7 @@ public partial class MainWindow : Window
             RadiationSievertCheckBox.IsChecked = settings.RadiationInSievert;
             Services.EnvironmentMetricInfo.DisplayRadiationInSievert = settings.RadiationInSievert;
             DmInlineCheckBox.IsChecked = settings.DmStyle == "inline";
+            OwnPositionFromNodeCheckBox.IsChecked = settings.OwnPositionSource == "node";
             if (DmAutoPopupCheckBox != null)
                 DmAutoPopupCheckBox.IsChecked = settings.DmAutoPopup;
             EnableLocationLoggingCheckBox.IsChecked = settings.EnableLocationLogging;
@@ -431,7 +430,8 @@ public partial class MainWindow : Window
             ApplyBleGentleModeSetting(settings.BleGentleMode);
 
             // Load TCP settings
-            TcpHostTextBox.Text = settings.LastTcpHost;
+            RefreshTcpHostChoices(settings);      // MainWindow.TcpHosts.cs — before the text, the list must not clear it
+            TcpHostBox.Text = settings.LastTcpHost;
             TcpPortTextBox.Text = settings.LastTcpPort.ToString();
 
             // Load Tile Server URLs
@@ -1305,7 +1305,7 @@ public partial class MainWindow : Window
                     break;
 
                 case Services.ConnectionType.Tcp:
-                    var host = TcpHostTextBox.Text.Trim();
+                    var host = TcpHostBox.Text.Trim();
                     if (string.IsNullOrEmpty(host))
                     {
                         MessageBox.Show(Loc("StrEnterTcpHost"), Loc("StrError"), MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -1372,6 +1372,7 @@ public partial class MainWindow : Window
         _protocolService.LinkStale += OnLinkStale;
                 _protocolService.DeviceTelemetryReceived += OnDeviceTelemetryReceived;
                 _protocolService.MqttConfigReceived += OnMqttConfigReceived;
+                WireSharedProtocolEvents();
                 if (_db != null) _protocolService.SetDatabase(_db);
                 if (_nodeKeyService != null) _protocolService.SetNodeKeyService(_nodeKeyService);
                 _protocolService.SetPskMismatchAction(_currentSettings.NodeKeyMismatchAction);
@@ -1412,6 +1413,7 @@ public partial class MainWindow : Window
                         LastTcpHost = tcpParams.Hostname,
                         LastTcpPort = tcpParams.Port
                     };
+                    RememberTcpEndpoint(tcpParams.Hostname, tcpParams.Port);   // saved with the settings below
                 }
                 else if (_currentConnectionType == Services.ConnectionType.Bluetooth)
                 {
@@ -2367,6 +2369,9 @@ public partial class MainWindow : Window
                     _channelsInitialized = false;
                     _initialScrollDone = false;
                     DisplayMirrorSection.Visibility = Visibility.Collapsed;
+                    OpenMirrorButton.Visibility = Visibility.Collapsed;
+                    HideOwnBatteryIndicator();
+                    CloseDeviceNotice();
                     _messages.Clear();
                     _allMessages.Clear();
                     _messageById.Clear();
@@ -2536,6 +2541,7 @@ public partial class MainWindow : Window
         _protocolService.LinkStale += OnLinkStale;
                 _protocolService.DeviceTelemetryReceived += OnDeviceTelemetryReceived;
                 _protocolService.MqttConfigReceived += OnMqttConfigReceived;
+                WireSharedProtocolEvents();
                 if (_db != null) _protocolService.SetDatabase(_db);
                 if (_nodeKeyService != null) _protocolService.SetNodeKeyService(_nodeKeyService);
                 _protocolService.SetPskMismatchAction(_currentSettings.NodeKeyMismatchAction);
@@ -2649,6 +2655,17 @@ public partial class MainWindow : Window
         });
     }
 
+    /// <summary>A Store &amp; Forward replay of a message an earlier session already filed (the live
+    /// duplicate within one session is dropped by the protocol service).</summary>
+    private bool IsReplayAlreadyStored(MessageItem message)
+    {
+        if (!message.IsStoreForwardReplay || message.Id == 0 || _messageDbManager == null) return false;
+        if (IsDmMessage(message))
+            return _messageDbManager.ContainsDmMessage(message.FromId, message.Id);
+        return uint.TryParse(message.Channel, out uint index)
+            && _messageDbManager.ContainsChannelMessage((int)index, ResolveChannelName(index), message.FromId, message.Id);
+    }
+
     private void OnMessageReceived(object? sender, MessageItem message)
     {
         // Async Update - blockiert nicht den UI Thread
@@ -2656,6 +2673,12 @@ public partial class MainWindow : Window
         {
             try
             {
+                if (IsReplayAlreadyStored(message))
+                {
+                    Services.Logger.WriteLine($"[MSG] Store & Forward replay of !{message.FromId:x8} id {message.Id:x8} is already in the history");
+                    return;
+                }
+
                 if (_currentSettings.DebugMessages)
                 {
                     var msgPreview = message.Message != null && message.Message.Length > 0
@@ -2738,6 +2761,12 @@ public partial class MainWindow : Window
                         // hide shows the row again. A reconnect replay with no usable rx_time (or an
                         // older one) must not: storing it with "now" would look new on the next load
                         // and would also refill a chat the user deleted.
+                        // A node without a valid clock stamps nothing. Such a packet cannot be proven older
+                        // than the hide, so unless the history already holds it (a true replay) it counts
+                        // as heard now: dropping it would lose a new message for good.
+                        if (message.RxUnix <= 0
+                            && !(_messageDbManager?.ContainsDmMessage(message.FromId, message.Id) ?? false))
+                            message.RxUnix = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                         bool show = ShouldShowDmSidebar(partner, message.RxUnix);
                         if (!show)
                             return;
@@ -2900,8 +2929,8 @@ public partial class MainWindow : Window
                 if (node.Latitude.HasValue && node.Longitude.HasValue)
                 {
                     var distance = CalculateDistance(
-                        _currentSettings.MyLatitude,
-                        _currentSettings.MyLongitude,
+                        OwnLat,
+                        OwnLon,
                         node.Latitude.Value,
                         node.Longitude.Value
                     );
@@ -2922,6 +2951,14 @@ public partial class MainWindow : Window
                 // this node now that we know its name.
                 UpdateMessagesForNode(node);
 
+                // Our own node moved, or just became known, while "here" follows it (#107). Deferred:
+                // the node is filed into the list further down.
+                if (node.NodeId == MyNodeIdOrLive)
+                    NoteTcpNodeName(node.Name);   // label the address in the host list with the node behind it
+                if (_currentSettings.OwnPositionSource == "node" && node.NodeId == MyNodeIdOrLive)
+                    Dispatcher.BeginInvoke(() => RefreshOwnPositionDependents(),
+                        System.Windows.Threading.DispatcherPriority.Background);
+
                 // Apply pinned and favorite state (local settings take precedence; proto value also accepted)
                 node.IsPinned    = _currentSettings.PinnedNodes.ContainsKey(node.NodeId);
                 node.IsFavorite  = _currentSettings.FavoriteNodes.ContainsKey(node.NodeId) || node.IsFavorite;
@@ -2938,6 +2975,10 @@ public partial class MainWindow : Window
                 // Merge what OUR database remembers about the link (direct/RF/MQTT contacts, "hears us"):
                 // the device NodeDB only knows the last packet, and its rows rotate out.
                 ApplyLinkEvidence(node);
+
+                // Header: battery of the node we are connected to
+                if (node.NodeId != 0 && node.NodeId == MyNodeIdOrLive)
+                    UpdateOwnBatteryIndicator(node);
 
                 // Update in _allNodes
                 var existingInAll = _allNodes.FirstOrDefault(n => n.Id == node.Id);
@@ -3144,8 +3185,14 @@ public partial class MainWindow : Window
 
                 // Display-mirror tool (FW 2.8): only for devices that report a panel.
                 // DeviceInfoReceived re-fires when the metadata response arrives.
-                DisplayMirrorSection.Visibility = _protocolService.GetDisplayInfo() != null
+                var mirrorVisibility = _protocolService.GetDisplayInfo() != null
                     ? Visibility.Visible : Visibility.Collapsed;
+                DisplayMirrorSection.Visibility = mirrorVisibility;
+                OpenMirrorButton.Visibility = mirrorVisibility;   // header button next to the dashboard
+
+                // Battery of our own node from its NodeDB row (live telemetry keeps it current)
+                if (_allNodes.FirstOrDefault(n => n.NodeId == deviceInfo.NodeId) is { } ownNode)
+                    UpdateOwnBatteryIndicator(ownNode);
             }
             catch (Exception ex)
             {
@@ -3154,6 +3201,8 @@ public partial class MainWindow : Window
         });
     }
 
+    private DisplayMirrorWindow? _mirrorWindow;
+
     private void DisplayMirrorBtn_Click(object sender, RoutedEventArgs e)
     {
         if (!_connectionService.IsConnected)
@@ -3161,7 +3210,17 @@ public partial class MainWindow : Window
             UpdateStatusBar(Loc("StrNodeStatusNotConnected"));
             return;
         }
-        new DisplayMirrorWindow(_protocolService) { Owner = this }.Show();
+        // One mirror at a time: the device keeps a single subscription per connection, and a second window
+        // closing would disarm the stream under the first.
+        if (_mirrorWindow != null)
+        {
+            if (_mirrorWindow.WindowState == WindowState.Minimized) _mirrorWindow.WindowState = WindowState.Normal;
+            _mirrorWindow.Activate();
+            return;
+        }
+        _mirrorWindow = new DisplayMirrorWindow(_protocolService) { Owner = this };
+        _mirrorWindow.Closed += (_, _) => _mirrorWindow = null;
+        _mirrorWindow.Show();
     }
 
     private void OnLoRaConfigReceived(object? sender, LoRaConfig loraConfig)
@@ -3381,8 +3440,8 @@ public partial class MainWindow : Window
         if (_showNeighborLines && _myNodeId != 0)
         {
             var myNode = _allNodes.FirstOrDefault(n => n.NodeId == _myNodeId);
-            double myLat = myNode?.Latitude  ?? _currentSettings.MyLatitude;
-            double myLon = myNode?.Longitude ?? _currentSettings.MyLongitude;
+            double myLat = myNode?.Latitude  ?? OwnLat;
+            double myLon = myNode?.Longitude ?? OwnLon;
 
             if (myLat != 0 || myLon != 0)
             {
@@ -3604,6 +3663,11 @@ public partial class MainWindow : Window
             if (item.Name == "TileTimeSyncMenuItem")
             {
                 item.Visibility = isOwn ? Visibility.Visible : Visibility.Collapsed;
+                continue;
+            }
+            if (item.Name == "TileVerifyKeyMenuItem")
+            {
+                item.Visibility = isOwn ? Visibility.Collapsed : Visibility.Visible;
                 continue;
             }
             if (item.Header is string h)
@@ -4121,8 +4185,8 @@ public partial class MainWindow : Window
 
     private (double lat, double lon)? GetMyPosition()
     {
-        if (_currentSettings.MyLatitude != 0 || _currentSettings.MyLongitude != 0)
-            return (_currentSettings.MyLatitude, _currentSettings.MyLongitude);
+        if (OwnLat != 0 || OwnLon != 0)
+            return (OwnLat, OwnLon);
         return null;
     }
 
@@ -4177,6 +4241,7 @@ public partial class MainWindow : Window
             HidePathMenuItem.Visibility = pathActive ? Visibility.Visible : Visibility.Collapsed;
             // Time sync only for our own node
             TimeSyncNodeMenuItem.Visibility = node.NodeId == _myNodeId ? Visibility.Visible : Visibility.Collapsed;
+            VerifyKeyNodeMenuItem.Visibility = ownNode ? Visibility.Collapsed : Visibility.Visible;
         }
     }
 
@@ -4579,8 +4644,8 @@ public partial class MainWindow : Window
                 positions[n.NodeId] = (n.Latitude.Value, n.Longitude.Value);
         }
         (double Lat, double Lon)? myPos = null;
-        if (_currentSettings.MyLatitude != 0 || _currentSettings.MyLongitude != 0)
-            myPos = (_currentSettings.MyLatitude, _currentSettings.MyLongitude);
+        if (OwnLat != 0 || OwnLon != 0)
+            myPos = (OwnLat, OwnLon);
 
         win.SetKnownPositions(positions, myPos);
         win.Show();
@@ -4598,8 +4663,8 @@ public partial class MainWindow : Window
             foreach (var n in _allNodes)
                 if (n.Latitude.HasValue && n.Longitude.HasValue)
                     positions[n.NodeId] = (n.Latitude.Value, n.Longitude.Value);
-            if (_currentSettings.MyLatitude != 0 || _currentSettings.MyLongitude != 0)
-                positions[_myNodeId] = (_currentSettings.MyLatitude, _currentSettings.MyLongitude);
+            if (OwnLat != 0 || OwnLon != 0)
+                positions[_myNodeId] = (OwnLat, OwnLon);
 
             var nodeNames = _allNodes.ToDictionary(n => n.NodeId, n => n.LongName);
             nodeNames[_myNodeId] = Loc("StrMe");
@@ -4622,8 +4687,8 @@ public partial class MainWindow : Window
         // My position: live node data or map settings fallback
         (double Lat, double Lon)? myPos = null;
         if (positions.TryGetValue(_myNodeId, out var np)) myPos = np;
-        else if (_currentSettings.MyLatitude != 0 || _currentSettings.MyLongitude != 0)
-            myPos = (_currentSettings.MyLatitude, _currentSettings.MyLongitude);
+        else if (OwnLat != 0 || OwnLon != 0)
+            myPos = (OwnLat, OwnLon);
         if (myPos.HasValue) positions[_myNodeId] = myPos.Value;
 
         // Build node names from live data
@@ -5347,10 +5412,10 @@ public partial class MainWindow : Window
                 (double Lat, double Lon)? reference = exactPos.TryGetValue(id, out var cur) ? cur
                     : nodeById.TryGetValue(id, out var nn) && nn is { Latitude: not null, Longitude: not null }
                         ? (nn.Latitude.Value, nn.Longitude.Value)
-                    : id == _myNodeId && (_currentSettings.MyLatitude != 0 || _currentSettings.MyLongitude != 0)
-                        ? (_currentSettings.MyLatitude, _currentSettings.MyLongitude)
+                    : id == _myNodeId && (OwnLat != 0 || OwnLon != 0)
+                        ? (OwnLat, OwnLon)
                     : null;
-                var center = reference ?? (_currentSettings.MyLatitude, _currentSettings.MyLongitude);
+                var center = reference ?? (OwnLat, OwnLon);
                 var pick = new MapPickWindow(CreateRasterTileSource(), center.Lat, center.Lon,
                     string.Format(Loc("StrTriPickHint"), name), reference) { Owner = dlg };
                 if (pick.ShowDialog() == true)
@@ -5465,8 +5530,8 @@ public partial class MainWindow : Window
                     posById[n.NodeId] = (n.Latitude.Value, n.Longitude.Value,
                         Services.TriangulationService.PrecisionBitsToKm(n.PositionPrecisionBits ?? 32));
             if (!posById.ContainsKey(_myNodeId) &&
-                (_currentSettings.MyLatitude != 0 || _currentSettings.MyLongitude != 0))
-                posById[_myNodeId] = (_currentSettings.MyLatitude, _currentSettings.MyLongitude, 0);
+                (OwnLat != 0 || OwnLon != 0))
+                posById[_myNodeId] = (OwnLat, OwnLon, 0);
 
             // Self-calibrate the path-loss model from links whose BOTH ends have GPS —
             // but let the user choose: early link data is survivorship-biased (only
@@ -6317,7 +6382,7 @@ public partial class MainWindow : Window
                     downTip: string.Format(Loc("StrArrowPathDown"), analysis.HopCost, analysis.RouteChangeRate));
 
                 // Mesh Health: Empfangsrate-Pfeil
-                bool   rxIsDay = Services.SunriseSunsetService.IsDay(DateTime.UtcNow, _currentSettings.MyLatitude, _currentSettings.MyLongitude);
+                bool   rxIsDay = Services.SunriseSunsetService.IsDay(DateTime.UtcNow, OwnLat, OwnLon);
                 float  rxBase  = rxIsDay ? health.DayRxPerHour : health.NightRxPerHour;
                 string rxPeriod = rxIsDay ? Loc("StrTelDayLabel") : Loc("StrTelNightLabel");
                 SetTopArrow(GlobalRxTrendArrow,
@@ -6374,7 +6439,7 @@ public partial class MainWindow : Window
     {
         if (_db == null) return;
         var nodeNames = _allNodes.ToDictionary(n => n.NodeId, n => n.Name);
-        var win = new TelemetryWindow(node, _db, nodeNames, _currentSettings.MyLatitude, _currentSettings.MyLongitude,
+        var win = new TelemetryWindow(node, _db, nodeNames, OwnLat, OwnLon,
             _currentSettings.SignalWeatherWindowHours, _currentSettings.SignalAntennaWindowDays)
         {
             Owner = this
@@ -6396,8 +6461,8 @@ public partial class MainWindow : Window
             var ni = _allNodes.FirstOrDefault(x => x.NodeId == id);
             if (ni is { Latitude: not null, Longitude: not null })
                 return (ni.Latitude.Value, ni.Longitude.Value);
-            if (id == _myNodeId && (_currentSettings.MyLatitude != 0 || _currentSettings.MyLongitude != 0))
-                return (_currentSettings.MyLatitude, _currentSettings.MyLongitude);
+            if (id == _myNodeId && (OwnLat != 0 || OwnLon != 0))
+                return (OwnLat, OwnLon);
             return null;
         }
         var pA = PosOf(node.NodeId);

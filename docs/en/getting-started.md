@@ -31,6 +31,8 @@ Everything stays in the EXE directory (portable, USB-stick friendly): `meshhesse
 | Bluetooth | BLE GATT | Direct FromRadio/ToRadio packets |
 
 * **Remember last connection** – connection type (Serial / BT / WiFi) and last used BT device are saved and pre-selected on next launch
+* **Network nodes (WiFi/LAN)** – the "Host" field is a list: **★** saved nodes with a name of your own, **🕘** recently connected addresses (with the name of the node behind them), **🔍** nodes found on the local network. The ★ button saves the entered address under a name, renames it or removes it. The 🔍 button searches the local network for Meshtastic nodes the way the phone apps do (mDNS). The search only reaches nodes on the same network; some routers and guest networks block it
+* **Window placement** – size, position and "maximized" of the main window are remembered, and likewise for the radio echo window and the [map in its own window](map.md#on-the-map). If one of the two was open on exit, it opens again on the next start. If the remembered position lies on a monitor that is no longer connected, the window starts at its default size
 * **Auto-reconnect** – after settings changes that require a device reboot
 * **Per-node station name** – a dedicated station name per connected node (✏ button next to the Connect button)
 

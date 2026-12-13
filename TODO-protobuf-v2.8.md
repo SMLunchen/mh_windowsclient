@@ -110,18 +110,74 @@ DisplayInfo in den Metadaten meldet. Zusätzlich umgesetzt: Radiation wahlweise 
       *Android-Referenz:* `core/data/.../DisplayMirrorManagerImpl.kt` +
       `MirrorRectCompositor.kt` (Chunk-/Rect-Reassembly) + `AdminControllerImpl.kt`.
 
+## Runde D — Nachzug Firmware 2.8.3 / 2.8.4-Nightly
+
+**Stand 2026-12-13: umgesetzt, 631 Tests grün, ohne Hardware-Test.** Submodule `protobufs/` steht auf
+`baf8ce9` (Stand, den das 2.8.4-Nightly einbindet; Firmware 2.8.3 selbst pinnt `ae43c7c`, das
+Protobuf-Tag `v2.8.3` ist älter). Der Bump war drop-in.
+
+- [x] **D1 Node-Nummer = crc32(Public Key)** (seit FW 2.8.0): Umzug erkennen und alles umhängen —
+      `Models/NodeIdentityRules`, `MeshtasticProtocolService.Identity.cs`, `MainWindow.Identity.cs`,
+      `TelemetryDatabaseService.MigrateNodeId` (+ Tabelle `node_renumber`), `MessageDbManager.RemapNode`.
+- [x] **D2 `ClientNotification.type`**: Hinweis unter dem Verbindungsstatus, lokalisiert
+      (`Models/DeviceNotice`, Schlüssel `StrCn<Typ>` = „Titel⏎Text“).
+- [x] **D3 NAKs**: bestätigte Remote-Admin-Schreibvorgänge, abgelehnte eigene Anfragen,
+      Klartext-Gründe (`Models/RoutingErrorText`, Schlüssel `StrNak<Fehler>`).
+- [x] **D4 Weiterleitungsweg** (`transport_mechanism` am impliziten ACK) und **🔏 signierte Pakete**
+      (`xeddsa_signed`, `has_xeddsa_signed`).
+- [x] **D5 Display-Spiegelung**: Kopf-Knopf 🖥, Anfrage mit want_ack + NAK-Anzeige, Fernbedienung
+      (`send_input_event`, `Services/DisplayMirrorInput`).
+- [x] **D6 Signatur-Richtlinie**: Texte beschreiben jetzt auch das Signieren.
+
+Zweite Runde am selben Tag (aus der Durchsicht):
+
+- [x] **D7 Telemetrie-Zeitstempel:** alles in telemetry.db trägt die Empfangszeit des Nodes
+      (`PacketHeardAt`: `rx_time`, wenn plausibel, sonst jetzt). Link-Gedächtnis läuft nur vorwärts,
+      Funk-Echo meldet nur Anfragen der letzten 3 Minuten per Hinweis/Toast. Eigene Pakete zählen nicht
+      mehr in `packet_rx` (Altzeilen werden beim Verbinden gelöscht).
+- [x] **D8 Telemetrie-Varianten:** `AirQualityMetrics`, `PowerMetrics`, `HealthMetrics`, `HostMetrics`
+      landen in `environment_telemetry` (44 Messgrößen in `EnvironmentMetricInfo`, Gruppe + Overlay-Flag).
+      „Aktueller Messwert“ wird je Spalte über 6 h gefaltet, weil jede Variante eine eigene Zeile ist.
+- [ ] **D9 Transparent-Modus** (`LoRaConfig.transparent_mode`): Hinweis, wenn der verbundene Node als
+      reines Funkmodem läuft (User: vorerst zurückgestellt).
+- [ ] **D10 Nur im Protokoll, Firmware fehlt noch:** `play_ringtone_request`,
+      `HardwareModel.VIRTUAL_NODE`, `PowerConfig.ocv`, `Waypoint.local_only`.
+      Erledigt davon: `Data.bitfield` Bit 2 `is_automation` → 🤖 an empfangenen Nachrichten
+      (`MessageItem.IsAutomated`, Spalte `is_automated`). Der Client sendet nichts automatisch und setzt
+      das Bit deshalb nie; die Firmware reicht ein vom Client gesetztes Bit durch (`|=` in `Router.cpp`).
+- [x] **D11 `DeviceMetadata.bootloader_version` / `ble_address`** nach meshtastic/design#172:
+      `Services/Firmware/BootloaderStatus` (0 = keine Zeile, 0.9.2 = „älter als 2.6.0“, Vergleich nur
+      gegen ein schlichtes x.y.z aus `otafixReleaseTag` von `resource/maintenanceUf2`, sperrt nichts).
+      BLE-Adresse: ESP32-BLE-OTA auch aus USB/TCP. nRF52-BLE-DFU bleibt an eine BLE-Verbindung gebunden:
+      der Buttonless-Trigger verlangt `SECMODE_ENC_WITH_MITM`, also eine gekoppelte Verbindung.
+      Nicht gebaut: eigener Bootloader-Upgrade-Ablauf (nur Hinweis + Link), DIS 0x2A26 im DFU-Modus.
+- [x] **D12 Schlüsselprüfung:** `KeyVerificationWindow` + `MeshtasticProtocolService.KeyVerification.cs`
+      + `Models/KeyVerification.cs`. Stolperstellen: (1) Admin-Nachricht muss lokal mit `from == 0`
+      ankommen (setzt `MeshService::handleToRadio`). (2) Die Firmware füllt `verification_characters`
+      nicht; die antwortende Seite liefert den Code nur im englischen Meldungstext, die startende Seite
+      gar nicht (ihr Text stammt aus einem nie aktualisierten Puffer) → Client rechnet ihn selbst:
+      hash1 = SHA256(Nummer, Nonce, Starter-Nr., Antworter-Nr., Starter-Key, Antworter-Key), Code = je
+      6 Bit der Bytes 0–3 und 5–8 + 48. (3) Falsche Nummer wird still verworfen → 6 s ohne „final“ =
+      „passt nicht“. (4) Android hat keinen Dialog, nur Benachrichtigungstitel.
+
 ## Beobachten / Backlog
 
 - [ ] **C1 PAGING_APP (Port 38) aktiv beobachten:** Quittierbare Alarmierung („gesehen" statt nur
       „zugestellt"). In v2.8.2 existiert nur der Portnum — das `PagingPacket`-Proto fehlt noch.
       Bei Firmware-Release prüfen: passt thematisch zu Funk-Echo/BOS-Szenarien.
-- [ ] **C2 Store&Forward `original_id`:** Für Backlog-Dedupe nutzen (Duplikate zwischen
-      Live-Empfang und S&F-History), sobald Server im Netz das Feld liefern.
+- [x] **C2 Store&Forward `original_id`:** Der Client hat `STORE_FORWARD_APP` bisher gar nicht
+      ausgewertet, Wiederholungen eines Routers blieben unsichtbar. Jetzt: `ROUTER_TEXT_DIRECT/BROADCAST`
+      → normale Textnachricht (Id = `original_id`, sonst Header-Id; Broadcast-Adresse wiederhergestellt),
+      Dedupe pro Sitzung (Absender + Id, gilt für alle Textpakete) und gegen den gespeicherten Verlauf
+      (`MessageDatabaseService.Contains`, Index `idx_msg_packet`). FW füllt das Feld seit 2.8.3.
+      Offen: aktives Anfordern des Verlaufs (`CLIENT_HISTORY`) beim Verbinden, wie Android es tut.
 - [ ] **C3 `field_metadata` nutzen:** Die Protos tragen jetzt offizielle Labels, Beschreibungen,
       Einheiten und Min/Max je Config-Feld — längerfristig für Tooltips/Validierung im
       NodeConfig-Fenster auswerten statt eigener Texte.
-- [ ] **C4 Deprecations nachziehen:** `LONG_SLOW`/`VERY_LONG_SLOW` im Preset-Combo als veraltet
-      kennzeichnen; `PowerMetrics.ch4..ch8_voltage/current` sind deprecated → prüfen, ob
-      Dashboard-Metriken darauf zeigen (Ersatz: `adc_voltage_ch0..7`).
+- [x] **C4 Deprecations nachziehen:** Die Markierung „(veraltet)“ kommt aus `Models/ModemPresetInfo`
+      (liest `[Obsolete]` der generierten Enum, also automatisch mit den Protobufs) und aus den
+      Sprachdateien, in Node-Konfiguration, Remote Admin und MeshStick-Assistent. Keine Dashboard-Metrik
+      zeigt auf `PowerMetrics.ch4..ch8` (gespeichert werden ch1–3); `adc_voltage_ch0..7` bleibt
+      zurückgestellt wie die übrige Multi-Kanal-ADC-Unterstützung.
 - [ ] **C5 Sensor-Admin (nur bei Bedarf):** SEN6X (Lüfter-Reinigung, CO₂-Kalibrierung),
       AS3935 (Antennen-Tuning), DS248X — Admin-Messages existieren, UI nur falls Nutzer fragen.

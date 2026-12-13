@@ -279,7 +279,9 @@ public partial class DirectMessagesWindow : Window
             HopCount      = e.HopCount,
             RxSnr         = e.RxSnr,
             RxRssi        = e.RxRssi,
-            IsPki         = e.IsPki
+            IsPki         = e.IsPki,
+            IsSigned      = e.IsSigned,
+            IsAutomated   = e.IsAutomated
         };
     }
 
@@ -930,6 +932,57 @@ public partial class DirectMessagesWindow : Window
             catch (Exception ex)
             {
                 Services.Logger.WriteLine($"ERROR opening chat with node: {ex.Message}");
+            }
+        });
+    }
+
+    /// <summary>A node moved to a new number (FW 2.8: number = crc32(public key)): its open conversation
+    /// follows — same tab, same messages, new address. With both numbers open the old tab is folded into the
+    /// new one. <paramref name="ownNode"/>: it was our own node, so only the message addresses change.</summary>
+    public void RemapPartner(uint oldId, uint newId, string name, bool ownNode)
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            try
+            {
+                foreach (var c in _conversations)
+                    foreach (var m in c.Messages)
+                    {
+                        if (m.FromId == oldId) m.FromId = newId;
+                        if (m.ToId == oldId) m.ToId = newId;
+                    }
+                if (ownNode) { _myNodeId = newId; return; }
+
+                var conversation = _conversations.FirstOrDefault(c => c.NodeId == oldId);
+                if (conversation == null || !_tabByNodeId.Remove(oldId, out var tab)) return;
+
+                var target = _conversations.FirstOrDefault(c => c.NodeId == newId);
+                if (target != null)
+                {
+                    foreach (var m in conversation.Messages.ToList())
+                        MessageItem.InsertByTime(target.Messages, m);
+                    target.UnreadCount += conversation.UnreadCount;
+                    target.HasUnread |= conversation.HasUnread;
+                    DmTabControl.Items.Remove(tab);
+                    _conversations.Remove(conversation);
+                    if (_tabByNodeId.TryGetValue(newId, out var targetTab)) UpdateTabHeader(targetTab, target);
+                }
+                else
+                {
+                    // The tab's handlers read conversation.NodeId, so re-keying the object re-addresses it.
+                    conversation.NodeId = newId;
+                    if (!NodeInfo.IsPlaceholderName(name, newId)) conversation.NodeName = name;
+                    _tabByNodeId[newId] = tab;
+                    if (tab.Header is StackPanel header)
+                        foreach (var close in header.Children.OfType<Button>())
+                            if (close.Tag is uint) close.Tag = newId;
+                    UpdateTabHeader(tab, conversation);
+                }
+                UpdateStatusBar();
+            }
+            catch (Exception ex)
+            {
+                Services.Logger.WriteLine($"ERROR re-addressing DM conversation: {ex.Message}");
             }
         });
     }

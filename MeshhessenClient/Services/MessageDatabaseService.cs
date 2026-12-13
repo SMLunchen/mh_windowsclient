@@ -52,10 +52,13 @@ CREATE TABLE IF NOT EXISTS messages (
     hop_count       INTEGER NOT NULL DEFAULT -1,
     rx_snr          REAL,
     rx_rssi         INTEGER,
-    is_pki          INTEGER NOT NULL DEFAULT -1
+    is_pki          INTEGER NOT NULL DEFAULT -1,
+    is_signed       INTEGER NOT NULL DEFAULT 0,
+    is_automated    INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_msg_timestamp ON messages(timestamp);
 CREATE INDEX IF NOT EXISTS idx_msg_partner   ON messages(partner_id, timestamp);
+CREATE INDEX IF NOT EXISTS idx_msg_packet    ON messages(packet_id);
 ";
         cmd.ExecuteNonQuery();
 
@@ -63,8 +66,11 @@ CREATE INDEX IF NOT EXISTS idx_msg_partner   ON messages(partner_id, timestamp);
         // cipher = PKI ciphertext (1.7.x); hop_count / rx_snr / rx_rssi = the bubble's "↪ N" and
         // SNR/RSSI, which were lost on every reload from the DB (they only existed live).
         // is_pki = how a DM was encrypted (1 PKI, 0 channel key, -1 unknown) for the bubble's lock glyph.
+        // is_signed = the radio verified the packet's XEdDSA signature (FW 2.8) for the 🔏 glyph.
+        // is_automated = the sender marked the packet as written by a bot or script, for the 🤖 glyph.
         foreach (var column in new[] { "cipher BLOB", "hop_count INTEGER NOT NULL DEFAULT -1", "rx_snr REAL", "rx_rssi INTEGER",
-                                       "is_pki INTEGER NOT NULL DEFAULT -1" })
+                                       "is_pki INTEGER NOT NULL DEFAULT -1", "is_signed INTEGER NOT NULL DEFAULT 0",
+                                       "is_automated INTEGER NOT NULL DEFAULT 0" })
         {
             try
             {
@@ -96,12 +102,12 @@ INSERT INTO messages
     (timestamp, from_name, from_id, to_id, packet_id, message,
      channel_index, channel_name, is_encrypted, is_via_mqtt,
      reply_id, reply_from_name, reply_preview, sender_color, sender_note, partner_id, cipher,
-     hop_count, rx_snr, rx_rssi, is_pki)
+     hop_count, rx_snr, rx_rssi, is_pki, is_signed, is_automated)
 VALUES
     ($ts, $fn, $fi, $ti, $pi, $msg,
      $ci, $cn, $enc, $mqtt,
      $rid, $rfn, $rp, $sc, $sn, $pid, $cipher,
-     $hops, $snr, $rssi, $pki)";
+     $hops, $snr, $rssi, $pki, $signed, $auto)";
 
             // The message's own time (rx_time of the packet / send time), not the insert moment: a backlog
             // delivered after connecting keeps its real times in the history as well.
@@ -126,12 +132,29 @@ VALUES
             cmd.Parameters.AddWithValue("$snr",  msg.RxSnr.HasValue  ? (double)msg.RxSnr.Value : DBNull.Value);
             cmd.Parameters.AddWithValue("$rssi", msg.RxRssi.HasValue ? msg.RxRssi.Value         : DBNull.Value);
             cmd.Parameters.AddWithValue("$pki",  msg.IsPki);
+            cmd.Parameters.AddWithValue("$signed", msg.IsSigned ? 1 : 0);
+            cmd.Parameters.AddWithValue("$auto", msg.IsAutomated ? 1 : 0);
             cmd.ExecuteNonQuery();
         }
     }
 
     /// <summary>Replace a stored message's text (and clear its encrypted flag) by
     /// packet id — used when a PKI DM is decrypted retroactively.</summary>
+    /// <summary>True when a message of this sender with this packet id is already filed.</summary>
+    public bool Contains(uint fromId, uint packetId)
+    {
+        if (packetId == 0) return false;
+        lock (_lock)
+        {
+            using var con = Open();
+            using var cmd = con.CreateCommand();
+            cmd.CommandText = "SELECT 1 FROM messages WHERE packet_id = $pi AND from_id = $fi LIMIT 1";
+            cmd.Parameters.AddWithValue("$pi", (long)packetId);
+            cmd.Parameters.AddWithValue("$fi", (long)fromId);
+            return cmd.ExecuteScalar() != null;
+        }
+    }
+
     public void UpdateMessageText(uint packetId, string message)
     {
         if (packetId == 0) return;
@@ -143,6 +166,30 @@ VALUES
             cmd.Parameters.AddWithValue("$msg", message ?? string.Empty);
             cmd.Parameters.AddWithValue("$pi", (long)packetId);
             cmd.ExecuteNonQuery();
+        }
+    }
+
+    /// <summary>A node moved to a new number (FW 2.8: number = crc32(public key)): re-file its messages —
+    /// sender, recipient and DM partner — so the conversation follows the node. Returns the rows changed.</summary>
+    public int RemapNode(uint oldId, uint newId)
+    {
+        if (oldId == 0 || newId == 0 || oldId == newId) return 0;
+        lock (_lock)
+        {
+            using var con = Open();
+            using var tx = con.BeginTransaction();
+            int changed = 0;
+            foreach (var column in new[] { "from_id", "to_id", "partner_id" })
+            {
+                using var cmd = con.CreateCommand();
+                cmd.Transaction = tx;
+                cmd.CommandText = $"UPDATE messages SET {column} = $new WHERE {column} = $old";
+                cmd.Parameters.AddWithValue("$old", (long)oldId);
+                cmd.Parameters.AddWithValue("$new", (long)newId);
+                changed += cmd.ExecuteNonQuery();
+            }
+            tx.Commit();
+            return changed;
         }
     }
 
@@ -291,7 +338,9 @@ SELECT * FROM (
                 HopCount:       r.IsDBNull(r.GetOrdinal("hop_count")) ? -1 : (int)r.GetInt64(r.GetOrdinal("hop_count")),
                 RxSnr:          r.IsDBNull(r.GetOrdinal("rx_snr"))  ? null : (float)r.GetDouble(r.GetOrdinal("rx_snr")),
                 RxRssi:         r.IsDBNull(r.GetOrdinal("rx_rssi")) ? null : (int)r.GetInt64(r.GetOrdinal("rx_rssi")),
-                IsPki:          r.IsDBNull(r.GetOrdinal("is_pki"))  ? -1   : (int)r.GetInt64(r.GetOrdinal("is_pki"))
+                IsPki:          r.IsDBNull(r.GetOrdinal("is_pki"))  ? -1   : (int)r.GetInt64(r.GetOrdinal("is_pki")),
+                IsSigned:       !r.IsDBNull(r.GetOrdinal("is_signed")) && r.GetInt64(r.GetOrdinal("is_signed")) != 0,
+                IsAutomated:    !r.IsDBNull(r.GetOrdinal("is_automated")) && r.GetInt64(r.GetOrdinal("is_automated")) != 0
             ));
         }
         return list;

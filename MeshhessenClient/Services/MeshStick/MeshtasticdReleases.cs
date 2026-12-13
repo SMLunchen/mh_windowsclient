@@ -15,8 +15,11 @@ public sealed record MeshtasticdRelease(string Source, string Repo, string Tag, 
 
 /// <summary>
 /// Release lookup for the meshtasticd Windows MSI. The firmware repo builds <c>meshtasticd-&lt;version&gt;-x64.msi</c>
-/// (packaging/windows/meshtasticd.wxs) but has not attached it to its releases yet, so the Meshhessen fork of the
-/// firmware repo acts as the mirror until upstream ships it. Both are plain GitHub release listings.
+/// (packaging/windows/meshtasticd.wxs) and attaches it to its own releases since 2.8.3 (release
+/// <c>v2.8.3.65961e2</c> carries <c>meshtasticd-2.8.3-x64.msi</c>; nightlies and winget get it too). Before that
+/// only the Meshhessen fork of the firmware repo published the MSI, built from the unmodified upstream tag —
+/// it stays available as the mirror. Both are plain GitHub release listings; the packaging itself (service
+/// name, paths, config handling) did not change between 2.8.2 and 2.8.4.
 /// </summary>
 public static class MeshtasticdReleases
 {

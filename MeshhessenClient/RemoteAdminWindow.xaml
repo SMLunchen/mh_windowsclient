@@ -259,8 +259,8 @@
                         <ComboBox x:Name="LoraPresetCombo" Margin="0,4,0,12" Width="280"
                                   HorizontalAlignment="Left">
                             <ComboBoxItem Tag="0" Content="Long Fast"/>
-                            <ComboBoxItem Tag="1" Content="Long Slow (veraltet)"/>
-                            <ComboBoxItem Tag="2" Content="Very Long Slow (veraltet)"/>
+                            <ComboBoxItem Tag="1" Content="Long Slow"/>
+                            <ComboBoxItem Tag="2" Content="Very Long Slow"/>
                             <ComboBoxItem Tag="3" Content="Medium Slow"/>
                             <ComboBoxItem Tag="4" Content="Medium Fast"/>
                             <ComboBoxItem Tag="5" Content="Short Slow"/>

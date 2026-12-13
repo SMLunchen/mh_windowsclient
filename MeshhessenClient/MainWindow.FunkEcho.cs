@@ -65,7 +65,11 @@ public partial class MainWindow
 
             _funkEchoUnread++;
             UpdateFunkEchoBadge();
-            if (!_currentSettings.FunkEchoQuiet)
+            // The event carries the time our node HEARD the request. A backlog delivered after connecting is
+            // counted and listed with its real time, but "X is tracing us!" is only announced for what
+            // happens now — as message toasts do.
+            bool fresh = evt.TimestampUtc > DateTime.UtcNow.AddMinutes(-3);
+            if (!_currentSettings.FunkEchoQuiet && fresh)
             {
                 string msg = FunkEchoMessage(evt.Type, evt.FromId, evt.Detail);
                 PulseFunkEcho(evt.Type);

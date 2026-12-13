@@ -76,7 +76,7 @@ public partial class MainWindow
         {
             _envLoading = true;
             EnvMetricCombo.Items.Clear();
-            foreach (var m in EnvironmentMetricInfo.All)
+            foreach (var m in EnvironmentMetricInfo.OverlayMetrics)   // values that describe a place
             {
                 var item = new ComboBoxItem { Tag = m.Key };
                 item.SetResourceReference(ContentControl.ContentProperty, m.LabelKey);
@@ -190,9 +190,12 @@ public partial class MainWindow
         foreach (var n in _allNodes)
             if (n.Latitude.HasValue && n.Longitude.HasValue) nodeById[n.NodeId] = n;
 
+        // …and only nodes with at least one value the map shows: a node that reports nothing but supply
+        // current, heart rate or host load is stored and chartable, but no "environment node" here.
         var contributing = new List<(TelemetryDatabaseService.EnvReading r, NodeInfo n)>();
         foreach (var r in readings)
-            if (nodeById.TryGetValue(r.NodeId, out var n)) contributing.Add((r, n));
+            if (nodeById.TryGetValue(r.NodeId, out var n) && EnvironmentMetricInfo.HasOverlayValue(r.Values.Keys))
+                contributing.Add((r, n));
 
         // Node exclusion list — rebuild only when the contributing node set changed.
         var sig = string.Join(",", contributing.Select(c => c.r.NodeId).OrderBy(x => x));
@@ -253,7 +256,7 @@ public partial class MainWindow
     private List<string> BuildEnvLines(TelemetryDatabaseService.EnvReading r)
     {
         var lines = new List<string>();
-        foreach (var m in EnvironmentMetricInfo.All)
+        foreach (var m in EnvironmentMetricInfo.OverlayMetrics)
             if (r.Values.TryGetValue(m.Key, out var v))
                 lines.Add($"{Loc(m.LabelKey)}: {EnvironmentMetricInfo.Format(m.Key, v)}");
         return lines;

@@ -190,10 +190,60 @@
 <div class="section active" id="de">
 <main>
 
-  <!-- ── v1.7.3.8 ── -->
+  <!-- ── v1.7.4 ── -->
   <div class="version-entry current">
     <div class="version-header">
-      <span class="version-tag tag-latest">v1.7.3.8</span>
+      <span class="version-tag tag-latest">v1.7.4</span>
+      <span class="version-date">2026-12-13</span>
+      Firmware 2.8.3 / 2.8.4: Node-Nummern, Geräte-Meldungen, Schlüsselprüfung, bestätigte Fernverwaltung, Store &amp; Forward; dazu Netzwerk-Nodes, Fensterposition und Karte im eigenen Fenster
+    </div>
+    <p class="version-desc">Nachzug zu Firmware 2.8.3 und dem 2.8.4-Nightly, drei Beiträge von chrishaef (#110, #111, #112) und zwei Wünsche aus den Issues (#107, #113). Die Firmware-Funktionen sind noch nicht gegen ein Gerät mit 2.8.3 getestet – Rückmeldungen sind willkommen.</p>
+
+    <div class="cl-section fixed">
+      <h3>🐛 Behoben</h3>
+      <div class="cl-group">
+        <ul class="cl-list">
+          <li><strong>Akku-Spalte der Node-Liste:</strong> Extern versorgte Nodes standen mit „101%“ da; jetzt steht dort 🔌. Ein Node-Info-Paket setzte die Spalte auf „-“ zurück, und nach dem Start blieb sie trotz gespeichertem Wert leer.</li>
+          <li><strong>Wegpunkte und Zeitabgleich nach dem Verbinden:</strong> Live empfangene Wegpunkte und der Hinweis auf eine abweichende Node-Uhr gingen nach dem ersten Verbinden verloren. Die Abos hängen jetzt an jeder Verbindung.</li>
+          <li><strong>Telemetrie mit der Verarbeitungszeit gestempelt:</strong> Geräte- und Umweltwerte, Paketempfang, Funkstrecken, Positionen und Traceroutes tragen jetzt die Empfangszeit des Nodes. Ein Rückstand nach dem Verbinden landet nicht mehr gesammelt auf dem Verbindungszeitpunkt.</li>
+          <li><strong>Luftqualität, Strom-, Gesundheits- und Host-Messwerte wurden nicht gespeichert:</strong> Alle Telemetrie-Arten landen jetzt in der Datenbank, 44 neue Messgrößen stehen im Dashboard zur Auswahl.</li>
+          <li><strong>Eigene Pakete zählten in der Paketstatistik mit:</strong> Was der verbundene Node selbst erzeugt, wird ausgewertet, aber nicht mehr als Empfang gezählt.</li>
+          <li><strong>Funk-Echo-Fenster ließ sich nach dem Schließen nicht erneut öffnen</strong> (chrishaef, #112).</li>
+          <li><strong>„(veraltet)“ an den Modem-Presets war fest deutsch:</strong> Die Markierung kommt jetzt aus den Sprachdateien und folgt den Protobufs.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="cl-section added">
+      <h3>✨ Neu</h3>
+      <div class="cl-group">
+        <ul class="cl-list">
+          <li><strong>Nodes behalten ihre Geschichte, wenn sich ihre Nummer ändert (Firmware 2.8):</strong> Seit 2.8 ist die Node-Nummer die CRC32 des Public Keys. Der Client erkennt den Umzug und zieht Nachrichten, Telemetrie, Notiz, Farbe, Pin, Favorit und Dashboards auf die neue Nummer um.</li>
+          <li><strong>Meldungen des Geräts in der Sprache der Oberfläche:</strong> Warnungen und Ablehnungen der Firmware (Duty-Cycle, gebremster Traceroute, Kanal ohne Verschlüsselung, doppelter Schlüssel …) erscheinen als Hinweis unter dem Verbindungsstatus.</li>
+          <li><strong>Schlüssel prüfen (🔐):</strong> Rechtsklick auf einen Node → „Schlüssel prüfen…“ führt durch die Schlüsselprüfung der Firmware: Sicherheitsnummer austauschen, Prüfcode vergleichen. Ein geprüfter Node trägt 🔐 statt 🔑.</li>
+          <li><strong>Remote Admin – bestätigte Schreibvorgänge:</strong> „Speichern“ wartet auf die Antwort des Ziel-Nodes zu jeder Änderung und meldet: alles bestätigt, Teile abgelehnt (mit Grund) oder Teile unbeantwortet.</li>
+          <li><strong>Nicht zugestellt – mit Grund im Klartext,</strong> und abgelehnte eigene Anfragen (zu schnell wiederholt) werden gemeldet statt still zu verfallen.</li>
+          <li><strong>Weg der Weiterleitung und signierte Pakete (🔏):</strong> Der graue Doppelhaken sagt, ob die Kopie per Funk oder nur über MQTT gehört wurde. Nachrichten mit geprüfter Signatur tragen 🔏.</li>
+          <li><strong>Display-Spiegelung mit Fernbedienung:</strong> Knopf 🖥 im Kopf; Pfeiltasten, Enter, Text und Klicks lassen sich an das Gerät weiterreichen.</li>
+          <li><strong>Akku des verbundenen Nodes im Kopf</strong> neben Verbindungsstatus und Bluetooth-Signal.</li>
+          <li><strong>Store &amp; Forward:</strong> Der Verlauf eines Store-&amp;-Forward-Routers erscheint jetzt als normale Nachrichten; Dubletten werden gefiltert.</li>
+          <li><strong>Automatisch gesendete Nachrichten (🤖):</strong> Nachrichten, die ihr Absender als „von einem Bot oder Skript“ markiert, tragen ein 🤖.</li>
+          <li><strong>Firmware-Assistent:</strong> Bootloader-Version eines nRF52 neben der neuesten Version; Bluetooth-Update für ESP32 auch aus einer USB- oder Netzwerkverbindung (Firmware 2.8.4).</li>
+          <li><strong>#113 Netzwerk-Nodes:</strong> Das Host-Feld listet gespeicherte Nodes (★), zuletzt verbundene Adressen (🕘) und im lokalen Netz gefundene Nodes (🔍, Suche per mDNS wie in der Android-App).</li>
+          <li><strong>#107 Eigener Standort wählbar:</strong> Einstellungen → Karte: den Standort des verbundenen Nodes als eigenen Standort verwenden.</li>
+          <li><strong>#109 / #112 Fensterposition und Karte im eigenen Fenster</strong> (chrishaef): Hauptfenster und Funk-Echo merken sich Größe und Position; Rechtsklick auf den Reiter „Karte“ → „Eigenes Fenster“.</li>
+          <li><strong>#111 Node-Info: Entfernung, Richtung und „Position anfordern“</strong> (chrishaef).</li>
+          <li><strong>#110 Chat in der Seitenleiste ausblenden oder löschen</strong> (chrishaef): Rechtsklick auf einen Namen im WhatsApp-Stil.</li>
+          <li><strong>Protobufs auf dem Stand des 2.8.4-Nightly;</strong> der MeshStick-Assistent findet die offizielle Windows-MSI ab 2.8.3.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── v1.7.3.8 ── -->
+  <div class="version-entry">
+    <div class="version-header">
+      <span class="version-tag tag-release">v1.7.3.8</span>
       <span class="version-date">2026-12-07</span>
       Issue-Runde: Virtual-Node-Port und -Replay, Node-Filter, „Zuletzt gesehen“, DM-Fenster mit Haken, Emoji-Picker, @-Erwähnungen, Auto-Connect, Nodes ignorieren/löschen, Direktverbindung aus dem eigenen Gedächtnis
     </div>
@@ -1663,10 +1713,60 @@
 <div class="section" id="en">
 <main>
 
-  <!-- ── v1.7.3.8 (EN) ── -->
+  <!-- ── v1.7.4 (EN) ── -->
   <div class="version-entry current">
     <div class="version-header">
-      <span class="version-tag tag-latest">v1.7.3.8</span>
+      <span class="version-tag tag-latest">v1.7.4</span>
+      <span class="version-date">2026-12-13</span>
+      Firmware 2.8.3 / 2.8.4: node numbers, device notices, key verification, confirmed remote admin, Store &amp; Forward; plus network nodes, window placement and the map in its own window
+    </div>
+    <p class="version-desc">Follow-up to firmware 2.8.3 and the 2.8.4 nightly, three contributions by chrishaef (#110, #111, #112) and two wishes from the issues (#107, #113). The firmware features have not been tested against a device running 2.8.3 yet – feedback is welcome.</p>
+
+    <div class="cl-section fixed">
+      <h3>🐛 Fixed</h3>
+      <div class="cl-group">
+        <ul class="cl-list">
+          <li><strong>Battery column of the node list:</strong> externally powered nodes showed "101%"; they now show 🔌. A node info packet reset the column to "-", and after start it stayed empty despite a stored value.</li>
+          <li><strong>Waypoints and clock check after connecting:</strong> live waypoints and the hint about a deviating node clock were lost after the first connect. The subscriptions now belong to every connection.</li>
+          <li><strong>Telemetry stamped with the processing time:</strong> device and environment values, packet reception, radio links, positions and traceroutes now carry the time the node heard them. A backlog after connecting no longer piles up on the connect time.</li>
+          <li><strong>Air quality, power, health and host metrics were not stored:</strong> every telemetry kind now goes into the database, 44 new metrics can be selected in the dashboard.</li>
+          <li><strong>Own packets counted in the packet statistics:</strong> what the connected node produces itself is evaluated but no longer counted as reception.</li>
+          <li><strong>The radio echo window could not be reopened after closing</strong> (chrishaef, #112).</li>
+          <li><strong>The "deprecated" marker on modem presets was hard-coded German:</strong> it now comes from the language files and follows the protobufs.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="cl-section added">
+      <h3>✨ Added</h3>
+      <div class="cl-group">
+        <ul class="cl-list">
+          <li><strong>Nodes keep their history when their number changes (firmware 2.8):</strong> since 2.8 the node number is the CRC32 of the public key. The client detects the move and carries messages, telemetry, note, colour, pin, favourite and dashboards over to the new number.</li>
+          <li><strong>Device notices in the UI language:</strong> the firmware's warnings and refusals (duty cycle, throttled traceroute, unencrypted channel, duplicated key …) appear as a hint below the connection status.</li>
+          <li><strong>Verify a key (🔐):</strong> right-click a node → "Verify key…" guides through the firmware's key verification: exchange the security number, compare the verification code. A verified node carries 🔐 instead of 🔑.</li>
+          <li><strong>Remote admin – confirmed writes:</strong> "Save" waits for the target node's answer to every change and reports: all confirmed, parts refused (with the reason) or parts unanswered.</li>
+          <li><strong>Not delivered – with the reason in plain words,</strong> and refused requests of our own (repeated too quickly) are reported instead of vanishing silently.</li>
+          <li><strong>Relay bearer and signed packets (🔏):</strong> the grey double tick says whether the copy was heard over the radio or only via MQTT. Messages with a verified signature carry 🔏.</li>
+          <li><strong>Display mirroring with remote control:</strong> 🖥 button in the header; arrow keys, Enter, text and clicks can be passed on to the device.</li>
+          <li><strong>Battery of the connected node in the header</strong> next to connection status and Bluetooth signal.</li>
+          <li><strong>Store &amp; Forward:</strong> the history of a Store &amp; Forward router now appears as normal messages; duplicates are filtered.</li>
+          <li><strong>Automatically sent messages (🤖):</strong> messages their sender marks as "written by a bot or script" carry a 🤖.</li>
+          <li><strong>Firmware assistant:</strong> bootloader version of an nRF52 next to the latest release; Bluetooth update for ESP32 also from a USB or network connection (firmware 2.8.4).</li>
+          <li><strong>#113 Network nodes:</strong> the host field lists saved nodes (★), recently connected addresses (🕘) and nodes found on the local network (🔍, mDNS search like the Android app).</li>
+          <li><strong>#107 Selectable own position:</strong> Settings → Map: use the connected node's position as your own position.</li>
+          <li><strong>#109 / #112 Window placement and the map in its own window</strong> (chrishaef): main window and radio echo remember size and position; right-click the "Map" tab → "Own window".</li>
+          <li><strong>#111 Node info: distance, direction and "Request position"</strong> (chrishaef).</li>
+          <li><strong>#110 Hide or delete a chat in the sidebar</strong> (chrishaef): right-click a name in WhatsApp style.</li>
+          <li><strong>Protobufs at the level of the 2.8.4 nightly;</strong> the MeshStick assistant finds the official Windows MSI from 2.8.3 on.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── v1.7.3.8 (EN) ── -->
+  <div class="version-entry">
+    <div class="version-header">
+      <span class="version-tag tag-release">v1.7.3.8</span>
       <span class="version-date">2026-12-07</span>
       Issue round: virtual node port and replay, node filters, "last seen", DM window with ticks, emoji picker, @mentions, auto-connect, ignore/delete nodes, direct link from our own memory
     </div>

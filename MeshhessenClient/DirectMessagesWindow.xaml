@@ -277,6 +277,13 @@
                                     <TextBlock Text="{Binding PkiGlyph}" FontSize="10" FontFamily="Segoe UI Emoji"
                                                ToolTip="{Binding PkiTooltip}" VerticalAlignment="Center" Margin="0,0,6,0"
                                                Visibility="{Binding HasPkiGlyph, Converter={StaticResource BoolToVis}}"/>
+                                    <!-- XEdDSA signature verified by the radio (FW 2.8; ham-mode DMs are signed instead of PKI) -->
+                                    <TextBlock Text="{Binding SignedGlyph}" FontSize="10" FontFamily="Segoe UI Emoji"
+                                               ToolTip="{Binding SignedTooltip}" VerticalAlignment="Center" Margin="0,0,6,0"
+                                               Visibility="{Binding IsSigned, Converter={StaticResource BoolToVis}}"/>
+                                    <TextBlock Text="{Binding AutomatedGlyph}" FontSize="10" FontFamily="Segoe UI Emoji"
+                                               ToolTip="{Binding AutomatedTooltip}" VerticalAlignment="Center" Margin="0,0,6,0"
+                                               Visibility="{Binding IsAutomated, Converter={StaticResource BoolToVis}}"/>
                                     <!-- Delivery status (own messages, #98): …/✓/✓✓/⚠ + resend on failure -->
                                     <TextBlock Text="{Binding StatusGlyph}" FontSize="11" FontWeight="Bold"
                                                Foreground="{Binding StatusColorHex, Converter={StaticResource HexToColorConverter}}"

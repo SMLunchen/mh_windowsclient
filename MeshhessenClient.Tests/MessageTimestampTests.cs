@@ -55,7 +55,10 @@ public class MessageTimestampTests
         Assert.True(Math.Abs((received[0].SortTime - twoHoursAgo.LocalDateTime).TotalSeconds) < 2);
         Assert.Equal(MessageItem.FormatTime(twoHoursAgo.LocalDateTime), received[0].Time);
         Assert.True(Math.Abs((received[1].SortTime - yesterday.LocalDateTime).TotalSeconds) < 2);
-        Assert.Equal(MessageItem.FormatTime(yesterday.LocalDateTime), received[1].Time);
+        // Not compared with a second FormatTime call: the "yesterday" word comes from the WPF resources, and
+        // another test class may create the shared application in between (label vs. resource key).
+        Assert.EndsWith(yesterday.LocalDateTime.ToString("HH:mm"), received[1].Time);
+        Assert.NotEqual(yesterday.LocalDateTime.ToString("HH:mm"), received[1].Time);
         Assert.True((DateTime.Now - received[2].SortTime).TotalSeconds < 5);   // no rx_time → now
     }
 

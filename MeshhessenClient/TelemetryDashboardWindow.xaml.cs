@@ -24,7 +24,7 @@ public partial class TelemetryDashboardWindow : Window
     private static string Loc(string key) =>
         Application.Current?.Resources[key] as string ?? key;
 
-    private static readonly string StoreFile =
+    internal static readonly string StoreFile =
         System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "dashboards.json");
 
     private static bool FileExists(string path) => System.IO.File.Exists(path);
@@ -2555,6 +2555,9 @@ public partial class TelemetryDashboardWindow : Window
             "lightning_km" => (0.0,     40.0,  "km"),
             "soil_moisture"=> (0.0,    100.0,  "%"),
             "soil_ph"      => (0.0,     14.0,  "pH"),
+            // Any other stored sensor metric: range and unit from the registry
+            _ when Services.EnvironmentMetricInfo.ByKey(metric) is { Virtual: false } env
+                           => (env.HeatMin, env.HeatMax, env.Unit),
             _              => (0.0,    100.0,  ""),
         };
 

@@ -49,6 +49,10 @@ public partial class FirmwareUpdateWindow : Window
     private string _hwModelName = "";
     private ConnectionType? _connType;
     private ulong? _bleAddress;
+    /// <summary>The device's own BLE address from DeviceMetadata.ble_address (FW 2.8.4), known on any transport.</summary>
+    private ulong? _reportedBleAddress;
+    /// <summary>DeviceMetadata.bootloader_version as reported (nRF52, FW 2.8.4); 0 = not reported.</summary>
+    private uint _bootloaderPacked;
     private string? _tcpHost;
     private bool _connected;
     private bool _wifiConfigured;
@@ -125,9 +129,14 @@ public partial class FirmwareUpdateWindow : Window
         _connType = p?.Type;
         _bleAddress = (p as BluetoothConnectionParameters)?.DeviceAddress;
         _tcpHost = (p as TcpConnectionParameters)?.Hostname;
+        _reportedBleAddress = null;
+        _bootloaderPacked = 0;
 
         if (_connected && proto != null)
         {
+            var meta = proto.GetDeviceMetadata();
+            _bootloaderPacked = meta?.BootloaderVersion ?? 0;
+            if (BleAddress.TryParse(meta?.BleAddress, out var reported)) _reportedBleAddress = reported;
             _currentFirmware = proto.GetFirmwareVersion();
             _pioEnv = proto.GetMyPioEnv();
             var hwEnum = proto.GetMyHardwareModel();
@@ -138,6 +147,17 @@ public partial class FirmwareUpdateWindow : Window
         }
         NotConnectedBox.Visibility = _connected ? Visibility.Collapsed : Visibility.Visible;
     }
+
+    /// <summary>Installed nRF52 bootloader against the latest release, or null when the device reports none.</summary>
+    private BootloaderStatus? Bootloader => BootloaderStatus.From(_bootloaderPacked, _catalog?.BootloaderReleaseTag);
+
+    /// <summary>The catalog's "this board usually ships with a bootloader that cannot do Bluetooth updates"
+    /// only still applies while the device does not report a bootloader from 2.6.0 on.</summary>
+    private bool BleDfuBootloaderWarning =>
+        _hw?.RequiresBootloaderUpgradeForOta == true && (Bootloader?.MayPredateFirstNumbered ?? true);
+
+    /// <summary>Address for the ESP32 Bluetooth update: the live BLE link, else what the device reports about itself.</summary>
+    private ulong? OtaBleAddress => _bleAddress ?? _reportedBleAddress;
 
     private void RenderDeviceInfo()
     {
@@ -157,12 +177,20 @@ public partial class FirmwareUpdateWindow : Window
             ConnectionType.Bluetooth => $"Bluetooth · {((BluetoothConnectionParameters)_host.ConnectionParams!).DeviceName} ({BleAddress.Format(_bleAddress ?? 0)})",
             ConnectionType.Tcp => $"TCP · {_tcpHost}:{((TcpConnectionParameters)_host.ConnectionParams!).Port}",
             _ => "–"
-        } + (_connected ? "" : $" ({Loc("StrFwDisconnectedSuffix")})");
+        } + (_connected ? "" : $" ({Loc("StrFwDisconnectedSuffix")})")
+          + (_connected && _bleAddress == null && _reportedBleAddress is { } own ? $" · BLE {BleAddress.Format(own)}" : "");
+
+        var bootloader = Bootloader;
+        DevBootloaderLabel.Visibility = DevBootloaderText.Visibility = bootloader != null ? Visibility.Visible : Visibility.Collapsed;
+        DevBootloaderText.Text = bootloader?.Describe(Loc) ?? "";
 
         HwUnknownBox.Visibility = _connected && _catalog is { IsEmpty: false } && !_hwFromCatalog ? Visibility.Visible : Visibility.Collapsed;
         HwUnknownText.Text = Loc("StrFwHwUnknown", string.IsNullOrEmpty(_hwModelName) ? "?" : _hwModelName, _hwModelValue);
         NotSupportedBox.Visibility = _hw is { ActivelySupported: false } ? Visibility.Visible : Visibility.Collapsed;
-        BootloaderWarnBox.Visibility = _hw?.RequiresBootloaderUpgradeForOta == true && _connType == ConnectionType.Bluetooth
+        BootloaderWarnBox.Visibility = BleDfuBootloaderWarning && _connType == ConnectionType.Bluetooth
+            ? Visibility.Visible : Visibility.Collapsed;
+        // A newer bootloader is an offer, never a condition. The warning above already carries the link.
+        BootloaderOfferBox.Visibility = bootloader?.UpgradeOffered == true && BootloaderWarnBox.Visibility != Visibility.Visible
             ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -255,7 +283,8 @@ public partial class FirmwareUpdateWindow : Window
         string? bleOtaReason = null;
         if (!_connected) bleOtaReason = Loc("StrFwReasonNotConnected");
         else if (archKnown && !esp) bleOtaReason = Loc("StrFwReasonNotEsp32");
-        else if (!ble) bleOtaReason = Loc("StrFwReasonNeedBle");
+        else if (!ble && _reportedBleAddress == null) bleOtaReason = Loc("StrFwReasonNeedBle");
+        else if (!ble && _adapter is not { LowEnergySupported: true }) bleOtaReason = Loc("StrFwReasonNoBtAdapter");
         else if (!fwOk) bleOtaReason = Loc("StrFwReasonFwTooOld");
         SetMethod(MethodBleOtaRadio, MethodBleOtaReason, bleOtaReason);
 
@@ -272,6 +301,7 @@ public partial class FirmwareUpdateWindow : Window
 
         Esp32SerialBox.Visibility = _connected && esp && _connType == ConnectionType.Serial && !_wifiConfigured
             ? Visibility.Visible : Visibility.Collapsed;
+        Esp32SerialText.Text = Loc(bleOtaReason == null ? "StrFwEsp32SerialBleHint" : "StrFwEsp32SerialHint");
 
         // Sensible default: the first enabled option in the order Wi-Fi, BLE OTA, BLE DFU, UF2.
         if (_method == FirmwareUpdateMethod.None || !RadioFor(_method).IsEnabled)
@@ -481,7 +511,7 @@ public partial class FirmwareUpdateWindow : Window
         if (_catalog == null || _catalog.IsEmpty) Add(FileCheckLevel.Warning, Loc("StrFwCheckCatalogNone"));
         else Add(FileCheckLevel.Info, _catalog.FromCache ? Loc("StrFwCatalogCache", _catalog.CacheTimestampUtc?.ToLocalTime().ToString("g") ?? "?") : Loc("StrFwCatalogOnline"));
         if (_hw is { ActivelySupported: false } && _catalog is { IsEmpty: false }) Add(FileCheckLevel.Warning, Loc("StrFwNotSupported"));
-        if (_hw?.RequiresBootloaderUpgradeForOta == true && _method == FirmwareUpdateMethod.Nrf52BleDfu) Add(FileCheckLevel.Warning, Loc("StrFwBootloaderWarn"));
+        if (BleDfuBootloaderWarning && _method == FirmwareUpdateMethod.Nrf52BleDfu) Add(FileCheckLevel.Warning, Loc("StrFwBootloaderWarn"));
 
         // Firmware file
         if (_release != null)
@@ -613,7 +643,7 @@ public partial class FirmwareUpdateWindow : Window
                     var bytes = await File.ReadAllBytesAsync(_artifact.Path, ct);
                     var updater = new Esp32OtaUpdater(proto, _host.DisconnectForFirmwareUpdateAsync, progress);
                     if (_method == FirmwareUpdateMethod.Esp32Wifi) await updater.RunWifiAsync(bytes, _tcpHost, ct);
-                    else await updater.RunBleAsync(bytes, _bleAddress ?? throw new FirmwareUpdateException("StrFwReasonNeedBle"), ct);
+                    else await updater.RunBleAsync(bytes, OtaBleAddress ?? throw new FirmwareUpdateException("StrFwReasonNeedBle"), ct);
                     break;
                 }
                 case FirmwareUpdateMethod.Nrf52BleDfu:
@@ -633,7 +663,7 @@ public partial class FirmwareUpdateWindow : Window
 
             _succeeded = true;
             string? extra = null;
-            if (_method == FirmwareUpdateMethod.Esp32Ble && _bleAddress is { } addr)
+            if (_method == FirmwareUpdateMethod.Esp32Ble && OtaBleAddress is { } addr)
             {
                 // Windows may now hold the OTA loader's GATT table for this address; ask its cache and drop
                 // the bond only if the Meshtastic service is really missing from it. (The BLE connect does
@@ -697,7 +727,8 @@ public partial class FirmwareUpdateWindow : Window
             drive = known.FirstOrDefault() ?? await Uf2UsbFlasher.WaitForNewDriveAsync(new HashSet<string>(), TimeSpan.FromSeconds(120), ct);
         }
         if (drive == null) throw new FirmwareUpdateException("StrFwErrUf2NoDrive");
-        Log($"UF2: {drive.Root} Board-ID={drive.BoardId ?? "?"} Bootloader={drive.BootloaderVersion ?? "?"} {drive.SoftDevice ?? ""}");
+        Log($"UF2: {drive.Root} Board-ID={drive.BoardId ?? "?"} Bootloader={drive.BootloaderVersion ?? "?"} {drive.SoftDevice ?? ""}"
+            + (string.IsNullOrEmpty(_catalog?.BootloaderReleaseTag) ? "" : $" ({Loc("StrFwBootloaderLatest", _catalog!.BootloaderReleaseTag)})"));
 
         progress.Report(new FirmwareProgress("StrFwPhaseCopying", 0));
         var copyProgress = new Progress<double>(p => progress.Report(new FirmwareProgress("StrFwPhaseCopying", p, $"{p * 100:0} %")));

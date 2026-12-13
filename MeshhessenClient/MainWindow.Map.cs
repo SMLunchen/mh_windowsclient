@@ -124,7 +124,7 @@ public partial class MainWindow
             MapControl.MouseMove += MapControl_EnvHover;
 
             // Karte auf eigenen Standort zentrieren
-            var center = SphericalMercator.FromLonLat(_currentSettings.MyLongitude, _currentSettings.MyLatitude);
+            var center = SphericalMercator.FromLonLat(OwnLon, OwnLat);
             // Resolution ~611 entspricht Zoom-Level 8 in Web-Mercator
             _map.Home = n => n.CenterOnAndZoomTo(new MPoint(center.x, center.y), 611.0);
 
@@ -337,7 +337,7 @@ public partial class MainWindow
             var lang = JsonSerializer.Serialize(_currentSettings.Language);
             // Zoom 8 matches the raster map's home resolution (~611)
             await VectorMapView.CoreWebView2.ExecuteScriptAsync(
-                $"initMap({styleUrl}, {_currentSettings.MyLongitude.ToString(ci)}, {_currentSettings.MyLatitude.ToString(ci)}, 8, {attribution}, {lang})");
+                $"initMap({styleUrl}, {OwnLon.ToString(ci)}, {OwnLat.ToString(ci)}, 8, {attribution}, {lang})");
             PushMyPositionToVectorMap();
             PushOverlaysToVectorMap();
             PushTerrainToVectorMap();
@@ -382,7 +382,7 @@ public partial class MainWindow
             var label = JsonSerializer.Serialize(
                 string.IsNullOrEmpty(_activeStationName) ? "Ich" : _activeStationName);
             await VectorMapView.CoreWebView2.ExecuteScriptAsync(
-                $"setMyPosition({_currentSettings.MyLongitude.ToString(ci)}, {_currentSettings.MyLatitude.ToString(ci)}, {label})");
+                $"setMyPosition({OwnLon.ToString(ci)}, {OwnLat.ToString(ci)}, {label})");
         }
         catch (Exception ex)
         {
@@ -645,7 +645,7 @@ public partial class MainWindow
                     var node = FindNodeFromMessage(root);
                     if (node?.Latitude != null && node.Longitude != null)
                     {
-                        var km = HaversineKm(_currentSettings.MyLatitude, _currentSettings.MyLongitude,
+                        var km = HaversineKm(OwnLat, OwnLon,
                                              node.Latitude.Value, node.Longitude.Value);
                         MapStatusText.Text = string.Format(Loc("StrNodeDistanceStatus"), node.ShortName, node.Id, km, node.LastSeen);
                     }
@@ -795,6 +795,9 @@ public partial class MainWindow
             MinHeight = 450,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
         };
+        // Same chrome and theme background as the main window: the map toolbar uses theme brushes and
+        // would be light text on a white window in dark mode.
+        ModernWpf.Controls.Primitives.WindowHelper.SetUseModernWindowStyle(win, true);
         TabItemMap.Content = BuildMapPlaceholder();
         win.Content = MapTabRoot;
         _mapFloat = win;
@@ -1046,8 +1049,8 @@ public partial class MainWindow
         if (_showNeighborLines && _myNodeId != 0)
         {
             var myNode = _allNodes.FirstOrDefault(n => n.NodeId == _myNodeId);
-            double myLat = myNode?.Latitude ?? _currentSettings.MyLatitude;
-            double myLon = myNode?.Longitude ?? _currentSettings.MyLongitude;
+            double myLat = myNode?.Latitude ?? OwnLat;
+            double myLon = myNode?.Longitude ?? OwnLon;
 
             if (myLat != 0 || myLon != 0)
             {
@@ -1096,9 +1099,9 @@ public partial class MainWindow
     {
         PushMyPositionToVectorMap();
         _myPosFeatures.Clear();
-        var pos = SphericalMercator.FromLonLat(_currentSettings.MyLongitude, _currentSettings.MyLatitude);
+        var pos = SphericalMercator.FromLonLat(OwnLon, OwnLat);
         var label = string.IsNullOrEmpty(_activeStationName) ? "Ich" : _activeStationName;
-        Services.Logger.WriteLine($"UpdateMyPositionPin: label='{label}' lat={_currentSettings.MyLatitude:F6}, lon={_currentSettings.MyLongitude:F6}");
+        Services.Logger.WriteLine($"UpdateMyPositionPin: label='{label}' lat={OwnLat:F6}, lon={OwnLon:F6}");
         var feature = new PointFeature(new MPoint(pos.x, pos.y));
         feature.Styles.Add(new SymbolStyle
         {
@@ -1516,7 +1519,7 @@ public partial class MainWindow
 
             if (hitNode != null && hitNode.Latitude.HasValue && hitNode.Longitude.HasValue)
             {
-                var km = HaversineKm(_currentSettings.MyLatitude, _currentSettings.MyLongitude,
+                var km = HaversineKm(OwnLat, OwnLon,
                                      hitNode.Latitude.Value, hitNode.Longitude.Value);
                 MapStatusText.Text = string.Format(Loc("StrNodeDistanceStatus"), hitNode.ShortName, hitNode.Id, km, hitNode.LastSeen);
                 return;
@@ -1581,7 +1584,7 @@ public partial class MainWindow
             // T6: Open SNR chart popup
             var points = _db.GetSegmentSnrTimeSeries(seg.FromId, seg.ToId, days: 30);
             var win = new SegmentSnrWindow(fromLabel, toLabel, points, stats,
-                _currentSettings.MyLatitude, _currentSettings.MyLongitude)
+                OwnLat, OwnLon)
             { Owner = this };
             win.Show();
             win.Activate();
@@ -1605,7 +1608,7 @@ public partial class MainWindow
     {
         _currentSettings = _currentSettings with { MyLatitude = lat, MyLongitude = lon };
         SettingsService.Save(_currentSettings);
-        UpdateMyPositionPin();
+        RefreshOwnPositionDependents(force: true);
         Services.Logger.WriteLine($"Eigener Standort gesetzt: {lat:F6}, {lon:F6}");
     }
 
@@ -1665,16 +1668,69 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Position of this client: the connected node's fix when it has one, otherwise the
-    /// position saved in settings. (0, 0) is treated as unknown, the same as the map.</summary>
+    /// <summary>Position of this client as chosen in the settings (see <see cref="OwnPosition"/>).
+    /// (0, 0) is treated as unknown, the same as the map.</summary>
     private (double Lat, double Lon)? ClientPosition()
     {
-        var mine = _myNodeId != 0 ? _allNodes.FirstOrDefault(n => n.NodeId == _myNodeId) : null;
-        if (mine?.Latitude is double lat && mine.Longitude is double lon && (lat != 0 || lon != 0))
-            return (lat, lon);
-        if (_currentSettings.MyLatitude != 0 || _currentSettings.MyLongitude != 0)
+        var (lat, lon) = OwnPosition;
+        return lat != 0 || lon != 0 ? (lat, lon) : null;
+    }
+
+    /// <summary>
+    /// "Here" for the map pin, distances, bearings and day/night (#107). Source "client": the position
+    /// set on the map. Source "node": the connected node's own position (GPS or fixed position) while it
+    /// reports one, otherwise the client position again.
+    /// </summary>
+    private (double Lat, double Lon) OwnPosition
+    {
+        get
+        {
+            uint me = _currentSettings.OwnPositionSource == "node" ? MyNodeIdOrLive : 0;
+            if (me != 0)
+            {
+                var mine = _allNodes.FirstOrDefault(n => n.NodeId == me);
+                if (mine?.Latitude is double lat && mine.Longitude is double lon && (lat != 0 || lon != 0))
+                    return (lat, lon);
+            }
             return (_currentSettings.MyLatitude, _currentSettings.MyLongitude);
-        return null;
+        }
+    }
+
+    private double OwnLat => OwnPosition.Lat;
+    private double OwnLon => OwnPosition.Lon;
+    private (double Lat, double Lon) _appliedOwnPosition = (double.NaN, double.NaN);
+
+    /// <summary>Moves everything that hangs on "here" after the source or the node's position changed:
+    /// the pin, the day/night reference and the distance column.</summary>
+    private void RefreshOwnPositionDependents(bool force = false)
+    {
+        var now = OwnPosition;
+        if (!force && now == _appliedOwnPosition) return;
+        _appliedOwnPosition = now;
+        try
+        {
+            if (_db != null) { _db.Latitude = now.Lat; _db.Longitude = now.Lon; }
+            UpdateMyPositionPin();
+            foreach (var n in _allNodes)
+                if (n.Latitude is double lat && n.Longitude is double lon)
+                    n.Distance = FormatDistance(CalculateDistance(now.Lat, now.Lon, lat, lon));
+            ApplyNodeSortAndFilterCore();
+        }
+        catch (Exception ex)
+        {
+            Services.Logger.WriteLine($"Own position refresh failed: {ex.Message}");
+        }
+    }
+
+    private void OwnPositionSource_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_suppressDirtyTracking) return;   // LoadSettings is filling the box
+        _currentSettings = _currentSettings with
+        {
+            OwnPositionSource = OwnPositionFromNodeCheckBox.IsChecked == true ? "node" : "client",
+        };
+        try { SettingsService.Save(_currentSettings); } catch { }
+        RefreshOwnPositionDependents(force: true);
     }
 
     private void DownloadTiles_Click(object sender, RoutedEventArgs e)
