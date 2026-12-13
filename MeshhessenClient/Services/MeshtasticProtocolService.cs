@@ -5156,9 +5156,13 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         if (!_connectionService.IsConnected) return;
         try
         {
-            // Task.Run: Disconnect() is synchronous and may run on the UI thread — never block on a
-            // continuation that would need that same thread.
-            var send = Task.Run(() => SendToRadioAsync(new ToRadio { Disconnect = true }));
+            // Off the calling thread: Disconnect() is synchronous and may run on the UI thread — never block
+            // on a continuation that would need that same thread. On a thread of its own rather than the
+            // pool: this wait is bounded, and a pool whose threads are all busy (shutdown, a caller that is
+            // itself a blocked pool thread) would let the 1.5 s pass before the send even starts. The
+            // message would then never reach the device before the transport closes.
+            var send = Task.Factory.StartNew(() => SendToRadioAsync(new ToRadio { Disconnect = true }),
+                CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default).Unwrap();
             if (send.Wait(TimeSpan.FromMilliseconds(1500)))
                 Logger.WriteLine("Sent ToRadio.disconnect (session closed on the device)");
             else

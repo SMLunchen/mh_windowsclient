@@ -50,6 +50,37 @@ public class ProtocolDisconnectTests
         Assert.True(toRadio.Disconnect);
     }
 
+    /// <summary>
+    /// The CI failure of 2026-12-13: with every pool thread busy, the queued send did not start within the
+    /// 1.5 s Disconnect() waits, so nothing was written before the caller closed the transport. The send must
+    /// not need a free pool thread. Here the pool is saturated on purpose: far more blocking items than it
+    /// has threads, so anything queued behind them would not run before the gate opens.
+    /// </summary>
+    [Fact]
+    public async Task Disconnect_does_not_wait_for_a_free_thread_pool_thread()
+    {
+        var fake = new FakeConnectionService(ConnectionType.Serial);
+        var svc = new MeshtasticProtocolService(fake);
+        await fake.ConnectAsync(new SerialConnectionParameters { PortName = "COM9" });
+
+        ThreadPool.GetMinThreads(out int workers, out _);
+        using var gate = new ManualResetEventSlim(false);
+        try
+        {
+            for (int i = 0; i < workers * 8; i++)
+                ThreadPool.QueueUserWorkItem(_ => gate.Wait());
+
+            var started = System.Diagnostics.Stopwatch.StartNew();
+            svc.Disconnect();
+            Assert.Single(fake.Written);
+            Assert.True(started.ElapsedMilliseconds < 1000, $"Disconnect took {started.ElapsedMilliseconds} ms");
+        }
+        finally
+        {
+            gate.Set();
+        }
+    }
+
     [Fact]
     public void Disconnect_without_a_live_link_sends_nothing()
     {
