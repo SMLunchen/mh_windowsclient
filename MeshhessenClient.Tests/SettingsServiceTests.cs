@@ -91,4 +91,76 @@ public class SettingsServiceTests
         Assert.True(loaded.FavoriteNodes[0x11223344]);
         Assert.Equal("Node A", loaded.NodeStationNames[0x55667788]);
     }
+
+    [Fact]
+    public void RoundTrip_WindowPlacementSurvives()
+    {
+        var original = new AppSettings
+        {
+            WindowLeft = -1280.5,
+            WindowTop = 40,
+            WindowWidth = 1400.25,
+            WindowHeight = 860,
+            WindowMaximized = true,
+        };
+
+        SettingsService.Save(original);
+        var loaded = SettingsService.Load();
+
+        Assert.Equal(original.WindowLeft, loaded.WindowLeft, 2);
+        Assert.Equal(original.WindowTop, loaded.WindowTop, 2);
+        Assert.Equal(original.WindowWidth, loaded.WindowWidth, 2);
+        Assert.Equal(original.WindowHeight, loaded.WindowHeight, 2);
+        Assert.True(loaded.WindowMaximized);
+
+        SettingsService.Save(new AppSettings());
+        var fresh = SettingsService.Load();
+        Assert.True(double.IsNaN(fresh.WindowLeft));
+        Assert.False(fresh.WindowMaximized);
+    }
+
+    [Fact]
+    public void RoundTrip_EchoAndMapWindowPlacementSurvive()
+    {
+        var original = new AppSettings
+        {
+            EchoWindowLeft = 12.5,
+            EchoWindowTop = 80,
+            EchoWindowWidth = 640,
+            EchoWindowHeight = 500,
+            EchoWindowMaximized = false,
+            EchoWindowOpen = true,
+            MapWindowLeft = 2000,
+            MapWindowTop = -20,
+            MapWindowWidth = 1100.5,
+            MapWindowHeight = 760,
+            MapWindowMaximized = true,
+            MapWindowOpen = true,
+        };
+
+        SettingsService.Save(original);
+        var loaded = SettingsService.Load();
+
+        Assert.Equal(original.EchoWindowLeft, loaded.EchoWindowLeft, 2);
+        Assert.Equal(original.EchoWindowTop, loaded.EchoWindowTop, 2);
+        Assert.Equal(original.EchoWindowWidth, loaded.EchoWindowWidth, 2);
+        Assert.Equal(original.EchoWindowHeight, loaded.EchoWindowHeight, 2);
+        Assert.False(loaded.EchoWindowMaximized);
+        Assert.True(loaded.EchoWindowOpen);
+        Assert.Equal(original.MapWindowLeft, loaded.MapWindowLeft, 2);
+        Assert.Equal(original.MapWindowTop, loaded.MapWindowTop, 2);
+        Assert.Equal(original.MapWindowWidth, loaded.MapWindowWidth, 2);
+        Assert.Equal(original.MapWindowHeight, loaded.MapWindowHeight, 2);
+        Assert.True(loaded.MapWindowMaximized);
+        Assert.True(loaded.MapWindowOpen);
+
+        SettingsService.Save(new AppSettings());
+        var fresh = SettingsService.Load();
+        Assert.True(double.IsNaN(fresh.EchoWindowLeft));
+        Assert.True(double.IsNaN(fresh.MapWindowLeft));
+        Assert.False(fresh.EchoWindowMaximized);
+        Assert.False(fresh.MapWindowMaximized);
+        Assert.False(fresh.EchoWindowOpen);
+        Assert.False(fresh.MapWindowOpen);
+    }
 }

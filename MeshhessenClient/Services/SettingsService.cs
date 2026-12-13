@@ -91,6 +91,30 @@ public record AppSettings
     public bool EnvShowHeatmap { get; init; } = false;         // heatmap overlay (vector map only)
     public string EnvMetric { get; init; } = "temperature";    // metric for the heatmap (EnvironmentMetricInfo key)
     public string EnvDisabledNodes { get; init; } = string.Empty; // CSV of node ids excluded from boxes+heatmap
+
+    // Main window placement in WPF device-independent pixels. NaN means "never saved".
+    // WindowMaximized is the state at close; a minimized window is stored as its restored rectangle.
+    public double WindowLeft { get; init; } = double.NaN;
+    public double WindowTop { get; init; } = double.NaN;
+    public double WindowWidth { get; init; } = double.NaN;
+    public double WindowHeight { get; init; } = double.NaN;
+    public bool WindowMaximized { get; init; } = false;
+
+    // Funk-Echo journal window. Same rules as the main window (Echo prefix).
+    public double EchoWindowLeft { get; init; } = double.NaN;
+    public double EchoWindowTop { get; init; } = double.NaN;
+    public double EchoWindowWidth { get; init; } = double.NaN;
+    public double EchoWindowHeight { get; init; } = double.NaN;
+    public bool EchoWindowMaximized { get; init; } = false;
+    public bool EchoWindowOpen { get; init; } = false;
+
+    // Map tab torn out into its own window.
+    public double MapWindowLeft { get; init; } = double.NaN;
+    public double MapWindowTop { get; init; } = double.NaN;
+    public double MapWindowWidth { get; init; } = double.NaN;
+    public double MapWindowHeight { get; init; } = double.NaN;
+    public bool MapWindowMaximized { get; init; } = false;
+    public bool MapWindowOpen { get; init; } = false;
 }
 
 public static class SettingsService
@@ -288,7 +312,24 @@ public static class SettingsService
                 EnvBoxMode = values.TryGetValue("EnvBoxMode", out var ebm) && !string.IsNullOrEmpty(ebm) ? ebm : defaults.EnvBoxMode,
                 EnvShowHeatmap = values.TryGetValue("EnvShowHeatmap", out var esh) && bool.TryParse(esh, out var eshBool) && eshBool,
                 EnvMetric = values.TryGetValue("EnvMetric", out var emk) && !string.IsNullOrEmpty(emk) ? emk : defaults.EnvMetric,
-                EnvDisabledNodes = values.TryGetValue("EnvDisabledNodes", out var edn) ? edn : defaults.EnvDisabledNodes
+                EnvDisabledNodes = values.TryGetValue("EnvDisabledNodes", out var edn) ? edn : defaults.EnvDisabledNodes,
+                WindowLeft = ReadFiniteDouble(values, "WindowLeft"),
+                WindowTop = ReadFiniteDouble(values, "WindowTop"),
+                WindowWidth = ReadFiniteDouble(values, "WindowWidth"),
+                WindowHeight = ReadFiniteDouble(values, "WindowHeight"),
+                WindowMaximized = values.TryGetValue("WindowMaximized", out var wmax) && bool.TryParse(wmax, out var wmaxBool) && wmaxBool,
+                EchoWindowLeft = ReadFiniteDouble(values, "EchoWindowLeft"),
+                EchoWindowTop = ReadFiniteDouble(values, "EchoWindowTop"),
+                EchoWindowWidth = ReadFiniteDouble(values, "EchoWindowWidth"),
+                EchoWindowHeight = ReadFiniteDouble(values, "EchoWindowHeight"),
+                EchoWindowMaximized = values.TryGetValue("EchoWindowMaximized", out var emax) && bool.TryParse(emax, out var emaxBool) && emaxBool,
+                EchoWindowOpen = values.TryGetValue("EchoWindowOpen", out var ewo) && bool.TryParse(ewo, out var ewoBool) && ewoBool,
+                MapWindowLeft = ReadFiniteDouble(values, "MapWindowLeft"),
+                MapWindowTop = ReadFiniteDouble(values, "MapWindowTop"),
+                MapWindowWidth = ReadFiniteDouble(values, "MapWindowWidth"),
+                MapWindowHeight = ReadFiniteDouble(values, "MapWindowHeight"),
+                MapWindowMaximized = values.TryGetValue("MapWindowMaximized", out var mmap) && bool.TryParse(mmap, out var mmapBool) && mmapBool,
+                MapWindowOpen = values.TryGetValue("MapWindowOpen", out var mwo) && bool.TryParse(mwo, out var mwoBool) && mwoBool
             };
         }
         catch (Exception ex)
@@ -296,6 +337,15 @@ public static class SettingsService
             Logger.WriteLine($"ERROR loading settings: {ex.Message}");
             return defaults;
         }
+    }
+
+    private static double ReadFiniteDouble(Dictionary<string, string> values, string key)
+    {
+        if (values.TryGetValue(key, out var text)
+            && double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
+            && double.IsFinite(value))
+            return value;
+        return double.NaN;
     }
 
     public static void Save(AppSettings settings)
@@ -379,6 +429,22 @@ public static class SettingsService
                 $"EnvMetric={settings.EnvMetric}",
                 $"EnvDisabledNodes={settings.EnvDisabledNodes}"
             };
+
+            void WritePlacement(string prefix, double left, double top, double width, double height, bool maximized)
+            {
+                if (!double.IsFinite(left) || !double.IsFinite(top) || !double.IsFinite(width) || !double.IsFinite(height))
+                    return;
+                lines.Add($"{prefix}Left={left.ToString("0.##", ci)}");
+                lines.Add($"{prefix}Top={top.ToString("0.##", ci)}");
+                lines.Add($"{prefix}Width={width.ToString("0.##", ci)}");
+                lines.Add($"{prefix}Height={height.ToString("0.##", ci)}");
+                lines.Add($"{prefix}Maximized={maximized}");
+            }
+            WritePlacement("Window", settings.WindowLeft, settings.WindowTop, settings.WindowWidth, settings.WindowHeight, settings.WindowMaximized);
+            WritePlacement("EchoWindow", settings.EchoWindowLeft, settings.EchoWindowTop, settings.EchoWindowWidth, settings.EchoWindowHeight, settings.EchoWindowMaximized);
+            WritePlacement("MapWindow", settings.MapWindowLeft, settings.MapWindowTop, settings.MapWindowWidth, settings.MapWindowHeight, settings.MapWindowMaximized);
+            lines.Add($"EchoWindowOpen={settings.EchoWindowOpen}");
+            lines.Add($"MapWindowOpen={settings.MapWindowOpen}");
 
             // Save node colors
             foreach (var kvp in settings.NodeColors)

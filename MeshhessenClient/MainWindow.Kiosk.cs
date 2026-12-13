@@ -1072,6 +1072,10 @@ public partial class MainWindow
         }
         _closeTeardownStarted = true;
 
+        // First pass only. The connected-close path hides the window and Shutdown()
+        // enters OnClosing again; the placement must be captured before that hide.
+        SaveWindowPlacement();
+
         try
         {
             if (_connectionService?.IsConnected == true)

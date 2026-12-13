@@ -30,6 +30,10 @@ public partial class MainWindow
 {
     #region Karte
 
+    // The map tab's content, moved into its own window. Same control instances, so markers and clicks stay.
+    private Window? _mapFloat;
+    private bool _returningMap;
+
     // Custom mode: URLs as configured in the settings
     private string GetUrlForSource(string source) => source switch
     {
@@ -740,6 +744,161 @@ public partial class MainWindow
                 _pendingVectorCenter = (lon, lat, zoom);
             }
         }
+        if (_mapFloat != null)
+        {
+            if (_mapFloat.WindowState == WindowState.Minimized)
+                _mapFloat.WindowState = WindowState.Normal;
+            _mapFloat.Activate();
+        }
+    }
+
+    /// <summary>Right-click the Karte tab header: the tab header is the TabItem, the page content
+    /// lives in the TabControl, so this menu does not replace the map's own right-click menu.</summary>
+    private void MapOwnWindow_Click(object sender, RoutedEventArgs e)
+    {
+        if (_mapFloat != null)
+        {
+            if (_mapFloat.WindowState == WindowState.Minimized)
+                _mapFloat.WindowState = WindowState.Normal;
+            if (!_mapFloat.IsVisible)
+                _mapFloat.Show();
+            _mapFloat.Activate();
+            return;
+        }
+        OpenMapWindow();
+    }
+
+    private void MapBringBack_Click(object sender, RoutedEventArgs e)
+    {
+        _mapFloat?.Close();
+        MainTabs.SelectedItem = TabItemMap;
+    }
+
+    /// <summary>Move the existing map tree (toolbar, Mapsui control, WebView2, legends) into a window.
+    /// A second map control would not share markers or click handlers. WebView2 is an HWND child of
+    /// this control, so the control itself has to move; it is detached before the window closes so
+    /// the HWND is not destroyed with it.</summary>
+    private void OpenMapWindow(bool activate = true)
+    {
+        if (MapTabRoot == null || TabItemMap == null) return;
+        try { MapLayersPopup.IsOpen = false; } catch { }
+        try { MapLegendPopup.IsOpen = false; } catch { }
+        try { EnvPopup.IsOpen = false; } catch { }
+
+        var win = new Window
+        {
+            Title = Loc("StrTabMap"),
+            Owner = this,
+            Width = 1100,
+            Height = 720,
+            MinWidth = 700,
+            MinHeight = 450,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+        };
+        TabItemMap.Content = BuildMapPlaceholder();
+        win.Content = MapTabRoot;
+        _mapFloat = win;
+        win.Closing += MapFloat_Closing;
+        WindowPlacement.Apply(win, _currentSettings.MapWindowLeft, _currentSettings.MapWindowTop,
+            _currentSettings.MapWindowWidth, _currentSettings.MapWindowHeight, _currentSettings.MapWindowMaximized);
+        win.ShowActivated = activate;
+        win.Show();
+        if (activate)
+            win.Activate();
+        MarkMapWindowOpen();
+        Dispatcher.BeginInvoke(NudgeMapAfterReparent, System.Windows.Threading.DispatcherPriority.Loaded);
+    }
+
+    private UIElement BuildMapPlaceholder()
+    {
+        var back = new Button
+        {
+            Content = Loc("StrMapBringBack"),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Padding = new Thickness(14, 6, 14, 6),
+            Margin = new Thickness(0, 12, 0, 0),
+        };
+        back.Click += MapBringBack_Click;
+        return new StackPanel
+        {
+            VerticalAlignment = VerticalAlignment.Center,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Children =
+            {
+                new TextBlock
+                {
+                    Text = Loc("StrMapInOwnWindow"),
+                    FontSize = 14,
+                    TextWrapping = TextWrapping.Wrap,
+                    TextAlignment = TextAlignment.Center,
+                    MaxWidth = 420,
+                },
+                back,
+            },
+        };
+    }
+
+    private void MapFloat_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
+    {
+        if (sender is not Window win) return;
+        // Same Win32 quirk as the other owned windows: activate the owner before this one is destroyed,
+        // or the main window can minimize to the taskbar.
+        try { win.Owner?.Activate(); } catch { }
+        ReturnMapToTab(win);
+        if (ReferenceEquals(_mapFloat, win))
+            _mapFloat = null;
+    }
+
+    private void ReturnMapToTab(Window win)
+    {
+        if (_returningMap) return;
+        _returningMap = true;
+        try
+        {
+            RememberMapPlacement(win);
+            if (!ReferenceEquals(win.Content, MapTabRoot))
+                return;
+            win.Content = null;
+            TabItemMap.Content = MapTabRoot;
+            Dispatcher.BeginInvoke(NudgeMapAfterReparent, System.Windows.Threading.DispatcherPriority.Loaded);
+        }
+        catch (Exception ex)
+        {
+            Services.Logger.WriteLine($"Map window return failed: {ex.Message}");
+            if (MapTabRoot.Parent == null)
+                TabItemMap.Content = MapTabRoot;
+        }
+        finally
+        {
+            _returningMap = false;
+        }
+    }
+
+    private void MarkMapWindowOpen()
+    {
+        if (_currentSettings.MapWindowOpen) return;
+        _currentSettings = _currentSettings with { MapWindowOpen = true };
+        try { SettingsService.Save(_currentSettings); }
+        catch (Exception ex) { Services.Logger.WriteLine($"Window placement save failed: {ex.Message}"); }
+    }
+
+    private void RememberMapPlacement(Window window) =>
+        RememberPlacement(window, (s, b) => s with
+        {
+            MapWindowLeft = b.Left,
+            MapWindowTop = b.Top,
+            MapWindowWidth = b.Width,
+            MapWindowHeight = b.Height,
+            MapWindowMaximized = b.Maximized,
+            // The owned map window closes with the main window. Keep it open for the next start.
+            MapWindowOpen = _closeTeardownStarted && s.MapWindowOpen,
+        });
+
+    private void NudgeMapAfterReparent()
+    {
+        try { MapControl?.Refresh(); } catch { }
+        if (_vectorMapReady)
+            ExecVectorScript("if (map) map.resize();");
     }
 
     /// <summary>Removes every node pin from both maps (raster features + vector). Assumes

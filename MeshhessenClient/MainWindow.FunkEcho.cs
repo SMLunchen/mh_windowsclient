@@ -3,6 +3,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using MeshhessenClient.Models;
+using MeshhessenClient.Services;
 
 namespace MeshhessenClient;
 
@@ -174,52 +175,109 @@ public partial class MainWindow
         UpdateFunkEchoBadge();
         FunkEchoFlyout.IsOpen = false;
 
+        try { ShowFunkEchoWindow(); }
+        catch (Exception ex) { Services.Logger.WriteLine($"[FunkEcho] open failed: {ex.Message}"); }
+    }
+
+    /// <summary>Open the journal, or bring the existing one forward.
+    /// A closed WPF window cannot be shown again: <c>Show()</c> throws, and the dispatcher
+    /// used to swallow that, so the journal stayed closed. Drop a window that is no longer
+    /// loaded and create a new one.</summary>
+    private void ShowFunkEchoWindow(bool allowRecreate = true, bool activate = true)
+    {
+        if (_funkEchoWindow != null && !_funkEchoWindow.IsLoaded)
+            _funkEchoWindow = null;
+
         if (_funkEchoWindow == null)
+            _funkEchoWindow = CreateFunkEchoWindow();
+
+        var win = _funkEchoWindow;
+        try
         {
-            // Lagebild sliders start from the saved values; changes are written back below
-            RequestEchoWindow.ScopeTtlDefault        = _currentSettings.FunkEchoScopeTtl;
-            RequestEchoWindow.ScopeBrightnessDefault = _currentSettings.FunkEchoScopeBrightness;
-            RequestEchoWindow.ScopeRoutersDefault    = _currentSettings.FunkEchoScopeRouters;
-            _funkEchoWindow = new RequestEchoWindow(_db, FunkEchoNodeLabel,
-                id => _protocolService.GetKnownNodes().TryGetValue(id, out var n) ? n.Name : $"!{id:x8}",
-                () => _currentSettings.FunkEchoTone != "factual",
-                openNodeInfo: id => WithKnownNode(id, ShowNodeInfoDialog),
-                showOnMap:    id => WithKnownNode(id, n =>
-                {
-                    if (n.Latitude is double lat && n.Longitude is double lon)
-                    {
-                        CenterMapOnNode(lat, lon);
-                        MainTabs.SelectedIndex = 3; // map tab — centering alone was invisible
-                        Activate();
-                    }
-                }),
-                openDm:       id => WithKnownNode(id, OpenDmToNode),
-                modemPreset:  () => _currentLoRaConfig?.ModemPreset,
-                showRouteOnMap: ShowRequestRouteOnMap,
-                // Situation map ("Lagebild"): our position, node positions from the live list, the configured raster map
-                myPosition:   GetMyPosition,
-                nodePosition: id => _allNodes.FirstOrDefault(n => n.NodeId == id) is { Latitude: double la, Longitude: double lo }
-                                    ? (la, lo) : null,
-                tileSource:   () => { try { return CreateRasterTileSource(); } catch { return null; } },
-                routerNodes:  () => _allNodes
-                    .Where(n => n.IsInfrastructure && n.Latitude is double && n.Longitude is double)
-                    .Select(n => (n.NodeId, n.RoleDisplay, n.Latitude!.Value, n.Longitude!.Value))
-                    .ToList()) { Owner = this };
-            _funkEchoWindow.Closed += (_, _) => _funkEchoWindow = null;
-            _funkEchoWindow.ScopeSettingsChanged += (ttl, brightness, routers) =>
+            if (win.WindowState == WindowState.Minimized)
+                win.WindowState = WindowState.Normal;
+            if (!win.IsVisible)
             {
-                _currentSettings = _currentSettings with { FunkEchoScopeTtl = ttl, FunkEchoScopeBrightness = brightness, FunkEchoScopeRouters = routers };
-                try { Services.SettingsService.Save(_currentSettings); } catch { }
-            };
-            _funkEchoWindow.Show();
+                win.ShowActivated = activate;
+                win.Show();
+            }
+            if (activate)
+                win.Activate();
+            MarkEchoWindowOpen();
+            win.Refresh();
         }
-        else
+        catch (InvalidOperationException ex) when (allowRecreate)
         {
-            if (!_funkEchoWindow.IsVisible) _funkEchoWindow.Show();
-            _funkEchoWindow.Activate();
-            _funkEchoWindow.Refresh();
+            Services.Logger.WriteLine($"[FunkEcho] closed window could not be shown again ({ex.Message}); opening a new one.");
+            if (ReferenceEquals(_funkEchoWindow, win))
+                _funkEchoWindow = null;
+            ShowFunkEchoWindow(allowRecreate: false);
         }
     }
+
+    private RequestEchoWindow CreateFunkEchoWindow()
+    {
+        // Lagebild sliders start from the saved values; changes are written back below
+        RequestEchoWindow.ScopeTtlDefault        = _currentSettings.FunkEchoScopeTtl;
+        RequestEchoWindow.ScopeBrightnessDefault = _currentSettings.FunkEchoScopeBrightness;
+        RequestEchoWindow.ScopeRoutersDefault    = _currentSettings.FunkEchoScopeRouters;
+        var win = new RequestEchoWindow(_db, FunkEchoNodeLabel,
+            id => _protocolService.GetKnownNodes().TryGetValue(id, out var n) ? n.Name : $"!{id:x8}",
+            () => _currentSettings.FunkEchoTone != "factual",
+            openNodeInfo: id => WithKnownNode(id, ShowNodeInfoDialog),
+            showOnMap:    id => WithKnownNode(id, n =>
+            {
+                if (n.Latitude is double lat && n.Longitude is double lon)
+                {
+                    CenterMapOnNode(lat, lon);
+                    MainTabs.SelectedIndex = 3; // map tab — centering alone was invisible
+                    Activate();
+                }
+            }),
+            openDm:       id => WithKnownNode(id, OpenDmToNode),
+            modemPreset:  () => _currentLoRaConfig?.ModemPreset,
+            showRouteOnMap: ShowRequestRouteOnMap,
+            // Situation map ("Lagebild"): our position, node positions from the live list, the configured raster map
+            myPosition:   GetMyPosition,
+            nodePosition: id => _allNodes.FirstOrDefault(n => n.NodeId == id) is { Latitude: double la, Longitude: double lo }
+                                ? (la, lo) : null,
+            tileSource:   () => { try { return CreateRasterTileSource(); } catch { return null; } },
+            routerNodes:  () => _allNodes
+                .Where(n => n.IsInfrastructure && n.Latitude is double && n.Longitude is double)
+                .Select(n => (n.NodeId, n.RoleDisplay, n.Latitude!.Value, n.Longitude!.Value))
+                .ToList()) { Owner = this };
+        win.Closed += (_, _) => { if (ReferenceEquals(_funkEchoWindow, win)) _funkEchoWindow = null; };
+        win.Closing += (_, _) => RememberEchoPlacement(win);
+        win.ScopeSettingsChanged += (ttl, brightness, routers) =>
+        {
+            _currentSettings = _currentSettings with { FunkEchoScopeTtl = ttl, FunkEchoScopeBrightness = brightness, FunkEchoScopeRouters = routers };
+            try { Services.SettingsService.Save(_currentSettings); } catch { }
+        };
+        WindowPlacement.Apply(win, _currentSettings.EchoWindowLeft, _currentSettings.EchoWindowTop,
+            _currentSettings.EchoWindowWidth, _currentSettings.EchoWindowHeight, _currentSettings.EchoWindowMaximized);
+        return win;
+    }
+
+    private void MarkEchoWindowOpen()
+    {
+        if (_currentSettings.EchoWindowOpen) return;
+        _currentSettings = _currentSettings with { EchoWindowOpen = true };
+        try { SettingsService.Save(_currentSettings); }
+        catch (Exception ex) { Services.Logger.WriteLine($"Window placement save failed: {ex.Message}"); }
+    }
+
+    private void RememberEchoPlacement(Window window) =>
+        RememberPlacement(window, (s, b) => s with
+        {
+            EchoWindowLeft = b.Left,
+            EchoWindowTop = b.Top,
+            EchoWindowWidth = b.Width,
+            EchoWindowHeight = b.Height,
+            EchoWindowMaximized = b.Maximized,
+            // Closing the main window closes this owned window too. That must not
+            // look like the user closed the journal, or the next start would leave it shut.
+            EchoWindowOpen = _closeTeardownStarted && s.EchoWindowOpen,
+        });
 
     private void WithKnownNode(uint nodeId, Action<Models.NodeInfo> action)
     {

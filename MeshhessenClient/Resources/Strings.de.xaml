@@ -16,6 +16,9 @@
     <sys:String x:Key="StrTabChannels">📡 Kanäle</sys:String>
     <sys:String x:Key="StrTabSettings">⚙️ Einstellungen</sys:String>
     <sys:String x:Key="StrTabMap">🗺️ Karte</sys:String>
+    <sys:String x:Key="StrMapOwnWindow">🗔 Eigenes Fenster</sys:String>
+    <sys:String x:Key="StrMapInOwnWindow">Die Karte ist in einem eigenen Fenster.</sys:String>
+    <sys:String x:Key="StrMapBringBack">Zurückholen</sys:String>
     <sys:String x:Key="StrTabInfo">ℹ️ Info</sys:String>
 
     <!-- Node context menu -->
