@@ -1606,6 +1606,7 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             {
                 Time = MessageItem.FormatTime(encHeardAt),
                 SortTime = encHeardAt,
+                RxUnix = PlausibleRxUnix(packet),
                 From = fromName,
                 FromId = packet.From,
                 ToId = packet.To,
@@ -2355,6 +2356,7 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                 Id = packet.Id,
                 Time = MessageItem.FormatTime(heardAt),
                 SortTime = heardAt,
+                RxUnix = PlausibleRxUnix(packet),
                 From = fromName,
                 FromId = packet.From,
                 ToId = packet.To,
@@ -5269,6 +5271,20 @@ public class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         catch { return n; }
         if (t.Year < 2020) return n;
         return t > n.AddMinutes(5) ? n : t;
+    }
+
+    /// <summary>The packet's rx_time when <see cref="PacketHeardAt"/> would trust it, otherwise 0.
+    /// Display may still fall back to now; a hide must not, or a reconnect replay with a missing
+    /// clock looks newer than the hide and brings every chat back.</summary>
+    internal static long PlausibleRxUnix(MeshPacket packet, DateTime? now = null)
+    {
+        if (packet.RxTime == 0) return 0;
+        DateTime t;
+        try { t = DateTimeOffset.FromUnixTimeSeconds(packet.RxTime).LocalDateTime; }
+        catch { return 0; }
+        if (t.Year < 2020) return 0;
+        var n = now ?? DateTime.Now;
+        return t > n.AddMinutes(5) ? 0 : packet.RxTime;
     }
 
     private static string FormatLastSeen(DateTime dt)
