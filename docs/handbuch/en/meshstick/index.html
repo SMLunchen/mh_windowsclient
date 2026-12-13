@@ -985,7 +985,7 @@
 </tr>
 <tr>
 <td><strong>2 · Get meshtasticd</strong></td>
-<td>Shows whether meshtasticd is already installed (version, service state). Otherwise choose a source: <strong>Meshhessen build</strong> (GitHub <code>SMLunchen/mh_firmware</code>, default), <strong>official Meshtastic releases</strong> (once they carry a Windows MSI) or a <strong>local MSI file</strong>. The download goes to the folder <code>meshtasticd\</code> next to the client EXE.</td>
+<td>Shows whether meshtasticd is already installed (version, service state). Otherwise choose a source: <strong>Meshhessen build</strong> (GitHub <code>SMLunchen/mh_firmware</code>, default), <strong>official Meshtastic releases</strong> (they carry the Windows MSI from firmware 2.8.3) or a <strong>local MSI file</strong>. The download goes to the folder <code>meshtasticd\</code> next to the client EXE.</td>
 </tr>
 <tr>
 <td><strong>3 · Configuration &amp; service</strong></td>
@@ -1020,7 +1020,7 @@
 <li>The port can be changed in the INI (<code>MeshStickApiPort</code>), the download source as well (<code>MeshStickMirrorRepo</code>, default <code>SMLunchen/mh_firmware</code>).</li>
 </ul>
 <h2 id="where-does-meshtasticd-for-windows-come-from">Where does meshtasticd for Windows come from?<a class="headerlink" href="#where-does-meshtasticd-for-windows-come-from" title="Permanent link">&para;</a></h2>
-<p>Since 2026 the Meshtastic firmware contains a native Windows build with MSI and Windows service – the build pipeline runs on every release, but the <strong>official releases do not attach the MSI yet</strong>. The Meshhessen build comes from exactly this pipeline in the fork <code>SMLunchen/mh_firmware</code>: a daily workflow checks the newest upstream release, builds the MSI from it with upstream's unchanged build steps and publishes it as release <code>meshtasticd-v&lt;version&gt;</code> with the asset <code>meshtasticd-&lt;version&gt;-x64.msi</code> plus a SHA-256 file. The assistant downloads it from there. Once the official releases carry the MSI, it shows up under "Official Meshtastic releases".</p>
+<p>Since 2026 the Meshtastic firmware contains a native Windows build with MSI and Windows service – the build pipeline runs on every release. <strong>From firmware 2.8.3 the official releases attach the MSI</strong> (<code>meshtasticd-2.8.3-x64.msi</code> on release <code>v2.8.3.65961e2</code>; the nightly page and winget get it too) – the assistant's source "Official Meshtastic releases" has builds since then. Before that the MSI only existed as the Meshhessen build from exactly this pipeline in the fork <code>SMLunchen/mh_firmware</code>: a daily workflow checks the newest upstream release, builds the MSI from it with upstream's unchanged build steps and publishes it as release <code>meshtasticd-v&lt;version&gt;</code> with the asset <code>meshtasticd-&lt;version&gt;-x64.msi</code> plus a SHA-256 file. It remains the assistant's default source. Packaging, service name, paths and configuration are unchanged between 2.8.2 and 2.8.4 – both sources behave the same in the assistant.</p>
 <p><strong>Updates:</strong> run the assistant again – step 2 shows the installed version and the available builds; a newer MSI replaces the installation in place (configuration and node database are kept). The configuration itself is rewritten and the service restarted.</p>
 <h2 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h2>
 <table>

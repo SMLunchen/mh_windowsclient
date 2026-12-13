@@ -1012,7 +1012,7 @@
 </tr>
 <tr>
 <td><strong>2 · meshtasticd beschaffen</strong></td>
-<td>Zeigt, ob meshtasticd schon installiert ist (Version, Dienststatus). Sonst Quelle wählen: <strong>Meshhessen-Build</strong> (GitHub <code>SMLunchen/mh_firmware</code>, Standard), <strong>offizielle Meshtastic-Releases</strong> (sobald dort ein Windows-MSI liegt) oder eine <strong>lokale MSI-Datei</strong>. Der Download landet im Ordner <code>meshtasticd\</code> neben der Client-EXE.</td>
+<td>Zeigt, ob meshtasticd schon installiert ist (Version, Dienststatus). Sonst Quelle wählen: <strong>Meshhessen-Build</strong> (GitHub <code>SMLunchen/mh_firmware</code>, Standard), <strong>offizielle Meshtastic-Releases</strong> (führen das Windows-MSI ab Firmware 2.8.3) oder eine <strong>lokale MSI-Datei</strong>. Der Download landet im Ordner <code>meshtasticd\</code> neben der Client-EXE.</td>
 </tr>
 <tr>
 <td><strong>3 · Konfiguration &amp; Dienst</strong></td>
@@ -1047,7 +1047,7 @@
 <li>Der Port lässt sich in der INI ändern (<code>MeshStickApiPort</code>), die Download-Quelle ebenfalls (<code>MeshStickMirrorRepo</code>, Standard <code>SMLunchen/mh_firmware</code>).</li>
 </ul>
 <h2 id="woher-kommt-meshtasticd-fur-windows">Woher kommt meshtasticd für Windows?<a class="headerlink" href="#woher-kommt-meshtasticd-fur-windows" title="Permanent link">&para;</a></h2>
-<p>Die Meshtastic-Firmware enthält seit 2026 einen nativen Windows-Build samt MSI und Windows-Dienst – die Build-Pipeline läuft bei jedem Release, aber die <strong>offiziellen Releases hängen das MSI noch nicht an</strong>. Der Meshhessen-Build stammt aus genau dieser Pipeline im Fork <code>SMLunchen/mh_firmware</code>: Ein täglicher Workflow prüft das neueste Upstream-Release, baut daraus mit den unveränderten Upstream-Build-Schritten das MSI und veröffentlicht es als Release <code>meshtasticd-v&lt;Version&gt;</code> mit dem Asset <code>meshtasticd-&lt;Version&gt;-x64.msi</code> und SHA-256-Datei. Der Assistent lädt es von dort. Sobald die offiziellen Releases das MSI führen, erscheint es unter „Offizielle Meshtastic-Releases".</p>
+<p>Die Meshtastic-Firmware enthält seit 2026 einen nativen Windows-Build samt MSI und Windows-Dienst – die Build-Pipeline läuft bei jedem Release. <strong>Ab Firmware 2.8.3 hängen die offiziellen Releases das MSI an</strong> (<code>meshtasticd-2.8.3-x64.msi</code> am Release <code>v2.8.3.65961e2</code>; dazu Nightly-Seite und winget) – die Quelle „Offizielle Meshtastic-Releases" im Assistenten liefert seitdem Builds. Davor gab es das MSI nur als Meshhessen-Build aus genau dieser Pipeline im Fork <code>SMLunchen/mh_firmware</code>: Ein täglicher Workflow prüft das neueste Upstream-Release, baut daraus mit den unveränderten Upstream-Build-Schritten das MSI und veröffentlicht es als Release <code>meshtasticd-v&lt;Version&gt;</code> mit dem Asset <code>meshtasticd-&lt;Version&gt;-x64.msi</code> und SHA-256-Datei. Er bleibt die Standardquelle des Assistenten. Paketierung, Dienstname, Pfade und Konfiguration sind zwischen 2.8.2 und 2.8.4 unverändert – beide Quellen verhalten sich im Assistenten gleich.</p>
 <p><strong>Updates:</strong> Den Assistenten erneut starten – Schritt 2 zeigt die installierte Version und die verfügbaren Builds; ein neueres MSI ersetzt die Installation an Ort und Stelle (Konfiguration und Node-Datenbank bleiben erhalten). Die Konfiguration selbst wird dabei neu geschrieben, der Dienst neu gestartet.</p>
 <h2 id="fehlerbilder">Fehlerbilder<a class="headerlink" href="#fehlerbilder" title="Permanent link">&para;</a></h2>
 <table>

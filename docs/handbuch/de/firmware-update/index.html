@@ -1033,7 +1033,7 @@
 <tr>
 <td><strong>🔵 Bluetooth-OTA</strong></td>
 <td>ESP32</td>
-<td>Bluetooth</td>
+<td>Bluetooth; ab Firmware 2.8.4 auch USB oder Netzwerk</td>
 <td>Gleicher Loader, aber über Bluetooth LE: ein Paket → eine Bestätigung. Dauert einige Minuten, braucht kein Netzwerk – ideal mit externem Stick und Richtantenne.</td>
 </tr>
 <tr>
@@ -1050,14 +1050,14 @@
 </tr>
 </tbody>
 </table>
-<p><strong>Nicht unterstützt:</strong> ESP32 seriell flashen. Dafür WLAN auf dem Gerät aktivieren (dann WLAN-OTA) oder den offiziellen <a href="https://flasher.meshtastic.org">Web-Flasher</a> nutzen – der Assistent verlinkt ihn.</p>
+<p><strong>Nicht unterstützt:</strong> ESP32 seriell flashen. Dafür WLAN auf dem Gerät aktivieren (dann WLAN-OTA) oder den offiziellen <a href="https://flasher.meshtastic.org">Web-Flasher</a> nutzen – der Assistent verlinkt ihn. Ab Firmware 2.8.4 geht am USB-Kabel auch das Bluetooth-OTA: Das Gerät meldet seine Bluetooth-Adresse, der Assistent findet es damit nach dem Neustart in den Update-Modus. Der PC braucht dafür einen Bluetooth-LE-Adapter.</p>
 <div class="admonition note">
 <p class="admonition-title">Voraussetzung für ESP32-OTA</p>
 <p>Das OTA-Loader-Protokoll (<code>ota_request</code>) gibt es ab Firmware <strong>2.7.17</strong>. Ältere ESP32-Nodes einmalig per Web-Flasher aktualisieren, danach geht alles aus dem Client.</p>
 </div>
 <h2 id="die-sechs-schritte">Die sechs Schritte<a class="headerlink" href="#die-sechs-schritte" title="Permanent link">&para;</a></h2>
 <ol>
-<li><strong>Gerät &amp; Katalog</strong> – zeigt Hardware-Modell, Architektur, aktuelle Firmware, Build-Kennung (<code>pio_env</code>) und Verbindung. Der <strong>Gerätekatalog</strong> (api.meshtastic.org) wird geladen und lokal gecacht; offline arbeitet der Assistent aus dem Cache und sagt es, wenn keine Validierung möglich ist. Warnungen: Gerät nicht mehr aktiv unterstützt, Bootloader-Upgrade vor dem ersten BLE-Update nötig (mit Anleitungslink). Darunter der <strong>aktive Bluetooth-Adapter</strong> – siehe Kasten unten.</li>
+<li><strong>Gerät &amp; Katalog</strong> – zeigt Hardware-Modell, Architektur, aktuelle Firmware, Build-Kennung (<code>pio_env</code>) und Verbindung. Der <strong>Gerätekatalog</strong> (api.meshtastic.org) wird geladen und lokal gecacht; offline arbeitet der Assistent aus dem Cache und sagt es, wenn keine Validierung möglich ist. Warnungen: Gerät nicht mehr aktiv unterstützt, Bootloader-Upgrade vor dem ersten BLE-Update nötig (mit Anleitungslink). <strong>Bootloader-Version (nRF52, Firmware 2.8.4):</strong> Meldet das Gerät sie, steht sie neben der neuesten Meshtastic-Bootloader-Version, zum Beispiel „2.6.1 · neueste Version 2.6.3“. Die Angabe 0.9.2 erscheint als „älter als 2.6.0“, weil alle früheren Bootloader denselben Wert melden. Ein neuerer Bootloader wird als Hinweis mit Anleitungslink angeboten; die Angabe sperrt kein Update. Meldet das Gerät einen Bootloader ab 2.6.0, entfällt die pauschale Warnung vor dem ersten BLE-Update. Darunter der <strong>aktive Bluetooth-Adapter</strong> – siehe Kasten unten.</li>
 <li><strong>Übertragungsweg</strong> – nur die für Gerät und Verbindung möglichen Wege sind wählbar; alle anderen zeigen den Grund.</li>
 <li><strong>Firmware wählen</strong> – <strong>Stable</strong> (empfohlen), <strong>Alpha</strong> (Vorabversionen, mit Warnung) oder <strong>lokale Datei</strong>. Release-Notes, Versionsvergleich (Update / gleiche Version / ⚠ Downgrade) und die Prüfung, ob das Release überhaupt einen Build für dein Gerät enthält. Lokale Dateien: <code>.bin</code> (ESP32), <code>-ota.zip</code> (nRF52-DFU), <code>.uf2</code> (USB).</li>
 <li><strong>Prüfung &amp; Start</strong> – die Firmware wird heruntergeladen (oder gelesen) und geprüft: Manifest-MD5/Größe, ESP-Image-Header mit Chip-ID gegen die Gerätearchitektur, App-Deskriptor (kein Factory-Image), UF2-Family-ID, DFU-Manifest, Dateiname gegen Build-Kennung, Akkustand, Transporthinweise. Optional wird vorher die <strong>Gerätekonfiguration als JSON</strong> gesichert (<code>firmware\backups\</code> – enthält Kanal-Schlüssel, entsprechend behandeln). Rote Einträge blockieren den Start.</li>
