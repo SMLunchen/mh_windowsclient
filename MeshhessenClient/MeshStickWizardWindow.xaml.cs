@@ -542,6 +542,7 @@ public partial class MeshStickWizardWindow : Window
         {
             foreach (var r in Enum.GetValues<Region>()) RegionCombo.Items.Add(new ComboBoxItem { Content = r.ToString(), Tag = r });
             foreach (var p in Enum.GetValues<ModemPreset>()) PresetCombo.Items.Add(new ComboBoxItem { Content = p.ToString(), Tag = p });
+            MeshhessenClient.Models.ModemPresetInfo.MarkDeprecated(PresetCombo, Loc("StrDeprecated"));
         }
         FillLoraFields(_host.CurrentLoRaConfig);
         LoraStatusText.Text = _host.IsReady ? "" : Loc("StrMstLoraNotConnected");

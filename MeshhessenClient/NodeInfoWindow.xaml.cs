@@ -49,6 +49,10 @@ public partial class NodeInfoWindow : Window
         PkiKeyText.Text = node.PkiKeyKnown
             ? (TryFindResource("StrPkiKeyAvailable")   as string ?? "🔑 PKI decryption available")
             : (TryFindResource("StrPkiKeyUnavailable") as string ?? "PKI key unknown");
+        if (node.SignsPackets)
+            PkiKeyText.Text += " · " + (TryFindResource("StrNiSignsPackets") as string ?? "🔏 signs its packets");
+        if (node.KeyVerified)
+            PkiKeyText.Text += " · " + (TryFindResource("StrNiKeyVerified") as string ?? "🔐 key verified by hand");
 
         // ── Status card ───────────────────────────────────────────────────
         BatteryText.Text = node.IsPowered ? "🔌"

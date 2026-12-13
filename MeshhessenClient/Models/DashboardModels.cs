@@ -79,4 +79,38 @@ public class DashboardStore
     [JsonPropertyName("windowTop")]     public double  WindowTop    { get; set; } = double.NaN;
     [JsonPropertyName("windowMax")]     public bool    WindowMaximized { get; set; }
     [JsonPropertyName("lastDashboard")] public string? LastDashboard   { get; set; }
+
+    /// <summary>A node moved to a new node number (FW 2.8: number = crc32(public key)): replace the old
+    /// number in every widget of a dashboards.json text. Works on the JSON tree, so the rest of the file
+    /// passes through untouched. Returns the new text, or null when no widget referenced the node.</summary>
+    public static string? RemapNodeInJson(string json, uint oldId, uint newId)
+    {
+        if (oldId == 0 || newId == 0 || oldId == newId || string.IsNullOrWhiteSpace(json)) return null;
+        var root = System.Text.Json.Nodes.JsonNode.Parse(json);
+        if (root?["dashboards"] is not System.Text.Json.Nodes.JsonArray dashboards) return null;
+
+        bool changed = false;
+        foreach (var dashboard in dashboards)
+        {
+            if (dashboard?["Widgets"] is not System.Text.Json.Nodes.JsonArray widgets) continue;
+            foreach (var widget in widgets)
+            {
+                if (widget?["NodeIds"] is not System.Text.Json.Nodes.JsonArray ids) continue;
+                var numbers = ids.Select(n => n is null ? 0u : n.GetValue<uint>()).ToList();
+                if (!numbers.Contains(oldId)) continue;
+                var remapped = numbers.Select(n => n == oldId ? newId : n).Distinct().ToList();
+                ids.Clear();
+                foreach (var n in remapped) ids.Add(n);
+                changed = true;
+            }
+        }
+        // A hand-built options object needs its resolver named, or writing the values added above throws.
+        return changed
+            ? root.ToJsonString(new System.Text.Json.JsonSerializerOptions
+              {
+                  WriteIndented = true,
+                  TypeInfoResolver = new System.Text.Json.Serialization.Metadata.DefaultJsonTypeInfoResolver(),
+              })
+            : null;
+    }
 }

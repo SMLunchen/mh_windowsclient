@@ -165,4 +165,29 @@ public class SettingsServiceTests
         Assert.False(fresh.EchoWindowOpen);
         Assert.False(fresh.MapWindowOpen);
     }
+
+    /// <summary>Network nodes (#113) and the own-position source (#107). Lives here and not next to the other
+    /// tests of those issues because of the rule above: only this class touches the settings file.</summary>
+    [Fact]
+    public void RoundTrip_NetworkNodesAndPositionSourceSurvive()
+    {
+        var original = new AppSettings
+        {
+            OwnPositionSource = "node",
+            TcpRecentHosts = new() { new("192.168.1.50", 4403, "Dach"), new("meshnode.local", 4404) },
+            TcpFavoriteHosts = new() { new("10.0.0.2", 4403, "Turm | Nord"), new("fe80::1", 4403, "v6") },
+        };
+        SettingsService.Save(original);
+        var loaded = SettingsService.Load();
+
+        Assert.Equal("node", loaded.OwnPositionSource);
+        Assert.Equal(original.TcpRecentHosts, loaded.TcpRecentHosts);             // order is part of the meaning
+        Assert.Equal(original.TcpFavoriteHosts, loaded.TcpFavoriteHosts);
+
+        SettingsService.Save(new AppSettings());
+        var fresh = SettingsService.Load();
+        Assert.Equal("client", fresh.OwnPositionSource);
+        Assert.Empty(fresh.TcpRecentHosts);
+        Assert.Empty(fresh.TcpFavoriteHosts);
+    }
 }

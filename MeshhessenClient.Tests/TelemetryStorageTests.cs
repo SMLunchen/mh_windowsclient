@@ -1,0 +1,279 @@
+using System.Text.RegularExpressions;
+using Google.Protobuf;
+using MeshhessenClient.Services;
+using Meshtastic.Protobufs;
+using ProtoNodeInfo = Meshtastic.Protobufs.NodeInfo;
+
+namespace MeshhessenClient.Tests;
+
+/// <summary>
+/// What telemetry.db records about a packet: WHEN (the time our node heard it — rx_time — not the moment the
+/// client processes it, so a backlog delivered after connecting keeps its real times), WHAT (every Telemetry
+/// variant, not only device / environment / soil-water / local stats) and WHOSE (what our own node hands the
+/// client was not received from anybody and is no reception).
+/// </summary>
+public class TelemetryStorageTests : IDisposable
+{
+    private const byte Start1 = 0x94;
+    private const byte Start2 = 0xC3;
+    private const uint Me = 0x11, A = 0xA1;
+    private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"mh_tstore_{Guid.NewGuid():N}.db");
+
+    public void Dispose()
+    {
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        try { File.Delete(_dbPath); } catch { /* best effort */ }
+    }
+
+    private static byte[] Frame(FromRadio fr)
+    {
+        var payload = fr.ToByteArray();
+        var frame = new byte[4 + payload.Length];
+        frame[0] = Start1;
+        frame[1] = Start2;
+        frame[2] = (byte)(payload.Length >> 8);
+        frame[3] = (byte)(payload.Length & 0xFF);
+        Array.Copy(payload, 0, frame, 4, payload.Length);
+        return frame;
+    }
+
+    private static (MeshtasticProtocolService svc, FakeConnectionService fake) Setup(TelemetryDatabaseService db)
+    {
+        var fake = new FakeConnectionService(ConnectionType.Tcp);
+        var svc = new MeshtasticProtocolService(fake);
+        svc.SetDatabase(db);
+        fake.Receive(Frame(new FromRadio { MyInfo = new MyNodeInfo { MyNodeNum = Me } }));
+        fake.Receive(Frame(new FromRadio
+        {
+            NodeInfo = new ProtoNodeInfo { Num = A, User = new User { Id = "!000000a1", ShortName = "AAA", LongName = "Node A" } },
+        }));
+        return (svc, fake);
+    }
+
+    private static uint Unix(DateTime local) => (uint)new DateTimeOffset(local).ToUnixTimeSeconds();
+
+    /// <summary>A packet heard directly over the radio at <paramref name="heard"/>.</summary>
+    private static FromRadio Heard(uint from, DateTime heard, PortNum port, ByteString payload, uint id) => new()
+    {
+        Packet = new MeshPacket
+        {
+            From = from, To = 0xFFFFFFFF, Id = id, HopStart = 3, HopLimit = 3, RxSnr = 6.5f, RxRssi = -88,
+            RxTime = Unix(heard),
+            Decoded = new Data { Portnum = port, Payload = payload },
+        },
+    };
+
+    private static ByteString DeviceTelemetry(uint battery) =>
+        new Telemetry { DeviceMetrics = new DeviceMetrics { BatteryLevel = battery, Voltage = 3.9f } }.ToByteString();
+
+    private static bool Near(DateTime? actual, DateTime expected, int seconds = 5) =>
+        actual.HasValue && Math.Abs((actual.Value - expected).TotalSeconds) < seconds;
+
+    // ── When ─────────────────────────────────────────────────────────────────
+
+    [Fact]
+    public void A_backlog_is_filed_under_the_time_it_was_heard()
+    {
+        using var db = new TelemetryDatabaseService(_dbPath);
+        var (svc, fake) = Setup(db);
+        var fiveHoursAgo = DateTime.Now.AddHours(-5);
+
+        fake.Receive(Frame(Heard(A, fiveHoursAgo, PortNum.TelemetryApp, DeviceTelemetry(80), id: 1)));
+        fake.Receive(Frame(Heard(A, fiveHoursAgo.AddMinutes(1), PortNum.PositionApp,
+            new Position { LatitudeI = 500000000, LongitudeI = 80000000, Altitude = 120 }.ToByteString(), id: 2)));
+
+        // telemetry.db: the reading, the reception and the direct link all carry the heard time
+        var battery = Assert.Single(db.GetTimeSeries(new[] { A }, "battery", days: 2));
+        Assert.True(Near(battery.Timestamp, fiveHoursAgo), $"telemetry stamped {battery.Timestamp}");
+        Assert.True(Near(db.GetFirstSeen(A), fiveHoursAgo), $"packet_rx stamped {db.GetFirstSeen(A)}");
+        Assert.True(Near(db.GetLinkEvidence(Me)[A].LastDirectAt, fiveHoursAgo.AddMinutes(1)));
+
+        // …and so does the live link memory: a contact from five hours ago is not a contact "now"
+        var node = svc.GetKnownNodes()[A];
+        Assert.True(Near(node.LastRfAt, fiveHoursAgo.AddMinutes(1)), $"LastRfAt {node.LastRfAt}");
+        Assert.True(Near(node.DirectNeighborAt, fiveHoursAgo.AddMinutes(1)));
+    }
+
+    [Fact]
+    public void A_late_old_packet_does_not_pull_a_fresher_contact_back()
+    {
+        using var db = new TelemetryDatabaseService(_dbPath);
+        var (svc, fake) = Setup(db);
+        var now = DateTime.Now;
+
+        fake.Receive(Frame(Heard(A, now.AddSeconds(-10), PortNum.TelemetryApp, DeviceTelemetry(80), id: 1)));
+        fake.Receive(Frame(Heard(A, now.AddHours(-3), PortNum.TelemetryApp, DeviceTelemetry(90), id: 2)));
+
+        Assert.True(Near(svc.GetKnownNodes()[A].DirectNeighborAt, now.AddSeconds(-10)));
+        Assert.True(Near(db.GetLinkEvidence(Me)[A].LastDirectAt, now.AddSeconds(-10)));
+        Assert.Equal(2, db.GetTimeSeries(new[] { A }, "battery", days: 1).Count);   // both readings are history
+    }
+
+    [Fact]
+    public void Rf_link_rows_only_move_forward()
+    {
+        using var db = new TelemetryDatabaseService(_dbPath);
+        var now = DateTime.UtcNow;
+        db.UpsertRfLink(Me, A, 5f, "rx", now);
+        db.UpsertRfLink(Me, A, 1f, "rx", now.AddHours(-3));          // an older observation arriving late
+
+        var ev = db.GetLinkEvidence(Me)[A];
+        Assert.Equal(5f, ev.DirectSnr);
+        Assert.True(Near(ev.LastDirectAt, now.ToLocalTime()));
+
+        db.UpsertRfLink(Me, A, 7f, "rx", now.AddMinutes(1));         // a newer one updates both
+        Assert.Equal(7f, db.GetLinkEvidence(Me)[A].DirectSnr);
+    }
+
+    [Fact]
+    public void A_packet_without_a_usable_time_is_filed_under_now()
+    {
+        using var db = new TelemetryDatabaseService(_dbPath);
+        var (_, fake) = Setup(db);
+        var noClock = Heard(A, DateTime.Now, PortNum.TelemetryApp, DeviceTelemetry(70), id: 1);
+        noClock.Packet.RxTime = 0;
+        fake.Receive(Frame(noClock));
+        Assert.True(Near(Assert.Single(db.GetTimeSeries(new[] { A }, "battery", days: 1)).Timestamp, DateTime.Now));
+    }
+
+    // ── Whose ────────────────────────────────────────────────────────────────
+
+    [Fact]
+    public void What_our_own_node_hands_the_client_is_stored_but_is_no_reception()
+    {
+        using var db = new TelemetryDatabaseService(_dbPath);
+        var (_, fake) = Setup(db);
+        // The firmware's phone-only device telemetry: from our own node, no RSSI, no hop fields.
+        fake.Receive(Frame(new FromRadio
+        {
+            Packet = new MeshPacket
+            {
+                From = Me, To = 0xFFFFFFFF, Id = 5, RxTime = Unix(DateTime.Now),
+                Decoded = new Data { Portnum = PortNum.TelemetryApp, Payload = DeviceTelemetry(64) },
+            },
+        }));
+
+        Assert.Single(db.GetTimeSeries(new[] { Me }, "battery", days: 1));   // the reading is kept
+        Assert.Null(db.GetFirstSeen(Me));                                     // packet_rx has no row for us
+    }
+
+    [Fact]
+    public void Receptions_filed_under_our_own_number_by_older_versions_are_removed_on_connect()
+    {
+        using var db = new TelemetryDatabaseService(_dbPath);
+        db.InsertPacketRx(Me, 1, DateTime.UtcNow.AddDays(-1), snr: 0f, rssi: 0, hopCount: null, wantAck: false);
+        db.InsertPacketRx(Me, 2, DateTime.UtcNow.AddHours(-2), snr: 0f, rssi: 0, hopCount: null, wantAck: false);
+        db.InsertPacketRx(A, 3, DateTime.UtcNow.AddHours(-2), snr: 4f, rssi: -90, hopCount: 0, wantAck: false);
+
+        Setup(db);
+
+        Assert.Null(db.GetFirstSeen(Me));
+        Assert.NotNull(db.GetFirstSeen(A));                                   // other nodes are untouched
+        Assert.Equal(0, db.DeleteOwnPacketRx(Me));
+        Assert.Equal(0, db.DeleteOwnPacketRx(0));
+    }
+
+    // ── What ─────────────────────────────────────────────────────────────────
+
+    private static double Value(TelemetryDatabaseService db, string metric) =>
+        Assert.Single(db.GetTimeSeries(new[] { A }, metric, days: 1)).Value;
+
+    [Fact]
+    public void Air_quality_power_health_and_host_readings_are_stored()
+    {
+        using var db = new TelemetryDatabaseService(_dbPath);
+        var (_, fake) = Setup(db);
+        var now = DateTime.Now;
+        uint id = 10;
+        void Send(Telemetry t) => fake.Receive(Frame(Heard(A, now, PortNum.TelemetryApp, t.ToByteString(), id++)));
+
+        Send(new Telemetry { AirQualityMetrics = new AirQualityMetrics { Pm25Standard = 12, Pm100Standard = 20, Co2 = 815, PmVocIdx = 104f, Pm10Standard = 0 } });
+        Send(new Telemetry { PowerMetrics = new PowerMetrics { Ch1Voltage = 12.4f, Ch1Current = -350f, Ch3Voltage = 5.01f } });
+        Send(new Telemetry { HealthMetrics = new HealthMetrics { HeartBpm = 61, SpO2 = 98, Temperature = 36.6f } });
+        Send(new Telemetry { HostMetrics = new HostMetrics { UptimeSeconds = 7200, FreememBytes = 512UL * 1048576, Diskfree1Bytes = 20_000_000_000, Load1 = 150, Load5 = 80, Load15 = 20 } });
+        Send(new Telemetry { EnvironmentMetrics = new EnvironmentMetrics { Temperature = 21.5f, Voltage = 4.02f, Current = 85f } });
+
+        Assert.Equal(12, Value(db, "pm25_standard"));
+        Assert.Equal(20, Value(db, "pm100_standard"));
+        Assert.Equal(815, Value(db, "co2"));
+        Assert.Equal(104, Value(db, "voc_idx"), 3);
+        Assert.Equal(0, Value(db, "pm10_standard"));                 // a reported zero is clean air, not "missing"
+        Assert.Equal(12.4, Value(db, "ch1_voltage"), 3);
+        Assert.Equal(-350, Value(db, "ch1_current"), 3);             // negative = charging
+        Assert.Equal(5.01, Value(db, "ch3_voltage"), 3);
+        Assert.Empty(db.GetTimeSeries(new[] { A }, "ch2_voltage", days: 1));
+        Assert.Equal(61, Value(db, "heart_bpm"));
+        Assert.Equal(98, Value(db, "spo2"));
+        Assert.Equal(36.6, Value(db, "body_temperature"), 3);
+        Assert.Equal(2.0, Value(db, "host_uptime"), 3);              // hours
+        Assert.Equal(512, Value(db, "host_freemem"));                // MB
+        Assert.Equal(20.0, Value(db, "host_diskfree1"), 3);          // GB
+        Assert.Equal(1.5, Value(db, "host_load1"), 3);               // the wire carries load × 100
+        Assert.Equal(21.5, Value(db, "temperature"), 3);
+        Assert.Equal(4.02, Value(db, "sensor_voltage"), 3);          // an environment sensor's own supply
+        Assert.Equal(85, Value(db, "sensor_current"), 3);
+    }
+
+    [Fact]
+    public void The_current_reading_of_a_node_merges_its_telemetry_variants()
+    {
+        using var db = new TelemetryDatabaseService(_dbPath);
+        var t = DateTime.UtcNow;
+        db.InsertEnvironmentTelemetry(A, t.AddHours(-9), new Dictionary<string, double> { ["humidity"] = 99 });       // too old
+        db.InsertEnvironmentTelemetry(A, t.AddMinutes(-40), new Dictionary<string, double> { ["temperature"] = 18.0 });
+        db.InsertEnvironmentTelemetry(A, t.AddMinutes(-10), new Dictionary<string, double> { ["temperature"] = 21.5 });
+        db.InsertEnvironmentTelemetry(A, t, new Dictionary<string, double> { ["pm25_standard"] = 12 });               // newest row
+
+        var reading = Assert.Single(db.GetLatestEnvironmentPerNode());
+
+        Assert.Equal(12, reading.Values["pm25_standard"]);
+        Assert.Equal(21.5, reading.Values["temperature"]);           // newest value of each metric, not just the last row
+        Assert.False(reading.Values.ContainsKey("humidity"));        // outside the window before the newest row
+        Assert.True(Near(reading.Timestamp, t.ToLocalTime()));
+    }
+
+    // ── Registry ─────────────────────────────────────────────────────────────
+
+    [Fact]
+    public void Registry_keys_and_columns_are_unique_and_do_not_shadow_other_series()
+    {
+        var all = EnvironmentMetricInfo.All;
+        Assert.Equal(all.Count, all.Select(m => m.Key.ToLowerInvariant()).Distinct().Count());
+        var stored = EnvironmentMetricInfo.EnvOnly;
+        Assert.Equal(stored.Count, stored.Select(m => m.Column.ToLowerInvariant()).Distinct().Count());
+        // Keys the time-series query resolves to other tables must stay free
+        foreach (var taken in new[] { "battery", "voltage", "channel_util", "air_tx_util", "hop_count", "packet_count", "rx_bad", "tx_relay" })
+            Assert.DoesNotContain(stored, m => m.Key == taken);
+        Assert.All(stored, m => Assert.Matches("^[a-z0-9_]+$", m.Column));   // columns go into SQL verbatim
+    }
+
+    [Fact]
+    public void Only_values_that_describe_a_place_are_map_overlays()
+    {
+        var overlay = EnvironmentMetricInfo.OverlayMetrics.Select(m => m.Key).ToHashSet();
+        Assert.Contains("temperature", overlay);
+        Assert.Contains("pm25_standard", overlay);
+        Assert.Contains("co2", overlay);
+        Assert.Contains("snr", overlay);
+        Assert.DoesNotContain("ch1_current", overlay);
+        Assert.DoesNotContain("heart_bpm", overlay);
+        Assert.DoesNotContain("host_load1", overlay);
+        Assert.DoesNotContain("pm_temperature", overlay);            // a sensor's own secondary value
+
+        Assert.True(EnvironmentMetricInfo.HasOverlayValue(new[] { "host_load1", "co2" }));
+        Assert.False(EnvironmentMetricInfo.HasOverlayValue(new[] { "host_load1", "ch1_voltage" }));
+    }
+
+    [Theory]
+    [InlineData("Strings.de.xaml")]
+    [InlineData("Strings.en.xaml")]
+    public void Every_metric_has_a_label(string file)
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "MeshhessenClient.sln"))) dir = dir.Parent;
+        var text = File.ReadAllText(Path.Combine(dir!.FullName, "MeshhessenClient", "Resources", file));
+        var keys = Regex.Matches(text, @"x:Key=""(StrEnv[A-Za-z0-9]+)""").Select(m => m.Groups[1].Value).ToHashSet();
+        var missing = EnvironmentMetricInfo.All.Where(m => !keys.Contains(m.LabelKey)).Select(m => m.LabelKey).ToList();
+        Assert.True(missing.Count == 0, $"{file}: missing " + string.Join(", ", missing));
+    }
+}

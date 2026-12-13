@@ -5,6 +5,9 @@
 ## Telemetrie-Datenbank & Dashboard
 
 * **Persistente Telemetrie-Datenbank** – empfangene Paket- und Gerätedaten werden lokal in einer SQLite-Datenbank gespeichert
+  * **Zeitstempel = Empfangszeit des Nodes.** Der Node puffert Pakete, solange kein Programm verbunden ist. Dieser Rückstand wird mit der Zeit gespeichert, zu der der Node ihn gehört hat, nicht mit dem Verbindungszeitpunkt. Hat der Node keine gültige Uhrzeit, gilt die aktuelle Zeit
+  * **Alle Telemetrie-Arten werden gespeichert:** Geräte- und Umweltwerte, Boden und Wasser, **Luftqualität** (Feinstaub PM1 bis PM10, Partikelzahlen, CO₂, VOC- und NOx-Index, Formaldehyd), **Strommessung** (Spannung und Strom der Kanäle 1 bis 3), **Gesundheit** (Puls, Sauerstoffsättigung, Körpertemperatur) und **Host-Werte** eines Linux-Nodes (Laufzeit, freier Speicher, Plattenplatz, Last). Alle stehen im Dashboard zur Auswahl; als Kartenebene nur die ortsbezogenen
+  * **Eigene Pakete zählen nicht als Empfang:** Was der verbundene Node selbst erzeugt, wird ausgewertet, steht aber nicht in der Paketstatistik
 * **Telemetrie-Dashboard** – frei konfigurierbares Widget-Dashboard mit benannten Dashboards (📊-Button in der Toolbar):
   * **14 Widget-Typen:** Linie, Fläche, Balken, Scatter, Gauge, Stat-Wert, Heatmap, Histogramm, Candlestick, State-Timeline, Ranking, Multi-Stat, Mesh-Health, Uhrzeit
   * Multi-Node-Support, alle Metriken: SNR, RSSI, Batterie, Spannung, Kanal-/TX-Auslastung, Temperatur, Luftfeuchtigkeit, Luftdruck, **Strahlung** (µR/h, auf Wunsch in µSv/h — Einstellung „Strahlung in µSv/h anzeigen", 1 µSv/h = 100 µR/h), **⚡ Blitze/1 h und Gewitter-Distanz** (AS3935-Blitzsensor; für Gewitter-Alarme die *untere* Alarm-Grenze nutzen: „Alarm, wenn Distanz < 10 km"), **Bodenfeuchte und Boden-pH** (Boden-/Wassersonden), Pakete/h, Noise Floor, RX/TX-Statistiken, Funk-Echo

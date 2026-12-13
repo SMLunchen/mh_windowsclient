@@ -89,7 +89,7 @@
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
-                                <RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/>
+                                <RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/>
                             </Grid.RowDefinitions>
                             <TextBlock Grid.Row="0" Text="{DynamicResource StrFwLblDevice}" Style="{StaticResource FwLabel}"/>
                             <TextBlock Grid.Row="0" Grid.Column="1" x:Name="DevNameText" Style="{StaticResource FwValue}"/>
@@ -101,8 +101,10 @@
                             <TextBlock Grid.Row="3" Grid.Column="1" x:Name="DevPioEnvText" Style="{StaticResource FwValue}"/>
                             <TextBlock Grid.Row="4" Text="{DynamicResource StrFwLblConnection}" Style="{StaticResource FwLabel}"/>
                             <TextBlock Grid.Row="4" Grid.Column="1" x:Name="DevConnectionText" Style="{StaticResource FwValue}"/>
-                            <TextBlock Grid.Row="5" Text="{DynamicResource StrFwLblCatalog}" Style="{StaticResource FwLabel}"/>
-                            <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal">
+                            <TextBlock Grid.Row="5" x:Name="DevBootloaderLabel" Text="{DynamicResource StrFwLblBootloader}" Style="{StaticResource FwLabel}" Visibility="Collapsed"/>
+                            <TextBlock Grid.Row="5" Grid.Column="1" x:Name="DevBootloaderText" Style="{StaticResource FwValue}" Visibility="Collapsed" TextWrapping="Wrap"/>
+                            <TextBlock Grid.Row="6" Text="{DynamicResource StrFwLblCatalog}" Style="{StaticResource FwLabel}"/>
+                            <StackPanel Grid.Row="6" Grid.Column="1" Orientation="Horizontal">
                                 <TextBlock x:Name="CatalogStatusText" Style="{StaticResource FwValue}" VerticalAlignment="Center"/>
                                 <Button x:Name="RefreshCatalogBtn" Content="{DynamicResource StrFwRefreshCatalog}" Margin="12,0,0,0" Padding="8,2" FontSize="11" Click="RefreshCatalog_Click"/>
                             </StackPanel>
@@ -122,6 +124,12 @@
                         <StackPanel>
                             <TextBlock Text="{DynamicResource StrFwBootloaderWarn}" TextWrapping="Wrap"/>
                             <Button x:Name="BootloaderLinkBtn" Content="{DynamicResource StrFwBootloaderLink}" HorizontalAlignment="Left" Margin="0,6,0,0" Padding="8,3" Click="BootloaderLink_Click"/>
+                        </StackPanel>
+                    </Border>
+                    <Border x:Name="BootloaderOfferBox" Style="{StaticResource FwInfoBox}" Visibility="Collapsed">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource StrFwBootloaderOffer}" TextWrapping="Wrap"/>
+                            <Button Content="{DynamicResource StrFwBootloaderLink}" HorizontalAlignment="Left" Margin="0,6,0,0" Padding="8,3" Click="BootloaderLink_Click"/>
                         </StackPanel>
                     </Border>
 
@@ -160,7 +168,7 @@
 
                     <Border x:Name="Esp32SerialBox" Style="{StaticResource FwInfoBox}" Visibility="Collapsed">
                         <StackPanel>
-                            <TextBlock Text="{DynamicResource StrFwEsp32SerialHint}" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="Esp32SerialText" Text="{DynamicResource StrFwEsp32SerialHint}" TextWrapping="Wrap"/>
                             <Button Content="{DynamicResource StrFwOpenFlasher}" HorizontalAlignment="Left" Margin="0,6,0,0" Padding="8,3" Click="OpenFlasher_Click"/>
                         </StackPanel>
                     </Border>

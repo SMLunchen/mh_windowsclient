@@ -73,11 +73,53 @@ public class MessageDbManager : IDisposable
         catch (Exception ex) { Logger.WriteLine($"[MsgDB] InsertDM: {ex.Message}"); }
     }
 
+    /// <summary>True when the channel's history already holds this sender's packet (Store &amp; Forward dedupe).</summary>
+    public bool ContainsChannelMessage(int channelIndex, string channelName, uint fromId, uint packetId)
+    {
+        try { return GetOrCreateChannelDb(channelIndex, channelName).Contains(fromId, packetId); }
+        catch (Exception ex) { Logger.WriteLine($"[MsgDB] ContainsChannel: {ex.Message}"); return false; }
+    }
+
+    /// <summary>True when the DM history already holds this sender's packet (Store &amp; Forward dedupe).</summary>
+    public bool ContainsDmMessage(uint fromId, uint packetId)
+    {
+        try { return GetOrCreateDmDb().Contains(fromId, packetId); }
+        catch (Exception ex) { Logger.WriteLine($"[MsgDB] ContainsDM: {ex.Message}"); return false; }
+    }
+
     /// <summary>Correct a stored DM's text after retroactive PKI decryption.</summary>
     public void UpdateDmMessage(uint packetId, string text)
     {
         try { GetOrCreateDmDb().UpdateMessageText(packetId, text); }
         catch (Exception ex) { Logger.WriteLine($"[MsgDB] UpdateDM: {ex.Message}"); }
+    }
+
+    /// <summary>A node moved to a new number: re-file its messages in every channel DB and in dm.db, so chat
+    /// history and the DM conversation follow the node. Returns the rows changed.</summary>
+    public int RemapNode(uint oldId, uint newId)
+    {
+        int changed = 0;
+        try
+        {
+            foreach (var path in Directory.EnumerateFiles(_baseDir, "channel_*.db"))
+            {
+                var key = Path.GetFileNameWithoutExtension(path)["channel_".Length..];
+                MessageDatabaseService svc;
+                lock (_lock)
+                {
+                    if (!_channelDbs.TryGetValue(key, out svc!))
+                    {
+                        svc = new MessageDatabaseService(path);
+                        _channelDbs[key] = svc;
+                    }
+                }
+                changed += svc.RemapNode(oldId, newId);
+            }
+            if (File.Exists(Path.Combine(_baseDir, "dm.db")))
+                changed += GetOrCreateDmDb().RemapNode(oldId, newId);
+        }
+        catch (Exception ex) { Logger.WriteLine($"[MsgDB] RemapNode: {ex.Message}"); }
+        return changed;
     }
 
     // ── Read ──────────────────────────────────────────────────────────────────

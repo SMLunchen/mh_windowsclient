@@ -26,7 +26,7 @@ public partial class MainWindow : IMeshStickHost
     void IMeshStickHost.ConnectTcp(string host, int port)
     {
         WifiRadioButton.IsChecked = true;            // ConnectionTypeRadio_Changed switches _currentConnectionType to Tcp
-        TcpHostTextBox.Text = host;
+        TcpHostBox.Text = host;
         TcpPortTextBox.Text = port.ToString();
         if (_connectionService?.IsConnected == true) return;
         Connect_Click(ConnectButton, new RoutedEventArgs());

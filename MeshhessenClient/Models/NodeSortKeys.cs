@@ -69,8 +69,9 @@ public static class NodeSortKeys
     public static int RssiGroup(NodeInfo n) => LinkGroup(n, n.Rssi);
     public static double RssiKey(NodeInfo n) => LinkKey(n, n.Rssi);
 
-    public static int BatteryGroup(NodeInfo n) => TryParseNumber(n.Battery, out _) ? 0 : 1;
-    public static double BatteryKey(NodeInfo n) => TryParseNumber(n.Battery, out var v) ? v : 0;
+    // Battery sorts by the level itself; external power (firmware level 101, shown as 🔌) ranks above 100 %.
+    public static int BatteryGroup(NodeInfo n) => n.BatteryValue.HasValue ? 0 : 1;
+    public static double BatteryKey(NodeInfo n) => n.BatteryValue ?? 0;
 
     public static int DistanceGroup(NodeInfo n) => DistanceKm(n.Distance).HasValue ? 0 : 1;
     public static double DistanceKey(NodeInfo n) => DistanceKm(n.Distance) ?? 0;

@@ -10,7 +10,8 @@ public sealed record FirmwareCatalog(
     IReadOnlyList<FirmwareRelease> Releases,
     bool FromCache,
     DateTime? CacheTimestampUtc,
-    string? Error)
+    string? Error,
+    string? BootloaderReleaseTag = null)
 {
     public bool IsEmpty => Hardware.Count == 0 && Releases.Count == 0;
     public IEnumerable<FirmwareRelease> Stable => Releases.Where(r => r.Channel == FirmwareChannel.Stable);
@@ -30,6 +31,7 @@ public sealed class FirmwareCatalogService
 
     private const string HardwareFile = "deviceHardware.json";
     private const string ReleasesFile = "releases.json";
+    private const string MaintenanceFile = "maintenanceUf2.json";
 
     private static readonly JsonSerializerOptions JsonOpts = new() { PropertyNameCaseInsensitive = true };
 
@@ -55,6 +57,9 @@ public sealed class FirmwareCatalogService
             cts.CancelAfter(onlineTimeout);
             var hwTask = _http.GetStringAsync(ApiBaseUrl + "resource/deviceHardware", cts.Token);
             var relTask = _http.GetStringAsync(ApiBaseUrl + "github/firmware/list", cts.Token);
+            // Latest nRF52 bootloader release (otafixReleaseTag). Purely informative, so a failure here
+            // must never cost the catalog: the task is awaited on its own below.
+            var maintTask = _http.GetStringAsync(ApiBaseUrl + "resource/maintenanceUf2", cts.Token);
             await Task.WhenAll(hwTask, relTask);
 
             var hardware = ParseDeviceHardware(hwTask.Result);
@@ -73,8 +78,22 @@ public sealed class FirmwareCatalogService
                 Logger.WriteLine($"[FW] Catalog cache write failed: {ex.Message}");
             }
 
-            Logger.WriteLine($"[FW] Catalog online: {hardware.Count} devices, {releases.Count} releases");
-            return new FirmwareCatalog(hardware, releases, false, DateTime.UtcNow, null);
+            string? bootloaderTag = null;
+            try
+            {
+                var maintenance = await maintTask;
+                bootloaderTag = BootloaderStatus.ParseOtafixReleaseTag(maintenance);
+                if (bootloaderTag != null)
+                    await File.WriteAllTextAsync(Path.Combine(CacheDir, MaintenanceFile), maintenance, ct);
+            }
+            catch (Exception ex)
+            {
+                Logger.WriteLine($"[FW] Bootloader release lookup failed: {ex.Message}");
+            }
+            bootloaderTag ??= ReadCachedBootloaderTag();
+
+            Logger.WriteLine($"[FW] Catalog online: {hardware.Count} devices, {releases.Count} releases, bootloader {bootloaderTag ?? "?"}");
+            return new FirmwareCatalog(hardware, releases, false, DateTime.UtcNow, null, bootloaderTag);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -104,13 +123,27 @@ public sealed class FirmwareCatalogService
             var releases = File.Exists(relPath) ? ParseReleases(File.ReadAllText(relPath)) : Array.Empty<FirmwareRelease>();
             var stamp = File.Exists(hwPath) ? File.GetLastWriteTimeUtc(hwPath) : File.GetLastWriteTimeUtc(relPath);
             Logger.WriteLine($"[FW] Catalog from cache ({stamp:u}): {hardware.Count} devices, {releases.Count} releases");
-            return new FirmwareCatalog(hardware, releases, true, stamp, onlineError);
+            return new FirmwareCatalog(hardware, releases, true, stamp, onlineError, ReadCachedBootloaderTag());
         }
         catch (Exception ex)
         {
             Logger.WriteLine($"[FW] Catalog cache read failed: {ex.Message}");
             return new FirmwareCatalog(Array.Empty<DeviceHardware>(), Array.Empty<FirmwareRelease>(), true, null,
                 onlineError ?? ex.Message);
+        }
+    }
+
+    private string? ReadCachedBootloaderTag()
+    {
+        try
+        {
+            var path = Path.Combine(CacheDir, MaintenanceFile);
+            return File.Exists(path) ? BootloaderStatus.ParseOtafixReleaseTag(File.ReadAllText(path)) : null;
+        }
+        catch (Exception ex)
+        {
+            Logger.WriteLine($"[FW] Bootloader release cache read failed: {ex.Message}");
+            return null;
         }
     }
 

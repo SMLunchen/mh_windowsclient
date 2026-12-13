@@ -39,7 +39,16 @@ public class NodeInfo
     public string Distance { get; set; } = "-";
     public string Snr { get; set; } = "-";
     public string Rssi { get; set; } = "-";
-    public string Battery { get; set; } = "-";
+    /// <summary>Battery column text, always derived from <see cref="BatteryValue"/> so list, tile and LED can
+    /// never disagree: "87%", "🔌" for external power (the firmware reports level 101 when a node is plugged in
+    /// or has no battery at all), "-" when nothing is known. It used to be a separate string that a NodeInfo
+    /// packet without metrics reset to "-" and that showed external power as "101%".</summary>
+    public string Battery => BatteryValue switch
+    {
+        null    => "-",
+        > 100f  => "🔌",
+        var v   => $"{v:F0}%",
+    };
     public string LastSeen { get; set; } = "-";
     public DateTime? LastSeenDateTime { get; set; }
     public uint NodeId { get; set; }
@@ -62,7 +71,13 @@ public class NodeInfo
     public bool IsFavorite { get; set; }                  // Marked as favorite (synced with device)
     public string HardwareModel { get; set; } = string.Empty;
     public bool PkiKeyKnown { get; set; }
-    public string PkiKeyIcon => PkiKeyKnown ? "🔑" : "";
+    /// <summary>The node signs its broadcasts with XEdDSA (device NodeDB flag has_xeddsa_signed, FW 2.8, or a
+    /// packet of it the radio verified while we were connected). Sticky, like the firmware's own bit.</summary>
+    public bool SignsPackets { get; set; }
+    /// <summary>The user compared this node's key by hand (device NodeDB flag is_key_manually_verified,
+    /// set by the firmware's key verification). The device drops it when the key changes.</summary>
+    public bool KeyVerified { get; set; }
+    public string PkiKeyIcon => (PkiKeyKnown ? (KeyVerified ? "🔐" : "🔑") : "") + (SignsPackets ? "🔏" : "");
     public string SignalTrendColor { get; set; } = string.Empty;  // "" | "#4CAF50" | "#FFC107" | "#F44336"
 
     // Live values for 3-dot node-list indicators (set when packets/telemetry arrive)

@@ -227,4 +227,47 @@ public class NodeKeyService
             return _entries.TryGetValue(nodeId, out var e) ? e : null;
         }
     }
+
+    // ── Identity moves (FW 2.8: node number = crc32(public key)) ─────────────
+
+    /// <summary>Other node numbers this exact public key is stored under — the trace a node leaves when it
+    /// reappears under a new number with its old key.</summary>
+    public List<uint> FindNodesByKey(byte[] publicKey, uint exceptNodeId)
+    {
+        if (publicKey == null || publicKey.Length == 0) return new();
+        var b64 = Convert.ToBase64String(publicKey);
+        lock (_lock)
+        {
+            return _entries.Values
+                .Where(e => e.NodeId != exceptNodeId && e.PublicKeyBase64 == b64)
+                .Select(e => e.NodeId).ToList();
+        }
+    }
+
+    /// <summary>Move the entry of a renumbered node: the key now belongs to <paramref name="newNodeId"/>, the
+    /// old number is dropped. An entry the new number already has keeps its key; the earliest "first seen"
+    /// survives either way.</summary>
+    public void Rename(uint oldNodeId, uint newNodeId)
+    {
+        lock (_lock)
+        {
+            if (!_entries.Remove(oldNodeId, out var old)) return;
+            if (_entries.TryGetValue(newNodeId, out var current))
+                _entries[newNodeId] = current with { FirstSeen = old.FirstSeen < current.FirstSeen ? old.FirstSeen : current.FirstSeen };
+            else
+                _entries[newNodeId] = old with { NodeId = newNodeId };
+            SaveAll();
+        }
+    }
+
+    /// <summary>Forget a node number (its identity moved without the key coming along, or it was retired).</summary>
+    public bool Remove(uint nodeId)
+    {
+        lock (_lock)
+        {
+            if (!_entries.Remove(nodeId)) return false;
+            SaveAll();
+            return true;
+        }
+    }
 }

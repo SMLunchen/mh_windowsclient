@@ -25,6 +25,21 @@ public static class BleAddress
 
     public static string Format(ulong address) =>
         string.Join(":", BitConverter.GetBytes(address).Take(6).Reverse().Select(b => b.ToString("X2")));
+
+    /// <summary>Parses "AA:BB:CC:DD:EE:FF" as the firmware reports it in <c>DeviceMetadata.ble_address</c>
+    /// (also accepts '-' or no separator). An all-zero or all-FF address counts as not reported.</summary>
+    public static bool TryParse(string? text, out ulong address)
+    {
+        address = 0;
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        var hex = text.Trim().Replace(":", "").Replace("-", "");
+        if (hex.Length != 12) return false;
+        if (!ulong.TryParse(hex, System.Globalization.NumberStyles.AllowHexSpecifier,
+                System.Globalization.CultureInfo.InvariantCulture, out var value)) return false;
+        if (value == 0 || value == 0xFFFFFFFFFFFFUL) return false;
+        address = value;
+        return true;
+    }
 }
 
 /// <summary>One advertisement sighting, merged over all packets seen from that address during a scan.

@@ -110,6 +110,9 @@ public class MessageItem : INotifyPropertyChanged
     /// for — i.e. the "request key / decrypt" action can do something.</summary>
     public bool CanRetryDecrypt => IsEncrypted && _pkiCipher is { Length: > 0 };
     public bool IsViaMqtt { get; set; } = false;
+    /// <summary>A Store &amp; Forward router replayed this message from its history. Not stored: it only
+    /// tells the intake to check whether an earlier session already filed the message.</summary>
+    public bool IsStoreForwardReplay { get; set; }
 
     // Observable so a message from an "Unknown" sender updates in place once the
     // node's NodeInfo arrives.
@@ -193,6 +196,28 @@ public class MessageItem : INotifyPropertyChanged
     public uint RelayNode { get; private set; }
     /// <summary>Routing error of the NAK that failed this message; None when it did not fail by NAK.</summary>
     public Meshtastic.Protobufs.Routing.Types.Error DeliveryError { get; private set; }
+    /// <summary>Bearer the relay's copy was overheard on (implicit ack, FW 2.8.3+); Unknown on older firmware.</summary>
+    public RelayBearer RelayBearer { get; private set; }
+
+    /// <summary>" · heard on LoRa" / " · only heard via MQTT …" for the status tooltip; empty when unknown.</summary>
+    private string RelayBearerSuffix => RelayBearer switch
+    {
+        RelayBearer.Lora => " · " + Loc("StrMsgRelayViaLora"),
+        RelayBearer.Mqtt => " · " + Loc("StrMsgRelayViaMqtt"),
+        RelayBearer.Udp  => " · " + Loc("StrMsgRelayViaUdp"),
+        _ => string.Empty,
+    };
+
+    /// <summary>Failure text: the localized reason behind the NAK plus its wire name in brackets.</summary>
+    private string FailedTooltip
+    {
+        get
+        {
+            var hint = RoutingErrorText.Hint(DeliveryError);
+            var name = RoutingErrorText.WireName(DeliveryError);
+            return hint.Length > 0 ? $"{Loc("StrMsgFailed")}\n{hint} [{name}]" : $"{Loc("StrMsgFailed")} [{name}]";
+        }
+    }
 
     /// <summary>Apply a routing ACK/NAK for one of our packets, with the rules of the Android app
     /// (<c>MeshDataHandlerImpl.handleAckNak</c>): only an ack from the node we ADDRESSED is a receipt
@@ -220,6 +245,14 @@ public class MessageItem : INotifyPropertyChanged
         if (u.IsAck)
         {
             if (!receipt && u.RelayNode != 0) RelayNode = u.RelayNode;
+            // The implicit ack names the bearer its copy was overheard on (FW 2.8.3+). A broadcast has only
+            // implicit acks, a DM's receipt comes from the peer and says nothing about a relay. LoRa wins over
+            // a copy that only came back through MQTT/UDP: once heard on the air the retries are over.
+            if (broadcast || !receipt)
+            {
+                var bearer = u.Transport.ToRelayBearer();
+                if (bearer != RelayBearer.Unknown && RelayBearer != RelayBearer.Lora) RelayBearer = bearer;
+            }
             DeliveryError = Meshtastic.Protobufs.Routing.Types.Error.None;
             Status = receipt ? SendState.Delivered : SendState.Relayed;
             return true;
@@ -261,14 +294,14 @@ public class MessageItem : INotifyPropertyChanged
     {
         SendState.Sending   => Loc("StrMsgSending"),
         SendState.Sent      => Loc("StrMsgSent"),
-        SendState.Relayed when RelayNode != 0 => $"{Loc("StrMsgRelayed")} (…{RelayNode:x2})",
-        SendState.Relayed   => Loc("StrMsgRelayed"),
+        SendState.Relayed when RelayNode != 0 => $"{Loc("StrMsgRelayed")} (…{RelayNode:x2}){RelayBearerSuffix}",
+        SendState.Relayed   => Loc("StrMsgRelayed") + RelayBearerSuffix,
         SendState.Delivered when AckVerified         => $"{Loc("StrMsgDelivered")} – {Loc("StrMsgAckVerified")}",
         SendState.Delivered when AckForged           => $"{Loc("StrMsgDelivered")} – {Loc("StrMsgAckForged")}",
         SendState.Delivered when _ackProofStatus == 3 => $"{Loc("StrMsgDelivered")} – {Loc("StrMsgAckNoKey")}",
-        SendState.Delivered => Loc("StrMsgDelivered"),
+        SendState.Delivered => Loc("StrMsgDelivered") + RelayBearerSuffix,
         SendState.Failed when DeliveryError != Meshtastic.Protobufs.Routing.Types.Error.None
-                            => $"{Loc("StrMsgFailed")} [{DeliveryError}]",
+                            => FailedTooltip,
         SendState.Failed    => Loc("StrMsgFailed"),
         _ => string.Empty,
     };
@@ -298,6 +331,39 @@ public class MessageItem : INotifyPropertyChanged
         get => _mentionsMe;
         set { _mentionsMe = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(MentionsMe))); }
     }
+
+    /// <summary>The radio verified this packet's XEdDSA signature against the sender's public key
+    /// (MeshPacket.xeddsa_signed, FW 2.8): the text really comes from the node holding that key. False says
+    /// nothing bad — with the default policy nobody signs, and DMs are authenticated by PKI instead.</summary>
+    private bool _isSigned;
+    public bool IsSigned
+    {
+        get => _isSigned;
+        set
+        {
+            _isSigned = value;
+            foreach (var p in new[] { nameof(IsSigned), nameof(SignedTooltip) })
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(p));
+        }
+    }
+    public string SignedGlyph => "\U0001F50F"; // 🔏
+    public string SignedTooltip => _isSigned ? Loc("StrMsgSignedTooltip") : string.Empty;
+
+    /// <summary>The sender's client marked the packet as written by automation (Data.bitfield bit 2,
+    /// protobufs 2.8.4): a bot or a script, not a person. Self-reported, so it only ever informs.</summary>
+    private bool _isAutomated;
+    public bool IsAutomated
+    {
+        get => _isAutomated;
+        set
+        {
+            _isAutomated = value;
+            foreach (var p in new[] { nameof(IsAutomated), nameof(AutomatedTooltip) })
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(p));
+        }
+    }
+    public string AutomatedGlyph => "\U0001F916"; // 🤖
+    public string AutomatedTooltip => _isAutomated ? Loc("StrMsgAutomatedTooltip") : string.Empty;
 
     public bool HasPkiGlyph => _isPki >= 0;
     public string PkiGlyph => _isPki switch { 1 => "\U0001F512", 0 => "\U0001F513", _ => string.Empty }; // 🔒 / 🔓

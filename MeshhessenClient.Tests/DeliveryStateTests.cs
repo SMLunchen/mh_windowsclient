@@ -61,7 +61,67 @@ public class DeliveryStateTests
         Assert.True(m.ApplyDelivery(Nak(Dest, Routing.Types.Error.PkiUnknownPubkey)));
         Assert.Equal(SendState.Failed, m.Status);
         Assert.True(m.CanResend);
-        Assert.Contains("PkiUnknownPubkey", m.StatusTooltip);
+        Assert.Contains("PKI_UNKNOWN_PUBKEY", m.StatusTooltip);   // the wire name, as the firmware log prints it
+    }
+
+    // ── Relay bearer (FW 2.8.3: the implicit ack carries the transport its copy was overheard on) ──
+
+    private static DeliveryUpdate RelayAck(MeshPacket.Types.TransportMechanism transport, uint id = 1000) =>
+        new(id, Me, Routing.Types.Error.None, 0, 0x7A, transport);
+
+    [Fact]
+    public void Relay_bearer_follows_the_implicit_acks_transport_and_lora_wins()
+    {
+        var m = Dm();
+        Assert.Equal(RelayBearer.Unknown, m.RelayBearer);
+
+        m.ApplyDelivery(RelayAck(MeshPacket.Types.TransportMechanism.TransportInternal));   // firmware before 2.8.3
+        Assert.Equal(RelayBearer.Unknown, m.RelayBearer);
+
+        m.ApplyDelivery(RelayAck(MeshPacket.Types.TransportMechanism.TransportMqtt));
+        Assert.Equal(SendState.Relayed, m.Status);
+        Assert.Equal(RelayBearer.Mqtt, m.RelayBearer);
+
+        m.ApplyDelivery(RelayAck(MeshPacket.Types.TransportMechanism.TransportLoraAlt1));
+        Assert.Equal(RelayBearer.Lora, m.RelayBearer);
+
+        m.ApplyDelivery(RelayAck(MeshPacket.Types.TransportMechanism.TransportMqtt));        // a later MQTT copy
+        Assert.Equal(RelayBearer.Lora, m.RelayBearer);                                       // …does not demote it
+    }
+
+    [Fact]
+    public void The_receipt_of_a_dm_says_nothing_about_a_relay_but_a_broadcast_records_the_bearer()
+    {
+        var dm = Dm();
+        dm.ApplyDelivery(new DeliveryUpdate(1000, Dest, Routing.Types.Error.None, 0, 0,
+            MeshPacket.Types.TransportMechanism.TransportLora));
+        Assert.Equal(SendState.Delivered, dm.Status);
+        Assert.Equal(RelayBearer.Unknown, dm.RelayBearer);
+
+        var broadcast = new MessageItem { IsOwnMessage = true, Id = 1000, FromId = Me, ToId = 0xFFFFFFFF, Status = SendState.Sent };
+        broadcast.ApplyDelivery(RelayAck(MeshPacket.Types.TransportMechanism.TransportMulticastUdp));
+        Assert.Equal(SendState.Delivered, broadcast.Status);
+        Assert.Equal(RelayBearer.Udp, broadcast.RelayBearer);
+    }
+
+    [Fact]
+    public void Transport_maps_to_bearer()
+    {
+        Assert.Equal(RelayBearer.Lora, MeshPacket.Types.TransportMechanism.TransportLora.ToRelayBearer());
+        Assert.Equal(RelayBearer.Lora, MeshPacket.Types.TransportMechanism.TransportLoraAlt3.ToRelayBearer());
+        Assert.Equal(RelayBearer.Mqtt, MeshPacket.Types.TransportMechanism.TransportMqtt.ToRelayBearer());
+        Assert.Equal(RelayBearer.Udp, MeshPacket.Types.TransportMechanism.TransportUnicastUdp.ToRelayBearer());
+        Assert.Equal(RelayBearer.Unknown, MeshPacket.Types.TransportMechanism.TransportApi.ToRelayBearer());
+    }
+
+    [Fact]
+    public void Routing_error_names_are_printed_as_on_the_wire()
+    {
+        Assert.Equal("MAX_RETRANSMIT", RoutingErrorText.WireName(Routing.Types.Error.MaxRetransmit));
+        Assert.Equal("PKI_SEND_FAIL_PUBLIC_KEY", RoutingErrorText.WireName(Routing.Types.Error.PkiSendFailPublicKey));
+        Assert.Equal("ADMIN_PUBLIC_KEY_UNAUTHORIZED", RoutingErrorText.WireName(Routing.Types.Error.AdminPublicKeyUnauthorized));
+        Assert.Equal("StrNakRateLimitExceeded", RoutingErrorText.Key(Routing.Types.Error.RateLimitExceeded));
+        Assert.Equal(string.Empty, RoutingErrorText.Describe(Routing.Types.Error.None));
     }
 
     [Fact]

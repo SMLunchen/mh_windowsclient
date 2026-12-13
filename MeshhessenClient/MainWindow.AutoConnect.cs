@@ -39,7 +39,7 @@ public partial class MainWindow
                     break;
 
                 case Services.ConnectionType.Tcp:
-                    var host = TcpHostTextBox?.Text?.Trim();
+                    var host = TcpHostBox?.Text?.Trim();
                     if (string.IsNullOrEmpty(host))
                     {
                         Services.Logger.WriteLine("[AutoConnect] no TCP host stored — not connecting");

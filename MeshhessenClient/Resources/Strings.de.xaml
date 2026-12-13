@@ -9,6 +9,7 @@
     <sys:String x:Key="StrSave">Speichern</sys:String>
     <sys:String x:Key="StrCancel">Abbrechen</sys:String>
     <sys:String x:Key="StrClose">Schließen</sys:String>
+    <sys:String x:Key="StrDeprecated">veraltet</sys:String>
 
     <!-- Tab headers (with icons) -->
     <sys:String x:Key="StrTabMessages">📨 Nachrichten</sys:String>
@@ -237,6 +238,54 @@
     <sys:String x:Key="StrEnvAmmonium">Ammonium</sys:String>
     <sys:String x:Key="StrEnvBod">Biochem. Sauerstoffbedarf</sys:String>
     <sys:String x:Key="StrEnvSolarIrradiance">Sonneneinstrahlung</sys:String>
+    <!-- Air quality (AirQualityMetrics) -->
+    <sys:String x:Key="StrEnvPm10">Feinstaub PM1.0</sys:String>
+    <sys:String x:Key="StrEnvPm25">Feinstaub PM2.5</sys:String>
+    <sys:String x:Key="StrEnvPm40">Feinstaub PM4.0</sys:String>
+    <sys:String x:Key="StrEnvPm100">Feinstaub PM10</sys:String>
+    <sys:String x:Key="StrEnvCo2">CO₂</sys:String>
+    <sys:String x:Key="StrEnvVocIdx">VOC-Index</sys:String>
+    <sys:String x:Key="StrEnvNoxIdx">NOx-Index</sys:String>
+    <sys:String x:Key="StrEnvFormaldehyde">Formaldehyd</sys:String>
+    <sys:String x:Key="StrEnvPm10Env">PM1.0 (Umgebungswert)</sys:String>
+    <sys:String x:Key="StrEnvPm25Env">PM2.5 (Umgebungswert)</sys:String>
+    <sys:String x:Key="StrEnvPm100Env">PM10 (Umgebungswert)</sys:String>
+    <sys:String x:Key="StrEnvParticles03">Partikel &gt; 0,3 µm</sys:String>
+    <sys:String x:Key="StrEnvParticles05">Partikel &gt; 0,5 µm</sys:String>
+    <sys:String x:Key="StrEnvParticles10">Partikel &gt; 1,0 µm</sys:String>
+    <sys:String x:Key="StrEnvParticles25">Partikel &gt; 2,5 µm</sys:String>
+    <sys:String x:Key="StrEnvParticles40">Partikel &gt; 4,0 µm</sys:String>
+    <sys:String x:Key="StrEnvParticles50">Partikel &gt; 5,0 µm</sys:String>
+    <sys:String x:Key="StrEnvParticles100">Partikel &gt; 10 µm</sys:String>
+    <sys:String x:Key="StrEnvParticlesTps">Typische Partikelgröße</sys:String>
+    <sys:String x:Key="StrEnvCo2Temp">Temperatur (CO₂-Sensor)</sys:String>
+    <sys:String x:Key="StrEnvCo2Humidity">Luftfeuchte (CO₂-Sensor)</sys:String>
+    <sys:String x:Key="StrEnvFormTemp">Temperatur (Formaldehyd-Sensor)</sys:String>
+    <sys:String x:Key="StrEnvFormHumidity">Luftfeuchte (Formaldehyd-Sensor)</sys:String>
+    <sys:String x:Key="StrEnvPmTemp">Temperatur (Feinstaub-Sensor)</sys:String>
+    <sys:String x:Key="StrEnvPmHumidity">Luftfeuchte (Feinstaub-Sensor)</sys:String>
+    <!-- Power (PowerMetrics + voltage/current of an environment sensor) -->
+    <sys:String x:Key="StrEnvCh1Voltage">Strommessung Kanal 1 – Spannung</sys:String>
+    <sys:String x:Key="StrEnvCh1Current">Strommessung Kanal 1 – Strom</sys:String>
+    <sys:String x:Key="StrEnvCh2Voltage">Strommessung Kanal 2 – Spannung</sys:String>
+    <sys:String x:Key="StrEnvCh2Current">Strommessung Kanal 2 – Strom</sys:String>
+    <sys:String x:Key="StrEnvCh3Voltage">Strommessung Kanal 3 – Spannung</sys:String>
+    <sys:String x:Key="StrEnvCh3Current">Strommessung Kanal 3 – Strom</sys:String>
+    <sys:String x:Key="StrEnvSensorVoltage">Sensor-Spannung</sys:String>
+    <sys:String x:Key="StrEnvSensorCurrent">Sensor-Strom</sys:String>
+    <!-- Health (HealthMetrics) -->
+    <sys:String x:Key="StrEnvHeartBpm">Herzfrequenz</sys:String>
+    <sys:String x:Key="StrEnvSpo2">Sauerstoffsättigung (SpO₂)</sys:String>
+    <sys:String x:Key="StrEnvBodyTemp">Körpertemperatur</sys:String>
+    <!-- Host (HostMetrics, meshtasticd) -->
+    <sys:String x:Key="StrEnvHostUptime">Host – Laufzeit</sys:String>
+    <sys:String x:Key="StrEnvHostFreeMem">Host – freier Arbeitsspeicher</sys:String>
+    <sys:String x:Key="StrEnvHostDisk1">Host – freier Speicherplatz 1</sys:String>
+    <sys:String x:Key="StrEnvHostDisk2">Host – freier Speicherplatz 2</sys:String>
+    <sys:String x:Key="StrEnvHostDisk3">Host – freier Speicherplatz 3</sys:String>
+    <sys:String x:Key="StrEnvHostLoad1">Host – Last (1 min)</sys:String>
+    <sys:String x:Key="StrEnvHostLoad5">Host – Last (5 min)</sys:String>
+    <sys:String x:Key="StrEnvHostLoad15">Host – Last (15 min)</sys:String>
     <sys:String x:Key="StrEnvDistance">Distanz</sys:String>
     <sys:String x:Key="StrEnvWeight">Gewicht</sys:String>
     <sys:String x:Key="StrDownloadVectorTiles">Vektor-Paket herunterladen…</sys:String>
@@ -660,20 +709,152 @@
 
     <!-- Security: packet signature policy (FW 2.8) -->
     <sys:String x:Key="StrSecSignaturePolicy">Paket-Signaturen (Firmware 2.8)</sys:String>
-    <sys:String x:Key="StrSecSigPolicyCompatible">Kompatibel – unsignierte Pakete akzeptieren (Standard)</sys:String>
-    <sys:String x:Key="StrSecSigPolicyBalanced">Ausgewogen – signierte bevorzugen, unsignierte weiter annehmen</sys:String>
-    <sys:String x:Key="StrSecSigPolicyStrict">Strikt – nur verifizierte Signaturen/PKI (ältere Nodes werden ignoriert!)</sys:String>
-    <sys:String x:Key="StrNcDescSecSignaturePolicy">Wie das Gerät mit kryptografisch signierten Paketen umgeht (benötigt Firmware 2.8). Eine prüfbar falsche Signatur wird immer verworfen. Empfehlung: Kompatibel, solange ältere Nodes im Netz sind.</sys:String>
+    <sys:String x:Key="StrSecSigPolicyCompatible">Kompatibel – nicht signieren, unsignierte Pakete annehmen (Standard)</sys:String>
+    <sys:String x:Key="StrSecSigPolicyBalanced">Ausgewogen – eigene Broadcasts signieren, unsignierte weiter annehmen</sys:String>
+    <sys:String x:Key="StrSecSigPolicyStrict">Strikt – signieren und unsignierte Pakete verwerfen (ältere Nodes werden ignoriert!)</sys:String>
+    <sys:String x:Key="StrNcDescSecSignaturePolicy">Legt fest, ob das Gerät seine eigenen Pakete signiert (XEdDSA) und welche empfangenen es annimmt (benötigt Firmware 2.8). Kompatibel signiert nie. Ausgewogen und Strikt signieren Broadcasts sowie Node-Info und Position; die Signatur kostet 64 Byte, eine dafür zu lange Nachricht geht unsigniert raus. Ausgewogen nimmt Unsigniertes weiter an, übernimmt aber von einem Node, der schon signiert hat, keine unsignierte Namens- oder Rollenänderung mehr. Strikt verwirft Unsigniertes – ausgenommen PKI-Direktnachrichten, AEAD-Kanäle, Bestätigungen, Traceroutes und die Schlüsselprüfung. Eine prüfbar falsche Signatur wird in jedem Modus verworfen. Empfehlung: Kompatibel, solange Relais mit Firmware vor 2.8 im Netz sind – die entfernen Signaturen beim Weiterleiten.</sys:String>
     <sys:String x:Key="StrMsgAckVerified">Empfangsbestätigung kryptografisch verifiziert 🛡</sys:String>
     <sys:String x:Key="StrMsgAckForged">Empfangsbestätigung mit UNGÜLTIGER Signatur – möglicherweise gefälscht!</sys:String>
     <sys:String x:Key="StrMsgAckNoKey">Empfangsbestätigung nicht prüfbar (kein Schlüssel)</sys:String>
+    <sys:String x:Key="StrMsgSignedTooltip">Signiert – dein Funkgerät hat die Signatur (XEdDSA) gegen den Public Key des Absenders geprüft. Die Nachricht stammt von dem Node, der diesen Schlüssel besitzt.</sys:String>
+    <sys:String x:Key="StrMsgAutomatedTooltip">Automatisch gesendet – das Programm des Absenders gibt an, dass ein Bot oder Skript diese Nachricht geschrieben hat, kein Mensch. Die Angabe stammt vom Absender selbst und ist nicht überprüfbar.</sys:String>
+    <sys:String x:Key="StrNodeKeyColumnTip">🔑 Public Key bekannt – PKI-Direktnachrichten möglich&#10;🔐 Schlüssel von Hand geprüft&#10;🔏 Node signiert seine Pakete (Firmware 2.8)</sys:String>
+    <sys:String x:Key="StrNiSignsPackets">🔏 signiert seine Pakete</sys:String>
+    <sys:String x:Key="StrNiKeyVerified">🔐 Schlüssel von Hand geprüft</sys:String>
+    <sys:String x:Key="StrKvMenu">🔐 Schlüssel prüfen…</sys:String>
+    <sys:String x:Key="StrKvMenuTip">Vergleicht den Schlüssel dieses Nodes mit dessen Besitzer. Beide Seiten müssen dabei sein und sich auf einem zweiten Weg verständigen können.</sys:String>
+    <sys:String x:Key="StrKvTitle">Schlüssel prüfen</sys:String>
+    <sys:String x:Key="StrKvNotConnected">Nicht verbunden – die Schlüsselprüfung braucht eine Geräteverbindung</sys:String>
+    <sys:String x:Key="StrKvRequesting">Anfrage an {0} gesendet. Warte auf die Antwort …</sys:String>
+    <sys:String x:Key="StrKvRequestingHint">Der Node muss erreichbar sein. Er nimmt höchstens eine Anfrage pro Minute an.</sys:String>
+    <sys:String x:Key="StrKvEnterNumber">{0} zeigt jetzt eine sechsstellige Sicherheitsnummer an. Lass sie dir auf einem zweiten Weg nennen, zum Beispiel persönlich oder am Telefon, und gib sie hier ein.</sys:String>
+    <sys:String x:Key="StrKvTimeoutHint">Das Gerät beendet die Prüfung nach 60 Sekunden ohne Eingabe.</sys:String>
+    <sys:String x:Key="StrKvSubmit">Weiter</sys:String>
+    <sys:String x:Key="StrKvNumberInvalid">Bitte die sechsstellige Nummer eingeben.</sys:String>
+    <sys:String x:Key="StrKvNumberWrong">Die Nummer passt nicht zur Antwort des anderen Nodes. Bitte erneut eingeben.</sys:String>
+    <sys:String x:Key="StrKvChecking">Die Nummer wird geprüft …</sys:String>
+    <sys:String x:Key="StrKvShowNumber">{0} möchte die Schlüssel prüfen. Nenne der Person diese Sicherheitsnummer:</sys:String>
+    <sys:String x:Key="StrKvShowNumberHint">Gib die Nummer auf einem zweiten Weg weiter, zum Beispiel persönlich oder am Telefon. Sende sie nicht über das Mesh. Kennst du die Person nicht, brich ab.</sys:String>
+    <sys:String x:Key="StrKvCompare">Vergleiche diesen Prüfcode mit dem, den {0} sieht:</sys:String>
+    <sys:String x:Key="StrKvCodeUnknown">Der Prüfcode lässt sich hier nicht berechnen, weil der Schlüssel von {0} noch nicht bekannt war. Lies ihn am Display deines Geräts ab und vergleiche ihn mit dem der Gegenseite.</sys:String>
+    <sys:String x:Key="StrKvCompareHint">Bestätige nur, wenn beide Codes Zeichen für Zeichen gleich sind. Groß- und Kleinschreibung zählt.</sys:String>
+    <sys:String x:Key="StrKvAccept">Codes sind gleich</sys:String>
+    <sys:String x:Key="StrKvReject">Codes sind verschieden</sys:String>
+    <sys:String x:Key="StrKvDoneOk">Der Schlüssel von {0} ist jetzt als geprüft markiert.</sys:String>
+    <sys:String x:Key="StrKvDoneRejected">Prüfung abgelehnt. Der Schlüssel bleibt ungeprüft.</sys:String>
+    <sys:String x:Key="StrKvNoAnswer">Keine Antwort von {0}. Der Node ist nicht erreichbar, gerade mit einer anderen Prüfung beschäftigt oder seine Firmware kennt die Schlüsselprüfung nicht.</sys:String>
+    <sys:String x:Key="StrKvExpired">Die Prüfung ist abgelaufen. Das Gerät beendet sie nach 60 Sekunden ohne Fortschritt.</sys:String>
+    <sys:String x:Key="StrKvLicensed">Im lizenzierten Betrieb (Amateurfunk) gibt es keine Schlüsselprüfung.</sys:String>
+    <sys:String x:Key="StrKvSendFailed">Senden an das Gerät fehlgeschlagen: {0}</sys:String>
+    <sys:String x:Key="StrKvIncomingToast">Schlüsselprüfung mit {0}</sys:String>
+
+    <!-- Relay bearer of the implicit ack (FW 2.8.3) -->
+    <sys:String x:Key="StrMsgRelayViaLora">per Funk gehört</sys:String>
+    <sys:String x:Key="StrMsgRelayViaMqtt">nur über MQTT gehört, die Funk-Wiederholungen laufen weiter</sys:String>
+    <sys:String x:Key="StrMsgRelayViaUdp">nur über das lokale Netz (UDP) gehört, die Funk-Wiederholungen laufen weiter</sys:String>
+
+    <!-- Routing NAK reasons (Routing.Error) -->
+    <sys:String x:Key="StrNakNoRoute">Kein Weg zum Empfänger bekannt.</sys:String>
+    <sys:String x:Key="StrNakGotNak">Ein Node auf dem Weg hat die Zustellung abgelehnt.</sys:String>
+    <sys:String x:Key="StrNakTimeout">Zeitüberschreitung – keine Antwort.</sys:String>
+    <sys:String x:Key="StrNakNoInterface">Der Node konnte das Paket nicht aussenden – Senden ist abgeschaltet oder die Region ist nicht gesetzt.</sys:String>
+    <sys:String x:Key="StrNakMaxRetransmit">Trotz aller Wiederholungen keine Bestätigung – der Empfänger ist nicht erreichbar oder die Strecke ist ausgelastet.</sys:String>
+    <sys:String x:Key="StrNakNoChannel">Der Empfänger konnte das Paket nicht entschlüsseln: Kanal oder Schlüssel passen nicht. Bei einer Direktnachricht hat er meist noch einen alten Schlüssel von dir (z. B. nach Werksreset oder Neuflashen) – er muss deinen Node bei sich löschen und neu kennenlernen.</sys:String>
+    <sys:String x:Key="StrNakTooLarge">Das Paket ist zu groß für die Funkstrecke.</sys:String>
+    <sys:String x:Key="StrNakNoResponse">Der Empfänger hat die Anfrage erhalten, aber nicht beantwortet.</sys:String>
+    <sys:String x:Key="StrNakDutyCycleLimit">Sendezeit-Limit (Duty Cycle) erreicht – der Node darf gerade nicht senden. Später erneut versuchen.</sys:String>
+    <sys:String x:Key="StrNakBadRequest">Der Node hat die Anfrage als ungültig abgelehnt.</sys:String>
+    <sys:String x:Key="StrNakNotAuthorized">Nicht berechtigt.</sys:String>
+    <sys:String x:Key="StrNakPkiFailed">Die Verschlüsselung für den Empfänger ist fehlgeschlagen (PKI).</sys:String>
+    <sys:String x:Key="StrNakPkiUnknownPubkey">Der Empfänger kennt deinen Schlüssel noch nicht. Dein Node hat ihm seine Node-Info nachgeschickt – einfach erneut senden.</sys:String>
+    <sys:String x:Key="StrNakAdminBadSessionKey">Der Admin-Sitzungsschlüssel ist abgelaufen oder ungültig – Vorgang wiederholen.</sys:String>
+    <sys:String x:Key="StrNakAdminPublicKeyUnauthorized">Dein Schlüssel ist am Ziel-Node nicht als Admin-Schlüssel hinterlegt.</sys:String>
+    <sys:String x:Key="StrNakRateLimitExceeded">Zu viele Anfragen in kurzer Zeit – der Node hat diese hier verworfen. Kurz warten.</sys:String>
+    <sys:String x:Key="StrNakPkiSendFailPublicKey">Der Node hat keinen Public Key des Empfängers und hat nichts gesendet. Erst die Benutzer-Info des Empfängers anfordern.</sys:String>
+
+    <sys:String x:Key="StrRequestRefusedTitle">Anfrage an {0} abgelehnt</sys:String>
+
+    <!-- Node identity (FW 2.8: node number = crc32(public key)) -->
+    <sys:String x:Key="StrNodeRenumberedTitle">Node unter neuer Nummer</sys:String>
+    <sys:String x:Key="StrNodeRenumberedText">{0} hat jetzt die Nummer {2} (vorher {1}). Firmware 2.8 leitet die Node-Nummer aus dem Schlüssel ab. Verlauf, Telemetrie, Notiz, Farbe und Favorit sind mit umgezogen.</sys:String>
+    <sys:String x:Key="StrNodeRenumberedOwnTitle">Dein Node hat eine neue Nummer</sys:String>
+    <sys:String x:Key="StrNodeRenumberedOwnText">{0}: {2} statt {1}. Firmware 2.8 leitet die Node-Nummer aus dem Schlüssel ab – sie ändert sich mit dem Upgrade auf 2.8, einem Werksreset oder einem neuen Schlüssel. Deine Nachrichten und der Telemetrie-Verlauf sind mit umgezogen; andere Nodes lernen die neue Nummer mit deiner nächsten Node-Info.</sys:String>
+
+    <!-- Device notices (ClientNotification.NotificationType, FW 2.8.3): first line = title, rest = text -->
+    <sys:String x:Key="StrCnUnset">Meldung vom Gerät</sys:String>
+    <sys:String x:Key="StrCnPositionSharingDisabled">Standortfreigabe aus&#10;Die Position wurde nicht gesendet: Auf diesem Kanal ist die Standortfreigabe abgeschaltet.</sys:String>
+    <sys:String x:Key="StrCnTracerouteRateLimited">Traceroute gebremst&#10;Das Gerät erlaubt nur einen Traceroute alle 30 Sekunden.</sys:String>
+    <sys:String x:Key="StrCnTracerouteBroadcastRejected">Broadcast-Traceroute abgelehnt&#10;Ein Traceroute über mehrere Hops an alle Nodes ist nicht erlaubt.</sys:String>
+    <sys:String x:Key="StrCnDutyCycleLimitExceeded">Sendezeit-Limit erreicht&#10;Das Duty-Cycle-Limit ist überschritten. Das Gerät sendet erst wieder, wenn Sendezeit frei ist.</sys:String>
+    <sys:String x:Key="StrCnPositionSentSleeping">Position gesendet, Gerät schläft&#10;Der Tracker hat seine Position gesendet und schläft bis zur nächsten Aussendung.</sys:String>
+    <sys:String x:Key="StrCnTelemetrySentSleeping">Telemetrie gesendet, Gerät schläft&#10;Der Sensor hat seine Telemetrie gesendet und schläft bis zum nächsten Intervall.</sys:String>
+    <sys:String x:Key="StrCnKeyVerificationNumberInform">Schlüsselprüfung: Sicherheitsnummer&#10;Gib diese Sicherheitsnummer der Person, die deinen Schlüssel prüft.</sys:String>
+    <sys:String x:Key="StrCnKeyVerificationNumberRequest">Schlüsselprüfung: Nummer eingeben&#10;Der andere Node zeigt eine Sicherheitsnummer an, die jetzt eingegeben werden muss.</sys:String>
+    <sys:String x:Key="StrCnKeyVerificationFinalIncoming">Schlüsselprüfung bestätigen (eingehend)&#10;Vergleiche den Prüfcode mit dem des anderen Nodes, um die Schlüsselprüfung abzuschließen.</sys:String>
+    <sys:String x:Key="StrCnKeyVerificationFinalOutgoing">Schlüsselprüfung bestätigen (ausgehend)&#10;Vergleiche den Prüfcode mit dem des anderen Nodes, um die Schlüsselprüfung abzuschließen.</sys:String>
+    <sys:String x:Key="StrCnKeyVerificationLicensedUnavailable">Schlüsselprüfung nicht verfügbar&#10;Im lizenzierten Betrieb (Amateurfunk) gibt es keine Schlüsselprüfung.</sys:String>
+    <sys:String x:Key="StrCnDuplicatedPublicKey">Public Key doppelt vergeben&#10;Ein anderes Gerät sendet mit deinem Public Key. Dein Schlüssel könnte kompromittiert sein – erzeuge am besten einen neuen.</sys:String>
+    <sys:String x:Key="StrCnLowEntropyKeyRegenerated">Unsichere Schlüssel ersetzt&#10;Beim Start wurden kompromittierte Schlüssel erkannt und neu erzeugt.</sys:String>
+    <sys:String x:Key="StrCnLowEntropyKeyRestoreRejected">Unsicherer Schlüssel abgelehnt&#10;Dieser Schlüssel ist als unsicher bekannt und wurde nicht übernommen. Das Gerät hat einen neuen Schlüssel erzeugt, dadurch hat sich die Node-Nummer geändert.</sys:String>
+    <sys:String x:Key="StrCnLicensedModeActivated">Lizenzierter Betrieb aktiv&#10;Der Admin-Kanal und die Verschlüsselung aller Kanäle wurden entfernt.</sys:String>
+    <sys:String x:Key="StrCnLicensedIdentityWillChange">Node-Identität ändert sich&#10;Signiertes Senden im lizenzierten Betrieb braucht einen Identitätsschlüssel. Nach dem Erzeugen ändert sich die Identität (Node-Nummer) dieses Nodes.</sys:String>
+    <sys:String x:Key="StrCnLicensedIdentityChanged">Node-Identität geändert&#10;Für das signierte Senden wurde ein neuer Identitätsschlüssel erzeugt. Die Identität (Node-Nummer) dieses Nodes hat sich geändert.</sys:String>
+    <sys:String x:Key="StrCnProtectedNodeLimitReached">Grenze geschützter Nodes erreicht&#10;Der Node konnte nicht als Favorit oder als ignoriert markiert werden: Das Gerät hat keine geschützten Plätze mehr frei.</sys:String>
+    <sys:String x:Key="StrCnRouterRebroadcastNoneRejected">Weiterleitungsmodus geändert&#10;Für eine Router-Rolle ist der Weiterleitungsmodus NONE nicht erlaubt – er wurde auf ALL gesetzt.</sys:String>
+    <sys:String x:Key="StrCnPacketSignaturePolicyUnavailable">Signatur-Richtlinie nicht verfügbar&#10;Diese Firmware kann die gewählte Signatur-Richtlinie nicht; sie wurde auf Kompatibel gesetzt.</sys:String>
+    <sys:String x:Key="StrCnManagedModeRequiresAdminKey">Admin-Schlüssel fehlt&#10;Der Managed Mode braucht mindestens einen Admin-Schlüssel und blieb deshalb aus.</sys:String>
+    <sys:String x:Key="StrCnPublicChannelPositionPrecisionReduced">Positionsgenauigkeit reduziert&#10;Auf einem öffentlichen Kanal ist die genaue Position nicht erlaubt – die Genauigkeit wurde verringert.</sys:String>
+    <sys:String x:Key="StrCnChannelBlankPsk">Kanal ohne Verschlüsselung&#10;Ein Kanal hat einen leeren Schlüssel (keine Verschlüsselung) statt des Standardschlüssels.</sys:String>
+    <sys:String x:Key="StrCnChannelNamePresetMistype">Kanalname sieht vertippt aus&#10;Ein Kanalname ähnelt dem Namen eines Modem-Presets. Den Preset-Namen exakt eintippen.</sys:String>
+    <sys:String x:Key="StrCnChannelNamePresetMistypeClearName">Vertippten Kanalnamen leeren&#10;Ein Kanalname ähnelt dem Namen eines Modem-Presets. Den Namen leeren, dann gilt der Preset-Name automatisch.</sys:String>
+    <sys:String x:Key="StrCnChannelPresetNonDefaultKey">Preset-Kanal mit eigenem Schlüssel&#10;Ein Kanal entspricht einem Modem-Preset, nutzt aber nicht den Standardschlüssel. Nodes mit dem Standardschlüssel können ihn nicht lesen.</sys:String>
+    <sys:String x:Key="StrCnChannelNameMatchesOldPreset">Kanalname passt zum alten Preset&#10;Ein Kanalname entspricht dem vorherigen Modem-Preset. Umbenennen, falls er dem neuen Preset folgen soll.</sys:String>
+    <sys:String x:Key="StrCnChannelNameWontAutoResolve">Kanalname folgt dem Preset nicht&#10;Ein Kanalname entspricht dem neuen Modem-Preset, wird aber nicht automatisch angepasst. Den Namen leeren, um das zu beheben.</sys:String>
+    <sys:String x:Key="StrCnChannelNameIssues">Auffällige Kanalnamen&#10;Bei einem oder mehreren Kanälen gibt es möglicherweise Probleme mit dem Namen.</sys:String>
+    <sys:String x:Key="StrCnChannelPskIssues">Auffällige Kanalschlüssel&#10;Bei einem oder mehreren Kanälen gibt es möglicherweise Probleme mit dem Schlüssel.</sys:String>
+    <sys:String x:Key="StrCnChannelNameAndPskIssues">Auffällige Kanalnamen und Kanalschlüssel&#10;Bei einem oder mehreren Kanälen gibt es möglicherweise Probleme mit Name und Schlüssel.</sys:String>
+    <sys:String x:Key="StrCnLoraRegionUnrecognized">Region nicht erkannt&#10;Der LoRa-Regionscode ist unbekannt.</sys:String>
+    <sys:String x:Key="StrCnLoraRegionRequiresLicense">Region nur mit Lizenz&#10;Diese LoRa-Region setzt den lizenzierten Betrieb voraus.</sys:String>
+    <sys:String x:Key="StrCnLoraRegionUnsupportedByRadio">Region vom Funkmodul nicht unterstützt&#10;Diese LoRa-Region braucht ein Frequenzband, das das Funkmodul nicht beherrscht.</sys:String>
+    <sys:String x:Key="StrCnLoraPresetRegionSwap">Region für das Preset gewechselt&#10;Das gewählte Modem-Preset hat den Node in eine passende Schwester-Region verschoben.</sys:String>
+    <sys:String x:Key="StrCnLoraPresetInvalidForRegion">Preset passt nicht zur Region&#10;Das Modem-Preset ist in dieser Region nicht zulässig.</sys:String>
+    <sys:String x:Key="StrCnLoraBandwidthExceedsRegion">Bandbreite zu groß für die Region&#10;Die gewünschte Bandbreite ist breiter, als die Region erlaubt.</sys:String>
+    <sys:String x:Key="StrCnLoraChannelNumInvalid">Frequenz-Slot ungültig&#10;Der Frequenz-Slot liegt außerhalb des Bereichs dieser Region.</sys:String>
+    <sys:String x:Key="StrCnSerialConsoleOverrideInvalid">Serial-Einstellung abgelehnt&#10;Die Konsolen-Schnittstelle lässt sich nur in den Ausgabe-Modi NMEA, CalTopo oder MS Config übernehmen.</sys:String>
+    <sys:String x:Key="StrCnMqttServerUnreachable">MQTT-Server nicht erreichbar&#10;Der MQTT-Server war nicht erreichbar. Die Einstellungen wurden trotzdem gespeichert – Adresse und Zugangsdaten prüfen.</sys:String>
+    <sys:String x:Key="StrCnMqttProxyToClientRequired">MQTT-Proxy nötig&#10;Ein Node ohne eigene Netzwerkverbindung braucht die Einstellung „MQTT über die App (Proxy)“.</sys:String>
+    <sys:String x:Key="StrCnMqttDefaultServerPortInvalid">MQTT-Port ungültig&#10;Die Adresse des Standard-MQTT-Servers darf keinen Port enthalten.</sys:String>
+    <sys:String x:Key="StrCnOtaInvalidHash">OTA abgelehnt: Prüfsumme ungültig&#10;Das Update kann nicht starten, weil die übergebene Firmware-Prüfsumme ungültig ist.</sys:String>
+    <sys:String x:Key="StrCnOtaLoaderPartitionMissing">OTA abgelehnt: Loader-Partition fehlt&#10;Auf dem Gerät wurde keine OTA-Loader-Partition gefunden.</sys:String>
+    <sys:String x:Key="StrCnOtaLoaderInvalid">OTA abgelehnt: Loader ungültig&#10;Das Gerät hat keinen gültigen OTA-Loader.</sys:String>
+    <sys:String x:Key="StrCnOtaModeUnsupported">OTA-Weg nicht unterstützt&#10;Der OTA-Loader beherrscht den gewünschten Übertragungsweg nicht.</sys:String>
+    <sys:String x:Key="StrCnOtaRebooting">Neustart in den OTA-Loader&#10;Das Gerät startet neu und wartet auf das Update.</sys:String>
+    <sys:String x:Key="StrCnOtaPartitionSwitchFailed">OTA: Partitionswechsel fehlgeschlagen&#10;Das Gerät konnte nicht auf die OTA-Partition umschalten.</sys:String>
+    <sys:String x:Key="StrCnUnsignedIdentityUpdateIgnored">Unsignierte Namensänderung ignoriert&#10;Ein unsigniertes Paket wollte Namen oder Rolle eines bekannten Nodes ändern und wurde wegen deiner Signatur-Richtlinie ignoriert. Den Node löschen, um seine unsignierten Angaben wieder anzunehmen.</sys:String>
 
     <!-- Display mirroring (FW 2.8) -->
     <sys:String x:Key="StrToolsMirrorSection">📺 Geräte-Display spiegeln</sys:String>
-    <sys:String x:Key="StrToolsMirrorDesc">Zeigt das Display des verbundenen Nodes live im Client (Firmware 2.8, nur lokale Verbindung). Das Gerät sendet nach jeder Bildschirmänderung ein neues Bild; Schließen des Fensters beendet die Spiegelung.</sys:String>
+    <sys:String x:Key="StrToolsMirrorDesc">Zeigt das Display des verbundenen Nodes live im Client und bedient es auf Wunsch fern (Firmware 2.8.3, nur lokale Verbindung). Das Gerät sendet nach jeder Bildschirmänderung ein neues Bild; Schließen des Fensters beendet die Spiegelung. Der Knopf 🖥 oben neben dem Dashboard öffnet dasselbe Fenster.</sys:String>
     <sys:String x:Key="StrToolsMirrorBtn">📺 Display spiegeln</sys:String>
+    <sys:String x:Key="StrOpenMirror">Display des verbundenen Geräts spiegeln und fernbedienen (Firmware 2.8.3)</sys:String>
     <sys:String x:Key="StrMirrorWindowTitle">Geräte-Display</sys:String>
     <sys:String x:Key="StrMirrorWaiting">Warte auf erstes Bild vom Gerät …</sys:String>
+    <sys:String x:Key="StrMirrorRemote">🎮 Fernbedienung</sys:String>
+    <sys:String x:Key="StrMirrorRemoteTip">Tastatur und Maus an das Gerät weiterreichen:&#10;Pfeiltasten = Navigation, Enter = Auswählen, Esc = Zurück, Text = Tastatureingabe&#10;Klick = Tippen, Rechtsklick = langes Drücken (Touch-Geräte)</sys:String>
+    <sys:String x:Key="StrMirrorSelect">OK</sys:String>
+    <sys:String x:Key="StrMirrorBack">↩ Zurück</sys:String>
+    <sys:String x:Key="StrMirrorRefresh">⟳ Bild anfordern</sys:String>
+    <sys:String x:Key="StrMirrorHintOff">Nur Ansicht. „Fernbedienung“ einschalten, um das Gerät von hier aus zu bedienen.</sys:String>
+    <sys:String x:Key="StrMirrorHintOn">Fernbedienung aktiv – Pfeiltasten, Enter, Esc und getippter Text gehen an das Gerät.</sys:String>
+    <sys:String x:Key="StrMirrorHintOnTouch">Fernbedienung aktiv – Tasten und getippter Text gehen an das Gerät, ein Klick ins Bild tippt dort (Rechtsklick = langes Drücken).</sys:String>
+    <sys:String x:Key="StrMirrorRefused">Das Gerät hat die Spiegelung abgelehnt: {0}</sys:String>
+    <sys:String x:Key="StrMirrorBusy">Alle Spiegel-Plätze des Geräts sind belegt – eine andere App spiegelt bereits.</sys:String>
+    <sys:String x:Key="StrMirrorNoAnswer">Keine Antwort auf die Spiegel-Anfrage. Das Gerät braucht Firmware 2.8.3 oder neuer und eine lokale Verbindung (USB, Bluetooth oder TCP); ein gesperrtes Gerät antwortet gar nicht.</sys:String>
+
+    <!-- Header: battery of the connected node -->
+    <sys:String x:Key="StrOwnBatteryPowered">Verbundener Node: extern versorgt (oder ohne Akku)</sys:String>
+    <sys:String x:Key="StrOwnBatteryLevel">Akku des verbundenen Nodes: {0} %</sys:String>
+    <sys:String x:Key="StrOwnBatteryVoltage">Spannung: {0} V</sys:String>
 
     <!-- Firmware update wizard (Tools) -->
     <sys:String x:Key="StrFwToolsSection">⬆️ Firmware-Update</sys:String>
@@ -714,6 +895,15 @@
     <sys:String x:Key="StrFwLblPioEnv">Build (pio_env):</sys:String>
     <sys:String x:Key="StrFwLblConnection">Verbindung:</sys:String>
     <sys:String x:Key="StrFwLblCatalog">Gerätekatalog:</sys:String>
+    <sys:String x:Key="StrFwLblBootloader">Bootloader:</sys:String>
+    <sys:String x:Key="StrFwBootloaderOlder">älter als {0}</sys:String>
+    <sys:String x:Key="StrFwBootloaderCurrent">{0} · aktuell, neueste Version {1}</sys:String>
+    <sys:String x:Key="StrFwBootloaderOutdated">{0} · neueste Version {1}</sys:String>
+    <sys:String x:Key="StrFwBootloaderOutdatedNoLatest">{0} · es gibt eine neuere Version</sys:String>
+    <sys:String x:Key="StrFwBootloaderLatest">neueste Version {0}</sys:String>
+    <sys:String x:Key="StrFwBootloaderOffer">ℹ Für dieses Gerät gibt es einen neueren Bootloader. Die Aktualisierung ist freiwillig und läuft getrennt vom Firmware-Update per USB. Das Firmware-Update funktioniert auch ohne sie.</sys:String>
+    <sys:String x:Key="StrFwReasonNoBtAdapter">dieser PC hat keinen Bluetooth-LE-Adapter</sys:String>
+    <sys:String x:Key="StrFwEsp32SerialBleHint">ESP32 per USB-Kabel: Dieser Client flasht nicht seriell. Das Gerät meldet seine Bluetooth-Adresse, deshalb steht das Bluetooth-Update oben zur Auswahl. Alternativ WLAN auf dem Gerät aktivieren oder den offiziellen Web-Flasher (Chrome/Edge) verwenden.</sys:String>
     <sys:String x:Key="StrFwDisconnectedSuffix">getrennt</sys:String>
     <sys:String x:Key="StrFwRefreshCatalog">Aktualisieren</sys:String>
     <sys:String x:Key="StrFwCatalogLoading">wird geladen …</sys:String>
@@ -981,7 +1171,7 @@ Erstellt: {5}
     <sys:String x:Key="StrMstSvcNotInstalled">nicht registriert</sys:String>
     <sys:String x:Key="StrMstSourceSection">Quelle</sys:String>
     <sys:String x:Key="StrMstSourceMirror">Meshhessen-Build (GitHub {0})</sys:String>
-    <sys:String x:Key="StrMstSourceOfficial">Offizielle Meshtastic-Releases (sobald dort ein Windows-MSI liegt)</sys:String>
+    <sys:String x:Key="StrMstSourceOfficial">Offizielle Meshtastic-Releases (Windows-MSI ab Firmware 2.8.3)</sys:String>
     <sys:String x:Key="StrMstSourceLocal">Lokale Datei (meshtasticd-…-x64.msi)</sys:String>
     <sys:String x:Key="StrMstSourceMirrorShort">Meshhessen</sys:String>
     <sys:String x:Key="StrMstSourceOfficialShort">Meshtastic</sys:String>
@@ -1201,6 +1391,8 @@ Abhilfe: Abstand verringern oder einen Bluetooth-Adapter mit externer Antenne nu
     <sys:String x:Key="StrCloseTab">Tab schließen</sys:String>
     <sys:String x:Key="StrSentFrom">Ich</sys:String>
     <sys:String x:Key="StrSetMyPosition">📍 Eigenen Standort hier setzen ({0}, {1})</sys:String>
+    <sys:String x:Key="StrOwnPositionFromNode">Standort des verbundenen Nodes als eigenen Standort verwenden</sys:String>
+    <sys:String x:Key="StrOwnPositionFromNodeHint">An: Karten-Pin, Entfernungen, Richtungen und Tag/Nacht richten sich nach der Position, die der verbundene Node meldet (GPS oder feste Position). Meldet er keine, gilt der im Client gesetzte Standort. Aus: Es gilt immer der im Client gesetzte Standort (Rechtsklick in die Karte).</sys:String>
     <sys:String x:Key="StrNoTiles">Keine Kacheln vorhanden – bitte herunterladen oder Online-Modus wählen</sys:String>
     <sys:String x:Key="StrAlertConfirmTitle">Notruf bestätigen</sys:String>
     <sys:String x:Key="StrAlertConfirmText">Möchten Sie wirklich einen NOTRUF (Alert Bell) senden?{0}{0}Dies wird als wichtige Benachrichtigung an alle Empfänger gesendet!</sys:String>
@@ -1630,6 +1822,17 @@ Abhilfe: Abstand verringern oder einen Bluetooth-Adapter mit externer Antenne nu
     <!-- TCP connection panel labels -->
     <sys:String x:Key="StrTcpHost">Host:</sys:String>
     <sys:String x:Key="StrTcpPort">Port:</sys:String>
+    <sys:String x:Key="StrTcpHostTip">Adresse eintippen oder aus der Liste wählen: ★ gespeicherte Nodes, 🕘 zuletzt verbundene, 🔍 im Netz gefundene</sys:String>
+    <sys:String x:Key="StrTcpFavoriteTip">Diese Adresse mit einem Namen speichern, umbenennen oder entfernen</sys:String>
+    <sys:String x:Key="StrTcpDiscoverTip">Meshtastic-Nodes im lokalen Netz suchen</sys:String>
+    <sys:String x:Key="StrTcpFavoriteTitle">Netzwerk-Node speichern</sys:String>
+    <sys:String x:Key="StrTcpFavoriteAlias">Name für diese Adresse (darf leer bleiben)</sys:String>
+    <sys:String x:Key="StrTcpFavoriteRemove">Entfernen</sys:String>
+    <sys:String x:Key="StrTcpFavoriteSaved">{0} gespeichert</sys:String>
+    <sys:String x:Key="StrTcpFavoriteRemoved">{0} entfernt</sys:String>
+    <sys:String x:Key="StrTcpDiscovering">Suche Meshtastic-Nodes im lokalen Netz …</sys:String>
+    <sys:String x:Key="StrTcpDiscoverFound">{0} Node(s) im lokalen Netz gefunden – in der Host-Liste auswählen</sys:String>
+    <sys:String x:Key="StrTcpDiscoverNone">Kein Node hat geantwortet. Die Suche erreicht nur Nodes im selben Netz, und manche Router sperren sie.</sys:String>
 
     <!-- Connection validation messages -->
     <sys:String x:Key="StrSelectComPort">Bitte wählen Sie einen COM-Port aus.</sys:String>
@@ -2062,6 +2265,21 @@ Grün ≤15% | Gelb 15–25% | Rot &gt;25% | Grau = keine Airtime-Daten</sys:Str
     <sys:String x:Key="StrNeighborAllLinksTip">Zusätzlich die Funkstrecken zwischen anderen Stationen, wie sie aus Nachbarinfo-Antworten und Traceroute-Teilstrecken bekannt sind (letzte 24 h, mit „dauerhaft“ 30 Tage). Farbe = SNR wie bei den eigenen Links.</sys:String>
     <sys:String x:Key="StrRaFavoriteNoKey">Für {0} ist kein Public Key bekannt – der Kontakt wird ohne Schlüssel nicht übertragen (ältere Firmware würde damit einen vorhandenen Schlüssel beim Ziel löschen). Erst „Informationen anfordern → Benutzerinfo“, dann erneut versuchen.</sys:String>
     <sys:String x:Key="StrRaFavoriteAckFailed">{0}: keine Bestätigung vom Ziel ({1}) – der Favorit wurde nicht gesetzt.</sys:String>
+    <sys:String x:Key="StrRaFavoriteRemoveFailed">{0}: keine Bestätigung vom Ziel ({1}) – der Favorit wurde möglicherweise nicht entfernt.</sys:String>
+
+    <!-- Remote admin: confirmed writes (FW 2.8.3 NAKs a refused write) -->
+    <sys:String x:Key="StrRaWriteBegin">Der Beginn der Änderung</sys:String>
+    <sys:String x:Key="StrRaWriteCommit">Das Übernehmen (Commit)</sys:String>
+    <sys:String x:Key="StrRaWriteRefused">Der Node hat abgelehnt: {0}&#10;&#10;{1}</sys:String>
+    <sys:String x:Key="StrRaWaitingAck">Gesendet – warte auf Bestätigung vom Node …</sys:String>
+    <sys:String x:Key="StrRaSaveRefused">Der Node hat Teile der Konfiguration abgelehnt:&#10;&#10;{0}&#10;&#10;Die übrigen Teile können übernommen worden sein – Werte neu laden und prüfen.</sys:String>
+    <sys:String x:Key="StrRaSaveUnconfirmed">Teilweise unbestätigt</sys:String>
+    <sys:String x:Key="StrRaSaveUnconfirmedMsg">Für diese Teile kam keine Bestätigung vom Node: {0}.&#10;&#10;Die Pakete können trotzdem angekommen sein (ausgelastete Strecke, verlorene Antwort). Werte neu laden und prüfen, bevor du erneut speicherst.</sys:String>
+    <sys:String x:Key="StrRaSaveConfirmedMsg">Der Node hat alle Änderungen bestätigt.</sys:String>
+    <sys:String x:Key="StrRaSaveLegacyNote">Hinweis: Firmware vor 2.8.3 bestätigt auch Änderungen, die sie ablehnt (z. B. bei abgelaufenem Sitzungsschlüssel). Im Zweifel die Werte neu laden.</sys:String>
+    <sys:String x:Key="StrRaAckConfirmed">vom Node bestätigt</sys:String>
+    <sys:String x:Key="StrRaAckNone">keine Antwort</sys:String>
+    <sys:String x:Key="StrRaNodeDbResetSent">Node-DB-Reset gesendet</sys:String>
     <sys:String x:Key="StrFunkEchoScopeLegend">Punkt = Paket gehört · Ring = Paket zum Empfänger (Anfrage an uns: hin und zurück) · Linie = Traceroute · Radius 70 km</sys:String>
     <sys:String x:Key="StrFunkEchoScopeNoPos">Kein eigener Standort bekannt – bitte in den Einstellungen (Karte) setzen. Ohne Mittelpunkt kein Lagebild.</sys:String>
     <sys:String x:Key="StrFunkEchoScopeNoMap">Keine Kartenkacheln für diesen Ausschnitt (offline oder nicht geladen) – gehörte Nodes erscheinen trotzdem.</sys:String>

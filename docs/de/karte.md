@@ -68,6 +68,8 @@ Die Vektorkarte (MapLibre GL) – gestochen scharf in jeder Zoomstufe, mit Node-
 
 ## Auf der Karte
 
+* **Karte im eigenen Fenster** – Rechtsklick auf den Reiter „Karte“ → „Eigenes Fenster“. Die Karte zieht mit Werkzeugleiste, Ebenen und Markierungen in ein eigenes Fenster um, praktisch für einen zweiten Bildschirm. Im Reiter steht dann „Zurückholen“; Schließen des Fensters legt die Karte ebenfalls zurück. Position und Größe werden gemerkt
+* **Eigener Standort** – Rechtsklick in die Karte → „Eigenen Standort hier setzen“. Unter Einstellungen → Karte lässt sich stattdessen wählen: **„Standort des verbundenen Nodes als eigenen Standort verwenden“**. Dann richten sich Pin, Entfernungen, Richtungen und Tag/Nacht nach der Position, die der verbundene Node meldet (GPS oder feste Position). Meldet er keine, gilt weiter der im Client gesetzte Standort
 * **Node-Positionen** als farbige Pins; Rechtsklick auf Node → Node-Info, DM senden, Farbe setzen, Notiz bearbeiten, anpinnen, Traceroute starten, Telemetrie/Positionsverlauf öffnen, Informationen anfordern
 * **Node-Pfade** – GPS-Positionsverläufe aufzeichnen und anzeigen
 * **Direkte Nachbar-Linien** – aktivierbar im Legenden-Feld: Linien zu allen Nodes, die wir **direkt über HF (0 Hops, kein MQTT)** empfangen haben

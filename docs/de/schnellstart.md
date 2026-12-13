@@ -31,6 +31,8 @@ Alles bleibt im EXE-Verzeichnis (portabel, per USB-Stick mitnehmbar): `meshhesse
 | Bluetooth | BLE GATT | Direkte FromRadio/ToRadio-Pakete |
 
 * **Letzte Verbindung merken** – Verbindungsart (Serial / BT / WiFi) und zuletzt genutztes BT-Gerät werden gespeichert und beim nächsten Start automatisch vorausgewählt
+* **Netzwerk-Nodes (WiFi/LAN)** – das Feld „Host“ ist eine Liste: **★** gespeicherte Nodes mit eigenem Namen, **🕘** die zuletzt verbundenen Adressen (mit dem Namen des Nodes dahinter), **🔍** im lokalen Netz gefundene Nodes. Der Knopf ★ speichert die eingetragene Adresse unter einem Namen, benennt sie um oder entfernt sie. Der Knopf 🔍 sucht Meshtastic-Nodes im lokalen Netz, wie es die Handy-Apps tun (mDNS). Die Suche erreicht nur Nodes im selben Netz; manche Router und Gast-WLANs sperren sie
+* **Fensterposition** – Größe, Position und „maximiert“ des Hauptfensters werden gemerkt, ebenso für das Funk-Echo-Fenster und die [Karte im eigenen Fenster](karte.md#auf-der-karte). War eines der beiden beim Beenden offen, öffnet es sich beim nächsten Start wieder. Liegt die gemerkte Position auf einem nicht mehr angeschlossenen Bildschirm, startet das Fenster in der Standardgröße
 * **Auto-Reconnect** – nach Einstellungsänderungen, die einen Geräte-Neustart erfordern
 * **Per-Node-Stationsname** – pro verbundenem Node ein eigener Stationsname (✏-Button neben dem Verbinden-Button)
 
