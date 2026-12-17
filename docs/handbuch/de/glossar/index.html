@@ -848,7 +848,15 @@
 <dt><strong>NodeDB</strong></dt>
 <dd>Die Node-Datenbank eines Geräts: alle je gehörten Nodes mit Namen, Position, Telemetrie-Ständen. Der Client lädt sie beim Verbinden und reichert sie mit eigener Telemetrie-Historie an.</dd>
 <dt><strong>LocalStats</strong></dt>
-<dd>Statistik-Telemetrie neuerer Firmware: Noise Floor, RX gesamt/fehlerhaft/Duplikate, TX/Relay-Zähler, Nodes online. Grundlage für Raten (Pakete/h) und die Funk-Overlays.</dd>
+<dd>Statistik-Telemetrie der Firmware über ihr eigenes Funkgerät: Noise Floor, RX gesamt/fehlerhaft/Duplikate, TX/Relay-Zähler, Nodes online. Die Firmware meldet sie alle 15 Minuten; der Client ruft sie zusätzlich alle fünf Minuten vom eigenen Node ab, ohne Sendezeit zu verbrauchen. Grundlage für Raten (Pakete/h), die Funk-Overlays und die LED „Funk“.</dd>
+<dt><strong>Fehlerhafte Pakete (RX bad)</strong></dt>
+<dd>Empfangene Pakete mit Prüfsummenfehler, als Anteil aller empfangenen. Entstehen durch Kollisionen und Störungen. Rund 20 % sind in einem belebten Mesh normal; die LED „Funk“ wird über 30 % gelb.</dd>
+<dt><strong>Dekodiergrenze (SNR-Limit)</strong></dt>
+<dd>Der SNR, unter dem ein LoRa-Empfänger ein Signal nicht mehr lesen kann. Sie hängt vom Spreizfaktor des Modem-Presets ab: −7,5 dB bei SF7, −10 dB bei SF8 (ShortSlow), −17,5 dB bei SF11 (LongFast), −20 dB bei SF12. Die Reserve darüber bestimmt die Hop-Kosten.</dd>
+<dt><strong>Duty-Cycle</strong></dt>
+<dd>Gesetzliche Obergrenze der eigenen Sendezeit je Stunde, in EU868 10 %. Ab der Hälfte hält die Firmware Telemetrie- und Positionspakete zurück; die LED „Funk“ wird dann gelb.</dd>
+<dt><strong>Mesh Health</strong></dt>
+<dd>Gesamtwert 0–100 % aus sechs Teilen: Hop-Kosten, Wegwechsel, Empfangsrate, Kanalauslastung, Funkgerät und eigene Sendezeit. Einzelheiten unter <a href="../messwerte/">Messwerte</a>.</dd>
 <dt><strong>precision_bits (Positions-Genauigkeit)</strong></dt>
 <dd>Meshtastic kann Positionen bewusst vergröbert senden (z. B. 13 Bit ≈ ±2,9 km). Der Client zeigt und verrechnet diese Unschärfe (etwa bei der Standort-Schätzung).</dd>
 <dt><strong>Fresnel-Zone</strong></dt>

@@ -507,6 +507,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#application-log" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Application log
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#known-limitations" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1020,6 +1031,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#application-log" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Application log
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#known-limitations" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1114,6 +1136,9 @@
 <ul>
 <li><strong>Remember last connection</strong> – connection type (Serial / BT / WiFi) and last used BT device are saved and pre-selected on next launch</li>
 <li><strong>Network nodes (WiFi/LAN)</strong> – the "Host" field is a list: <strong>★</strong> saved nodes with a name of your own, <strong>🕘</strong> recently connected addresses (with the name of the node behind them), <strong>🔍</strong> nodes found on the local network. The ★ button saves the entered address under a name, renames it or removes it. The 🔍 button searches the local network for Meshtastic nodes the way the phone apps do (mDNS). The search only reaches nodes on the same network; some routers and guest networks block it</li>
+</ul>
+<p><img alt="Meshhessen Client – connection bar: host list for network nodes with the favourite button and the local network search" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/connection-network-bar.png" /></p>
+<ul>
 <li><strong>Window placement</strong> – size, position and "maximized" of the main window are remembered, and likewise for the radio echo window and the <a href="../map/#on-the-map">map in its own window</a>. If one of the two was open on exit, it opens again on the next start. If the remembered position lies on a monitor that is no longer connected, the window starts at its default size</li>
 <li><strong>Auto-reconnect</strong> – after settings changes that require a device reboot</li>
 <li><strong>Per-node station name</strong> – a dedicated station name per connected node (✏ button next to the Connect button)</li>
@@ -1173,17 +1198,42 @@
 <ul>
 <li><strong>Update check</strong> – automatically checks for new versions on startup; a clickable hint appears in the status bar if an update is available (offline-safe)</li>
 <li><strong>Multi-language</strong> – German and English (switchable in settings)</li>
+<li><strong>Settings on seven pages</strong> – the navigation on the left, the chosen page in the middle: General (language, appearance, connection, Bluetooth, time sync, remote administration), Notifications (with radio echo), Map, Messages, Data and analysis, Kiosk and Debug. "Save settings" applies to all pages together; the "Unsaved changes" hint also appears when the changed page is not on screen. Node configuration and device info stay on the right</li>
 <li><strong>Dark mode</strong> &amp; ModernWPF Fluent design</li>
 <li><strong>Automatic logging</strong> of all messages (<code>logs/</code>)</li>
 <li><strong>Debug tab</strong> with live log for troubleshooting</li>
 <li><strong>Meshhessen quick-config</strong> – one-click Short Slow + EU868 + Meshhessen channel setup</li>
 </ul>
+<p><img alt="Meshhessen Client – settings with the navigation on the left: General, Notifications, Map, Messages, Data and analysis, Kiosk, Debug" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/settings-pages.png" /></p>
 <h2 id="message-logs">Message logs<a class="headerlink" href="#message-logs" title="Permanent link">&para;</a></h2>
 <p>All messages are logged automatically under <code>[EXE directory]/logs/</code>:</p>
 <ul>
 <li><code>Channel_0_Primary.log</code> – channel history</li>
 <li><code>DM_DEADBEEF_Alice.log</code> – direct messages</li>
 </ul>
+<h2 id="application-log">Application log<a class="headerlink" href="#application-log" title="Permanent link">&para;</a></h2>
+<p>The client writes its log to <code>meshhessen-client.log</code> next to the EXE. Every line carries time and level: <code>INF</code> for what happened, <code>WRN</code> for warnings, <code>ERR</code> for errors and <code>DBG</code> for detail lines.</p>
+<ul>
+<li><strong>Slim file:</strong> by default the file holds events, warnings and errors. The detail lines for every packet, node and step stay out; connecting takes about 50 lines instead of 900</li>
+<li><strong>Nothing is lost:</strong> the client keeps the last 300 detail lines in memory. When a warning or an error occurs it writes them to the log first, marked <code>CTX</code> and with their own time. A problem therefore still arrives with the lines that led up to it</li>
+<li><strong>"Verbose log"</strong> (Settings → Debug) writes every detail line to the file at once, as before</li>
+<li>
+<p><strong>The Debug tab</strong> always shows all lines live, whatever this switch says</p>
+</li>
+<li>
+<p><strong>Size:</strong> a file grows to 5 MB at most. Then it becomes <code>meshhessen-client.1.log</code>, older ones move to <code>.2</code> and <code>.3</code>, the oldest is dropped. Together that is about 20 MB at most, and a long session keeps its history</p>
+</li>
+<li><strong>Keys and passwords are not in the log.</strong> When the client writes settings to the device, the log only names the kind and size of the message</li>
+<li><strong>Three debug switches change that</strong> (Settings → Debug, all off by default):<ul>
+<li><strong>"Write keys and passwords to the log"</strong> – admin messages are logged in full, with the Wi-Fi password, MQTT password, channel keys, private key and the security number of a key verification</li>
+<li><strong>"Serial data debug (hex dump)"</strong> and <strong>"Bluetooth debug"</strong> – everything that crosses the connection as hex. That includes the device configuration and therefore keys and passwords as well</li>
+</ul>
+</li>
+<li><strong>Before passing a log on:</strong> the log itself notes from when on one of these switches was on, those lines start with <code>[LOG]</code>. Logs from versions up to 1.7.4 always contain configuration writes in full; remove the lines with <code>payload[</code> there</li>
+<li><strong>Second instance:</strong> when the client runs twice from the same folder, the second instance writes to <code>meshhessen-client.pid&lt;number&gt;.log</code></li>
+</ul>
+<p>The debug switches on the "Debug" page of the settings:
+<img alt="Meshhessen Client – debug switches in the settings, among them writing keys and passwords to the log" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/settings-debug.png" /></p>
 <h2 id="known-limitations">Known limitations<a class="headerlink" href="#known-limitations" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Tested with firmware 2.x</li>

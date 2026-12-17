@@ -968,7 +968,7 @@
 <p><strong>Goal:</strong> a dashboard that watches your solar router's battery and warns you before it runs dry overnight.</p>
 <ol>
 <li><strong>Open:</strong> 📊 button in the main window toolbar → on first open the window is empty; "+ New" creates your first dashboard (suggested name "Dashboard 1" — call it e.g. "Solar monitoring")</li>
-<li><strong>Add a widget:</strong> "+ Add Widget" → pick a type (for battery: <strong>time series/line</strong>), tick the node(s), metric <strong>battery (%)</strong>, range <strong>7 days</strong> (the default) → save. On the finished card you can switch via the 1d/7d/14d/30d buttons, reorder via the ⠿ grip and resize via the grip in the lower right</li>
+<li><strong>Add a widget:</strong> "+ Add Widget" → pick a type (for battery: <strong>time series/line</strong>), tick the node(s), metric <strong>battery (%)</strong>, range <strong>7 days</strong> (the default) → OK. On the finished card you can switch via the 1d/7d/14d/30d buttons, reorder via the ⠿ grip and resize via the grip in the lower right</li>
 <li><strong>Set the alert:</strong> in the widget editor under <strong>"Thresholds &amp; alerts"</strong> set your bounds — for battery e.g. ⚠ warning low <code>30</code> and 🚨 alarm low <code>15</code>. The lines appear in the chart (orange/red), gauge and stat value color by zone; when the value <strong>changes zone</strong> on a refresh you get a <strong>Windows toast</strong> with severity (transition only — no constant nagging; returning to normal reports ✅)</li>
 <li><strong>Keep it fresh:</strong> auto-refresh top right (e.g. 30 s); if the node rarely sends on its own, add it to the polling plan via the <strong>📥 Polling</strong> button (max. 4 nodes, mesh-friendly)</li>
 <li><strong>Success check &amp; alert test:</strong> the widget shows a curve with day/night shading; the last refresh time is shown at the bottom. Test the alert in two steps: first set the bounds so the current value sits in the normal zone and wait for one refresh — this first check silently records the baseline. Then move a bound past the current value and press "↺ Refresh" (or wait for the auto-refresh): now the toast fires</li>
@@ -980,9 +980,12 @@
 <li><em>No toast despite alarm bounds</em> → checks only happen on a <strong>refresh</strong> (auto-refresh, "↺" or saving in the editor), never while typing — and the very first check after opening silently records the baseline; only the next <strong>zone transition</strong> is reported. Also check: are Windows notifications allowed for apps?</li>
 <li><em>Zoom keeps resetting</em> → zoom/pan survives auto-refresh; the manual "Refresh" button deliberately resets the view</li>
 </ul>
-<!-- SCREENSHOT REQUEST: widget editor open (type/node/metric/threshold visible) -->
-<!-- SCREENSHOT REQUEST: Windows toast of a threshold alert -->
-
+<p>The widget editor with the example from the how-to, warning at 30 % and alarm at 15 %:
+<img alt="Meshhessen Client – widget editor of the telemetry dashboard: type, battery metric, time range, node selection and thresholds for warning and alarm" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/dashboard-widget-editor.png" /></p>
+<p>Warning and alarm zone in the chart. A click on the curve shows node, time and value:
+<img alt="Meshhessen Client – dashboard chart with warning and alarm zone and the value tooltip on the curve" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/dashboard-zones-tooltip.png" /></p>
+<p>The Windows notification on entering the warning zone:
+<img alt="Meshhessen Client – Windows notification of a threshold warning: metric, node, value and limit" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/dashboard-threshold-toast.png" /></p>
 <h2 id="radio-echo-whos-pinging-us">📡 Radio echo: "Who's pinging us?"<a class="headerlink" href="#radio-echo-whos-pinging-us" title="Permanent link">&para;</a></h2>
 <p>Other stations constantly interact with your node without you noticing — they request NodeInfo, position or telemetry, trace the radio path to you or knock on the remote admin. The radio echo makes these invisible requests visible:</p>
 <ul>
@@ -997,9 +1000,20 @@
 <li><strong>Honesty:</strong> what is detected is the <em>request</em> — whether your node answers is derived from local configuration only, and the journal says so: "✓ reply expected", for position requests including the configured channel precision ("±2.9 km"), "✕ no reply (no position)", "? depends on sensors" or "🔐 only with admin authorization". The actual transmission is invisible to the client; replies to your own requests and overheard packets to third parties deliberately do not show up here</li>
 <li><strong>Dashboard integration:</strong> the metric "📡 radio echo (requests to us/h)" is available as a time series in the telemetry dashboard — including warn/alarm zones</li>
 </ul>
-<!-- SCREENSHOT REQUEST: radio-echo journal with various request types (funk-echo-journal.png) -->
-<!-- SCREENSHOT REQUEST: status strip with antenna mast + flyout (funk-echo-pulse.png) -->
-
+<p>The radar in the status strip with the counter for unread requests:
+<img alt="Meshhessen Client – radio echo in the status strip: antenna mast with a counter for unread requests" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/funk-echo-header.png" /></p>
+<p>The journal with four kinds of request from the same station, all received directly:
+<img alt="Meshhessen Client – radio echo journal: traceroute, telemetry, position and NodeInfo request of one station with source and expected reply" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/funk-echo-journal.png" /></p>
+<p>The curiosity radar, the requesting station next to your own node:
+<img alt="Meshhessen Client – radio echo radar in the style of a sonar scope with the requesting station" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/funk-echo-radar.png" /></p>
+<p>The situation map: your own position in the centre, rings at 25, 50 and 75 km. Each station lights up as soon as a packet from it is heard, with its hop count next to it; what lies outside is listed at the rim with its distance:
+<img alt="Meshhessen Client – radio echo situation map: phosphor-green map with your own position in the centre, range rings and the stations heard last" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/funk-echo-lagebild.png" /></p>
+<p>The same view with a brighter map, the "Map" slider is at 70 % here:
+<img alt="Meshhessen Client – radio echo situation map with a brighter map: roads and rivers stand out more" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/funk-echo-lagebild-hell.png" /></p>
+<p>A traceroute on the situation map. The way out draws itself as a solid line from station to station, then the way back as a dashed one:
+<img alt="Meshhessen Client – radio echo situation map, animation: a traceroute draws its path across five stations onto the map" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/funk-echo-lagebild-traceroute.gif" /></p>
+<p>The flyout when a request arrives:
+<img alt="Meshhessen Client – radio echo flyout in the status strip when a request arrives" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/funk-echo-pulse.png" /></p>
 <h2 id="node-statistics-real-rf-neighbors">Node statistics &amp; real RF neighbors<a class="headerlink" href="#node-statistics-real-rf-neighbors" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Node statistics window</strong> – detailed analysis per node:</li>
@@ -1007,12 +1021,13 @@
 <li>Time-series graphs for SNR, RSSI, packet rate and device data (battery, voltage)</li>
 <li><strong>Real RF neighbors</strong> – proven by direct reception, traceroute hop pairs and NeighborInfo packets, with SNR in both directions (fills over time; classic "heard" list as automatic fallback until then)</li>
 <li><strong>LocalStats</strong> (newer firmware): noise floor, RX bad/duplicates, TX relay and more (routing tab)</li>
-<li><strong>"Net:" LED strip</strong> in the main window — the state of the whole visible mesh at a glance:</li>
-<li><strong>Weather/ST</strong> – "signal weather": short-term SNR/RSSI trend of all nodes (last 6 h)</li>
-<li><strong>LT-SNR</strong> – antenna health: long-term SNR trend of all nodes (last 7 days)</li>
-<li><strong>Nbrs</strong> – neighbor quality: average link quality to neighbor nodes</li>
-<li><strong>Path</strong> – route stability: frequency of route changes in the mesh</li>
-<li><strong>Mesh Health</strong> – overall score 0–100 % from path costs, route changes, reception rate and channel utilization</li>
+<li><strong>"Net:" LED strip</strong> in the main window — the state of your own radio surroundings at a glance. The three signal LEDs only evaluate packets your own radio received directly; details and thresholds are under <a href="../metrics/">Metrics</a>:</li>
+<li><strong>Weather/ST</strong> – "signal weather": does the short-term SNR of several direct neighbours fall at the same time (last 6 h)?</li>
+<li><strong>LT-SNR</strong> – antenna health: does the long-term SNR of most direct neighbours fall together (last 7 days)?</li>
+<li><strong>Nbrs</strong> – single neighbours whose SNR falls clearly faster than that of the others</li>
+<li><strong>Path</strong> – paths: how much reserve the radio links from your own traceroutes have above the decoding limit of the modem preset, and how often the way to the same destination changed</li>
+<li><strong>Radio</strong> – your own radio as the firmware reports it: share of bad packets, noise floor and own transmit airtime against the duty-cycle limit</li>
+<li><strong>Mesh Health</strong> – overall score 0–100 % from six parts: radio links, path changes, reception rate, channel utilization, radio and own transmit airtime. A part without data does not count; without any data it shows "–"</li>
 </ul>
 <h2 id="elevation-profile-per-radio-link">⛰ Elevation profile per radio link<a class="headerlink" href="#elevation-profile-per-radio-link" title="Permanent link">&para;</a></h2>
 <p>Real RF neighbors with SNR in both directions — a <strong>right-click</strong> on a neighbor (or a traceroute hop) opens the link's elevation profile:</p>

@@ -543,10 +543,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#signal-trend-regression" class="md-nav__link">
+  <a href="#signal-trend" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Signal trend (regression)
+        Signal trend
       
     </span>
   </a>
@@ -643,10 +643,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#path-change-rate" class="md-nav__link">
+  <a href="#path-changes" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Path change rate
+        Path changes
       
     </span>
   </a>
@@ -685,6 +685,17 @@
     <span class="md-ellipsis">
       
         ⏱️ Airtime
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#your-own-radio-radio-led" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        📻 Your own radio ("Radio" LED)
       
     </span>
   </a>
@@ -1025,10 +1036,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#signal-trend-regression" class="md-nav__link">
+  <a href="#signal-trend" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Signal trend (regression)
+        Signal trend
       
     </span>
   </a>
@@ -1125,10 +1136,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#path-change-rate" class="md-nav__link">
+  <a href="#path-changes" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Path change rate
+        Path changes
       
     </span>
   </a>
@@ -1167,6 +1178,17 @@
     <span class="md-ellipsis">
       
         ⏱️ Airtime
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#your-own-radio-radio-led" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        📻 Your own radio ("Radio" LED)
       
     </span>
   </a>
@@ -1241,12 +1263,19 @@
 <li>🟡 <strong>−100 to −115 dBm</strong> – Marginal</li>
 <li>🔴 <strong>&lt; −115 dBm</strong> – Weak</li>
 </ul>
-<h3 id="signal-trend-regression">Signal trend (regression)<a class="headerlink" href="#signal-trend-regression" title="Permanent link">&para;</a></h3>
-<p>The client calculates the linear trend over the configured time window (default: 6 hours). A negative trend indicates a deteriorating link – e.g. due to changing weather or new obstructions.</p>
+<h3 id="signal-trend">Signal trend<a class="headerlink" href="#signal-trend" title="Permanent link">&para;</a></h3>
+<p>For every directly heard neighbour the client estimates two trends: short-term in dB per hour (default: 6 hours) and long-term in dB per day (default: 7 days). A negative trend indicates a deteriorating link – e.g. due to changing weather or new obstructions.</p>
 <ul>
 <li>🟢 <strong>▲ Rising</strong> – Signal improving</li>
 <li>🟡 <strong>→ Stable</strong> – No significant trend</li>
 <li>🔴 <strong>▼ Falling</strong> – Signal deteriorating</li>
+</ul>
+<p>How it is calculated:</p>
+<ul>
+<li><strong>Direct reception only.</strong> For a relayed packet the radio measures the last relay, not the sender. Such packets and everything that came over MQTT are left out</li>
+<li><strong>Medians instead of single readings.</strong> The SNR of a link scatters by several dB from packet to packet, and a node often sends two or three packets within seconds. So the series is first reduced to one median per half hour (short) or per six hours (long); the slope is the median of all pairwise slopes (Theil–Sen), which single outliers do not distort</li>
+<li><strong>A trend needs data spread over the window.</strong> Short: at least five receptions in three half hours across a quarter of the window. Long: at least eight receptions in four sections across a third of the window. Otherwise there is no statement for this neighbour</li>
+<li><strong>"Falling" means several dB.</strong> The SNR of a link scatters by 1 to 2 dB within six hours on its own. Short-term a neighbour only counts as falling when it loses 6 dB across the window (with 6 hours: 1 dB per hour); long-term from 0.25 dB per day</li>
 </ul>
 <h2 id="battery-voltage">🔋 Battery &amp; voltage<a class="headerlink" href="#battery-voltage" title="Permanent link">&para;</a></h2>
 <h3 id="battery-level">Battery level (%)<a class="headerlink" href="#battery-level" title="Permanent link">&para;</a></h3>
@@ -1265,7 +1294,7 @@
 <h3 id="voltage-v">Voltage (V)<a class="headerlink" href="#voltage-v" title="Permanent link">&para;</a></h3>
 <p>Raw battery voltage in volts. Typical LiPo values: 4.2 V = fully charged, 3.7 V = nominal, 3.2 V = deep-discharge threshold. Solar nodes show significantly higher voltage during the day.</p>
 <h2 id="channel-utilization">📡 Channel utilization<a class="headerlink" href="#channel-utilization" title="Permanent link">&para;</a></h2>
-<p>Channel utilization shows what percentage of the LoRa time slot on the selected channel is occupied – by the node's own packets and by received packets from other nodes. High channel utilization increases the probability of collisions and packet loss. The Mesh Health tooltip shows the top-5 nodes by channel utilization.</p>
+<p>Channel utilization shows what percentage of the LoRa time slot on the selected channel is occupied – by the node's own packets and by received packets from other nodes. High channel utilization increases the probability of collisions and packet loss. The mesh health score takes your own node and its directly heard neighbours, each with its latest reading from the past 3 hours; the tooltip names the five highest. From 25 % on the firmware itself holds back telemetry and position packets, and there the deduction in the mesh health score is full.</p>
 <table>
 <thead>
 <tr>
@@ -1306,21 +1335,104 @@
 <li>🟡 <strong>3–5 hops</strong> – High, heavy airtime use</li>
 <li>🔴 <strong>6–7 hops</strong> – Maximum, very inefficient</li>
 </ul>
-<h3 id="path-change-rate">Path change rate<a class="headerlink" href="#path-change-rate" title="Permanent link">&para;</a></h3>
-<p>How frequently the routing path to a node changes. Frequent path changes indicate unstable intermediate links – e.g. relay nodes at poor locations.</p>
-<ul>
-<li>🟢 <strong>Stable</strong> – Consistent path</li>
-<li>🟡 <strong>Moderate</strong> – Occasional changes</li>
-<li>🔴 <strong>Unstable</strong> – Frequent changes, check relay nodes</li>
-</ul>
+<h3 id="path-changes">Path changes<a class="headerlink" href="#path-changes" title="Permanent link">&para;</a></h3>
+<p>The share of consecutive traceroutes to the same destination that took a different way back, for example "3 of 12 (25 %)". An unknown hop does not count as a change. The share does not depend on whether the traceroutes ran within minutes or spread over days.</p>
+<p>A changing path is not a fault on a Meshtastic network: which relay forwards a packet first is decided anew for every packet. So the share only enters the rating with a small weight, and only from four comparisons on.</p>
 <h3 id="hop-cost">Hop cost<a class="headerlink" href="#hop-cost" title="Permanent link">&para;</a></h3>
-<p>Weighted average hop count over the analysis period. Low hop cost means short, efficient paths; high hop cost increases latency and channel utilization for the entire mesh.</p>
+<p>A value between 0 and 1 from the SNR readings that traceroutes measured on the individual radio links, on the way out and on the way back. What counts is the <strong>reserve above the decoding limit</strong>: below that limit a receiver cannot read the signal any more, and it depends on the modem preset.</p>
+<table>
+<thead>
+<tr>
+<th>Preset</th>
+<th>Spreading factor</th>
+<th>Decoding limit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ShortFast, ShortTurbo</td>
+<td>SF7</td>
+<td>−7.5 dB</td>
+</tr>
+<tr>
+<td>ShortSlow</td>
+<td>SF8</td>
+<td>−10 dB</td>
+</tr>
+<tr>
+<td>MediumFast</td>
+<td>SF9</td>
+<td>−12.5 dB</td>
+</tr>
+<tr>
+<td>MediumSlow</td>
+<td>SF10</td>
+<td>−15 dB</td>
+</tr>
+<tr>
+<td>LongFast, LongModerate</td>
+<td>SF11</td>
+<td>−17.5 dB</td>
+</tr>
+<tr>
+<td>LongSlow</td>
+<td>SF12</td>
+<td>−20 dB</td>
+</tr>
+</tbody>
+</table>
+<p>A median of −5 dB is a solid link with 12.5 dB of reserve on LongFast, and a tight one with 5 dB of reserve on ShortSlow. The client takes the preset from the configuration of the connected node.</p>
+<ul>
+<li>70 % of the hop cost: the reserve. From 15 dB of reserve on it is 0, at the limit it is 1</li>
+<li>30 %: how much the SNR of one and the same link varies from traceroute to traceroute</li>
+</ul>
 <h2 id="neighbors">👥 Neighbors<a class="headerlink" href="#neighbors" title="Permanent link">&para;</a></h2>
 <p>Shows all nodes that the selected node hears directly (0 hops, no relay). Per neighbor the SNR of the direct link and its trend over time are displayed. Many stable neighbors indicate good integration into the mesh; few or unstable neighbors indicate range or configuration issues.</p>
 <h2 id="airtime">⏱️ Airtime<a class="headerlink" href="#airtime" title="Permanent link">&para;</a></h2>
 <p>Shows how much transmit time (TX airtime) and receive time (RX airtime) the node uses. Nodes with high TX airtime increase channel utilization for all nodes in range. Telemetry intervals and broadcast frequency should be adjusted accordingly.</p>
+<h2 id="your-own-radio-radio-led">📻 Your own radio ("Radio" LED)<a class="headerlink" href="#your-own-radio-radio-led" title="Permanent link">&para;</a></h2>
+<p>The firmware keeps count of how its radio is doing (LocalStats). The client fetches these counters from your own node right after connecting and then every five minutes. The request stays inside the node and costs no airtime. The "Radio" LED evaluates the last three hours:</p>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Meaning</th>
+<th>🟡 Yellow</th>
+<th>🔴 Red</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Bad packets</strong></td>
+<td>Share of received packets with a checksum error. Collisions and interference drive it up. Around 20 % is normal on a busy mesh</td>
+<td>above 30 %</td>
+<td>above 40 %</td>
+</tr>
+<tr>
+<td><strong>Noise floor</strong></td>
+<td>Level on the empty channel, compared with this node's usual value</td>
+<td>4 dB above</td>
+<td>8 dB above</td>
+</tr>
+<tr>
+<td><strong>Dropped transmissions</strong></td>
+<td>Packets the radio could not get out</td>
+<td>from the first</td>
+<td>–</td>
+</tr>
+<tr>
+<td><strong>Own transmit airtime</strong></td>
+<td>Share of the hour your own node was transmitting, against the duty-cycle limit of the region (EU868: 10 %)</td>
+<td>from half the limit</td>
+<td>from 90 % of the limit</td>
+</tr>
+</tbody>
+</table>
+<p>The tooltip adds two values without a rating: <strong>heard more than once</strong> (the same packet arrived over several relays, a sign of good connectivity) and <strong>cancelled relays</strong> (another node was faster).</p>
+<p>From half the duty-cycle limit on the firmware itself holds back telemetry and position packets. Not every firmware reports the noise floor: in the test it came with 2.8.1 and 2.8.3, not with 2.7.21. Without it this part stays empty.</p>
 <h2 id="net-led-strip-quick-reference">🔧 "Net:" LED strip – quick reference<a class="headerlink" href="#net-led-strip-quick-reference" title="Permanent link">&para;</a></h2>
-<p>The <strong>"Net:"</strong> strip in the main window rates the whole visible mesh:</p>
+<p>The <strong>"Net:"</strong> strip in the main window rates the radio surroundings of the node the client is connected to right now. If you use several devices of your own: what another device heard does not count, and after changing the device the LEDs take a while to fill again. Weather/ST, LT-SNR and Nbrs rest on the directly heard neighbours (see <a href="#signal-trend">Signal trend</a>); grey there means: fewer than two neighbours with enough data.</p>
+<p><img alt="Meshhessen Client – the Net LED strip with the tooltips of the path LED and the radio LED" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/net-leds.png" /></p>
 <table>
 <thead>
 <tr>
@@ -1333,48 +1445,105 @@
 </thead>
 <tbody>
 <tr>
-<td>Weather/ST <em>(signal weather, short-term SNR trend, 6 h)</em></td>
-<td>SNRs stable or rising</td>
-<td>Slight simultaneous drop</td>
-<td>Clear simultaneous drop (weather effect)</td>
-<td>No data</td>
+<td>Weather/ST <em>(short-term SNR, 6 h)</em></td>
+<td>No common drop</td>
+<td>At least a quarter of the neighbours lose 6 dB</td>
+<td>At least two neighbours and 40 % lose 6 dB at once (weather effect)</td>
+<td>Too few neighbours with recent data</td>
 </tr>
 <tr>
-<td>LT-SNR <em>(antenna health, 7 days)</em></td>
-<td>Long-term trend stable/rising</td>
-<td>Creeping degradation</td>
-<td>Falling long-term — check antenna/position</td>
-<td>No data</td>
+<td>LT-SNR <em>(long-term SNR, 7 days)</em></td>
+<td>No common downward trend</td>
+<td>Median below −0.5 dB/day and at least 60 % of the neighbours falling</td>
+<td>Median below −1 dB/day and at least 75 % falling</td>
+<td>Too few neighbours with data</td>
 </tr>
 <tr>
-<td>Nbrs <em>(neighbor quality)</em></td>
-<td>≥ 2 stable neighbors</td>
-<td>1 neighbor or declining SNRs</td>
-<td>No direct links</td>
-<td>No data</td>
+<td>Nbrs <em>(single neighbours)</em></td>
+<td>No neighbour stands out</td>
+<td>One neighbour loses 9 dB and 5 dB more than the others</td>
+<td>Two or more, or more than a quarter of the neighbours</td>
+<td>Too few neighbours with recent data</td>
 </tr>
 <tr>
-<td>Path <em>(route stability)</em></td>
-<td>Stable path</td>
-<td>Occasional changes</td>
-<td>Frequent path changes</td>
-<td>No traceroute</td>
+<td>Path <em>(paths from your own traceroutes)</em></td>
+<td>Links with reserve</td>
+<td>Little reserve or changing paths</td>
+<td>Links close to the decoding limit</td>
+<td>No traceroute in the window</td>
+</tr>
+<tr>
+<td>Radio <em>(your own radio)</em></td>
+<td>Everything within the usual range</td>
+<td>See the table above</td>
+<td>See the table above</td>
+<td>No report from the radio yet</td>
 </tr>
 <tr>
 <td>Mesh Health <em>(score 0–100 %)</em></td>
-<td>Good overall state</td>
-<td>Individual problem areas</td>
-<td>High channel util. or many unstable nodes</td>
-<td>No data</td>
+<td>above 70 %</td>
+<td>40 to 70 %</td>
+<td>below 40 %</td>
+<td>No part has data</td>
 </tr>
 </tbody>
 </table>
+<p><strong>Antenna or interferer?</strong> When LT-SNR turns yellow or red, the tooltip names the likely cause. If the noise floor rose over the same period, the neighbours are as loud as before and the surroundings got louder: an interferer nearby. If it is unchanged, your own side remains: antenna, cable, plug or position. Without noise floor readings the two cannot be told apart.</p>
+<p><strong>Mesh Health</strong> consists of six parts:</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Weight</th>
+<th>Full deduction at</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hop cost</td>
+<td>25 %</td>
+<td>links at the decoding limit</td>
+</tr>
+<tr>
+<td>Path changes</td>
+<td>5 %</td>
+<td>every traceroute takes a different path</td>
+</tr>
+<tr>
+<td>Reception rate</td>
+<td>25 %</td>
+<td>radio silence</td>
+</tr>
+<tr>
+<td>Channel utilization</td>
+<td>20 %</td>
+<td>25 %, from there the firmware holds packets back</td>
+</tr>
+<tr>
+<td>Radio</td>
+<td>15 %</td>
+<td>40 % bad packets or 8 dB more noise floor</td>
+</tr>
+<tr>
+<td>Own transmit airtime</td>
+<td>10 %</td>
+<td>duty-cycle limit reached</td>
+</tr>
+</tbody>
+</table>
+<p>A part without data does not count as "perfect"; the score is formed from the remaining parts.</p>
+<p>The <strong>reception rate</strong> compares the packets received by radio in the last two hours with the usual value for the day or the night. The usual value is the median over the hours in which the client was recording; hours in which it was not running do not thin it out, and a break between two sessions does not count as silence. What the MQTT broker delivered does not count. Down to 70 % of the usual value nothing is deducted, because the rate varies that much on its own. Shortly after connecting and shortly after sunrise or sunset the client waits until the current window covers at least a quarter of an hour. If the client is connected and hears nothing, the rate drops to zero.</p>
+<p>The limits were checked against 80 days of recordings of one station. They sit in one place in the source code (<code>MeshHealthThresholds</code>).</p>
 <h2 id="troubleshooting">🛠️ Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Poor signal (low SNR/RSSI):</strong> check antenna for loose connections or damage. Raise the node – clear line of sight significantly extends LoRa range. Keep the antenna vertical. Add a relay node as an intermediate hop.</li>
 <li><strong>Falling signal trend:</strong> monitor weather conditions (moisture and rain attenuate signal). Check outdoor nodes for water ingress in the antenna connector. Verify frequency offset of the node.</li>
 <li><strong>High channel utilization (&gt; 25 %):</strong> switch modem preset to <em>Short Slow</em> (higher data rate via a lower spreading factor = shorter airtime per packet). Reduce position update rate in firmware (e.g. every 10–30 minutes). Increase telemetry intervals (device, environment). Minimize unnecessary broadcasts.</li>
-<li><strong>Path instability (frequent path changes):</strong> identify relay nodes at poor locations using traceroute SNR analysis. Set a fixed position for stationary relay nodes – saves GPS power and stops map positions from jumping (it does not directly control next-hop routing). Analyse the SNR of the affected links via <a href="../traceroute/">traceroute</a>.</li>
+<li><strong>Weak radio links (Path yellow or red):</strong> the reserve above the decoding limit is small. Use <a href="../traceroute/">traceroute</a> to find the link with the lowest SNR, then improve antenna and position of your own node or of the weakest relay. Changing paths alone are not a fault.</li>
+<li><strong>LT-SNR yellow or red:</strong> read the tooltip. If it names an interferer, follow the steps under "Noise floor has risen". If it names your own side: check antenna, cable and plug for a firm fit and for water, and check the position.</li>
+<li><strong>Many bad packets (Radio yellow or red):</strong> mostly collisions on a busy channel: check the channel utilization and apply the steps there. If the utilization stays low, something near the antenna interferes.</li>
+<li><strong>Noise floor has risen:</strong> look for an interferer near the antenna, for example a new switching power supply, a USB 3 device, an LED driver or an inverter. Move the antenna further away or higher up. Against a permanent interferer a band-pass filter for 868 MHz helps.</li>
+<li><strong>Own transmit airtime close to the duty-cycle limit:</strong> lengthen the intervals for position and telemetry on your own node and send fewer manual requests. If the node relays a lot, a preset with shorter airtime per packet has the strongest effect.</li>
 <li><strong>High night-time battery drop:</strong> review power-saving options per device role: clients/trackers benefit from power saving/deep sleep, routers should stay receive-ready. Reduce display timeout. Check solar panel alignment and cleanliness. Verify charge controller operation.</li>
 <li><strong>Few or no neighbors:</strong> verify channel settings (frequency, modem preset) match neighboring nodes. Improve antenna and node placement. Increase mesh density by deploying another node.</li>
 </ul>

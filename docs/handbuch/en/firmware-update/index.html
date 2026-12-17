@@ -1006,7 +1006,7 @@
 <tr>
 <td><strong>🔵 Bluetooth OTA</strong></td>
 <td>ESP32</td>
-<td>Bluetooth; from firmware 2.8.4 also USB or network</td>
+<td>Bluetooth; from firmware 2.8.3 also USB or network</td>
 <td>Same loader, but over Bluetooth LE: one packet → one acknowledgement. Takes a few minutes, needs no network – ideal with an external dongle and a directional antenna.</td>
 </tr>
 <tr>
@@ -1023,20 +1023,24 @@
 </tr>
 </tbody>
 </table>
-<p><strong>Not supported:</strong> flashing ESP32 over serial. Enable Wi-Fi on the device instead (then Wi-Fi OTA) or use the official <a href="https://flasher.meshtastic.org">web flasher</a> – the assistant links to it. From firmware 2.8.4 Bluetooth OTA also works on a USB cable: the device reports its Bluetooth address, so the assistant finds it after the reboot into update mode. The PC needs a Bluetooth LE adapter for that.</p>
+<p><strong>Not supported:</strong> flashing ESP32 over serial. Enable Wi-Fi on the device instead (then Wi-Fi OTA) or use the official <a href="https://flasher.meshtastic.org">web flasher</a> – the assistant links to it. From firmware 2.8.3 Bluetooth OTA also works on a USB cable or over the network: the device reports its Bluetooth address, so the assistant finds it after the reboot into update mode. The PC needs a Bluetooth LE adapter for that.</p>
 <div class="admonition note">
 <p class="admonition-title">Requirement for ESP32 OTA</p>
 <p>The OTA loader protocol (<code>ota_request</code>) exists since firmware <strong>2.7.17</strong>. Update older ESP32 nodes once via the web flasher; after that everything works from the client.</p>
 </div>
 <h2 id="the-six-steps">The six steps<a class="headerlink" href="#the-six-steps" title="Permanent link">&para;</a></h2>
 <ol>
-<li><strong>Device &amp; catalog</strong> – shows hardware model, architecture, current firmware, build identifier (<code>pio_env</code>) and connection. The <strong>device catalog</strong> (api.meshtastic.org) is loaded and cached locally; offline the assistant works from the cache and says so when no validation is possible. Warnings: device no longer actively supported, bootloader upgrade required before the first BLE update (with a link to the guide). <strong>Bootloader version (nRF52, firmware 2.8.4):</strong> when the device reports it, it is shown next to the latest Meshtastic bootloader release, for example "2.6.1 · latest release 2.6.3". A reading of 0.9.2 appears as "older than 2.6.0", because every earlier bootloader reports the same value. A newer bootloader is offered as a hint with a link to the guide; the reading never blocks an update. Once the device reports a bootloader from 2.6.0 on, the blanket warning before the first BLE update is dropped. Below that the <strong>active Bluetooth adapter</strong> – see the box below.</li>
+<li><strong>Device &amp; catalog</strong> – shows hardware model, architecture, current firmware, build identifier (<code>pio_env</code>) and connection. The <strong>device catalog</strong> (api.meshtastic.org) is loaded and cached locally; offline the assistant works from the cache and says so when no validation is possible. Warnings: device no longer actively supported, bootloader upgrade required before the first BLE update (with a link to the guide). <strong>Bootloader version (nRF52, from firmware 2.8.3):</strong> when the device reports it, it is shown next to the latest Meshtastic bootloader release, for example "2.6.1 · latest release 2.6.3". A reading of 0.9.2 appears as "older than 2.6.0", because every earlier bootloader reports the same value. A newer bootloader is offered as a hint with a link to the guide; the reading never blocks an update. Once the device reports a bootloader from 2.6.0 on, the blanket warning before the first BLE update is dropped. Below that the <strong>active Bluetooth adapter</strong> – see the box below.</li>
 <li><strong>Transfer method</strong> – only the methods possible for device and connection are selectable; all others show the reason.</li>
 <li><strong>Choose firmware</strong> – <strong>Stable</strong> (recommended), <strong>Alpha</strong> (pre-releases, with a warning) or a <strong>local file</strong>. Release notes, version comparison (update / same version / ⚠ downgrade) and a check whether the release contains a build for your device at all. Local files: <code>.bin</code> (ESP32), <code>-ota.zip</code> (nRF52 DFU), <code>.uf2</code> (USB).</li>
 <li><strong>Pre-flight &amp; start</strong> – the firmware is downloaded (or read) and checked: manifest MD5/size, ESP image header with chip id against the device architecture, app descriptor (no factory image), UF2 family id, DFU manifest, file name against build identifier, battery level, transport hints. Optionally the <strong>device configuration is backed up as JSON</strong> first (<code>firmware\backups\</code> – contains channel keys, treat accordingly). Red items block the start.</li>
 <li><strong>Transfer</strong> – progress, phase and log. The client releases the mesh connection on purpose (no auto-reconnect) and connects to the loader or bootloader.</li>
 <li><strong>Done</strong> – result; "Reconnect" restores the connection and shows the new firmware version the device reports. After a <strong>Bluetooth OTA (ESP32)</strong> the client removes the device's Windows pairing automatically (see below) and pairs again on reconnect – Windows may ask for the node's PIN.</li>
 </ol>
+<p>Step 1 on a RAK3312 with firmware 2.8.3, connected over the network. The "Connection" line also names the Bluetooth address reported by the device:
+<img alt="Meshhessen Client – firmware assistant step 1: device, architecture, firmware version, connection with Bluetooth address and device catalog" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/firmware-update-device.png" /></p>
+<p>Step 2 with the four transfer methods. What is not possible for this device is greyed out and gives the reason:
+<img alt="Meshhessen Client – firmware assistant step 2: choosing the transfer method, Wi-Fi OTA and Bluetooth OTA for ESP32" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/firmware-update-transfer.png" /></p>
 <h2 id="bluetooth-adapter-directional-antenna">Bluetooth adapter &amp; directional antenna<a class="headerlink" href="#bluetooth-adapter-directional-antenna" title="Permanent link">&para;</a></h2>
 <p>Windows always uses exactly <strong>one</strong> adapter for Bluetooth LE; selecting one inside an application is technically impossible. The assistant shows the active adapter (name and address). If several Bluetooth adapters are built in or plugged in, a hint appears: <strong>disable the unwanted adapter in Device Manager</strong>, toggle Bluetooth off and on, and reopen the assistant. This way an external dongle with a directional antenna can be used deliberately for distant nodes.</p>
 <h2 id="files-cache">Files &amp; cache<a class="headerlink" href="#files-cache" title="Permanent link">&para;</a></h2>
@@ -1044,6 +1048,7 @@
 <h2 id="prefetch-firmware-flash-offline">Prefetch firmware (flash offline)<a class="headerlink" href="#prefetch-firmware-flash-offline" title="Permanent link">&para;</a></h2>
 <p>For field work without internet: <strong>"📥 Prefetch firmware …"</strong> (Tools tab, or the button next to the release picker in step 3) downloads a release for <strong>any device types</strong> – including nodes that are not connected right now. Pick the release (stable/alpha), tick the device types (filter box, the connected device is pre-selected), "Download". Per device everything the assistant may need is fetched: ESP32 → OTA image (<code>.bin</code>), nRF52 → DFU package (<code>-ota.zip</code>) <strong>and</strong> <code>.uf2</code>, RP2040 → <code>.uf2</code>. Files go to <code>firmware\&lt;version&gt;\firmware-&lt;target&gt;-&lt;version&gt;.&lt;ext&gt;</code>.</p>
 <p>Offline, step 3 lists the cached releases; entries whose file for the connected device is already present are marked <strong>💾 available offline</strong> and pre-selected. Anything else would fail to load.</p>
+<p><img alt="Meshhessen Client – prefetching firmware: pick a release, tick the device types, download" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/firmware-prefetch.png" /></p>
 <h2 id="your-own-or-manually-downloaded-firmware">Your own or manually downloaded firmware<a class="headerlink" href="#your-own-or-manually-downloaded-firmware" title="Permanent link">&para;</a></h2>
 <p>Choose <strong>"Local file"</strong> in step 3. What each method expects:</p>
 <table>

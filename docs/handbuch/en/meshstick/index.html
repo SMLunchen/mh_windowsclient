@@ -1005,6 +1005,8 @@
 </tr>
 </tbody>
 </table>
+<p>Step 1 of the assistant checks internet, stick and driver:
+<img alt="Meshhessen Client – MeshStick assistant step 1: requirements, USB stick and CH341PAR driver" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/meshstick-assistant-step1.png" /></p>
 <h2 id="what-the-assistant-changes-on-the-system">What the assistant changes on the system<a class="headerlink" href="#what-the-assistant-changes-on-the-system" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Driver:</strong> WCH CH341PAR, installed with <code>pnputil /add-driver CH341WDM.INF /install</code> (device class "WCH", service <code>CH341_A64</code>). The INF places <code>CH341DLLA64.DLL</code> in <code>System32</code> and <code>CH341DLL.DLL</code> in <code>SysWOW64</code> – meshtasticd loads the 64-bit DLL at runtime, without it the node does not start. The bundled package is the unchanged <code>WIN 1X</code> folder from WCH's <code>CH341PAR.EXE</code> (see <code>Resources/drivers/README.md</code> in the source tree).</li>
