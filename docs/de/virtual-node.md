@@ -37,7 +37,7 @@ Der Server nimmt Verbindungen auf allen Netzwerkschnittstellen des PCs an (IPv4)
 
 **Typische Fehler:**
 
-* *App findet den PC nicht* → die Windows-Firewall fragt beim ersten Start nach der Freigabe — zulassen (oder eine eingehende Regel für Port 4404 anlegen); außerdem prüfen, ob Handy und PC wirklich im selben WLAN/Subnetz sind
+* *App findet den PC nicht* → die Windows-Firewall fragt beim ersten Start nach der Freigabe — zulassen (oder eine eingehende Regel für Port 4404 anlegen) und die Regel auf das eigene Subnetz und das Profil „Privat“ begrenzen, siehe [Sicherheit](#sicherheit-nur-in-einem-netz-dem-du-vertraust); außerdem prüfen, ob Handy und PC wirklich im selben WLAN/Subnetz sind
 * *Verbindung steht, aber keine Daten* → der Client selbst ist gerade nicht mit dem Node verbunden; die Reihenfolge ist Client ↔ Node, dann Handy ↔ Client
 * *Admin-Änderungen aus der App wirken nicht* → „Admin-Befehle von Clients blockieren“ ist aktiv (auch der gesperrte [Kiosk-Modus](kiosk.md) blockiert sie zusätzlich)
 

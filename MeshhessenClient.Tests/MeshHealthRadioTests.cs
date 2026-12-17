@@ -28,7 +28,7 @@ public class MeshHealthRadioTests : IDisposable
     public void Dispose()
     {
         _db.Dispose();
-        SqliteConnection.ClearAllPools();
+        TestDb.Release(_dbPath);
         try { File.Delete(_dbPath); } catch { /* best effort */ }
     }
 

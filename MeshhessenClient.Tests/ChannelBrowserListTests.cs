@@ -73,6 +73,8 @@ public class ChannelBrowserListTests
         "StrMeshSumCoverage"        => "data coverage {0} %",
         "StrMeshSumMissing"         => "Without data: {0}",
         "StrMeshSumScope"           => "Describes the surroundings of the connected node.",
+        "StrMeshSumBasis"           => "Data basis: {0:0.#} days, {1} direct neighbours",
+        "StrMeshSumSince"           => "Evaluated from {0:yyyy-MM-dd} on",
         "StrMeshPartRadio"          => "radio",
         "StrMeshPartDuty"           => "own airtime",
         "StrTelDayLabel"            => "day",
@@ -119,6 +121,13 @@ public class ChannelBrowserListTests
         Assert.Contains("Without data: radio, own airtime", text);
         Assert.EndsWith("Describes the surroundings of the connected node.", text);
         Assert.Equal(35, MeshHealthText.CoveragePercent(health));
+
+        // What the value stands on, and the notice when the window was cut at a change of radio settings.
+        health.ObservedDays = 80.4f; health.DirectNeighbors = 34;
+        health.AnalysisSinceUtc = new DateTime(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc);
+        text = MeshHealthText.Summary(health, Loc);
+        Assert.Contains("Data basis: " + 80.4f.ToString("0.#") + " days, 34 direct neighbours", text);
+        Assert.Contains("Evaluated from 2026-12-01 on", text);
 
         // Without any data there is neither a score nor a coverage to show.
         Assert.Equal("Mesh Health: no data", MeshHealthText.ScoreLine(new MeshHealthScore { State = LedState.NoData }, Loc));

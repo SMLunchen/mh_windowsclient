@@ -75,7 +75,11 @@ public partial class TracerouteWindow : Window
 
         StatusText.Text = $"{Loc("StrTrResultReceived")} {result.ReceivedAt:HH:mm:ss}";
         LastResultText.Text = $"{Loc("StrTrLastResult")} {result.ReceivedAt:HH:mm:ss}";
-        MqttIndicator.Visibility = result.IsViaMqtt ? Visibility.Visible : Visibility.Collapsed;
+        // The header badge: the reply passed MQTT somewhere. The tooltip says what is known about where.
+        MqttIndicator.Visibility = result.IsViaMqtt || result.ArrivedViaMqtt ? Visibility.Visible : Visibility.Collapsed;
+        MqttIndicator.ToolTip = Loc(result.ArrivedViaMqtt ? "StrTrViaMqttTip"
+                                  : result.ArrivalBearer == RelayBearer.Unknown ? "StrTrViaMqttUnknownTip"
+                                  : "StrTrViaMqttOnTheWayTip");
 
         int knownCount = hops.Count(h => h.HasPosition);
         HopCountText.Text = string.Format(Loc("StrTrHopsPositions"), hops.Count, knownCount);
@@ -195,7 +199,7 @@ public partial class TracerouteWindow : Window
             else
             {
                 // The last row is our own node: there the firmware itself says whether the reply came over MQTT.
-                if (link.SnrScaled is int snr) ApplySegmentSnr(hop, snr, reachedUsViaMqtt: isUs && result.IsViaMqtt);
+                if (link.SnrScaled is int snr) ApplySegmentSnr(hop, snr, reachedUsViaMqtt: isUs && result.ArrivedViaMqtt);
                 else { hop.SnrDisplay = "?"; hop.Segment = TraceSegmentKind.Unknown; }   // relay listed without an SNR (pre-2.3 firmware)
                 hop.Distance = CalcDistanceFromLastKnown(hops, hop);
             }

@@ -46,7 +46,7 @@ Windows Client → USB/Serial | TCP/WiFi | BLE → Meshtastic Node → LoRa → 
 |----|----|
 | TxWatchdog | Sende-Watchdog ausgelöst: ein LoRa-Sendevorgang wurde nicht abgeschlossen. Die Firmware führt das als Softwarefehler, die Ursache ist damit nicht bestimmt |
 | NoRadio | Kein LoRa-Radio gefunden |
-| TransmitFailed | Radio-Sendehardware-Fehler |
+| TransmitFailed | Der Funkchip hat einen Sendevorgang nicht bestätigt. Die Firmware führt das als Hardwarefehler; ein einzelnes Auftreten beweist noch keinen Defekt |
 | Brownout | CPU-Spannung unter Minimum |
 | SX1262Failure | SX1262 Radio Selbsttest fehlgeschlagen |
 | FlashCorruptionRecoverable | Flash-Korruption erkannt (repariert) |

@@ -46,6 +46,18 @@ public static class LoRaAirtime
         return SnrLimitDb(sf is >= 5 and <= 12 ? sf : 11);
     }
 
+    /// <summary>What makes two radio environments different, as one comparable string: region, modem
+    /// preset or the custom spreading factor / bandwidth / coding rate, and the frequency. Hop limit,
+    /// transmit power and the like are left out on purpose: they do not change what the node hears.</summary>
+    public static string RadioSettingsSignature(LoRaConfig c)
+    {
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        string modem = c.UsePreset
+            ? c.ModemPreset.ToString()
+            : $"SF{c.SpreadFactor}/BW{c.Bandwidth}/CR{c.CodingRate}";
+        return $"{c.Region}|{modem}|slot{c.ChannelNum}|f{c.OverrideFrequency.ToString("0.###", inv)}";
+    }
+
     /// <summary>Frequency the node transmits on, close enough for path geometry: the override when one is
     /// set, otherwise the middle of the region's band (RadioInterface.cpp, region table). The exact slot
     /// inside a band does not matter for a Fresnel zone, the band does: at 433 MHz the zone is 1.4 times

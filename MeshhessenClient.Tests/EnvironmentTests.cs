@@ -241,7 +241,7 @@ public class EnvironmentDbRoundTripTests
         }
         finally
         {
-            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            TestDb.Release(dbPath);
             foreach (var p in new[] { dbPath, dbPath + "-wal", dbPath + "-shm" })
                 try { if (File.Exists(p)) File.Delete(p); } catch { /* best-effort cleanup */ }
         }

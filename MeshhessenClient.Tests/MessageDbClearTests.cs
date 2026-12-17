@@ -23,7 +23,7 @@ public class MessageDbClearTests : IDisposable
     public void Dispose()
     {
         _mgr.Dispose();
-        SqliteConnection.ClearAllPools();
+        TestDb.ReleaseDir(_dir);
         try { Directory.Delete(_dir, recursive: true); } catch { /* best effort */ }
     }
 

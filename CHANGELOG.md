@@ -11,6 +11,38 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ---
 
+## [1.7.4.3] - 2026-12-17
+
+Zweite fachliche Durchsicht des Handbuchs von außen. Zwei Aussagen waren sachlich falsch und standen auch in Meldungen des Clients: was ein abgebrochenes Firmware-Update hinterlässt, und dass eine Nachricht mit ungültigem Zustellnachweis als zugestellt gilt. Dazu Korrekturen an Traceroute und Netz-LEDs und ein neuer Handbuch-Abschnitt zu lokal gespeicherten Daten.
+
+### 🐛 Fehlerbehebungen
+
+- **Firmware-Update: „die alte Firmware bleibt erhalten“ stimmte nicht.** Beim ESP32 löscht der OTA-Loader den Speicherbereich der Firmware schon zu Beginn der Übertragung. Bricht sie danach ab oder stimmt die Prüfsumme nicht, gibt es keine startfähige Firmware mehr, und das Gerät bleibt im OTA-Loader. Die Meldung nach einer fehlgeschlagenen Prüfsumme behauptete das Gegenteil; sie und die allgemeine OTA-Fehlermeldung sagen jetzt, was gilt und dass per USB neu geflasht werden muss. Geprüft am Quelltext des Meshtastic-OTA-Loaders, an einem Gerät nicht nachgestellt.
+- **Ungültiger Zustellnachweis galt als zugestellt:** Lag einer Bestätigung ein Nachweis bei, der nicht stimmt, zeigte die Nachricht den Doppelhaken mit rotem Ausrufezeichen und „Zugestellt“. Eine solche Bestätigung ist möglicherweise gefälscht, ob die Nachricht ankam, ist also nicht bekannt. Die Nachricht zeigt jetzt „✓‼“ ohne Doppelhaken, und der Tooltip sagt das. Das Funkgerät wiederholt die Sendung in diesem Fall von sich aus nicht mehr.
+- **Traceroute: „MQTT“ galt als belegt, obwohl die Antwort per Funk ankam.** Das Kennzeichen `via_mqtt` eines Pakets heißt nur, dass es irgendwo auf seinem Weg über MQTT lief. Der Client nimmt jetzt den Transportweg, über den die Antwort beim eigenen Node ankam (ab Firmware 2.7.5). Das Kopf-Badge „via MQTT“ sagt im Tooltip, ob die Antwort per Funk oder über MQTT ankam.
+- **Netz-LEDs verglichen über einen Wechsel der Funkeinstellungen hinweg:** Nach einem Wechsel von Region, Modem-Preset oder Frequenz hört ein Node ein anderes Funkumfeld. Trends, Vergleichswerte und Hop-Kosten rechneten trotzdem mit den Werten von davor. Der Client merkt sich jetzt je eigenem Node die Funkeinstellungen und beginnt bei einer Änderung einen neuen Auswertungszeitraum. Die LEDs werden dann grau und füllen sich neu, der Mesh-Health-Tooltip nennt den Zeitpunkt. Diagramme zeigen weiter den ganzen Verlauf.
+- **Telemetrie-Datenbank schloss beim Beenden die Verbindungen aller Datenbanken:** Sie gibt jetzt nur ihre eigenen frei. In den Tests war das die Ursache für gelegentliche, wandernde Fehler; eine zweite Ursache dafür, eine zeitabhängige Prüfung von Oberflächentexten, ist ebenfalls behoben.
+
+### ✨ Neu
+
+- **Hinweis auf seltener gehörte Nachbarn:** Der SNR-Trend sieht nur Pakete, die ankommen. Bricht eine Strecke ein, kommen nur noch die starken Pakete durch, und der Trend sieht stabil aus. Der Tooltip der NB-LED nennt jetzt Nachbarn, die in den letzten 24 Stunden deutlich seltener gehört wurden, als ihr üblicher Anteil erwarten ließe. Das ist ein Hinweis und färbt keine LED.
+- **Mesh Health nennt die Datenbasis:** Der Tooltip sagt, über wie viele Tage aufgezeichnet wurde und wie viele direkte Nachbarn im Fenster liegen.
+
+### 🔧 Geändert
+
+- **Die LED „Wetter/KT“ heißt jetzt „KT-SNR“,** in der englischen Oberfläche „ST-SNR“. Sie misst kein Wetter, sondern ob der Kurzzeit-SNR mehrerer Nachbarn gleichzeitig fällt.
+- **Tooltip bei nicht prüfbarem Zustellnachweis:** Er sagt jetzt, dass der Schlüssel des Empfängers fehlt und die Bestätigung wie eine ohne Nachweis zählt.
+- **Pfad-Tooltip:** „Messungen: 1“ statt „1 Messungen“.
+
+### 📖 Handbuch und Doku
+
+- **Neu: Datenspeicherung, Datenschutz und Weitergabe** im Schnellstart. Eine Tabelle aller Dateien im EXE-Verzeichnis mit Inhalt und Schutzbedarf. Der Client verschlüsselt nichts davon; ein Konfigurations-Backup enthält Kanalschlüssel, privaten Schlüssel, WLAN-Passwort und MQTT-Zugangsdaten.
+- **Firmware-Update:** Die Wiederherstellung steht als Tabelle je Übertragungsweg da. Die Chip-Prüfung einer lokalen Datei stellt die Chipfamilie fest, nicht das Board.
+- **Nachrichten:** Die Zustell-Haken haben einen sechsten Fall, den nicht prüfbaren Nachweis. Kein ACK heißt nicht zwingend, dass die Nachricht nicht ankam. PKI-Nachrichten lesen Absender und Empfänger. Zusammengesetzte Emojis haben keine feste Obergrenze.
+- **Messwerte:** Die Reserve-Stufen überschneiden sich nicht mehr. RSSI ist unabhängig vom Funkchip formuliert. Die Nachbarliste zeigt die Empfangsrichtung, nicht die Erreichbarkeit in beide Richtungen. Der Vergleichswert der Empfangsrate läuft mit und verdeckt schleichende Veränderungen. Die 3,2 V gelten für LiPo und Li-Ion, nicht für LiFePO4.
+
+---
+
 ## [1.7.4.2] - 2026-12-17
 
 Eine fachliche Durchsicht des Handbuchs von außen: Wo der Client aus einem Messwert mehr geschlossen hat, als der Wert hergibt, sagt er jetzt, was Messwert, was Hinweis und was belegt ist. Dazu ein behobener Fehler bei langen Direktnachrichten und eine gemeinsame Quelle für die Versionsangabe.

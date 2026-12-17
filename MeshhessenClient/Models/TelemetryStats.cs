@@ -165,6 +165,13 @@ public class NeighborTrend
     public bool   ShortValid   { get; set; }
     /// <summary>The same for the long window.</summary>
     public bool   LongValid    { get; set; }
+    /// <summary>Direct receptions in the last 24 hours (global view only).</summary>
+    public int    RecentRx     { get; set; }
+    /// <summary>What this neighbour's usual share of all direct receptions would have given in those 24 hours.</summary>
+    public float  ExpectedRx   { get; set; }
+    /// <summary>Heard far less often than its usual share. The SNR trend cannot show that: it only sees
+    /// the packets that still arrive, and those are the strong ones.</summary>
+    public bool   Quiet        { get; set; }
 }
 
 public class SignalAnalysisResult
@@ -222,6 +229,12 @@ public class MeshHealthScore
     public float    Coverage           { get; set; }
     /// <summary>Resource keys of the parts without data ("StrMeshPartRadio" …), in the order of the weights table.</summary>
     public List<string> MissingParts   { get; set; } = new();
+    /// <summary>For how many days receptions of this node have been recorded (inside the current analysis period).</summary>
+    public float    ObservedDays       { get; set; }
+    /// <summary>Direct neighbours heard inside the window.</summary>
+    public int      DirectNeighbors    { get; set; }
+    /// <summary>Set when the window was cut short because the node's radio settings changed then.</summary>
+    public DateTime? AnalysisSinceUtc  { get; set; }
     /// <summary>NoData when none of the four parts has data; the score is then meaningless.</summary>
     public LedState State              { get; set; }
     public float    AvgPathCost        { get; set; }

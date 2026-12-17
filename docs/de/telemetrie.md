@@ -94,7 +94,7 @@ Die Einblendung beim Eintreffen einer Anfrage:
   * **Echte HF-Nachbarn** – belegt durch Direktempfang, Traceroute-Teilstrecken und NeighborInfo-Pakete, mit SNR in beide Richtungen (füllt sich mit der Zeit; bis dahin automatisch die klassische „gehört"-Liste)
   * **LocalStats** (neuere Firmware): Noise Floor, RX fehlerhaft/Duplikate, TX Relay u. v. m. (Routing-Tab)
 * **LED-Ampel „Netz:“** im Hauptfenster — der Zustand der eigenen Funkumgebung auf einen Blick. Die drei Signal-LEDs werten nur Pakete aus, die das eigene Funkgerät direkt empfangen hat; Einzelheiten und Schwellen stehen unter [Messwerte](messwerte.md):
-  * **Wetter/KT** – fällt der Kurzzeit-SNR mehrerer direkter Nachbarn gleichzeitig (letzte 6 h)? Das spricht für eine gemeinsame Ursache, oft Wetterfolgen wie nasser Bewuchs oder Nässe an der Antenne
+  * **KT-SNR** – fällt der Kurzzeit-SNR mehrerer direkter Nachbarn gleichzeitig (letzte 6 h)? Das spricht für eine gemeinsame Ursache, oft Wetterfolgen wie nasser Bewuchs oder Nässe an der Antenne
   * **LZ-SNR** – fällt der Langzeit-SNR der meisten direkten Nachbarn gemeinsam (letzte 7 Tage)? Ein Hinweis auf die eigene Seite (Antenne, Kabel, Standort) oder eine Störquelle, keine Diagnose
   * **NB** – einzelne Nachbarn, deren SNR deutlich stärker fällt als das der anderen
   * **PS** – Pfade: wie viel Reserve die Funkstrecken aus den eigenen Traceroutes über der Dekodiergrenze des Modem-Presets haben, und wie oft sich der Weg zum selben Ziel geändert hat

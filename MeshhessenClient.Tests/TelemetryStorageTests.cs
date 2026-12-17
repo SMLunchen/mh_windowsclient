@@ -21,7 +21,7 @@ public class TelemetryStorageTests : IDisposable
 
     public void Dispose()
     {
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        TestDb.Release(_dbPath);
         try { File.Delete(_dbPath); } catch { /* best effort */ }
     }
 
@@ -51,6 +51,49 @@ public class TelemetryStorageTests : IDisposable
     }
 
     private static uint Unix(DateTime local) => (uint)new DateTimeOffset(local).ToUnixTimeSeconds();
+
+    [Fact]
+    public void Traceroute_ViaMqttIsNotTheSameAsArrivedOverMqtt()
+    {
+        using var db = new TelemetryDatabaseService(_dbPath);
+        var (svc, fake) = Setup(db);
+        var results = new List<MeshhessenClient.Models.TracerouteResult>();
+        svc.TracerouteReceived += (_, r) => results.Add(r);
+
+        FromRadio Reply(uint id, bool viaMqtt, MeshPacket.Types.TransportMechanism transport)
+        {
+            var route = new RouteDiscovery();
+            route.SnrTowards.Add(12); route.SnrBack.Add(0);
+            return new FromRadio
+            {
+                Packet = new MeshPacket
+                {
+                    From = A, To = Me, Id = id, ViaMqtt = viaMqtt, TransportMechanism = transport,
+                    Decoded = new Data { Portnum = PortNum.TracerouteApp, RequestId = 77, Payload = route.ToByteString() },
+                },
+            };
+        }
+
+        // via_mqtt only says the reply passed MQTT somewhere on its way. Here it came in by radio.
+        fake.Receive(Frame(Reply(501, viaMqtt: true, MeshPacket.Types.TransportMechanism.TransportLora)));
+        // Here the firmware says it arrived over MQTT: only that proves the last segment.
+        fake.Receive(Frame(Reply(502, viaMqtt: true, MeshPacket.Types.TransportMechanism.TransportMqtt)));
+        // Firmware before 2.7.5 reports no transport: nothing is proven.
+        fake.Receive(Frame(Reply(503, viaMqtt: true, MeshPacket.Types.TransportMechanism.TransportInternal)));
+
+        Assert.Equal(3, results.Count);
+        Assert.All(results, r => Assert.True(r.IsViaMqtt));
+        Assert.False(results[0].ArrivedViaMqtt);
+        Assert.True(results[1].ArrivedViaMqtt);
+        Assert.False(results[2].ArrivedViaMqtt);
+        Assert.Equal(MeshhessenClient.Models.RelayBearer.Unknown, results[2].ArrivalBearer);
+
+        // The last segment of the way back (raw SNR 0): confirmed only with the transport, suspected otherwise.
+        Assert.Equal(MeshhessenClient.Models.TraceSegmentKind.MqttSuspected,
+            MeshhessenClient.Models.TracerouteResult.SegmentKind(0, results[0].ArrivedViaMqtt));
+        Assert.Equal(MeshhessenClient.Models.TraceSegmentKind.MqttConfirmed,
+            MeshhessenClient.Models.TracerouteResult.SegmentKind(0, results[1].ArrivedViaMqtt));
+    }
 
     [Fact]
     public async Task OwnLocalStats_AreRequestedFromTheNodeItself_AndTheAnswerIsAnnounced()

@@ -28,7 +28,7 @@ public class NodeRenumberTests : IDisposable
 
     public void Dispose()
     {
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        TestDb.Release(_dbPath, _msgPath);
         foreach (var f in new[] { _dbPath, _msgPath, _csv })
             try { File.Delete(f); } catch { /* best effort */ }
     }

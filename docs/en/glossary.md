@@ -6,7 +6,7 @@
 : How far the wanted signal lies above the noise. Thanks to spreading, LoRa decodes signals *below* the noise, down to −7.5 dB (SF7) or −20 dB (SF12) depending on the spreading factor of the modem preset. An SNR value therefore only means something together with the preset: what is rated is the reserve above the decoding limit, good from 10 dB, marginal below 5 dB (see [Metrics](metrics.md#snr-signal-to-noise-ratio)).
 
 **RSSI (received signal strength indicator, dBm)**
-: Received level as the radio chip measures it: the total power in the receive channel, so wanted signal, noise and interference together. Typical LoRa values range from ≈ −60 dBm (very close/strong) to ≈ −120 dBm; where the reception limit lies depends on bandwidth, spreading factor and receiver. A high RSSI alone does not mean good reception, only RSSI and SNR together give the picture.
+: The received level of a packet as the radio chip reports it. Depending on the chip and its measuring method, noise and interference enter into the value. Typical LoRa values range from ≈ −60 dBm (very close/strong) to ≈ −120 dBm; where the reception limit lies depends on bandwidth, spreading factor and receiver. A high RSSI alone does not mean good reception, only RSSI and SNR together give the picture.
 
 **Noise floor (dBm)**
 : Base noise at the receiver (environmental interference + receiver noise). Approximation: RSSI ≈ noise floor + SNR. Newer firmware reports it in LocalStats.

@@ -2657,6 +2657,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                 DestinationNodeId = packet.From, // response comes FROM the destination
                 SourceNodeId = _myNodeId,
                 IsViaMqtt = packet.ViaMqtt,
+                ArrivalBearer = packet.TransportMechanism.ToRelayBearer(),
                 RouteForward = routeDiscovery.Route.ToList(),
                 SnrTowards = routeDiscovery.SnrTowards.ToList(),
                 RouteBack = routeDiscovery.RouteBack.ToList(),
@@ -5572,7 +5573,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         { "UBloxInitFailed", "UBlox GPS Initialisierung fehlgeschlagen" },
         { "NoAXP192", "Power-Management-Chip fehlt oder defekt" },
         { "InvalidRadioSetting", "Ungültige Radio-Einstellung, Kommunikation undefiniert" },
-        { "TransmitFailed", "Radio-Sendehardware-Fehler" },
+        { "TransmitFailed", "Funkchip hat einen Sendevorgang nicht bestätigt (laut Firmware ein Hardwarefehler)" },
         { "Brownout", "CPU-Spannung unter Minimum gefallen" },
         { "SX1262Failure", "SX1262 Radio Selbsttest fehlgeschlagen" },
         { "RadioSpiBug", "SPI-Fehler beim Senden" },

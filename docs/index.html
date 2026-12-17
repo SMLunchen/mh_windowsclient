@@ -42,7 +42,7 @@
     "url": "https://meshhessenclient.de/",
     "downloadUrl": "https://github.com/SMLunchen/mh_windowsclient/releases/latest",
     "author": { "@type": "Organization", "name": "Meshhessen Community", "url": "https://www.meshhessen.de" },
-    "softwareVersion": "1.7.4.2",
+    "softwareVersion": "1.7.4.3",
     "screenshot": "https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/map-with-dem-elevation-profile.png",
     "keywords": "Meshtastic, Windows, LoRa, Mesh, Telemetrie, Traceroute, Offline-Karte, PKI"
   }
@@ -375,8 +375,8 @@
   </div>
 
   <div class="whats-new">
-    <span class="vbadge">v1.7.4.2</span>
-    <span class="summary">📶 SNR nach Reserve zum Modem-Preset bewertet · 🛰️ Traceroute unterscheidet Funk, MQTT belegt, MQTT vermutet und unbekannt · 🚦 Mesh Health mit Datenabdeckung · ✉️ lange Direktnachrichten repariert · 📖 Handbuch fachlich durchgesehen (seit 1.7.4.1: Kanäle-Tab, Einstellungen in sieben Seiten, LED „Funk“).</span>
+    <span class="vbadge">v1.7.4.3</span>
+    <span class="summary">⬆️ Firmware-Update sagt ehrlich, was ein Abbruch hinterlässt · ✉️ ungültiger Zustellnachweis gilt nicht mehr als zugestellt · 🛰️ Traceroute belegt MQTT über den Transportweg · 🚦 neuer Auswertungszeitraum nach einem Preset-Wechsel, Hinweis auf seltener gehörte Nachbarn · 🔐 Handbuch: lokal gespeicherte Daten und ihr Schutzbedarf (seit 1.7.4.2: SNR nach Reserve, Mesh Health mit Datenabdeckung).</span>
     <a href="changelog.html?lang=de">Changelog ansehen →</a>
   </div>
 
@@ -608,17 +608,17 @@
       <p>Gibt an, wie stark das Nutzsignal gegenüber dem Rauschen ist. LoRa dekodiert dank Spreizung auch Signale unterhalb des Rauschpegels. Wie weit, hängt vom Spreizfaktor des Modem-Presets ab: bis −7,5&nbsp;dB bei ShortFast, bis −17,5&nbsp;dB bei LongFast (Tabelle unter Hop-Kosten). Ein SNR-Wert allein sagt deshalb wenig. Entscheidend ist die <strong>Reserve über der Dekodiergrenze</strong>, und danach bewertet der Client jeden SNR: in der Node-Liste, in den Kacheln, an den Nachrichten und im Telemetrie-Fenster. Das Preset nimmt er aus der Konfiguration des verbundenen Nodes; bis die vorliegt, rechnet er mit LongFast.</p>
       <p>Reserve über der Dekodiergrenze:</p>
       <ul>
-        <li><span class="led-green">● ab 15 dB</span> – Sehr gut (grün)</li>
-        <li><span class="led-green">● 10 bis 15 dB</span> – Gut (hellgrün)</li>
-        <li><span class="led-yellow">● 5 bis 10 dB</span> – Ausreichend (gelb)</li>
-        <li><span class="led-yellow">● 0 bis 5 dB</span> – Grenzwertig, Paketverluste wahrscheinlich (orange)</li>
+        <li><span class="led-green">● 15 dB und mehr</span> – Sehr gut (grün)</li>
+        <li><span class="led-green">● 10 bis unter 15 dB</span> – Gut (hellgrün)</li>
+        <li><span class="led-yellow">● 5 bis unter 10 dB</span> – Ausreichend (gelb)</li>
+        <li><span class="led-yellow">● 0 bis unter 5 dB</span> – Grenzwertig, Paketverluste wahrscheinlich (orange)</li>
         <li><span class="led-red">● unter 0 dB</span> – Unter der nominellen Dekodiergrenze (rot)</li>
       </ul>
-      <p>Die Stufen sind Faustwerte, keine zugesicherten Empfangsraten. Die Dekodiergrenzen sind typische Werte aus dem Datenblatt des Funkchips; ein einzelnes Paket kann auch knapp darunter noch ankommen.</p>
+      <p>Die Stufen sind Faustwerte, keine zugesicherten Empfangsraten. Die Dekodiergrenzen sind typische Werte aus dem Datenblatt des Funkchips und keine scharfe Kante; ein einzelnes Paket kann auch knapp darunter noch ankommen. Farben und Stufen richten sich immer nach den aktuellen Funkeinstellungen des verbundenen Nodes, auch bei älteren Werten in Diagrammen und Tabellen.</p>
     </div>
     <div class="telem-card">
       <h3>RSSI – Empfangspegel</h3>
-      <p>Empfangspegel in dBm, wie ihn der Funkchip misst. Der Chip misst die gesamte Leistung in seinem Empfangskanal: Nutzsignal, Rauschen und Störungen zusammen. Der RSSI ist deshalb nicht unabhängig vom Rauschen, und ein hoher RSSI allein heißt noch nicht guter Empfang. Neben einer starken Störquelle ist der RSSI hoch und der SNR trotzdem schlecht; liegt das Signal unter dem Rauschen, zeigt der RSSI im Wesentlichen das Rauschen. Erst RSSI und SNR zusammen ergeben das Bild.</p>
+      <p>Der vom Funkchip gemeldete Empfangspegel eines Pakets in dBm. Je nach Funkchip und Messverfahren gehen Rauschen und Störungen in den Wert ein. Ein hoher RSSI allein heißt deshalb noch nicht guter Empfang: Neben einer starken Störquelle kann der RSSI hoch und der SNR trotzdem schlecht sein. Erst RSSI und SNR zusammen ergeben das Bild.</p>
       <ul>
         <li><span class="led-green">● &gt; −100 dBm</span> – Gut</li>
         <li><span class="led-yellow">● −100 bis −115 dBm</span> – Grenzwertig</li>
@@ -628,12 +628,13 @@
     </div>
     <div class="telem-card">
       <h3>Signal-Trend</h3>
-      <p>Je direkt gehörtem Nachbarn schätzt der Client zwei Trends: kurzfristig in dB pro Stunde (Standard: 6 Stunden) und langfristig in dB pro Tag (Standard: 7 Tage). Gerechnet wird mit Medianen je Zeitabschnitt, damit einzelne Ausreißer nichts verfälschen. Weitergeleitete Pakete zählen nicht: Dort misst das Funkgerät den letzten Weiterleiter, nicht den Absender. „Fallend“ heißt mehrere dB: kurzfristig ab 6&nbsp;dB Verlust über das Fenster, langfristig ab 0,25&nbsp;dB pro Tag.</p>
+      <p>Je direkt gehörtem Nachbarn schätzt der Client zwei Trends: kurzfristig in dB pro Stunde (Standard: 6 Stunden) und langfristig in dB pro Tag (Standard: 7 Tage). Gerechnet wird mit Medianen je Zeitabschnitt, damit einzelne Ausreißer das Ergebnis kaum verfälschen. Weitergeleitete Pakete zählen nicht: Dort misst das Funkgerät den letzten Weiterleiter, nicht den Absender. „Fallend“ heißt mehrere dB: kurzfristig ab 6&nbsp;dB Verlust über das Fenster, langfristig ab 0,25&nbsp;dB pro Tag.</p>
       <ul>
         <li><span class="led-green">▲ Steigend</span> – Signal verbessert sich</li>
         <li><span class="led-yellow">→ Stabil</span> – Kein signifikanter Trend</li>
         <li><span class="led-red">▼ Fallend</span> – Signal verschlechtert sich</li>
       </ul>
+      <p><strong>Der Trend sieht nur Pakete, die ankommen.</strong> Wird eine Strecke schlechter, gehen zuerst die schwachen Pakete verloren, und was noch durchkommt, sind die starken. Der Median-SNR bleibt dann gleich oder steigt sogar, während die Verbindung einbricht. Der Client hält deshalb daneben fest, wie oft er jeden Nachbarn in den letzten 24 Stunden gehört hat, und vergleicht das mit dessen üblichem Anteil an allen direkten Empfängen. Liegt ein Nachbar unter 30&nbsp;% davon, nennt ihn der Tooltip der NB-LED als „seltener gehört als üblich“. Das ist ein Hinweis und färbt keine LED: Der Nachbar kann auch seine Sendeintervalle geändert haben oder abgeschaltet sein.</p>
     </div>
   </div>
   <p>Derselbe Empfang mit −8&nbsp;dB ist je nach Preset etwas anderes:</p>
@@ -673,7 +674,7 @@
     </div>
     <div class="telem-card">
       <h3>Spannung (V)</h3>
-      <p>Rohspannung des Akkus in Volt. Typische LiPo-Werte: 4,2 V = voll geladen, 3,7 V = Nennspannung, 3,2 V = Tiefentladungsgrenze. Solarnodes: Spannung tagsüber deutlich höher als nachts.</p>
+      <p>Rohspannung des Akkus in Volt. Typische LiPo-Werte: 4,2 V = voll geladen, 3,7 V = Nennspannung, rund 3,2 V = untere Betriebsgrenze vieler Geräte. Das gilt für LiPo- und Li-Ion-Zellen; eine LiFePO4-Zelle hat 3,2 V Nennspannung und ist bei rund 3,65 V voll. Solarnodes: Spannung tagsüber deutlich höher als nachts.</p>
     </div>
   </div>
 
@@ -718,7 +719,7 @@
     </div>
     <div class="telem-card">
       <h3>Hop-Kosten</h3>
-      <p>Wert zwischen 0 und 1 aus den SNR-Werten, die Traceroutes auf den einzelnen Funkstrecken gemessen haben. Entscheidend ist die <strong>Reserve über der Dekodiergrenze</strong> des Modem-Presets: Ab 15&nbsp;dB Reserve sind es 0, an der Grenze 1. Dazu kommt, wie stark der SNR ein und derselben Strecke von Traceroute zu Traceroute schwankt.</p>
+      <p>Wert zwischen 0 und 1 aus den SNR-Werten, die Traceroutes auf den einzelnen Funkstrecken gemessen haben. Entscheidend ist die <strong>Reserve über der Dekodiergrenze</strong> des Modem-Presets: Ab 15&nbsp;dB Reserve sind es 0, an der Grenze 1. Dazu kommt, wie stark der SNR ein und derselben Strecke von Traceroute zu Traceroute schwankt. Unterhalb der Dekodiergrenze kann ein Empfänger das Signal in der Regel nicht mehr lesen. Sie ist ein typischer Wert und keine scharfe Kante.</p>
     </div>
   </div>
 
@@ -751,6 +752,13 @@
     eine gute Einbindung ins Mesh. Wenige Nachbarn können an der Reichweite liegen, ebenso aber daran, dass in
     der Umgebung wenige Nodes stehen. Instabile Nachbarn sprechen eher für knappe Funkstrecken.
   </p>
+  <p>
+    Die Liste zeigt die <strong>Empfangsrichtung</strong>: Ein Node kann einen starken Router gut hören, ohne
+    dass der Router ihn hört. Guter Empfang heißt also noch nicht gute Erreichbarkeit. Ob eine Strecke in beide
+    Richtungen trägt, zeigen die „Echten HF-Nachbarn“ im Telemetrie-Fenster mit SNR in beide Richtungen. Die
+    Gegenrichtung gilt als belegt, wenn der Nachbar den Node in seinen NeighborInfo-Paketen nennt oder ein
+    Traceroute sie gemessen hat.
+  </p>
 
   <h3>⏱️ Airtime</h3>
   <p>
@@ -776,7 +784,7 @@
       <tr><td>Fehlerhafte Pakete</td><td>Anteil der empfangenen Pakete, die die Firmware als fehlerhaft zählt: Prüfsummenfehler, beschädigte Paketköpfe und Pakete, die gegen das Protokoll verstoßen. Kollisionen und Störungen treiben ihn hoch. In unseren Langzeitmessungen lagen auch gut funktionierende Standorte um 20&nbsp;%; der Wert hängt von Standort und Gerät ab</td><td>über 30&nbsp;%</td><td>über 40&nbsp;%</td></tr>
       <tr><td>Grundrauschen</td><td>Pegel auf dem leeren Kanal, verglichen mit dem üblichen Wert dieses Nodes</td><td>4 dB darüber</td><td>8 dB darüber</td></tr>
       <tr><td>Verworfene Sendungen</td><td>Pakete, die das Funkgerät nicht loswurde</td><td>ab der ersten</td><td>–</td></tr>
-      <tr><td>Eigene Sendezeit</td><td>Anteil der Stunde, den der eigene Node gesendet hat, gegen die Duty-Cycle-Grenze der Region (EU868: 10&nbsp;%)</td><td>ab der Hälfte der Grenze</td><td>ab 90&nbsp;% der Grenze</td></tr>
+      <tr><td>Eigene Sendezeit</td><td>Anteil der Stunde, den der eigene Node gesendet hat, gegen die Duty-Cycle-Grenze der Region (Meshtastic-Region EU_868, 869,4 bis 869,65 MHz: 10&nbsp;%)</td><td>ab der Hälfte der Grenze</td><td>ab 90&nbsp;% der Grenze</td></tr>
     </tbody>
   </table>
   <p>Dazu nennt der Tooltip zwei Werte ohne Wertung:</p>
@@ -796,13 +804,15 @@
   </ul>
   <p>
     Ab der Hälfte der Duty-Cycle-Grenze hält die Firmware selbst Telemetrie- und Positionspakete zurück.
+    Bewertet wird der Abstand zur gesetzlichen Grenze, nicht die Aufgabe des Nodes: Ein zentraler Weiterleiter
+    sendet viel, weil er weiterleitet, und das ist kein Fehler des Geräts.
     Das Grundrauschen liefert nicht jede Firmware: Im Test kam es mit 2.8.1 und 2.8.3, mit 2.7.21 nicht.
   </p>
 
   <h3>🔧 LED-Ampeln – Bedeutung auf einen Blick</h3>
   <p>
     Die Leiste „Netz:“ bewertet die Funkumgebung des Nodes, mit dem der Client gerade verbunden ist. Wer
-    mehrere eigene Geräte nutzt: Was ein anderes Gerät gehört hat, zählt nicht mit. Wetter/KT, LZ-SNR und NB
+    mehrere eigene Geräte nutzt: Was ein anderes Gerät gehört hat, zählt nicht mit. KT-SNR, LZ-SNR und NB
     stützen sich auf die direkt gehörten Nachbarn; grau heißt dort: weniger als zwei Nachbarn mit genug Daten.
   </p>
   <table class="led-table">
@@ -810,7 +820,7 @@
       <tr><th>LED</th><th><span class="led-green">Grün</span></th><th><span class="led-yellow">Gelb</span></th><th><span class="led-red">Rot</span></th><th><span class="led-gray">Grau</span></th></tr>
     </thead>
     <tbody>
-      <tr><td>Wetter/KT <small>(Kurzzeit-SNR, 6 h)</small></td><td>Kein gemeinsamer Abfall</td><td>Mindestens ein Viertel der Nachbarn verliert 6 dB</td><td>Mindestens zwei Nachbarn und 40&nbsp;% verlieren gleichzeitig 6 dB (gemeinsame Ursache, oft Wetterfolgen)</td><td>Zu wenig Nachbarn mit aktuellen Daten</td></tr>
+      <tr><td>KT-SNR <small>(Kurzzeit-SNR, 6 h)</small></td><td>Kein gemeinsamer Abfall</td><td>Mindestens ein Viertel der Nachbarn verliert 6 dB</td><td>Mindestens zwei Nachbarn und 40&nbsp;% verlieren gleichzeitig 6 dB (gemeinsame Ursache, oft Wetterfolgen)</td><td>Zu wenig Nachbarn mit aktuellen Daten</td></tr>
       <tr><td>LZ-SNR <small>(Langzeit-SNR, 7 Tage)</small></td><td>Kein gemeinsamer Abwärtstrend</td><td>Median unter −0,5 dB/Tag und mindestens 60&nbsp;% der Nachbarn fallen</td><td>Median unter −1 dB/Tag und mindestens 75&nbsp;% fallen</td><td>Zu wenig Nachbarn mit Daten</td></tr>
       <tr><td>NB <small>(einzelne Nachbarn)</small></td><td>Kein Nachbar fällt aus der Reihe</td><td>Ein Nachbar verliert 9 dB und 5 dB mehr als die anderen</td><td>Zwei oder mehr, oder mehr als ein Viertel der Nachbarn</td><td>Zu wenig Nachbarn mit aktuellen Daten</td></tr>
       <tr><td>PS <small>(Pfade aus eigenen Traceroutes)</small></td><td>Strecken mit Reserve</td><td>Wenig Reserve oder wechselnde Wege</td><td>Strecken nahe an der Dekodiergrenze</td><td>Kein Traceroute im Fenster</td></tr>
@@ -818,6 +828,20 @@
       <tr><td>Mesh Health <small>(Score 0–100 %)</small></td><td>über 70&nbsp;%</td><td>40 bis 70&nbsp;%</td><td>unter 40&nbsp;%</td><td>Kein Teil hat Daten</td></tr>
     </tbody>
   </table>
+  <p>
+    Die LED <strong>KT-SNR</strong> hieß bis Version 1.7.4.2 „Wetter/KT“. Sie misst kein Wetter, sondern ob der
+    Kurzzeit-SNR mehrerer Nachbarn gleichzeitig fällt. Wetterfolgen sind dafür eine von mehreren Ursachen, ebenso
+    kommen die eigene Antenne, ein Stecker oder eine Störquelle in Frage.
+  </p>
+  <p>
+    <strong>Neue Funkeinstellungen, neuer Auswertungszeitraum.</strong> Bekommt der Node eine andere Region, ein
+    anderes Modem-Preset oder eine andere Frequenz, hört er danach ein anderes Funkumfeld: Der SNR derselben
+    Strecke ändert sich mit der Bandbreite, die Dekodiergrenze mit dem Spreizfaktor, und nach einem
+    Preset-Wechsel ist es ein anderes Mesh. Der Client merkt sich je eigenem Node die Funkeinstellungen und
+    wertet für die LEDs nur aus, was seit der letzten Änderung aufgezeichnet wurde. Die LEDs werden nach einer
+    Änderung grau und füllen sich neu, der Mesh-Health-Tooltip nennt den Zeitpunkt. Diagramme und Tabellen
+    zeigen weiter den ganzen Verlauf.
+  </p>
   <p>
     <strong>Antenne oder Störquelle?</strong> Wird LZ-SNR gelb oder rot, nennt der Tooltip einen
     <strong>Hinweis auf die Ursache</strong>, keine Diagnose:
@@ -858,6 +882,12 @@
     Abdeckung. In der LED-Leiste steht die Abdeckung klein neben dem Wert, solange ein Teil fehlt; der Tooltip
     nennt die fehlenden Teile.
   </p>
+  <p>
+    Die Datenabdeckung sagt, welche Teile Daten haben, nicht wie viele. Der Tooltip nennt deshalb auch die
+    <strong>Datenbasis</strong>: über wie viele Tage der Node aufgezeichnet wurde, wie viele direkte Nachbarn im
+    Fenster liegen, und bei den einzelnen Teilen die Zahl der Messungen. 94&nbsp;% aus einem Tag mit zwei
+    Nachbarn sind etwas anderes als 94&nbsp;% aus 80 Tagen mit dreißig.
+  </p>
   <p>Zwei Dinge zur Einordnung:</p>
   <ul class="fix-list">
     <li>
@@ -876,6 +906,10 @@
     dem üblichen Wert für den Tag bzw. die Nacht. Stunden, in denen der Client nicht lief, verdünnen den
     üblichen Wert nicht, und was der MQTT-Broker geliefert hat, zählt nicht. Bis 70&nbsp;% des üblichen Werts
     gibt es keinen Abzug. Ist der Client verbunden und hört nichts, sinkt die Rate auf null.
+    Der übliche Wert läuft mit: Er stammt aus dem Langzeit-Fenster der Signal-Analyse, im Standard sieben Tage.
+    Sinkt die Empfangsrate über Wochen langsam, sinkt der Vergleichswert mit, und dieser Teil bleibt unauffällig.
+    Für solche schleichenden Veränderungen ist die Zeitreihe „Pakete/h“ im Dashboard über 30 oder 90 Tage das
+    passende Werkzeug.
   </p>
   <p>
     Die Grenzwerte sind an 80 Tagen Aufzeichnung einer Station geprüft, sie sind Erfahrungswerte und keine
@@ -941,6 +975,12 @@
       Dann die Stromsparoptionen nach Rolle prüfen: Tracker und Sensoren profitieren von Power-Saving und
       Deep-Sleep; ein Node, der dauerhaft empfangen oder weiterleiten soll, kann nicht schlafen.
       Display-Timeout reduzieren. Netzteil, Solar-Panel und Ladecontroller prüfen.
+    </li>
+    <li>
+      <strong>Ein Nachbar wird seltener gehört als üblich (Tooltip der NB-LED):</strong>
+      Prüfen, ob der Node noch läuft und ob sich seine Sendeintervalle geändert haben. Wenn nicht, verliert die
+      Strecke Pakete, auch wenn ihr SNR-Trend unauffällig aussieht: Antenne und Weg zu diesem Nachbarn prüfen und
+      mit einem Traceroute gegenprüfen.
     </li>
     <li>
       <strong>Wenige oder keine Nachbarn:</strong>
@@ -1046,8 +1086,8 @@
   </div>
 
   <div class="whats-new">
-    <span class="vbadge">v1.7.4.2</span>
-    <span class="summary">📶 SNR rated by its reserve for the modem preset · 🛰️ traceroute tells radio, MQTT confirmed, MQTT suspected and unknown apart · 🚦 Mesh Health with data coverage · ✉️ long direct messages fixed · 📖 handbook reviewed for accuracy (since 1.7.4.1: Channels tab, settings on seven pages, "Radio" LED).</span>
+    <span class="vbadge">v1.7.4.3</span>
+    <span class="summary">⬆️ firmware update says honestly what an interruption leaves behind · ✉️ an invalid delivery proof no longer counts as delivered · 🛰️ traceroute proves MQTT by the transport · 🚦 new analysis period after a preset change, hint on neighbours heard less often · 🔐 handbook: locally stored data and how sensitive it is (since 1.7.4.2: SNR by reserve, Mesh Health with data coverage).</span>
     <a href="changelog.html?lang=en">View changelog →</a>
   </div>
 
@@ -1278,16 +1318,16 @@
       <p>Reserve above the decoding limit:</p>
       <ul>
         <li><span class="led-green">● 15 dB and more</span> – Very good (green)</li>
-        <li><span class="led-green">● 10 to 15 dB</span> – Good (light green)</li>
-        <li><span class="led-yellow">● 5 to 10 dB</span> – Sufficient (yellow)</li>
-        <li><span class="led-yellow">● 0 to 5 dB</span> – Marginal, packet loss likely (orange)</li>
+        <li><span class="led-green">● 10 to below 15 dB</span> – Good (light green)</li>
+        <li><span class="led-yellow">● 5 to below 10 dB</span> – Sufficient (yellow)</li>
+        <li><span class="led-yellow">● 0 to below 5 dB</span> – Marginal, packet loss likely (orange)</li>
         <li><span class="led-red">● below 0 dB</span> – Below the nominal decoding limit (red)</li>
       </ul>
-      <p>The steps are rules of thumb, not guaranteed reception rates. The decoding limits are typical values from the data sheet of the radio chip; a single packet can still arrive slightly below them.</p>
+      <p>The steps are rules of thumb, not guaranteed reception rates. The decoding limits are typical values from the data sheet of the radio chip and not a sharp edge; a single packet can still arrive slightly below them. Colours and steps always follow the current radio settings of the connected node, also for older readings in charts and tables.</p>
     </div>
     <div class="telem-card">
       <h3>RSSI – Received Signal Strength</h3>
-      <p>Received level in dBm as the radio chip measures it. The chip measures the total power in its receive channel: wanted signal, noise and interference together. RSSI is therefore not independent of the noise, and a high RSSI alone does not mean good reception. Next to a strong interferer the RSSI is high and the SNR still poor; when the signal is below the noise, the RSSI mostly shows the noise. Only RSSI and SNR together give the picture.</p>
+      <p>The received level of a packet in dBm as the radio chip reports it. Depending on the chip and its measuring method, noise and interference enter into the value. A high RSSI alone therefore does not mean good reception: next to a strong interferer the RSSI can be high and the SNR still poor. Only RSSI and SNR together give the picture.</p>
       <ul>
         <li><span class="led-green">● &gt; −100 dBm</span> – Good</li>
         <li><span class="led-yellow">● −100 to −115 dBm</span> – Marginal</li>
@@ -1297,12 +1337,13 @@
     </div>
     <div class="telem-card">
       <h3>Signal Trend</h3>
-      <p>For every directly heard neighbour the client estimates two trends: short-term in dB per hour (default: 6 hours) and long-term in dB per day (default: 7 days). It works with medians per time section, so single outliers do not distort the result. Relayed packets do not count: there the radio measures the last relay, not the sender. "Falling" means several dB: short-term from 6&nbsp;dB lost across the window, long-term from 0.25&nbsp;dB per day.</p>
+      <p>For every directly heard neighbour the client estimates two trends: short-term in dB per hour (default: 6 hours) and long-term in dB per day (default: 7 days). It works with medians per time section, so single outliers hardly distort the result. Relayed packets do not count: there the radio measures the last relay, not the sender. "Falling" means several dB: short-term from 6&nbsp;dB lost across the window, long-term from 0.25&nbsp;dB per day.</p>
       <ul>
         <li><span class="led-green">▲ Rising</span> – Signal improving</li>
         <li><span class="led-yellow">→ Stable</span> – No significant trend</li>
         <li><span class="led-red">▼ Falling</span> – Signal deteriorating</li>
       </ul>
+      <p><strong>The trend only sees packets that arrive.</strong> When a link gets worse, the weak packets are lost first, and what still comes through are the strong ones. The median SNR then stays level or even rises while the link collapses. So the client also keeps track of how often it heard each neighbour in the last 24 hours and compares that with the neighbour's usual share of all direct receptions. If a neighbour is below 30&nbsp;% of it, the tooltip of the Nbrs LED names it as "heard less often than usual". That is a hint and colours no LED: the neighbour may also have changed its sending intervals or be switched off.</p>
     </div>
   </div>
   <p>The same reception at −8&nbsp;dB is a different thing on each preset:</p>
@@ -1342,7 +1383,7 @@
     </div>
     <div class="telem-card">
       <h3>Voltage (V)</h3>
-      <p>Raw battery voltage in volts. Typical LiPo values: 4.2 V = fully charged, 3.7 V = nominal, 3.2 V = deep-discharge threshold. Solar nodes show significantly higher voltage during the day.</p>
+      <p>Raw battery voltage in volts. Typical LiPo values: 4.2 V = fully charged, 3.7 V = nominal, about 3.2 V = lower operating limit of many devices. This applies to LiPo and Li-ion cells; a LiFePO4 cell has a nominal voltage of 3.2 V and is full at about 3.65 V. Solar nodes show significantly higher voltage during the day.</p>
     </div>
   </div>
 
@@ -1387,7 +1428,7 @@
     </div>
     <div class="telem-card">
       <h3>Hop Cost</h3>
-      <p>A value between 0 and 1 from the SNR readings that traceroutes measured on the individual radio links. What counts is the <strong>reserve above the decoding limit</strong> of the modem preset: from 15&nbsp;dB of reserve on it is 0, at the limit it is 1. Added to that is how much the SNR of one and the same link varies from traceroute to traceroute.</p>
+      <p>A value between 0 and 1 from the SNR readings that traceroutes measured on the individual radio links. What counts is the <strong>reserve above the decoding limit</strong> of the modem preset: from 15&nbsp;dB of reserve on it is 0, at the limit it is 1. Added to that is how much the SNR of one and the same link varies from traceroute to traceroute. Below the decoding limit a receiver can usually no longer read the signal. It is a typical value and not a sharp edge.</p>
     </div>
   </div>
 
@@ -1420,6 +1461,13 @@
     integration into the mesh. Few neighbors can be a matter of range, but just as well of few nodes standing
     in the area. Unstable neighbors rather point to tight radio links.
   </p>
+  <p>
+    The list shows the <strong>receive direction</strong>: a node can hear a strong router well without the
+    router hearing it. Good reception therefore does not yet mean good reachability. Whether a link carries in
+    both directions is shown by the "real RF neighbors" in the telemetry window with the SNR in both directions.
+    The opposite direction counts as proven when the neighbor names the node in its NeighborInfo packets or a
+    traceroute measured it.
+  </p>
 
   <h3>⏱️ Airtime</h3>
   <p>
@@ -1444,7 +1492,7 @@
       <tr><td>Bad packets</td><td>Share of received packets the firmware counts as bad: checksum errors, damaged packet headers and packets that violate the protocol. Collisions and interference drive it up. In our long-term recordings even well-working sites sat around 20&nbsp;%; the value depends on site and device</td><td>above 30&nbsp;%</td><td>above 40&nbsp;%</td></tr>
       <tr><td>Noise floor</td><td>Level on the empty channel, compared with this node's usual value</td><td>4 dB above</td><td>8 dB above</td></tr>
       <tr><td>Dropped transmissions</td><td>Packets the radio could not get out</td><td>from the first</td><td>–</td></tr>
-      <tr><td>Own transmit airtime</td><td>Share of the hour your own node was transmitting, against the duty-cycle limit of the region (EU868: 10&nbsp;%)</td><td>from half the limit</td><td>from 90&nbsp;% of the limit</td></tr>
+      <tr><td>Own transmit airtime</td><td>Share of the hour your own node was transmitting, against the duty-cycle limit of the region (Meshtastic region EU_868, 869.4 to 869.65 MHz: 10&nbsp;%)</td><td>from half the limit</td><td>from 90&nbsp;% of the limit</td></tr>
     </tbody>
   </table>
   <p>The tooltip adds two values without a rating:</p>
@@ -1463,13 +1511,15 @@
   </ul>
   <p>
     From half the duty-cycle limit on the firmware itself holds back telemetry and position packets.
+    What is rated is the distance to the legal limit, not the job of the node: a central relay transmits a lot
+    because it relays, and that is no fault of the device.
     Not every firmware reports the noise floor: in the test it came with 2.8.1 and 2.8.3, not with 2.7.21.
   </p>
 
   <h3>🔧 LED Indicators – Quick Reference</h3>
   <p>
     The "Net:" strip rates the radio surroundings of the node the client is connected to right now. If you
-    use several devices of your own: what another device heard does not count. Weather/ST, LT-SNR and Nbrs
+    use several devices of your own: what another device heard does not count. ST-SNR, LT-SNR and Nbrs
     rest on the directly heard neighbours; grey there means: fewer than two neighbours with enough data.
   </p>
   <table class="led-table">
@@ -1477,7 +1527,7 @@
       <tr><th>LED</th><th><span class="led-green">Green</span></th><th><span class="led-yellow">Yellow</span></th><th><span class="led-red">Red</span></th><th><span class="led-gray">Grey</span></th></tr>
     </thead>
     <tbody>
-      <tr><td>Weather/ST <small>(short-term SNR, 6 h)</small></td><td>No common drop</td><td>At least a quarter of the neighbours lose 6 dB</td><td>At least two neighbours and 40&nbsp;% lose 6 dB at once (common cause, often effects of the weather)</td><td>Too few neighbours with recent data</td></tr>
+      <tr><td>ST-SNR <small>(short-term SNR, 6 h)</small></td><td>No common drop</td><td>At least a quarter of the neighbours lose 6 dB</td><td>At least two neighbours and 40&nbsp;% lose 6 dB at once (common cause, often effects of the weather)</td><td>Too few neighbours with recent data</td></tr>
       <tr><td>LT-SNR <small>(long-term SNR, 7 days)</small></td><td>No common downward trend</td><td>Median below −0.5 dB/day and at least 60&nbsp;% of the neighbours falling</td><td>Median below −1 dB/day and at least 75&nbsp;% falling</td><td>Too few neighbours with data</td></tr>
       <tr><td>Nbrs <small>(single neighbours)</small></td><td>No neighbour stands out</td><td>One neighbour loses 9 dB and 5 dB more than the others</td><td>Two or more, or more than a quarter of the neighbours</td><td>Too few neighbours with recent data</td></tr>
       <tr><td>Path <small>(paths from your own traceroutes)</small></td><td>Links with reserve</td><td>Little reserve or changing paths</td><td>Links close to the decoding limit</td><td>No traceroute in the window</td></tr>
@@ -1485,6 +1535,19 @@
       <tr><td>Mesh Health <small>(score 0–100 %)</small></td><td>above 70&nbsp;%</td><td>40 to 70&nbsp;%</td><td>below 40&nbsp;%</td><td>No part has data</td></tr>
     </tbody>
   </table>
+  <p>
+    The <strong>ST-SNR</strong> LED was called "Weather/ST" up to version 1.7.4.2. It measures no weather but
+    whether the short-term SNR of several neighbours falls at the same time. Effects of the weather are one of
+    several causes; your own antenna, a plug or an interferer are possible just as well.
+  </p>
+  <p>
+    <strong>New radio settings, new analysis period.</strong> When the node gets another region, another modem
+    preset or another frequency, it hears a different radio environment afterwards: the SNR of the same link
+    changes with the bandwidth, the decoding limit with the spreading factor, and after a preset change it is a
+    different mesh. The client remembers the radio settings per own node and, for the LEDs, only evaluates what
+    was recorded since the last change. After a change the LEDs turn grey and fill up again, and the Mesh Health
+    tooltip names the moment. Charts and tables keep showing the whole history.
+  </p>
   <p>
     <strong>Antenna or interferer?</strong> When LT-SNR turns yellow or red, the tooltip names an
     <strong>indication of the cause</strong>, not a diagnosis:
@@ -1525,6 +1588,12 @@
     In the LED strip the coverage is shown small next to the score as long as a part is missing; the tooltip
     names the missing parts.
   </p>
+  <p>
+    The data coverage says which parts have data, not how much. So the tooltip also names the
+    <strong>data basis</strong>: over how many days the node has been recorded, how many direct neighbours the
+    window holds, and for the single parts the number of readings. 94&nbsp;% from one day with two neighbours is
+    something else than 94&nbsp;% from 80 days with thirty.
+  </p>
   <p>Two things to put the score into perspective:</p>
   <ul class="fix-list">
     <li>
@@ -1543,6 +1612,10 @@
     usual value for the day or the night. Hours in which the client was not running do not thin out the usual
     value, and what the MQTT broker delivered does not count. Down to 70&nbsp;% of the usual value nothing is
     deducted. If the client is connected and hears nothing, the rate drops to zero.
+    The usual value moves along: it comes from the long window of the signal analysis, seven days by default.
+    When the reception rate sinks slowly over weeks, the yardstick sinks with it and this part stays
+    unremarkable. For such creeping changes the "packets/h" time series in the dashboard over 30 or 90 days is
+    the right tool.
   </p>
   <p>
     The limits were checked against 80 days of recordings of one station; they are empirical values, not
@@ -1607,6 +1680,12 @@
       Then review the power-saving options per role: trackers and sensors benefit from power saving and deep
       sleep; a node that is meant to receive or relay all the time cannot sleep.
       Reduce display timeout. Check power supply, solar panel and charge controller.
+    </li>
+    <li>
+      <strong>A neighbor is heard less often than usual (tooltip of the Nbrs LED):</strong>
+      Check whether the node is still running and whether its sending intervals changed. If not, the link is
+      losing packets even though its SNR trend looks unremarkable: check antenna and path to this neighbor and
+      cross-check with a traceroute.
     </li>
     <li>
       <strong>Few or no neighbors:</strong>

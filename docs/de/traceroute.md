@@ -6,10 +6,10 @@
 * **„Nur HF"-Modus** – sendet die Anfrage mit gelöschtem OK-to-MQTT-Bit (vorverschlüsseltes Paket): MQTT-Gateways leiten sie nicht weiter, die Route läuft ausschließlich über Funk. Hinweis: Die *Antwort* kann trotzdem über MQTT zurückkommen — das bestimmt der Ziel-Node.
 * **Kennzeichnung je Teilstrecke:** Ein fehlender Funk-Messwert ist kein Beweis für eine MQTT-Brücke. Der Client unterscheidet deshalb vier Fälle:
     * **Funk** – ein SNR liegt vor, die Teilstrecke wurde per Funk gemessen
-    * **MQTT** (belegt) – die Firmware des eigenen Nodes meldet, dass die Antwort über MQTT ankam. Das lässt sich nur für die letzte Teilstrecke des Rückwegs sagen
+    * **MQTT** (belegt) – die Firmware des eigenen Nodes meldet, dass die Antwort bei ihm über MQTT ankam (Transportweg des Pakets, ab Firmware 2.7.5). Das lässt sich nur für die letzte Teilstrecke des Rückwegs sagen. Das Kennzeichen „über MQTT gelaufen“ allein reicht dafür nicht: Es bleibt gesetzt, wenn die Antwort früher auf ihrem Weg über MQTT lief und beim eigenen Node per Funk ankam
     * **MQTT?** (vermutet) – im Ergebnis steht der SNR 0. So trägt sich eine Station ein, die das Paket ohne Funk erhalten hat, meist über MQTT. Ein echter Messwert von genau 0 dB sieht gleich aus
     * **SNR ?** (unbekannt) – die Firmware trägt für Stationen, die sich nicht selbst eingetragen haben, „kein Messwert“ ein. Ob Funk oder MQTT, lässt sich daraus nicht sagen
-    * Das Kopf-Badge „via MQTT" bedeutet nur „die Antwort kam über MQTT an"
+    * Das Kopf-Badge „via MQTT" bedeutet: Die Antwort ist irgendwo auf ihrem Weg über MQTT gelaufen. Der Tooltip sagt, ob sie beim eigenen Node per Funk oder über MQTT ankam
 * **Eigenes Fenster** pro Ziel-Node mit:
   * Hop-Tabelle in zwei Abschnitten wie in der Android-App: **„→ Hinweg (Anfrage)“** (Ich → Relays → Ziel) und **„← Rückweg (Antwort)“** (Ziel → Relays → Ich); je Zeile Node-Name, Entfernung, SNR (in dB) und die Kennzeichnung der Teilstrecke. Der SNR einer Zeile ist der Wert, mit dem *dieser* Node den vorherigen Hop gehört hat – die letzte Zeile des Hinwegs ist also das Ziel, die letzte Zeile des Rückwegs unser eigenes Funkgerät. Dieser letzte Wert ist der SNR des letzten Weiterleiters, nicht der des Ziels: Nur bei einem direkten Weg ohne Relais ist es zugleich der SNR, den die Node-Liste für das Ziel zeigt. Kam die Antwort über Relais, zeigt die Node-Liste für das Ziel die Hop-Zahl und keinen SNR
   * Live-Status (Warten / Empfangen)

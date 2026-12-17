@@ -37,7 +37,7 @@ The server accepts connections on all network interfaces of the PC (IPv4), and t
 
 **Typical pitfalls:**
 
-* *App can't find the PC* → Windows Firewall asks for permission on first start — allow it (or add an inbound rule for port 4404); also verify phone and PC really share the same Wi-Fi/subnet
+* *App can't find the PC* → Windows Firewall asks for permission on first start — allow it (or add an inbound rule for port 4404) and limit the rule to your own subnet and the "Private" profile, see [Security](#security-only-in-a-network-you-trust); also verify phone and PC really share the same Wi-Fi/subnet
 * *Connected but no data* → the client itself is not connected to the node right now; the order is client ↔ node, then phone ↔ client
 * *Admin changes from the app don't apply* → "Block admin commands from clients" is active (a locked [kiosk mode](kiosk.md) blocks them additionally)
 

@@ -128,6 +128,16 @@ public static class MeshHealthThresholds
     /// <summary>All six weights. The share of it that has data is the score's data coverage.</summary>
     public const float WeightTotal = WeightPathCost + WeightPathChange + WeightReception + WeightChannel + WeightRadio + WeightDutyCycle;
 
+    // ── Neighbours heard far less often than usual (hint in the neighbour tooltip, no LED colour) ──
+    /// <summary>Below this share of the receptions its usual share would have given, a neighbour is "quiet".</summary>
+    public const float NeighborQuietRatio = 0.3f;
+    /// <summary>Only neighbours that would usually deliver at least this many receptions a day are judged.</summary>
+    public const float NeighborQuietMinExpected = 8f;
+    /// <summary>Direct receptions of all neighbours in the last 24 hours needed to judge at all (was the client listening?).</summary>
+    public const int NeighborQuietMinRecentTotal = 30;
+    /// <summary>Direct receptions before that needed for a usual picture.</summary>
+    public const int NeighborQuietMinEarlierTotal = 60;
+
     public const float ScoreGood = 70f;
     public const float ScoreWarning = 40f;
 }

@@ -3333,6 +3333,9 @@ public partial class MainWindow : Window
                 {
                     _db.SnrLimitDb       = Services.LoRaAirtime.SnrLimitDb(loraConfig);
                     _db.DutyCyclePercent = Services.LoRaAirtime.DutyCyclePercent(loraConfig);
+                    // Other radio settings than last time on this node: its recordings from before
+                    // describe another radio environment, the LED analyses start anew.
+                    _db.NoteRadioSettings(Services.LoRaAirtime.RadioSettingsSignature(loraConfig));
                 }
                 // Every SNR colour in the client rates the reserve above the same limit.
                 ApplySnrLimit(Services.LoRaAirtime.SnrLimitDb(loraConfig));
@@ -6469,9 +6472,10 @@ public partial class MainWindow : Window
                   : Loc("StrLedAntennaFlat"));
                 LedFill(GlobalNeighborLed, analysis.NeighborLed,
                     neighborNoData ? NotEnough(analysis.ShortValidNeighbors)
-                    : string.IsNullOrEmpty(analysis.ProblemNeighborName)
-                    ? Loc("StrLedAllGoodNeighbor")
-                    : string.Format(Loc("StrLedNeighborProblem"), analysis.ProblemNeighborName));
+                    : (string.IsNullOrEmpty(analysis.ProblemNeighborName)
+                        ? Loc("StrLedAllGoodNeighbor")
+                        : string.Format(Loc("StrLedNeighborProblem"), analysis.ProblemNeighborName))
+                      + Services.MeshHealthText.QuietNeighbours(analysis, Loc));
                 string pathText = Services.MeshHealthText.Path(analysis, _db.SnrLimitDb, Loc);
                 LedFill(GlobalPathLed, analysis.PathLed, pathText);
                 // The own radio as the firmware reports it: bad packets, noise floor, transmit airtime

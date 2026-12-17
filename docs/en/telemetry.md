@@ -93,7 +93,7 @@ The flyout when a request arrives:
   * **Real RF neighbors** – proven by direct reception, traceroute hop pairs and NeighborInfo packets, with SNR in both directions (fills over time; classic "heard" list as automatic fallback until then)
   * **LocalStats** (newer firmware): noise floor, RX bad/duplicates, TX relay and more (routing tab)
 * **"Net:" LED strip** in the main window — the state of your own radio surroundings at a glance. The three signal LEDs only evaluate packets your own radio received directly; details and thresholds are under [Metrics](metrics.md):
-  * **Weather/ST** – does the short-term SNR of several direct neighbours fall at the same time (last 6 h)? That points to a common cause, often effects of the weather such as wet vegetation or moisture at the antenna
+  * **ST-SNR** – does the short-term SNR of several direct neighbours fall at the same time (last 6 h)? That points to a common cause, often effects of the weather such as wet vegetation or moisture at the antenna
   * **LT-SNR** – does the long-term SNR of most direct neighbours fall together (last 7 days)? An indication of your own side (antenna, cable, position) or of an interferer, not a diagnosis
   * **Nbrs** – single neighbours whose SNR falls clearly faster than that of the others
   * **Path** – paths: how much reserve the radio links from your own traceroutes have above the decoding limit of the modem preset, and how often the way to the same destination changed

@@ -170,9 +170,16 @@ public class ProtobufV28FeatureTests
         Assert.Equal("#25D366", msg.StatusColorHex);             // still green
 
         msg.AckProofStatus = 2; // INVALID (forged)
-        Assert.Contains("‼", msg.StatusGlyph);              // ‼ appended
+        Assert.Equal("✓‼", msg.StatusGlyph);                     // no double check: delivery is unknown
         Assert.Equal("#E53935", msg.StatusColorHex);             // red flag
-        Assert.Equal(MeshhessenClient.Models.SendState.Delivered, msg.Status); // delivery untouched
+        string forged = msg.StatusTooltip;                       // the tooltip does not say "delivered"
+        Assert.True(TestLoc.Has(forged, "StrMsgAckForged"), forged);
+        Assert.False(TestLoc.Has(forged, "StrMsgDelivered"), forged);
+        Assert.Equal(MeshhessenClient.Models.SendState.Delivered, msg.Status); // the firmware has settled the packet
+
+        msg.AckProofStatus = 3; // NO_KEY: a receipt like one without a proof, the tooltip says why
+        Assert.Equal("✓✓", msg.StatusGlyph);
+        Assert.True(TestLoc.Has(msg.StatusTooltip, "StrMsgAckNoKey"), msg.StatusTooltip);
 
         msg.AckProofStatus = 0; // ABSENT (pre-2.8) — plain double check
         Assert.Equal("✓✓", msg.StatusGlyph);
