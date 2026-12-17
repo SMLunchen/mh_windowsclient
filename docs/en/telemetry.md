@@ -59,7 +59,7 @@ Other stations constantly interact with your node without you noticing — they 
 * **📡 Curiosity radar (retro sonar):** its own tab styled like a classic radar scope — black screen, phosphor-green rings, rotating sweep, your node glowing in the center, the requesting stations around it (the more curious, the closer, bigger and brighter). When a request arrives live, a sonar ping expands from the station to the center and gets "reflected" back. Clicking a station shows hourly request bars and the breakdown
 * **🗺️ Situation map (Pip-Boy scope):** third tab — a coarse map in phosphor green, your position in the centre, fixed 76 km radius (rings at 25 and 50 km, last marking line at 75 km), no zoom. The window's filter bar applies to journal, radar and statistics only and is hidden on the situation map. It is built from the configured raster map (online, own or offline tiles from the cache), deliberately pixelated and inverted so land stays dark and roads/rivers glow. Every decoded packet lights up the sender at its position (short name, hop count; beyond the radius on the rim with its distance), requests to us play the sonar ping out and back, replies or DMs to us one ring towards us, an overheard exchange between two other nodes one ring per packet from sender to receiver (request there, reply back); traceroutes draw their path animated over the nodes involved, every station with its short name (reply: outbound solid, return dashed). Everything fades after the time set at the top (30–60 s); hearing the node again restarts it. The second slider "Map … %" dims the map underneath (default 25 %) — nodes, pings and lines always glow at full strength, the darker the map, the better they stand out. The "Routers" checkbox keeps routers, router-clients, repeaters and router-late nodes with a known position on the map permanently as diamonds with their short name, even without packets. Sliders and checkbox are saved. Requires an own position in the settings (map); nodes without a known position are only counted in the footer. Nothing is stored
 * **Filters:** time range (24 h / 7 / 30 days), request type and node search; right-clicking an entry opens node info, map or DM — for traceroute requests the **request path can be drawn on the map**
-* **Response airtime:** a statistics tile estimates how much transmit time your node's auto-replies cost (LoRa formula at the current modem preset) — every request also costs *your* airtime
+* **Response airtime:** a statistics tile estimates how much transmit time your node's auto-replies cost (LoRa formula at the current modem preset). A request only costs your own airtime when your node actually answers; whether it did, the client cannot observe, so the tile counts the answers that are safely expected
 * **Message style** switchable in the settings: casual ("KELL is tracing the path to us!") or factual ("Traceroute request received from KELL"); optional Windows toasts; right-clicking the radar icon toggles 🔕 quiet mode; the feature can be hidden entirely and locked in [kiosk mode](kiosk.md)
 * **Honesty:** what is detected is the *request* — whether your node answers is derived from local configuration only, and the journal says so: "✓ reply expected", for position requests including the configured channel precision ("±2.9 km"), "✕ no reply (no position)", "? depends on sensors" or "🔐 only with admin authorization". The actual transmission is invisible to the client; replies to your own requests and overheard packets to third parties deliberately do not show up here
 * **Dashboard integration:** the metric "📡 radio echo (requests to us/h)" is available as a time series in the telemetry dashboard — including warn/alarm zones
@@ -93,12 +93,12 @@ The flyout when a request arrives:
   * **Real RF neighbors** – proven by direct reception, traceroute hop pairs and NeighborInfo packets, with SNR in both directions (fills over time; classic "heard" list as automatic fallback until then)
   * **LocalStats** (newer firmware): noise floor, RX bad/duplicates, TX relay and more (routing tab)
 * **"Net:" LED strip** in the main window — the state of your own radio surroundings at a glance. The three signal LEDs only evaluate packets your own radio received directly; details and thresholds are under [Metrics](metrics.md):
-  * **Weather/ST** – "signal weather": does the short-term SNR of several direct neighbours fall at the same time (last 6 h)?
-  * **LT-SNR** – antenna health: does the long-term SNR of most direct neighbours fall together (last 7 days)?
+  * **Weather/ST** – does the short-term SNR of several direct neighbours fall at the same time (last 6 h)? That points to a common cause, often effects of the weather such as wet vegetation or moisture at the antenna
+  * **LT-SNR** – does the long-term SNR of most direct neighbours fall together (last 7 days)? An indication of your own side (antenna, cable, position) or of an interferer, not a diagnosis
   * **Nbrs** – single neighbours whose SNR falls clearly faster than that of the others
   * **Path** – paths: how much reserve the radio links from your own traceroutes have above the decoding limit of the modem preset, and how often the way to the same destination changed
   * **Radio** – your own radio as the firmware reports it: share of bad packets, noise floor and own transmit airtime against the duty-cycle limit
-  * **Mesh Health** – overall score 0–100 % from six parts: radio links, path changes, reception rate, channel utilization, radio and own transmit airtime. A part without data does not count; without any data it shows "–"
+  * **Mesh Health** – overall score 0–100 % from six parts: radio links, path changes, reception rate, channel utilization, radio and own transmit airtime. A part without data does not count, which is why the data coverage stands next to it; without any data it shows "–". The score describes the radio surroundings of the connected node, not the whole mesh
 
 ## ⛰ Elevation profile per radio link
 
@@ -106,8 +106,16 @@ Real RF neighbors with SNR in both directions — a **right-click** on a neighbo
 
 ![Meshhessen Client – real RF neighbors with SNR in both directions and elevation-profile context menu](https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/node_neighbors.png)
 
-The elevation profile then shows the SRTM terrain profile of the radio link with line of sight and 60 % Fresnel zone (4/3 earth, 868 MHz), including a verdict whether the path is clear or terrain is in the way:
+The elevation profile then shows the SRTM terrain profile of the radio link with line of sight and 60 % Fresnel zone (4/3 earth, frequency from the region of the connected node, about 869.5 MHz in EU_868), including a verdict whether the path is clear or terrain is in the way:
 <img alt="Meshhessen Client – elevation profile of a Meshtastic radio link: SRTM terrain, line of sight and Fresnel zone" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/elevation-profile.png" />
+
+**Limits of the model.** The elevation profile is a geometric estimate from the terrain, not a radio link simulation. A path that is clear in the model can be obstructed in reality, and the other way round:
+
+* **Antenna height:** the client assumes 2.5 m above ground on each side unless another height is entered in the expert dialog of the triangulation. An antenna on a mast or roof sits considerably higher. The heights used are shown below the profile
+* **Buildings and vegetation:** the elevation model describes the terrain on a grid of about 90 m. It does not reliably resolve single houses, rows of trees or forests
+* **Position of the nodes:** the calculation uses the reported position. With reduced position precision it can be hundreds of metres away from the real site
+* **Atmosphere:** the 4/3 earth curvature is an average. Real propagation changes with the weather
+* **Frequency:** the Fresnel zone is calculated with the band centre of the region the connected node reports (or with its fixed frequency). Without a connection 869.5 MHz applies. The frequency used is shown below the profile
 
 ## More screenshots
 
@@ -124,7 +132,7 @@ Node telemetry overview (signal):
 
 ![Meshhessen Client – Meshtastic node telemetry overview: signal analysis, routing, airtime and neighbor statistics](https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/node-telemetry.png)
 
-Airtime analysis per node (TX/RX airtime, channel utilization):
+Airtime analysis per node (own transmit airtime and channel utilization as the node reports them):
 
 ![Meshhessen Client – Meshtastic airtime analysis: TX airtime, RX airtime and channel utilization per node](https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/node_airtime.png)
 

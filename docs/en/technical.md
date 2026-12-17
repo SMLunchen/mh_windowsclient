@@ -38,13 +38,13 @@ Windows Client → USB/Serial | TCP/WiFi | BLE → Meshtastic Node → LoRa → 
 * Protection against partial header loss (trailing 0x94 byte preserved on buffer clear)
 * Stale-packet timeout: incomplete packets discarded after 5 s
 * Device debug text (ANSI codes) is detected, stripped and logged separately
-* Auto-recovery: sends wake-up + `want_config_id` if no protobuf packet was received for >60 s
+* Auto-recovery (serial): if the device delivers only debug text and no protobuf packet for 60 s, the client sends the wake-up sequence and `want_config_id` to bring it back into protobuf mode. This is independent of the keepalive above: the heartbeat keeps the device interface open, the link watchdog rebuilds a dead connection, and this recovery only acts when text arrives instead of protobuf
 
 ## Error detection (device logs)
 
 | Code | Description |
 |----|----|
-| TxWatchdog | Software bug while transmitting LoRa |
+| TxWatchdog | Transmit watchdog fired: a LoRa transmission was not completed. The firmware lists it as a software error, which does not settle the cause |
 | NoRadio | No LoRa radio found |
 | TransmitFailed | Radio TX hardware failure |
 | Brownout | CPU voltage below minimum |

@@ -714,7 +714,9 @@ public partial class MainWindow
                     float? snr = props.TryGetProperty("snr", out var sEl) && sEl.ValueKind == JsonValueKind.Number
                         ? (float)sEl.GetDouble() : null;
                     bool isMqtt = props.TryGetProperty("mqtt", out var mEl) && mEl.ValueKind == JsonValueKind.Number && mEl.GetInt32() == 1;
-                    ShowTracerouteSegmentPopup(new SegmentHitTarget(new MPoint(0, 0), fromId, toId, snr, isMqtt));
+                    bool isUnknown = props.TryGetProperty("unknown", out var uEl) && uEl.ValueKind == JsonValueKind.Number && uEl.GetInt32() == 1;
+                    var kind = isMqtt ? TraceSegmentKind.MqttSuspected : isUnknown ? TraceSegmentKind.Unknown : TraceSegmentKind.Rf;
+                    ShowTracerouteSegmentPopup(new SegmentHitTarget(new MPoint(0, 0), fromId, toId, snr, kind));
                     break;
                 }
             }
@@ -1517,7 +1519,12 @@ public partial class MainWindow
                     {
                         MapControl.Cursor = Cursors.Hand;
                         string snrInfo = seg.CurrentSnr.HasValue ? $" | SNR: {seg.CurrentSnr.Value:F1} dB" : "";
-                        string type = seg.IsMqtt ? "? MQTT" : "LoRa";
+                        string type = seg.Kind switch
+                        {
+                            TraceSegmentKind.Rf      => "LoRa",
+                            TraceSegmentKind.Unknown => Loc("StrTrSegUnknown"),
+                            _                        => Loc("StrTrSegMqtt"),
+                        };
                         string from = seg.FromId == _myNodeId ? Loc("StrMe") : (_allNodes.FirstOrDefault(n => n.NodeId == seg.FromId)?.ShortName ?? $"!{seg.FromId:x4}");
                         string to   = seg.ToId   == _myNodeId ? Loc("StrMe") : (_allNodes.FirstOrDefault(n => n.NodeId == seg.ToId  )?.ShortName ?? $"!{seg.ToId  :x4}");
                         MapStatusText.Text = $"{type}: {from} → {to}{snrInfo} — {Loc("StrLegendSnrHint")}";
@@ -1601,18 +1608,23 @@ public partial class MainWindow
 
         string fromLabel = NodeLabel(seg.FromId);
         string toLabel   = NodeLabel(seg.ToId);
-        string header    = seg.IsMqtt ? $"? {fromLabel} ? {toLabel} (MQTT)" : $"{fromLabel} ? {toLabel}";
+        string header = seg.Kind switch
+        {
+            TraceSegmentKind.Rf      => $"{fromLabel} → {toLabel}",
+            TraceSegmentKind.Unknown => $"{fromLabel} → {toLabel} ({Loc("StrTrSegUnknown")})",
+            _                        => $"{fromLabel} → {toLabel} ({Loc("StrTrSegMqtt")})",
+        };
 
         var sb = new System.Text.StringBuilder(header);
 
-        if (!seg.IsMqtt && _db != null)
+        if (seg.Kind == TraceSegmentKind.Rf && _db != null)
         {
             if (seg.CurrentSnr.HasValue)
-                sb.Append($" | Aktuell: {seg.CurrentSnr.Value:F1} dB");
+                sb.Append($" | {Loc("StrTrSegNow")}: {seg.CurrentSnr.Value:F1} dB");
 
             var stats = _db.GetSegmentSnrStats(seg.FromId, seg.ToId, days: 30);
             if (stats != null)
-                sb.Append($" | 30d Min/Avg/Max: {stats.Min:F1}/{stats.Avg:F1}/{stats.Max:F1} dB ({stats.Count}–)");
+                sb.Append($" | {Loc("StrTrSeg30d")}: {stats.Min:F1}/{stats.Avg:F1}/{stats.Max:F1} dB ({stats.Count}×)");
 
             // T6: Open SNR chart popup
             var points = _db.GetSegmentSnrTimeSeries(seg.FromId, seg.ToId, days: 30);

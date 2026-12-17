@@ -3,16 +3,16 @@
 [← Handbook home](index.md) · [🇩🇪 Deutsche Version](https://meshhessenclient.de/handbuch/de/glossar/)
 
 **SNR (signal-to-noise ratio, dB)**
-: How far the signal sits above the noise. Thanks to spreading, LoRa decodes signals *below* the noise floor — depending on the modem preset down to about −7 dB (short presets) or −20 dB (Long Slow). Rule of thumb: > 5 dB very good, around 0 dB solid, clearly negative = marginal.
+: How far the wanted signal lies above the noise. Thanks to spreading, LoRa decodes signals *below* the noise, down to −7.5 dB (SF7) or −20 dB (SF12) depending on the spreading factor of the modem preset. An SNR value therefore only means something together with the preset: what is rated is the reserve above the decoding limit, good from 10 dB, marginal below 5 dB (see [Metrics](metrics.md#snr-signal-to-noise-ratio)).
 
 **RSSI (received signal strength indicator, dBm)**
-: Absolute reception level. Typical LoRa values range from ≈ −60 dBm (very close/strong) to ≈ −125 dBm (reception limit). Unlike SNR it is independent of the noise level — both together tell the story.
+: Received level as the radio chip measures it: the total power in the receive channel, so wanted signal, noise and interference together. Typical LoRa values range from ≈ −60 dBm (very close/strong) to ≈ −120 dBm; where the reception limit lies depends on bandwidth, spreading factor and receiver. A high RSSI alone does not mean good reception, only RSSI and SNR together give the picture.
 
 **Noise floor (dBm)**
 : Base noise at the receiver (environmental interference + receiver noise). Approximation: RSSI ≈ noise floor + SNR. Newer firmware reports it in LocalStats.
 
 **Hop**
-: One forward through a relay node (Meshtastic counting: **direct = 0 hops**). Every hop adds latency and airtime; the hop limit (default 3, max. 7) bounds a message's reach. Not to be confused with the number of radio legs:
+: One forward through a relay node (Meshtastic counting: **direct = 0 hops**). Every hop adds latency and airtime. The hop limit (default 3, max. 7) bounds the number of forwards, not the distance as such: three hops can bridge 5 km or 150 km. Not to be confused with the number of radio legs:
 
     | Link | Hops (relay forwards) | Radio legs |
     |---|---|---|
@@ -24,13 +24,13 @@
 : The time a transmission occupies the radio channel. A shared resource: the longer the modem preset and the more packets/hops, the less capacity remains for everyone else.
 
 **Channel utilization (%)**
-: Share of time the channel is busy (own + foreign transmissions). Persistently above ~25–40 % gets critical — packets collide and get lost.
+: Share of time in which the **physical radio channel** was occupied as seen by the reporting radio: its own transmissions, validly received packets and bad receptions including interference. The value belongs to the frequency, not to a single Meshtastic channel; all channels with the same radio settings share the capacity. From 25 % on the firmware holds back telemetry and position packets, above that packets increasingly collide.
 
 **Modem preset (e.g. Short Slow, Long Fast)**
-: Combination of bandwidth and spreading factor. "Short" presets = higher data rate, shorter airtime, less range; "long" presets the other way around. All nodes of a mesh must use the same preset.
+: Combination of bandwidth, spreading factor and coding rate (error correction). "Short" presets = higher data rate, shorter airtime, less range; "Long" presets the other way round. All nodes of a mesh must use the same preset, so a change only works together.
 
 **MQTT**
-: Internet bridge between mesh islands: gateways lift packets onto a broker and back. Great for reach — but a "neighbor via MQTT" is not a radio neighbor. That's why the client labels MQTT segments separately.
+: Protocol by which gateways hand packets to a broker and from there back into the mesh. Mostly it links mesh islands over the internet; a broker in your own network without internet works just the same. Great for reach, but a "neighbor via MQTT" is not a radio neighbor. That is why the client labels MQTT segments separately.
 
 **Direct neighbors / real RF neighbors**
 : Nodes provably heard *directly over radio* (0 hops, no MQTT) — proven by own direct reception, traceroute hop pairs or NeighborInfo packets.
@@ -45,22 +45,22 @@
 : Key pairs (X25519) for encrypted direct messages and admin access. The client decrypts PKI DMs client-side (AES-256-CCM) and manages known public keys in `node_keys.csv`.
 
 **NodeDB**
-: A device's node database: every node ever heard, with names, positions, telemetry snapshots. The client loads it on connect and enriches it with its own telemetry history.
+: The node database of a device: the nodes the device **currently manages**, with names, positions and telemetry states. Its memory is limited; when it is full, a new node displaces the one not heard for the longest time. The client loads the NodeDB on connect, enriches it with its own telemetry history and keeps names and keys of displaced nodes in its own store.
 
 **LocalStats**
 : The firmware's statistics telemetry about its own radio: noise floor, RX total/bad/duplicates, TX/relay counters, nodes online. The firmware reports it every 15 minutes; the client also fetches it from your own node every five minutes, without using airtime. The basis for rates (packets/h), the radio overlays and the "Radio" LED.
 
 **Bad packets (RX bad)**
-: Received packets with a checksum error, as a share of all received. Caused by collisions and interference. Around 20 % is normal on a busy mesh; the "Radio" LED turns yellow above 30 %.
+: Received packets the firmware counts as bad, as a share of all received: checksum errors, damaged packet headers and packets that violate the protocol. Collisions and interference drive the share up. In our long-term recordings even well-working sites sat around 20 %, which is an empirical value and depends on the site; the "Radio" LED turns yellow above 30 %.
 
 **Decoding limit (SNR limit)**
 : The SNR below which a LoRa receiver cannot read a signal any more. It depends on the spreading factor of the modem preset: −7.5 dB at SF7, −10 dB at SF8 (ShortSlow), −17.5 dB at SF11 (LongFast), −20 dB at SF12. The reserve above it determines the hop cost.
 
 **Duty cycle**
-: Legal upper limit of your own transmit airtime per hour, 10 % in EU868. From half of it on the firmware holds back telemetry and position packets; the "Radio" LED then turns yellow.
+: Legal upper limit of your own transmit time per hour. In the frequency range Meshtastic uses in the EU_868 region (869.4 to 869.65 MHz) it is 10 %; other sub-bands around 868 MHz have other limits. From half of it on the firmware holds back telemetry and position packets; the "Radio" LED then turns yellow.
 
 **Mesh Health**
-: Overall score 0–100 % from six parts: hop cost, path changes, reception rate, channel utilization, radio and own transmit airtime. Details under [Metrics](metrics.md).
+: Overall score 0–100 % made of six parts: hop cost, path changes, reception rate, channel utilization, radio and own airtime. It describes the radio surroundings the connected node observes, not the whole mesh. Next to it stands the data coverage: the share of the score that has readings behind it. Details under [Metrics](metrics.md).
 
 **precision_bits (position precision)**
 : Meshtastic can deliberately coarsen transmitted positions (e.g. 13 bits ≈ ±2.9 km). The client displays and accounts for this blur (for instance in position estimation).

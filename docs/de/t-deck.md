@@ -8,10 +8,11 @@
 * **Schritt 3 – Formatierung:**
   * Empfiehlt **exFAT mit 4096-Byte-Zuordnungseinheiten** (T-Deck-optimal; kleine Tiles ≈ 100 Bytes → kleine AU spart erheblich Speicher — Details zur [Speicherplanung in „Karte & Offline-Nutzung“](karte.md))
   * Formatierung per UAC-elevated PowerShell direkt aus dem Client; zwei Bestätigungsdialoge
+  * ⚠️ **Formatieren löscht den gewählten Datenträger vollständig.** Alle Daten darauf sind danach weg. Vor dem Bestätigen den Laufwerksbuchstaben prüfen und Dateien sichern, die noch gebraucht werden. Der Schritt lässt sich überspringen, wenn die Karte schon passend formatiert ist
 * **Schritt 4 – Bereich:** Nach Bundesland (Checkboxen), ganz Deutschland, oder **Freestyle** (ein oder mehrere Rechtecke auf der interaktiven Karte — verwendet wird die umschließende Hülle)
 * **Schritt 5 – Zoom & Kartentyp:** Max-Zoom in festen Stufen 8/10/12/14/16/17 (übertragen wird immer ab Zoom 1), Warnhinweise ab Stufe 14 bzw. 16; OSM / OSM Dark / OpenTopoMap. Der Assistent schätzt Kachelzahl und Datenmenge (~15 KB/Kachel) und warnt, wenn der freie SD-Platz nicht reicht
 * **Schritt 6 – Transfer:** Additiv – SD-Tile vorhanden → skip; lokal vorhanden → kopieren; sonst → vom Tile-Server laden + lokal cachen
-* **SD-Verzeichnisstruktur:** `{Laufwerk}:\maps\OSM\{z}\{x}\{y}.png` (T-Deck-kompatibel, Langklick auf Faltkartenicon schaltet zwischen Kartendiensten um)
+* **SD-Verzeichnisstruktur:** je Kartenstil ein Ordner unter `maps`: `{Laufwerk}:\maps\OSM\{z}\{x}\{y}.png` für OSM, `maps\OSMDark\…` für OSM Dark und `maps\OpenTopo\…` für OpenTopoMap (T-Deck-kompatibel, Langklick auf Faltkartenicon schaltet zwischen den Stilen um)
 * **ZIP-Export** – lokale Tiles als ZIP exportieren (nach Kartentyp filterbar)
 * Vollständig mehrsprachig (Deutsch/Englisch)
 

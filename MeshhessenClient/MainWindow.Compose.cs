@@ -10,10 +10,16 @@ namespace MeshhessenClient;
 /// autocomplete (#93). The DM window has its own input and gets the same picker through the format bar.</summary>
 public partial class MainWindow
 {
+    /// <summary>True when what the main input sends carries an authentication tag and so has 8 bytes less
+    /// room: an inline direct message (PKC) or a channel with AEAD.</summary>
+    private bool ComposeHasAuthTag =>
+        (DmInline && _currentDmPartner != 0)
+        || _channels.FirstOrDefault(c => c.Index == _activeChannelIndex)?.UseAead == true;
+
     private void MessageTextBox_TextChanged(object sender, TextChangedEventArgs e)
     {
         if (MessageByteCounter != null && MessageTextBox != null)
-            Helpers.MessageComposeHelper.UpdateByteCounter(MessageByteCounter, MessageTextBox.Text, _replyToMessage?.Id ?? 0);
+            Helpers.MessageComposeHelper.UpdateByteCounter(MessageByteCounter, MessageTextBox.Text, _replyToMessage?.Id ?? 0, ComposeHasAuthTag);
         UpdateMentionPopup();
     }
 

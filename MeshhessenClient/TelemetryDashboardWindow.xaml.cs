@@ -2947,9 +2947,7 @@ public partial class TelemetryDashboardWindow : Window
         gRow.Children.Add(MeshLed(global.State, 12));
         gRow.Children.Add(new TextBlock
         {
-            Text       = global.State == LedState.NoData
-                ? $" {Loc("StrMeshHealthScore")}: –"
-                : $" {Loc("StrMeshHealthScore")}: {global.Score:0}%",
+            Text       = " " + Services.MeshHealthText.ScoreLine(global, Loc),
             FontSize   = 12,
             FontWeight = System.Windows.FontWeights.SemiBold,
             Foreground = new SolidColorBrush(_fgMain),

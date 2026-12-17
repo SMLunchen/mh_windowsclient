@@ -2563,15 +2563,25 @@ GROUP BY node_id";
 
         // Score: 100 = perfect. Each part is a penalty between 0 and 1 with a weight; only parts with
         // data take part.
-        var parts = new List<(float weight, float penalty)>();
-        if (hop.Samples > 0)     parts.Add((MeshHealthThresholds.WeightPathCost,   hop.Cost));
-        if (comparisons >= MeshHealthThresholds.PathChangeMinComparisons)
-                                 parts.Add((MeshHealthThresholds.WeightPathChange, changeShare));
-        if (rx.Known)            parts.Add((MeshHealthThresholds.WeightReception,  MeshHealthThresholds.RxPenalty(rx.Score)));
-        if (chanKnown)           parts.Add((MeshHealthThresholds.WeightChannel,    Math.Min(1f, channelUtil / MeshHealthThresholds.ChannelUtilFull)));
-        if (radio.PenaltyKnown)  parts.Add((MeshHealthThresholds.WeightRadio,      radio.Penalty));
-        if (radio.DutyShare is float duty)
-                                 parts.Add((MeshHealthThresholds.WeightDutyCycle,  Math.Clamp(duty, 0f, 1f)));
+        var parts   = new List<(float weight, float penalty)>();
+        var missing = new List<string>();
+        void Part(string name, bool known, float weight, float penalty)
+        {
+            if (known) parts.Add((weight, penalty));
+            else missing.Add(name);
+        }
+        Part("StrMeshPartPathCost",   hop.Samples > 0, MeshHealthThresholds.WeightPathCost, hop.Cost);
+        Part("StrMeshPartPathChange", comparisons >= MeshHealthThresholds.PathChangeMinComparisons,
+                                      MeshHealthThresholds.WeightPathChange, changeShare);
+        Part("StrMeshPartReception",  rx.Known, MeshHealthThresholds.WeightReception, MeshHealthThresholds.RxPenalty(rx.Score));
+        Part("StrMeshPartChannel",    chanKnown, MeshHealthThresholds.WeightChannel,
+                                      Math.Min(1f, channelUtil / MeshHealthThresholds.ChannelUtilFull));
+        Part("StrMeshPartRadio",      radio.PenaltyKnown, MeshHealthThresholds.WeightRadio, radio.Penalty);
+        Part("StrMeshPartDuty",       radio.DutyShare.HasValue, MeshHealthThresholds.WeightDutyCycle,
+                                      Math.Clamp(radio.DutyShare ?? 0f, 0f, 1f));
+
+        // How much of the score stands on data: the weights of the parts that have some.
+        float coverage = Math.Clamp(parts.Sum(p => p.weight) / MeshHealthThresholds.WeightTotal, 0f, 1f);
 
         bool  hasData = parts.Count > 0;
         float score   = hasData
@@ -2585,13 +2595,15 @@ GROUP BY node_id";
 
         var inv = System.Globalization.CultureInfo.InvariantCulture;
         var ordered = chanUtilPerNode.OrderByDescending(x => x.cu).ToList();
-        Logger.Debug($"[MeshHealth] score={score.ToString("F0", inv)} parts={parts.Count} rx={rx.CurrentPerHour.ToString("F1", inv)}/h of {rx.Expected.ToString("F1", inv)}/h known={rx.Known} " +
+        Logger.Debug($"[MeshHealth] score={score.ToString("F0", inv)} parts={parts.Count} coverage={coverage.ToString("F2", inv)} rx={rx.CurrentPerHour.ToString("F1", inv)}/h of {rx.Expected.ToString("F1", inv)}/h known={rx.Known} " +
                      $"hopCost={hop.Cost.ToString("F2", inv)} margin={hop.MarginDb.ToString("F1", inv)}dB changes={changes}/{comparisons} radio={radio.State} " +
                      $"channelUtil={channelUtil.ToString("F2", inv)}% from {ordered.Count} nodes: [{string.Join(", ", ordered.Select(x => $"!{x.nodeId:x8}={x.cu.ToString("F1", inv)}%"))}]");
 
         return new MeshHealthScore
         {
             Score                = score,
+            Coverage             = coverage,
+            MissingParts         = missing,
             State                = state,
             AvgPathCost          = hop.Cost,
             PathSamples          = hop.Samples,

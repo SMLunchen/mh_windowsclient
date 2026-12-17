@@ -4,14 +4,19 @@
 
 * **Traceroute starten** – direkt aus dem Node-Kontextmenü (Nodes-Liste, Karte, Nachrichtenliste)
 * **„Nur HF"-Modus** – sendet die Anfrage mit gelöschtem OK-to-MQTT-Bit (vorverschlüsseltes Paket): MQTT-Gateways leiten sie nicht weiter, die Route läuft ausschließlich über Funk. Hinweis: Die *Antwort* kann trotzdem über MQTT zurückkommen — das bestimmt der Ziel-Node.
-* **Ehrliche MQTT-Badges:** Hops bekommen das MQTT-Badge nur, wenn für die Teilstrecke keine Funk-Messung vorliegt; das Kopf-Badge „via MQTT" bedeutet nur „die Antwort kam über MQTT an"
+* **Kennzeichnung je Teilstrecke:** Ein fehlender Funk-Messwert ist kein Beweis für eine MQTT-Brücke. Der Client unterscheidet deshalb vier Fälle:
+    * **Funk** – ein SNR liegt vor, die Teilstrecke wurde per Funk gemessen
+    * **MQTT** (belegt) – die Firmware des eigenen Nodes meldet, dass die Antwort über MQTT ankam. Das lässt sich nur für die letzte Teilstrecke des Rückwegs sagen
+    * **MQTT?** (vermutet) – im Ergebnis steht der SNR 0. So trägt sich eine Station ein, die das Paket ohne Funk erhalten hat, meist über MQTT. Ein echter Messwert von genau 0 dB sieht gleich aus
+    * **SNR ?** (unbekannt) – die Firmware trägt für Stationen, die sich nicht selbst eingetragen haben, „kein Messwert“ ein. Ob Funk oder MQTT, lässt sich daraus nicht sagen
+    * Das Kopf-Badge „via MQTT" bedeutet nur „die Antwort kam über MQTT an"
 * **Eigenes Fenster** pro Ziel-Node mit:
-  * Hop-Tabelle in zwei Abschnitten wie in der Android-App: **„→ Hinweg (Anfrage)“** (Ich → Relays → Ziel) und **„← Rückweg (Antwort)“** (Ziel → Relays → Ich); je Zeile Node-Name, Entfernung, SNR (in dB), MQTT-Indikator. Der SNR einer Zeile ist der Wert, mit dem *dieser* Node den vorherigen Hop gehört hat – die letzte Zeile des Hinwegs ist also das Ziel, die letzte Zeile des Rückwegs unser eigenes Funkgerät (derselbe Wert, der danach in der Node-Liste steht)
+  * Hop-Tabelle in zwei Abschnitten wie in der Android-App: **„→ Hinweg (Anfrage)“** (Ich → Relays → Ziel) und **„← Rückweg (Antwort)“** (Ziel → Relays → Ich); je Zeile Node-Name, Entfernung, SNR (in dB) und die Kennzeichnung der Teilstrecke. Der SNR einer Zeile ist der Wert, mit dem *dieser* Node den vorherigen Hop gehört hat – die letzte Zeile des Hinwegs ist also das Ziel, die letzte Zeile des Rückwegs unser eigenes Funkgerät. Dieser letzte Wert ist der SNR des letzten Weiterleiters, nicht der des Ziels: Nur bei einem direkten Weg ohne Relais ist es zugleich der SNR, den die Node-Liste für das Ziel zeigt. Kam die Antwort über Relais, zeigt die Node-Liste für das Ziel die Hop-Zahl und keinen SNR
   * Live-Status (Warten / Empfangen)
   * **⛰ Höhenprofil pro Hop** – Rechtsklick auf eine Hop-Zeile zeigt das Geländeprofil der Teilstrecke (SRTM, Sichtlinie, Fresnel-Zone)
 * **Karte:** Route mit Linien plotten
   * Durchgezogene Linie wo Positionen bekannt, gestrichelte wo Positionen fehlen
-  * Richtungspfeile auf Segmenten; MQTT-Brücken als Blitz-Zickzack
+  * Richtungspfeile auf Segmenten; vermutete MQTT-Teilstrecken als Blitz-Zickzack, Teilstrecken ohne Messwert als graue Linie
   * Klick auf Segment → SNR-Popup für diesen Hop
   * Fallback auf eingestellte Kartenposition wenn eigene GPS fehlt
 * **Mehrere Traceroutes gleichzeitig** auf der Karte – jede bekommt eine eindeutige Farbe
@@ -24,8 +29,8 @@
 
 ## Screenshots
 
-Traceroute-Fenster mit Hop-Tabelle, „Nur HF"-Haken und ehrlichen MQTT-Badges (nur die gebrückte Teilstrecke trägt das Badge):
-<img alt="Meshhessen Client – Traceroute mit Hop-Tabelle, Nur-HF-Modus und ehrlicher MQTT-Kennzeichnung pro Teilstrecke" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/traceroute-true-mqtt-labeling.png" />
+Traceroute-Fenster mit Hop-Tabelle und der Kennzeichnung je Teilstrecke: „MQTT?“ für eine vermutete MQTT-Teilstrecke, „SNR ?“ für eine ohne Messwert und „MQTT“ für die belegte letzte Teilstrecke des Rückwegs. Die Stationen im Bild sind erfunden:
+<img alt="Meshhessen Client – Traceroute mit Hop-Tabelle für Hin- und Rückweg und den Kennzeichnungen MQTT?, SNR ? und MQTT je Teilstrecke" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/traceroute-true-mqtt-labeling.png" />
 
 Ein direkter Funkweg im dunklen Design, Hin- und Rückweg mit SNR:
 <img alt="Meshhessen Client – Traceroute-Fenster mit Hin- und Rückweg zwischen zwei direkt verbundenen Nodes und SNR je Richtung" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/traceroute-window.png" />

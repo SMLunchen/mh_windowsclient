@@ -162,6 +162,9 @@ public class MeshHealthRadioTests : IDisposable
         var health = _db.GetMeshHealthScore(7, _now);
         // Three parts have data: channel (weight 0.20, penalty 0), radio (0.15, 1), duty cycle (0.10, 1).
         Assert.Equal(100f * (1f - 0.25f / 0.45f), health.Score, 0);
+        // ... and the value says so: 45 % of its weight has data, the three parts without are named.
+        Assert.Equal(0.45f, health.Coverage, 3);
+        Assert.Equal(new[] { "StrMeshPartPathCost", "StrMeshPartPathChange", "StrMeshPartReception" }, health.MissingParts);
         Assert.NotNull(health.Radio);
         Assert.Equal(LedState.Alert, health.Radio!.State);
     }

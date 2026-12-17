@@ -542,7 +542,7 @@ public partial class DirectMessagesWindow : Window
             Text = ""
         };
         textBox.TextChanged += (_, _) =>
-            Helpers.MessageComposeHelper.UpdateByteCounter(byteCounter, textBox.Text, dmReplyTarget?.Id ?? 0);
+            Helpers.MessageComposeHelper.UpdateByteCounter(byteCounter, textBox.Text, dmReplyTarget?.Id ?? 0, authTag: true);
         textBox.PreviewKeyDown += (s, e) =>
         {
             // Enter sends; Shift+Enter falls through to AcceptsReturn and inserts a line break (#72)
@@ -858,9 +858,10 @@ public partial class DirectMessagesWindow : Window
     /// longer caps characters, because Hebrew, umlauts and emoji take 2–4 bytes each.</summary>
     private bool DmTextFits(string text, uint replyId)
     {
-        if (TextMessageBudget.Fits(text, replyId)) return true;
+        // A direct message is PKC encrypted: 12 bytes of tag come off the budget.
+        if (TextMessageBudget.Fits(text, replyId, authTag: true)) return true;
         System.Media.SystemSounds.Beep.Play();
-        StatusText.Text = string.Format(Loc("StrMsgTooLong"), TextMessageBudget.BytesOf(text), TextMessageBudget.MaxTextBytes(replyId));
+        StatusText.Text = string.Format(Loc("StrMsgTooLong"), TextMessageBudget.BytesOf(text), TextMessageBudget.MaxTextBytes(replyId, authTag: true));
         return false;
     }
 

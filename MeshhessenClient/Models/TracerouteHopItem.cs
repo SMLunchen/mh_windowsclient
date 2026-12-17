@@ -11,10 +11,12 @@ public class TracerouteHopItem
     public string Distance { get; set; } = "?";
     public string SnrDisplay { get; set; } = "-";   // e.g. "12.5 dB", or "—" for a bridged segment
     public string RssiDisplay { get; set; } = "-";
-    // True only when the link INTO this hop has no RF SNR (sentinel −128): the segment
-    // was bridged (MQTT). NOT the result packet's via_mqtt flag — that one only says how
-    // the REPLY reached us and belongs to the window header, not to individual hops.
-    public bool IsMqttBridge { get; set; } = false;
+    // How the link INTO this hop was crossed (TracerouteResult.SegmentKind). A missing radio reading
+    // alone is not an MQTT bridge: −128 means "unknown", only a raw 0 points to a reception without
+    // radio, and only the firmware's via_mqtt flag on the reply proves it — for the last segment.
+    public TraceSegmentKind Segment { get; set; } = TraceSegmentKind.Rf;
+    public bool IsMqttBridge => Segment is TraceSegmentKind.MqttConfirmed or TraceSegmentKind.MqttSuspected;
+    public bool IsUnknownSegment => Segment == TraceSegmentKind.Unknown;
     public bool HasPosition { get; set; } = false;
     public double? Latitude { get; set; }
     public double? Longitude { get; set; }
@@ -38,7 +40,8 @@ public class TracerouteHopItem
     {
         get
         {
-            if (IsMqttBridge) return "MQTT";
+            if (Segment == TraceSegmentKind.MqttConfirmed) return "MQTT";
+            if (Segment == TraceSegmentKind.MqttSuspected) return "MQTT?";
             if (!HasPosition) return "?";
             return string.Empty;
         }

@@ -16,6 +16,8 @@ on:
       - 'mkdocs.en.yml'
       - 'mkdocs_overrides/**'
       - '.github/workflows/handbuch.yml'
+      - 'tools/sync_version.py'
+      - 'MeshhessenClient/MeshhessenClient.csproj'
   workflow_dispatch:
 
 permissions:
@@ -33,6 +35,11 @@ jobs:
 
       - name: Install pinned docs toolchain
         run: pip install -r requirements-docs.txt
+
+      # Website und Handbuch nennen die Version aus der Projektdatei. Weicht eine Stelle ab,
+      # bricht der Lauf hier ab, bevor ein Handbuch mit falscher Versionsangabe online geht.
+      - name: Versionsangaben prüfen (Quelle: MeshhessenClient.csproj)
+        run: python tools/sync_version.py --check
 
       - name: Build German site (strict = Link-Check inklusive)
         run: mkdocs build --strict -d site_handbuch

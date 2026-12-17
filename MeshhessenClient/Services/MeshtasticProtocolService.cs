@@ -5566,7 +5566,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
     // Meshtastic Critical Error Codes (from protobufs CriticalErrorCode enum)
     private static readonly Dictionary<string, string> CriticalErrors = new()
     {
-        { "TxWatchdog", "Software-Bug beim LoRa-Senden erkannt" },
+        { "TxWatchdog", "Sende-Watchdog ausgelöst: LoRa-Sendevorgang nicht abgeschlossen (laut Firmware ein Softwarefehler)" },
         { "SleepEnterWait", "Software-Bug beim Einschlafen erkannt" },
         { "NoRadio", "Kein LoRa-Radio gefunden" },
         { "UBloxInitFailed", "UBlox GPS Initialisierung fehlgeschlagen" },
@@ -5684,8 +5684,9 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         return sb.ToString().Trim();
     }
 
-    /// <summary>When a packet was heard: its rx_time (stamped by the radio that received it — also for copies
-    /// that travelled via MQTT or store-and-forward) when plausible, else now. The firmware's NodeDB does the
+    /// <summary>When a packet was heard: its rx_time when plausible, else now. rx_time is stamped by OUR radio
+    /// when it received the packet (Router.cpp) — it is a receive time, not a send time: a copy that arrives
+    /// late via MQTT or as a store-and-forward replay carries the time of that arrival. The firmware's NodeDB does the
     /// same (<c>last_heard = mp.rx_time</c>), so "last seen" is the real contact time, not the moment the client
     /// happened to process the packet — after a connect a burst of relayed packets stamped almost every node with
     /// the connect time (#97). Radios without a valid clock stamp 0 or 1970; a clock ahead of ours is capped.</summary>

@@ -190,10 +190,46 @@
 <div class="section active" id="de">
 <main>
 
-  <!-- ── v1.7.4.1 ── -->
+  <!-- ── v1.7.4.2 ── -->
   <div class="version-entry current">
     <div class="version-header">
-      <span class="version-tag tag-latest">v1.7.4.1</span>
+      <span class="version-tag tag-latest">v1.7.4.2</span>
+      <span class="version-date">2026-12-17</span>
+      Handbuch fachlich durchgesehen: SNR nach Reserve zum Preset, genauere Traceroute-Kennzeichnung, Mesh Health mit Datenabdeckung; dazu ein behobener Fehler bei langen Direktnachrichten
+    </div>
+    <p class="version-desc">Eine fachliche Durchsicht des Handbuchs von außen. Wo der Client aus einem Messwert mehr geschlossen hat, als der Wert hergibt, sagt er jetzt, was Messwert, was Hinweis und was belegt ist.</p>
+
+    <div class="cl-section fixed">
+      <h3>🐛 Behoben</h3>
+      <div class="cl-group">
+        <ul class="cl-list">
+          <li><strong>Lange Direktnachricht kam als „zu groß“ zurück:</strong> Eine verschlüsselte Direktnachricht fasst 220 Bytes Text, der Byte-Zähler ließ 228 zu. Das gilt auch für Kanäle mit AEAD. Am RAK3312 mit Firmware 2.8.3 nachgestellt.</li>
+          <li><strong>SNR-Farben passten nicht zum Modem-Preset:</strong> Alles unter −5 dB galt als schlecht, auch auf LongFast mit fast 10 dB Reserve. Node-Liste, Kacheln, Nachrichten und Telemetrie-Fenster bewerten jetzt die Reserve über der Dekodiergrenze.</li>
+          <li><strong>Traceroute: fehlender Messwert galt als MQTT.</strong> Der Client unterscheidet jetzt vier Fälle: Funk, MQTT belegt, MQTT vermutet und unbekannt.</li>
+          <li><strong>Karten-Popup einer Traceroute-Teilstrecke:</strong> Beschädigte Zeichen und deutscher Text in der englischen Oberfläche.</li>
+          <li><strong>Höhenprofil rechnete immer mit 868 MHz:</strong> Die Fresnel-Zone richtet sich jetzt nach dem Band der Region. Unter dem Profil stehen Frequenz, Antennenhöhen und die Grenzen des Modells.</li>
+          <li><strong>Website nannte Version 1.6.4.7:</strong> Website und Handbuch nehmen die Version jetzt aus der Projektdatei, ein Test prüft das.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="cl-section added">
+      <h3>✨ Neu</h3>
+      <div class="cl-group">
+        <ul class="cl-list">
+          <li><strong>Mesh Health mit Datenabdeckung:</strong> Neben dem Wert steht, für wie viel seines Gewichts Messdaten vorliegen, zum Beispiel „94 % · Datenabdeckung 35 %“. Der Tooltip nennt die Teile ohne Daten.</li>
+          <li><strong>Sicherheitshinweis am Virtual Node:</strong> Im Tools-Tab und im Handbuch steht, was der Virtual Node offenlegt. Er spricht das Meshtastic-Protokoll, und das kennt weder Anmeldung noch Verschlüsselung der Verbindung.</li>
+          <li><strong>Tooltips der Netz-LEDs nennen Hinweise statt Ursachen:</strong> „Antenne oder Störquelle“ sagt, wofür die Beobachtung spricht und was sie nicht ausschließt. Regen selbst dämpft bei 868 MHz kaum, gemeint sind Wetterfolgen wie nasser Bewuchs.</li>
+          <li><strong>Handbuch:</strong> Messwerte, Nachrichten, Traceroute, Karte, Virtual Node und Glossar fachlich korrigiert: Kanalauslastung, RSSI, fehlerhafte Pakete, Zustell-Haken, Direktnachrichten ohne Schlüssel ab Firmware 2.8 und mehr.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── v1.7.4.1 ── -->
+  <div class="version-entry">
+    <div class="version-header">
+      <span class="version-tag tag-release">v1.7.4.1</span>
       <span class="version-date">2026-12-17</span>
       Kanäle-Tab und Einstellungen neu gestaltet, Netz-LEDs korrigiert, Log-Stufen, Anfordern über Kanal, zügiges Wiederverbinden nach dem Speichern; dazu Fehlerbehebungen aus einem Hardwaretest
     </div>
@@ -1772,10 +1808,46 @@
 <div class="section" id="en">
 <main>
 
-  <!-- ── v1.7.4.1 (EN) ── -->
+  <!-- ── v1.7.4.2 (EN) ── -->
   <div class="version-entry current">
     <div class="version-header">
-      <span class="version-tag tag-latest">v1.7.4.1</span>
+      <span class="version-tag tag-latest">v1.7.4.2</span>
+      <span class="version-date">2026-12-17</span>
+      Handbook reviewed for accuracy: SNR by its reserve for the preset, more precise traceroute labels, Mesh Health with data coverage; plus a fix for long direct messages
+    </div>
+    <p class="version-desc">An outside review of the handbook. Where the client concluded more from a reading than the reading supports, it now says what is a reading, what is an indication and what is proven.</p>
+
+    <div class="cl-section fixed">
+      <h3>🐛 Fixed</h3>
+      <div class="cl-group">
+        <ul class="cl-list">
+          <li><strong>A long direct message came back as "too large":</strong> an encrypted direct message holds 220 bytes of text, the byte counter allowed 228. The same applies to channels with AEAD. Reproduced on a RAK3312 with firmware 2.8.3.</li>
+          <li><strong>SNR colours did not fit the modem preset:</strong> everything below −5 dB counted as poor, even on LongFast with almost 10 dB to spare. Node list, tiles, messages and the telemetry window now rate the reserve above the decoding limit.</li>
+          <li><strong>Traceroute: a missing reading counted as MQTT.</strong> The client now tells four cases apart: radio, MQTT confirmed, MQTT suspected and unknown.</li>
+          <li><strong>Map popup of a traceroute segment:</strong> damaged characters and German text in the English UI.</li>
+          <li><strong>Elevation profile always calculated with 868 MHz:</strong> the Fresnel zone now follows the band of the region. Below the profile stand the frequency, the antenna heights and the limits of the model.</li>
+          <li><strong>Website named version 1.6.4.7:</strong> website and handbook now take the version from the project file, and a test checks it.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="cl-section added">
+      <h3>✨ Added</h3>
+      <div class="cl-group">
+        <ul class="cl-list">
+          <li><strong>Mesh Health with data coverage:</strong> next to the score stands how much of its weight has readings behind it, for example "94 % · data coverage 35 %". The tooltip names the parts without data.</li>
+          <li><strong>Security notice at the Virtual Node:</strong> the Tools tab and the handbook say what the Virtual Node exposes. It speaks the Meshtastic protocol, which has neither a login nor an encrypted connection.</li>
+          <li><strong>Net LED tooltips name indications instead of causes:</strong> "antenna or interferer" says what the observation points to and what it does not rule out. Rain itself hardly attenuates at 868 MHz, what is meant are effects of the weather such as wet vegetation.</li>
+          <li><strong>Handbook:</strong> metrics, messaging, traceroute, map, Virtual Node and glossary corrected: channel utilization, RSSI, bad packets, delivery check marks, direct messages without a key from firmware 2.8 on and more.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── v1.7.4.1 (EN) ── -->
+  <div class="version-entry">
+    <div class="version-header">
+      <span class="version-tag tag-release">v1.7.4.1</span>
       <span class="version-date">2026-12-17</span>
       Redesigned Channels tab and settings, corrected net LEDs, log levels, request over a channel, quick reconnect after saving; plus fixes from a hardware test
     </div>

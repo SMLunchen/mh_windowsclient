@@ -125,6 +125,8 @@ public static class MeshHealthThresholds
     public const float WeightChannel    = 0.20f;
     public const float WeightRadio      = 0.15f;
     public const float WeightDutyCycle  = 0.10f;
+    /// <summary>All six weights. The share of it that has data is the score's data coverage.</summary>
+    public const float WeightTotal = WeightPathCost + WeightPathChange + WeightReception + WeightChannel + WeightRadio + WeightDutyCycle;
 
     public const float ScoreGood = 70f;
     public const float ScoreWarning = 40f;

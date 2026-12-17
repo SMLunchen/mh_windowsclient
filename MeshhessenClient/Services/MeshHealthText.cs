@@ -75,12 +75,9 @@ public static class MeshHealthText
     /// <param name="loc">Lookup of a string resource by key.</param>
     public static string Summary(MeshHealthScore health, Func<string, string> loc)
     {
-        var lines = new List<string>
-        {
-            health.State == LedState.NoData
-                ? $"{loc("StrMeshHealthScore")}: {loc("StrMeshSumNoData")}"
-                : $"{loc("StrMeshHealthScore")}: {health.Score:0}%",
-        };
+        var lines = new List<string> { ScoreLine(health, loc) };
+        if (health.State != LedState.NoData && health.MissingParts.Count > 0)
+            lines.Add(string.Format(loc("StrMeshSumMissing"), string.Join(", ", health.MissingParts.Select(loc))));
 
         if (health.PathKnown)
             lines.AddRange(PathLines(health.PathSamples, health.PathMedianSnr, health.PathMarginDb, health.SnrLimitDb,
@@ -117,6 +114,18 @@ public static class MeshHealthText
         if (radio.Count > 0) lines.AddRange(radio);
         else lines.Add(loc("StrRadioNoData"));
 
+        // What the value is about: one node's radio surroundings, not the state of the whole mesh.
+        lines.Add(loc("StrMeshSumScope"));
+
         return string.Join("\n", lines);
     }
+
+    /// <summary>"Mesh Health: 94% · data coverage 35%". The score comes from the parts that have data;
+    /// the coverage says how much of its weight that is.</summary>
+    public static string ScoreLine(MeshHealthScore health, Func<string, string> loc) =>
+        health.State == LedState.NoData
+            ? $"{loc("StrMeshHealthScore")}: {loc("StrMeshSumNoData")}"
+            : $"{loc("StrMeshHealthScore")}: {health.Score:0}% · {string.Format(loc("StrMeshSumCoverage"), CoveragePercent(health))}";
+
+    public static int CoveragePercent(MeshHealthScore health) => (int)Math.Round(health.Coverage * 100f);
 }

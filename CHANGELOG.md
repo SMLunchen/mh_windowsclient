@@ -11,6 +11,36 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ---
 
+## [1.7.4.2] - 2026-12-17
+
+Eine fachliche Durchsicht des Handbuchs von außen: Wo der Client aus einem Messwert mehr geschlossen hat, als der Wert hergibt, sagt er jetzt, was Messwert, was Hinweis und was belegt ist. Dazu ein behobener Fehler bei langen Direktnachrichten und eine gemeinsame Quelle für die Versionsangabe.
+
+### 🐛 Fehlerbehebungen
+
+- **Lange Direktnachricht kam als „zu groß“ zurück:** Eine Direktnachricht ist verschlüsselt und trägt 12 Bytes für die Authentifizierung, ebenso eine Nachricht in einem Kanal mit AEAD. Der Byte-Zähler rechnete für alle Nachrichten mit 228 Bytes Text. Eine Direktnachricht mit 221 bis 228 Bytes ließ er durch, und das Funkgerät lehnte sie ab. Die Grenze liegt dort jetzt bei 220 Bytes, als Antwort bei 215. Kanalnachrichten ohne AEAD bleiben bei 228. Am RAK3312 mit Firmware 2.8.3 nachgestellt: Eine Direktnachricht mit 221 und eine mit 225 Bytes lehnt das Funkgerät mit `TOO_LARGE` ab. Dass 220 Bytes passen, folgt aus der Rechnung im Firmware-Quelltext.
+- **SNR-Farben passten nicht zum Modem-Preset:** Node-Liste und Kacheln nannten alles unter −5 dB schlecht, die Pfad-LED rechnete für dieselbe Strecke mit der Reserve über der Dekodiergrenze. Auf LongFast war ein Empfang mit −8 dB rot und zugleich eine solide Strecke. Alle SNR-Farben richten sich jetzt nach der Reserve: Node-Liste, Kacheln, Nachrichten und Telemetrie-Fenster. Die Kachel nennt die Stufe in der Sprache der Oberfläche, vorher stand dort immer Englisch.
+- **Traceroute: fehlender Messwert galt als MQTT.** Für Stationen, die sich nicht selbst eingetragen haben, trägt die Firmware „kein Messwert“ ein. Der Client zeigte dafür das MQTT-Badge und auf der Karte die Blitzlinie. Jetzt unterscheidet er vier Fälle: Funk, MQTT belegt, MQTT vermutet und unbekannt. Belegt ist MQTT nur für die letzte Teilstrecke des Rückwegs, dort meldet es die Firmware des eigenen Nodes.
+- **Karten-Popup einer Traceroute-Teilstrecke:** Zwei Pfeile und ein Zeichen waren zu Fragezeichen geworden, „Aktuell“ stand auch in der englischen Oberfläche auf Deutsch.
+- **Höhenprofil rechnete immer mit 868 MHz.** Die Fresnel-Zone richtet sich jetzt nach dem Band der Region, die der verbundene Node meldet: 433 MHz, 868 MHz, 915 MHz oder 2,4 GHz. Unter dem Profil stehen die verwendete Frequenz und die Antennenhöhen, dazu der Satz, dass Gebäude und Bewuchs im Höhenmodell fehlen.
+- **Website nannte Version 1.6.4.7.** Website und Handbuch nehmen die Version jetzt aus der Projektdatei (`python tools/sync_version.py`). Ein Test und ein Schritt im Handbuch-Workflow lassen den Lauf scheitern, wenn eine Stelle abweicht.
+
+### ✨ Neu
+
+- **Mesh Health mit Datenabdeckung:** Der Wert wird aus den Teilen gebildet, für die Daten vorliegen. Daneben steht jetzt, wie viel seines Gewichts das ist, zum Beispiel „94 % · Datenabdeckung 35 %“. Der Tooltip nennt die Teile ohne Daten und sagt, dass der Wert die Funkumgebung des verbundenen Nodes beschreibt und nicht das ganze Mesh.
+- **Sicherheitshinweis am Virtual Node:** Im Tools-Tab und im Handbuch steht jetzt, was der Virtual Node offenlegt. Er spricht das Meshtastic-Protokoll, und das kennt weder Anmeldung noch Verschlüsselung der Verbindung. Wer den Port erreicht, liest mit, sendet im Namen des Nodes und erhält die Konfiguration samt Kanalschlüsseln und privatem Schlüssel. Am Verhalten ändert sich nichts.
+
+### 🔧 Geändert
+
+- **Tooltips der Netz-LEDs nennen Hinweise statt Ursachen.** „Antenne oder Störquelle“ sagt jetzt, wofür die Beobachtung spricht und was sie nicht ausschließt. Die Wetter-LED spricht von einem gemeinsamen Abfall und nennt Wetterfolgen als häufigen Auslöser: nasser Bewuchs, Wasser in Antenne oder Stecker. Regen selbst dämpft bei 868 MHz kaum. „Mehrfach gehört“ gilt nicht mehr als Zeichen guter Anbindung, ein hoher Anteil heißt auch, dass mehr weitergeleitet wird als nötig.
+
+### 📖 Handbuch und Doku
+
+- **Messwerte:** SNR nach Reserve mit Tabelle und Beispiel je Preset. RSSI ist nicht unabhängig vom Rauschen. Die Kanalauslastung gilt für den physischen Funkkanal und zählt fehlerhafte Empfänge mit. Fehlerhafte Pakete sind mehr als Prüfsummenfehler, und die 20 % sind ein eigener Erfahrungswert. Der Nachtabfall der Batterie hängt auch von der Akkugröße ab. Die Preset-Tabelle kennt die neuen Presets und nennt LongSlow als abgekündigt. Ein Preset-Wechsel bei hoher Auslastung steht nur noch als gemeinsame Umstellung des ganzen Meshes da.
+- **Nachrichten:** Ohne Schlüssel des Empfängers sendet ein Node ab Firmware 2.8 keine Direktnachricht mehr, davor ging sie kanalverschlüsselt raus. Die Zustell-Haken stehen als Liste mit ihrer Bedeutung: Der grüne Doppelhaken ist eine Bestätigung, aber nicht fälschungssicher; erst der Schild ab Firmware 2.8.1 belegt die Zustellung. Emojis brauchen 4 bis 25 Bytes.
+- **Weitere Korrekturen:** „Zuletzt gesehen“ ist die Empfangszeit am eigenen Funkgerät, nicht die Sendezeit. Die NodeDB enthält die Nodes, die das Gerät gerade verwaltet. Das Höhenprofil nennt die Grenzen seines Modells. Die Funk-Heatmaps sind keine Abdeckungskarte. Der Feuerwehr-Layer trägt den Hinweis, dass es keine amtlichen Daten sind. Die Höhendaten bis 52° N sind eine Grenze des Meshhessen-Servers, nicht des SRTM-Datensatzes. Das T-Deck-Kapitel nennt die Ordner aller drei Kartenstile und warnt vor dem Datenverlust beim Formatieren. Die MD5-Prüfung im Firmware-Update ist keine Herkunftsprüfung. Glossar: Modem-Preset mit Coderate, MQTT auch mit lokalem Broker, Hop-Limit, Duty-Cycle für 869,4 bis 869,65 MHz.
+
+---
+
 ## [1.7.4.1] - 2026-12-17
 
 Vier Issues (#114, #117, #118, #119), mehrere Funde aus einem Hardwaretest mit drei Geräten (RAK3312 mit Firmware 2.8.3, zwei Heltec V3 mit 2.7.21), ein neu gestalteter Kanäle-Tab, Einstellungen in sieben Seiten, eine Durchsicht der Netz-LEDs mit mehreren behobenen Rechenfehlern und einer neuen LED für das eigene Funkgerät, ein behobener Fehler beim Leeren der Nachrichten-Datenbank, Log-Stufen für das Programm-Log und eine Runde durch Doku und Handbuch mit vielen neuen Bildern.

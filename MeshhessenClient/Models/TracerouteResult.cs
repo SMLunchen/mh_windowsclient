@@ -29,4 +29,28 @@ public class TracerouteResult
     /// A genuine 0.0 dB reading (|SNR| &lt; 0.125 dB before q4 rounding) is sacrificed —
     /// far rarer and far cheaper than treating an MQTT bridge as a real RF link.</summary>
     public static bool IsNonRfSnr(int snrScaled) => snrScaled <= -128 || snrScaled == 0;
+
+    /// <summary>What a raw traceroute SNR says about HOW a segment was crossed. A missing radio reading
+    /// is not proof of an MQTT bridge: the firmware writes −128 for every hop it knows nothing about
+    /// (a relay that did not enter itself, an older firmware), and only a raw 0 looks like a reception
+    /// without a radio. Proof needs the firmware's own word, and that exists for one segment only: the
+    /// last one of the way back, into our node (<see cref="IsViaMqtt"/>).</summary>
+    public static TraceSegmentKind SegmentKind(int snrScaled, bool reachedUsViaMqtt = false) =>
+        reachedUsViaMqtt  ? TraceSegmentKind.MqttConfirmed
+        : snrScaled <= -128 ? TraceSegmentKind.Unknown
+        : snrScaled == 0    ? TraceSegmentKind.MqttSuspected
+        : TraceSegmentKind.Rf;
+}
+
+/// <summary>How one segment of a traceroute was crossed, as far as the result can tell.</summary>
+public enum TraceSegmentKind
+{
+    /// <summary>A radio measured it: there is an SNR.</summary>
+    Rf,
+    /// <summary>The firmware flagged the packet as received over MQTT (only knowable for the segment into our own node).</summary>
+    MqttConfirmed,
+    /// <summary>Raw SNR 0: looks like a reception without a radio (MQTT, UDP, API). A true 0.0 dB reading looks the same.</summary>
+    MqttSuspected,
+    /// <summary>−128: the firmware has no reading for this segment. Nothing is known about the transport.</summary>
+    Unknown,
 }

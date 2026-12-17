@@ -136,7 +136,10 @@ public partial class MainWindow : Window
     private int _tracerouteColorIndex = 0;
 
     // Segment midpoints for click detection (T3)
-    private record SegmentHitTarget(MPoint Midpoint, uint FromId, uint ToId, float? CurrentSnr, bool IsMqtt);
+    private record SegmentHitTarget(MPoint Midpoint, uint FromId, uint ToId, float? CurrentSnr, TraceSegmentKind Kind)
+    {
+        public bool IsMqtt => Kind is TraceSegmentKind.MqttSuspected or TraceSegmentKind.MqttConfirmed;
+    }
     private readonly Dictionary<string, List<SegmentHitTarget>> _tracerouteSegmentHits = new();
     private System.Windows.Point _mapMouseDownPos; // For drag vs click detection
 
@@ -1681,14 +1684,16 @@ public partial class MainWindow : Window
         }
 
         // One packet holds 233 bytes of encoded Data, not 200 characters: umlauts take 2 bytes, Hebrew and
-        // Cyrillic 2 per letter, emoji 4 — the old character cap let a 400-byte text through to a TooLarge
-        // NAK from our own node (#98). The counter under the box shows the budget while typing.
+        // Cyrillic 2 per letter, emoji 4 and more — the old character cap let a 400-byte text through to a
+        // TooLarge NAK from our own node (#98). A direct message and an AEAD channel have 8 bytes less
+        // (TextMessageBudget). The counter under the box shows the budget while typing.
         uint replyIdForBudget = _replyToMessage?.Id ?? 0;
-        if (!Models.TextMessageBudget.Fits(message, replyIdForBudget))
+        bool authTag = ComposeHasAuthTag;
+        if (!Models.TextMessageBudget.Fits(message, replyIdForBudget, authTag))
         {
             System.Media.SystemSounds.Beep.Play();
             UpdateStatusBar(string.Format(Loc("StrMsgTooLong"),
-                Models.TextMessageBudget.BytesOf(message), Models.TextMessageBudget.MaxTextBytes(replyIdForBudget)));
+                Models.TextMessageBudget.BytesOf(message), Models.TextMessageBudget.MaxTextBytes(replyIdForBudget, authTag)));
             return;
         }
 
@@ -3329,6 +3334,9 @@ public partial class MainWindow : Window
                     _db.SnrLimitDb       = Services.LoRaAirtime.SnrLimitDb(loraConfig);
                     _db.DutyCyclePercent = Services.LoRaAirtime.DutyCyclePercent(loraConfig);
                 }
+                // Every SNR colour in the client rates the reserve above the same limit.
+                ApplySnrLimit(Services.LoRaAirtime.SnrLimitDb(loraConfig));
+                Services.LoRaAirtime.ConnectedFrequencyMhz = Services.LoRaAirtime.CenterFrequencyMhz(loraConfig);
 
                 // Display in Settings right column (read-only)
                 var regionName = loraConfig.Region.ToString();
@@ -3841,6 +3849,17 @@ public partial class MainWindow : Window
         _tileContextNode = node;
         ToggleFavoriteInternal(node);
         e.Handled = true;
+    }
+
+    /// <summary>The connected node told us its modem settings: every SNR colour rates the reserve above
+    /// their decoding limit, so rows that are on screen are drawn again when the limit changed.</summary>
+    private void ApplySnrLimit(float limitDb)
+    {
+        if (Math.Abs(Models.SignalRating.SnrLimitDb - limitDb) < 0.01f) return;
+        Models.SignalRating.SnrLimitDb = limitDb;
+        NodesListView?.Items.Refresh();
+        if (IsTileViewActive && NodeTileView != null)
+            ApplyNodeSortAndFilterCore();
     }
 
     private void SnrColor_Changed(object sender, RoutedEventArgs e)
@@ -4851,10 +4870,12 @@ public partial class MainWindow : Window
 
             bool hasFrom = positions.TryGetValue(fromId, out var fromPos);
             bool hasTo   = positions.TryGetValue(toId,   out var toPos);
-            // Per-SEGMENT honesty: only a missing RF measurement marks a bridged leg.
-            // The result's via_mqtt flag says how the REPLY reached us, nothing about
-            // the forward hops — it used to paint every segment as MQTT.
-            bool isMqtt  = result.SnrTowards.Count > i && TracerouteResult.IsNonRfSnr(result.SnrTowards[i]);
+            // Per-SEGMENT honesty: the result's via_mqtt flag says how the REPLY reached us, nothing
+            // about the forward hops. A raw SNR of 0 looks like a reception without radio and gets the
+            // lightning line; −128 only means "no reading" and gets a neutral grey line.
+            var segKind  = result.SnrTowards.Count > i ? TracerouteResult.SegmentKind(result.SnrTowards[i]) : TraceSegmentKind.Rf;
+            bool isMqtt  = segKind == TraceSegmentKind.MqttSuspected;
+            var lineColor = segKind == TraceSegmentKind.Unknown ? new Mapsui.Styles.Color(150, 150, 150, 255) : color;
 
             if (hasFrom && hasTo)
             {
@@ -4863,7 +4884,7 @@ public partial class MainWindow : Window
                 var mFrom  = new MPoint(ptFrom.x, ptFrom.y);
                 var mTo    = new MPoint(ptTo.x,   ptTo.y);
 
-                float? segSnr = (!isMqtt && result.SnrTowards.Count > i) ? result.SnrTowards[i] / 4f : null;
+                float? segSnr = (segKind == TraceSegmentKind.Rf && result.SnrTowards.Count > i) ? result.SnrTowards[i] / 4f : null;
 
                 if (isMqtt)
                 {
@@ -4880,14 +4901,14 @@ public partial class MainWindow : Window
                     features.Add(zigLine);
                     // Track midpoint for MQTT segments too (T3)
                     var midMqtt = new MPoint((ptFrom.x + ptTo.x) / 2, (ptFrom.y + ptTo.y) / 2);
-                    _tracerouteSegmentHits[layerKey].Add(new SegmentHitTarget(midMqtt, fromId, toId, null, true));
+                    _tracerouteSegmentHits[layerKey].Add(new SegmentHitTarget(midMqtt, fromId, toId, null, segKind));
                 }
                 else
                 {
                     // Normale Linie
                     var segCoords = new[] { new Coordinate(ptFrom.x, ptFrom.y), new Coordinate(ptTo.x, ptTo.y) };
                     var line = new GeometryFeature(new NetTopologySuite.Geometries.LineString(segCoords));
-                    line.Styles.Add(new VectorStyle { Line = new Mapsui.Styles.Pen(color, 2.5), Fill = null });
+                    line.Styles.Add(new VectorStyle { Line = new Mapsui.Styles.Pen(lineColor, 2.5), Fill = null });
                     features.Add(line);
 
                     // Richtungspfeil auf Segmentmitte (T2)
@@ -4918,7 +4939,7 @@ public partial class MainWindow : Window
                     });
                     features.Add(clickDot);
                     // Track midpoint for click detection (T3)
-                    _tracerouteSegmentHits[layerKey].Add(new SegmentHitTarget(midPt, fromId, toId, segSnr, false));
+                    _tracerouteSegmentHits[layerKey].Add(new SegmentHitTarget(midPt, fromId, toId, segSnr, segKind));
                 }
                 lastKnownPoint = mTo;
             }
@@ -5059,10 +5080,12 @@ public partial class MainWindow : Window
                 bool hasFrom = positions.TryGetValue(fromId, out var fromPos);
                 bool hasTo = positions.TryGetValue(toId, out var toPos);
 
-                // Per-segment honesty (see raster variant): only a missing RF measurement
-                // marks a bridged leg, never the reply packet's via_mqtt flag.
-                bool isMqtt = result.SnrTowards.Count > i && TracerouteResult.IsNonRfSnr(result.SnrTowards[i]);
-                float? segSnr = (!isMqtt && result.SnrTowards.Count > i) ? result.SnrTowards[i] / 4f : null;
+                // Per-segment honesty (see raster variant): lightning only where the reading looks like
+                // a reception without radio, grey where there is no reading at all.
+                var segKind = result.SnrTowards.Count > i ? TracerouteResult.SegmentKind(result.SnrTowards[i]) : TraceSegmentKind.Rf;
+                bool isMqtt = segKind == TraceSegmentKind.MqttSuspected;
+                bool isUnknownSeg = segKind == TraceSegmentKind.Unknown;
+                float? segSnr = (segKind == TraceSegmentKind.Rf && result.SnrTowards.Count > i) ? result.SnrTowards[i] / 4f : null;
 
                 if (hasFrom && hasTo)
                 {
@@ -5080,7 +5103,7 @@ public partial class MainWindow : Window
                     else
                     {
                         features.Add(LineFeature(fromPos.Lon, fromPos.Lat, toPos.Lon, toPos.Lat,
-                            new { color = colorCss, width = 2.5 }));
+                            new { color = isUnknownSeg ? "#969696" : colorCss, width = 2.5 }));
                     }
 
                     // Clickable midpoint dot -> SNR popup; direction arrow on RF segments
@@ -5090,6 +5113,7 @@ public partial class MainWindow : Window
                         ["fromId"] = fromId,
                         ["toId"] = toId,
                         ["mqtt"] = isMqtt ? 1 : 0,
+                        ["unknown"] = isUnknownSeg ? 1 : 0,
                         ["color"] = isMqtt ? "rgba(255,220,0,0.7)" : CssColor(new Mapsui.Styles.Color(color.R, color.G, color.B, 160)),
                         ["radius"] = 6
                     };
@@ -6517,6 +6541,11 @@ public partial class MainWindow : Window
                 // Mesh health in the status strip. Without any data there is no score: "–", not "100%".
                 LedFill(GlobalMeshHealthLed, health.State, Services.MeshHealthText.Summary(health, Loc));
                 GlobalMeshHealthText.Text = health.State == LedState.NoData ? "–" : $"{health.Score:0}%";
+                // Next to it, small: how much of the value stands on data. Hidden when all six parts have some.
+                bool partial = health.State != LedState.NoData && health.MissingParts.Count > 0;
+                GlobalMeshHealthCoverage.Visibility = partial ? Visibility.Visible : Visibility.Collapsed;
+                GlobalMeshHealthCoverage.Text = partial
+                    ? string.Format(Loc("StrMeshCoverageShort"), Services.MeshHealthText.CoveragePercent(health)) : string.Empty;
             });
         }
         catch (Exception ex)
