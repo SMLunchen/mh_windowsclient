@@ -10,6 +10,7 @@ Dark Mode passend zur restlichen Galerie.
 
 | # | Datei-Vorschlag (`img/…`) | Motiv | Was zu sehen sein muss | Einbau-Stelle |
 |---|---|---|---|---|
+| 11 | `mesh-observatory.png` | Mesh Observatory | Fenster mit Karte, Kennzahlen, Handlungsbedarf und einem gewählten Node; am besten mit eingeschalteter Hessen-Karte, damit die Karte gefüllt ist. Keine Koordinaten eigener Nodes hervorheben. Bei der Umsetzung am 2026-12-17 war der Bildschirm gesperrt, deshalb fehlt die Aufnahme | `docs/de/telemetrie.md` + `docs/en/telemetry.md` (Abschnitt Mesh Observatory) |
 | 5 | `phone-app-tcp-connect.png` | Meshtastic-App Netzwerk-Dialog | Handy-Screenshot: Geräteauswahl → Netzwerk/TCP mit eingetragener PC-IP + Port 4404 | `docs/de/virtual-node.md` + `docs/en/virtual-node.md` (How-to Schritt 3) |
 
 ## Optional / nice-to-have

@@ -330,6 +330,8 @@ public partial class MainWindow : Window
             Dispatcher.BeginInvoke(LoadWaypointsFromDb);
             // Populate global status LEDs from DB history immediately on startup (no connection required)
             Task.Run(RefreshSignalAnalysis);
+            // Mesh Observatory: resume the periodic download of the map's node file if the user switched it on
+            Dispatcher.BeginInvoke(StartObservatoryImportIfEnabled);
         }
         catch (Exception ex)
         {

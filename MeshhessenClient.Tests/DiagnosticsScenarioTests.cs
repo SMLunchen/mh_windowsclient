@@ -414,6 +414,19 @@ public class DiagnosticsScenarioTests : IDisposable
     }
 
     [Fact]
+    public void ASingleDroppedPacket_IsWordedInTheSingular()
+    {
+        void Report(double hoursAgo, uint dropped) =>
+            _db.InsertLocalStats(Me, _now.AddHours(-hoursAgo), new LocalStats { UptimeSeconds = (uint)((100 - hoursAgo) * 3600), NumPacketsRx = (uint)(5000 - hoursAgo * 100), NumTxDropped = dropped });
+        Report(2.0, 5);
+        Report(1.0, 5);
+        Report(0.1, 6);
+        var issue = Assert.Single(Health().Issues, i => i.TextKey.StartsWith("StrIssueTxQueue"));
+        Assert.Equal("StrIssueTxQueueOne", issue.TextKey);
+        Assert.Single(issue.Args);                                           // only the hours: the count is in the wording
+    }
+
+    [Fact]
     public void DropsFromLongAgo_AreNoCurrentCondition()
     {
         Heard(A, 168, 0, 20); Heard(B, 168, 0, 20);

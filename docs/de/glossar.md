@@ -68,6 +68,9 @@
 **Regelmäßiger Nachbar**
 : Ein Node, den der Client in den letzten 30 Tagen an mindestens drei Tagen direkt gehört hat und an mindestens 60 % der Tage, an denen er aufgezeichnet hat. Nur für solche Nachbarn meldet der Client „seltener gehört“ oder „Funkkontakt verloren“ (siehe [Messwerte](messwerte.md#erreichbarkeit-der-nachbarn)).
 
+**Mesh Observatory**
+: Fenster hinter dem Mesh-Health-Wert der Kopfzeile: die beobachteten Funkstrecken auf der Karte, kritische Nodes, Handlungsbedarf und eine Ausfallsimulation. Es zeigt, was beobachtet wurde; eine fehlende Strecke ist nicht bewiesen abwesend. Einzelheiten unter [Telemetrie](telemetrie.md#mesh-observatory).
+
 **precision_bits (Positions-Genauigkeit)**
 : Meshtastic kann Positionen bewusst vergröbert senden (z. B. 13 Bit ≈ ±2,9 km). Der Client zeigt und verrechnet diese Unschärfe (etwa bei der Standort-Schätzung).
 

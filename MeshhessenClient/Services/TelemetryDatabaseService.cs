@@ -8,7 +8,7 @@ namespace MeshhessenClient.Services;
 /// SQLite-based telemetry storage. One DB file (telemetry.db) next to the EXE.
 /// Thread-safe: all writes are serialized via _lock, reads use pooled connections.
 /// </summary>
-public class TelemetryDatabaseService : IDisposable
+public partial class TelemetryDatabaseService : IDisposable
 {
     private readonly string _connectionString;
     private readonly object _lock = new();
@@ -319,6 +319,9 @@ CREATE INDEX IF NOT EXISTS idx_trreq_time ON traceroute_requests(source_node, ti
 
         // Extend environment_telemetry with the full sensor set (migration for existing DBs).
         EnsureEnvironmentColumns(con);
+
+        // Mesh observatory: what the optional online source delivered (TelemetryDatabaseService.Observatory.cs).
+        EnsureObservatorySchema(con);
 
         // request_echo.detail / .expected — added after the table shipped.
         foreach (var col in new[] { "detail", "expected" })
@@ -3044,7 +3047,9 @@ ORDER BY node_id, timestamp";
         if (radio.DutyShare is float dutyNow && dutyNow >= MeshHealthThresholds.DutyAlertShare)
             issues.Add(new HealthIssue("StrIssueDutyLimit", LedState.Alert, new object[] { radio.AirUtilTx ?? 0f, radio.DutyCyclePercent }));
         if (radio.TxDropped > 0)
-            issues.Add(new HealthIssue("StrIssueTxQueue", LedState.Warning, new object[] { radio.TxDropped, radio.CoveredHours }));
+            issues.Add(radio.TxDropped == 1
+                ? new HealthIssue("StrIssueTxQueueOne", LedState.Warning, new object[] { radio.CoveredHours })
+                : new HealthIssue("StrIssueTxQueue", LedState.Warning, new object[] { radio.TxDropped, radio.CoveredHours }));
         var state = issues.Count > 0 && issues.Max(i => i.Severity) > scoreState ? issues.Max(i => i.Severity) : scoreState;
 
         // ── Diagnosis hints: readings that only mean something together ──

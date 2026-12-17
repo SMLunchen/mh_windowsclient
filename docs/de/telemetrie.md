@@ -99,7 +99,73 @@ Die Einblendung beim Eintreffen einer Anfrage:
   * **NB** – einzelne Nachbarn, deren SNR deutlich stärker fällt als das der anderen, und regelmäßige Nachbarn, zu denen der Funkkontakt verloren ging. Ein verstummter Nachbar verschwindet nicht aus der Bewertung
   * **PS** – Pfade: wie viel Reserve die Funkstrecken aus den eigenen Traceroutes über der Dekodiergrenze des Modem-Presets haben, welche Strecke die schwächste ist, wie viele Traceroutes überhaupt beantwortet wurden und wie oft sich der Weg zum selben Ziel geändert hat
   * **Funk** – das eigene Funkgerät, wie es die Firmware meldet: Anteil fehlerhafter Pakete, Grundrauschen, verworfene Sendungen, Neustarts und eigene Sendezeit gegen die Duty-Cycle-Grenze, dazu das Alter der letzten Meldung
-  * **Mesh Health** – Gesamt-Score 0–100 % aus sechs Teilen: Funkstrecken, Wegwechsel, Empfangsrate, Kanalauslastung, Funkgerät und eigene Sendezeit. Ein Teil ohne Daten zählt nicht mit, daneben steht deshalb die Datenabdeckung; ganz ohne Daten steht dort „–“. Ein kritischer Zustand wie ein Empfangsausfall wird nicht weggemittelt: Dann steht ein ⚠ hinter dem Wert, und die LED ist nie besser als der Zustand. Der Tooltip nennt außerdem Hinweise aus der Kombination der Werte. Der Wert beschreibt die Funkumgebung des verbundenen Nodes, nicht das ganze Mesh
+  * **Mesh Health** – Gesamt-Score 0–100 % aus sechs Teilen: Funkstrecken, Wegwechsel, Empfangsrate, Kanalauslastung, Funkgerät und eigene Sendezeit. Ein Teil ohne Daten zählt nicht mit, daneben steht deshalb die Datenabdeckung; ganz ohne Daten steht dort „–“. Ein kritischer Zustand wie ein Empfangsausfall wird nicht weggemittelt: Dann steht ein ⚠ hinter dem Wert, und die LED ist nie besser als der Zustand. Der Tooltip nennt außerdem Hinweise aus der Kombination der Werte. Der Wert beschreibt die Funkumgebung des verbundenen Nodes, nicht das ganze Mesh. Ein Klick darauf öffnet das [Mesh Observatory](#mesh-observatory)
+
+## 🔭 Mesh Observatory
+
+Ein Klick auf **Mesh Health** in der Kopfzeile öffnet das Mesh Observatory: ein Fenster für den Zustand des Meshes, so weit es beobachtet wurde. Mesh Health beschreibt die eigene Station. Das Observatory zeigt dazu die Struktur: wer wen hört, welche Nodes andere tragen und wo Beobachtung fehlt.
+
+* **Kennzahlen** in fünf Kacheln:
+    * **Mesh Health** der eigenen Station mit ihrer Datenabdeckung
+    * **Gehörte Nodes**, getrennt nach Funk und nur MQTT
+    * **Topologie-Abdeckung:** der Anteil der gehörten Nodes, für die mindestens eine Funkstrecke bekannt ist. Über den Rest können die Strukturwerte nichts sagen
+    * **Funkstrecken**, davon in beide Richtungen belegt
+    * **Kritische Nodes**, getrennt in belegt und offen
+* **Karte:** die beobachteten Funkstrecken über der eingestellten Rasterkarte. Die Farbe einer Strecke folgt der SNR-Reserve ihrer schwächeren Richtung. Nodes ohne bekannte Position stehen hohl neben einem Nachbarn. Das Mausrad zoomt, Ziehen verschiebt, ein Klick wählt einen Node. **Strg+Klick** wählt weitere Nodes dazu oder nimmt sie wieder heraus
+* **Handlungsbedarf:** eine Liste, nach Dringlichkeit sortiert. Sie übernimmt, was Mesh Health meldet, und ergänzt Befunde aus der Struktur. Ein Klick auf einen Eintrag zeigt die betroffenen Nodes auf der Karte. Schlägt ein Eintrag einen Traceroute vor und du löst ihn aus, steht dort statt des Knopfs sofort der Stand: läuft, beantwortet oder ohne Antwort. Das gilt 24 Stunden lang
+* **Auswahl:** zum gewählten Node stehen Rolle, Genauigkeit der Position, die Zahl der Weiterleitungen bis zum eigenen Node und jede bekannte Strecke mit Richtung, SNR, Quelle und Alter. Sind mehrere Nodes gewählt, listet das Feld sie auf
+* **Ausfall simulieren:** nimmt den gewählten Node aus dem Netz und zeigt, welche Nodes ihren bekannten Funkweg verlieren. Der betroffene Bereich erscheint auf der Karte als rot schraffierte Fläche mit fester Kante. Mit mehreren gewählten Nodes spielt **Gemeinsamen Ausfall simulieren** durch, was passiert, wenn sie zusammen ausfallen. Das zeigt, was zwei Nodes gemeinsam tragen, auch wenn jeder für sich ersetzbar ist
+* **Kachel „Kritische Nodes“:** Ein Klick zeigt alle kritischen Nodes auf der Karte und listet sie auf, die belegten zuerst. Ein Klick auf einen Eintrag spielt dessen Ausfall durch
+* **Standort setzen:** Sendet ein Node keine Position, steht er nur hohl neben einem Nachbarn. Kennst du seinen Standort, setzt du ihn mit diesem Knopf und einem Klick auf die Karte. Der gesetzte Standort gilt vor jeder gemeldeten Position und zählt als genau. Er wird nur lokal in der `telemetry.db` gespeichert und nirgends gesendet. **Gesetzten Standort entfernen** nimmt ihn zurück. Für den eigenen Node nimmt das Observatory die Position, die das Gerät gerade meldet
+
+Über der Karte lässt sich umschalten, was sie zeigt:
+
+| Ebene | Inhalt |
+|---|---|
+| **Topologie** | Die beobachteten Funkstrecken mit SNR-Reserve, Richtung und Alter |
+| **Kritische Infrastruktur** | Zu jedem kritischen Node die Fläche, die an ihm hängt, und daneben die Zahl der abhängigen Nodes. Rot und durchgezogen heißt belegt, gelb und gestrichelt heißt offen. Jeder Node gehört nur zu einer Fläche: Liegt ein kritischer Node hinter einem anderen, zählen seine Nodes für den näheren. Die Zahl nennt trotzdem die ganze Abhängigkeit. Hängt fast alles, was du siehst, an einem einzigen Node, ist das dein eigener Zugang zum Mesh. Er behält Ring und Zahl, bekommt aber keine Fläche. Ein Klick auf einen kritischen Node zeigt, was sein Ausfall trennt |
+| **Funkversorgung** | Die **berechnete** Versorgung als Fläche und daneben die **gemessenen** Strecken als Linien. Beides steht getrennt da: Die Fläche ist eine Rechnung, die Linien sind Beobachtung. Die Ebene beginnt mit dem eigenen Node; ein Klick wählt einen anderen, Strg+Klick mehrere für eine gemeinsame Fläche. Grün heißt plausibel, gelb möglich, beide Bereiche haben eine Linie als Kante. Zum Rand der Rechnung hin blendet die Fläche aus: Dort endet die Rechnung, nicht das Signal |
+| **Planung** | Ein Klick auf die Karte setzt einen geplanten Node. Antennenhöhe, Gewinn und Rolle lassen sich einstellen |
+
+**Was die Rechnung kann und was nicht.** Funkversorgung und Planung rechnen mit Entfernung und Gelände. Das Modell ist an den beobachteten Strecken des hessischen Meshes geprüft: Es ordnet echte Strecken zuverlässig vor andere Paare ein, den SNR einer Strecke kann es nicht vorhersagen. Das Ergebnis ist deshalb eine von drei Klassen und nie ein Pegel:
+
+| Klasse | Bedeutung |
+|---|---|
+| **plausibel** | In diesem Bereich liegt die Hälfte aller beobachteten Strecken, aber nur jedes zwölfte Node-Paar |
+| **möglich** | Strecken kommen hier vor, sind aber deutlich seltener |
+| **unwahrscheinlich** | Hier wurde nur etwa jedes hundertste Paar beobachtet |
+
+* Gerechnet wird für eine Gegenstelle auf einem Dach in 8 m Höhe. Wald und Bebauung sind nicht enthalten
+* Die größte Fehlerquelle ist die vergröberte Position der anderen Nodes. Ab etwa 1,5 km Unschärfe zählt praktisch nur noch die Entfernung; die Planung nennt, wie viele Nodes das betrifft
+* Ist für einen Node eine Antenne eingetragen, rechnet der Client mit ihrer Höhe und ihrem Gewinn. Diese Angaben gibt es über die Hessen-Karte, heute für MQTT-Gateways
+* Ohne Geländedaten für das Gebiet rechnet der Client nur mit der Entfernung und sagt das dazu
+* **Ausrichtung an Messungen.** Hat ein Node mindestens drei gemessene Strecken zu Nodes mit genauer Position, richtet der Client seine Fläche daran aus und sagt, was er getan hat. Zuerst die Standorthöhe: Eine vergröberte Position setzt den Node irgendwo in sein Raster, oft an einen Hang unterhalb des echten Standorts, und das Modell sieht dann in jeder Strecke einen Berg. Erklärt eine höhere Antenne die Strecken um mindestens 6 dB besser, rechnet der Client mit der niedrigsten Höhe, die dafür reicht, bis 130 m. Danach die Reichweite: Liegt die bessere Hälfte der Strecken immer noch jenseits von „plausibel“, verschiebt er die Fläche um diesen Betrag, höchstens um 12 dB. Schlechter als das Modell wird ein Node dadurch nie gerechnet
+* Gerechnet wird bis kurz hinter den fernsten Partner eines Nodes, mindestens 30 und höchstens 110 km
+
+**Ein geplanter Node** wird so bewertet: Der Client rechnet die Strecken zu allen Nodes mit Position, nimmt die plausiblen in den Graphen auf und vergleicht vorher und nachher. Er nennt, wie viele Nodes vom eigenen Node aus neu erreichbar werden und welche Nodes dadurch nicht mehr kritisch sind. Ein Node in der Rolle Client Mute leitet nicht weiter und ändert deshalb nichts an der Erreichbarkeit anderer. Gesendet wird nichts, der geplante Node existiert nur in diesem Fenster.
+
+**Was das Fenster weiß und was nicht.** Eine Strecke entsteht aus drei Quellen: eigenem Direktempfang, einer Teilstrecke eines Traceroutes oder einem NeighborInfo-Paket mit SNR. Was nie beobachtet wurde, fehlt im Bild. Das heißt nicht, dass es fehlt. Darauf achten die Befunde:
+
+| Begriff | Bedeutung |
+|---|---|
+| **Kritischer Node** | Fällt er aus, verlieren mindestens zwei andere Nodes ihren bekannten Funkweg. Ein einzelnes Blatt hinter einem Node ist der Rand des Meshes und kein Schwachpunkt |
+| **Belegt** | Mindestens die Hälfte der abhängigen Nodes meldet ihre Nachbarn selbst und nennt keinen anderen Weg. Dann sagt die fehlende Alternative etwas |
+| **Offen** | Wer die abhängigen Nodes sonst noch hört, wurde nie gemeldet. Ein Traceroute liefert nur den einen Weg, den ein Paket nahm. Der Eintrag bietet deshalb den Traceroute an, der die Frage klärt |
+| **Gruppe ohne Funkweg** | Nodes, die sich untereinander hören, zu denen aber kein Weg vom eigenen Node beobachtet wurde |
+| **Hinter dem Hop-Limit** | Über die bekannten Strecken wären mehr Weiterleitungen nötig, als der eigene Node erlaubt |
+
+Gerechnet wird so, wie Meshtastic flutet: Jeder Node leitet weiter, außer in der Rolle Client Mute. Eine Strecke gilt als in beide Richtungen nutzbar, auch wenn nur eine Richtung beobachtet wurde, denn eine fehlende Gegenrichtung ist meist nur eine fehlende Meldung. Der Client sendet für das Observatory nichts. Einen vorgeschlagenen Traceroute löst du selbst aus.
+
+**Daten der Hessen-Karte, auf Wunsch.** Eine einzelne Station sieht nur einen Teil der Strecken. Im Fuß des Fensters lässt sich deshalb eine Online-Quelle einschalten: die Knotendatei von map.meshhessen.de. Sie ist aus, bis du sie einschaltest, und der Client fragt vorher nach.
+
+* **Reichweite:** Hessen, genauer alles, was die hessischen MQTT-Systeme erreicht. Für andere Regionen bringt sie nichts
+* **Was geladen wird:** Namen, Rollen und Positionen der Nodes dort und die Liste „wer hört wen“ mit SNR. Die Strecken stammen aus NeighborInfo, Traceroutes und direktem Empfang an einem Gateway. Für Gateways kommt die eingetragene Antenne dazu, mit Art, Gewinn, Höhe und Montageort; dafür fragt der Client je Gateway einmal pro Woche nach
+* **Was gesendet wird:** nichts außer der Abfrage selbst, etwa alle 30 Minuten. Der Client verbindet sich nicht mit MQTT
+* **Wo es landet:** in eigenen Tabellen der `telemetry.db`, bis 90 Tage nach der letzten Sichtung. Die Daten erscheinen nur im Observatory. „Direktverbindung“, die echten HF-Nachbarn und die Netz-LEDs bleiben bei den eigenen Aufzeichnungen
+* **Auf der Karte:** Strecken, die nur die Online-Quelle kennt, sind gestrichelt. Nodes, die der Client nie selbst gehört hat, sind grau
+* **Ausschalten:** Der Client fragt, ob die gespeicherten Kartendaten gelöscht werden sollen
+
+<!-- SCREENSHOT-WUNSCH: mesh-observatory.png – Fenster mit Karte, Kennzahlen und Handlungsbedarf -->
 
 ## ⛰ Höhenprofil pro Funkstrecke
 

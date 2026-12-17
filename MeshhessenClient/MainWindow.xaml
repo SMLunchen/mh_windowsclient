@@ -749,11 +749,16 @@
                            Fill="{DynamicResource SystemControlForegroundBaseLowBrush}"
                            Margin="0,0,10,0" SnapsToDevicePixels="True" VerticalAlignment="Center"/>
 
-                <!-- Column: Mesh Health -->
-                <StackPanel Grid.Column="6" Orientation="Vertical" VerticalAlignment="Center">
+                <!-- Column: Mesh Health. The block is a button: it opens the Mesh Observatory. The tooltips of
+                     the LED and of the coverage stay on their elements. -->
+                <Button x:Name="MeshHealthPanel" Grid.Column="6"
+                        Style="{StaticResource FunkEchoHeaderButton}" Padding="6,2"
+                        Click="MeshHealthPanel_Click"
+                        AutomationProperties.Name="{DynamicResource StrObsTitle}">
+                <StackPanel Orientation="Vertical" VerticalAlignment="Center">
                     <TextBlock Text="{DynamicResource StrMeshHealthLabel}" FontSize="9" Opacity="0.55"
                                HorizontalAlignment="Center" Margin="0,0,0,1"
-                               ToolTip="{DynamicResource StrMeshHealthTooltip}"/>
+                               ToolTip="{DynamicResource StrObsOpenTip}"/>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                         <Ellipse x:Name="GlobalMeshHealthLed" Width="11" Height="11" Fill="#757575"
                                  VerticalAlignment="Center" Margin="0,0,4,0" SnapsToDevicePixels="True"
@@ -767,6 +772,7 @@
                                    VerticalAlignment="Center" Margin="3,0,0,0"/>
                     </StackPanel>
                 </StackPanel>
+                </Button>
 
                 <!-- Separator before Funk-Echo -->
                 <Rectangle x:Name="FunkEchoSeparator" Grid.Column="7" Width="1" Height="20"

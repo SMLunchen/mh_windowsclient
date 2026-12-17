@@ -68,6 +68,9 @@
 **Regular neighbour**
 : A node the client heard directly on at least three days of the last 30 and on at least 60 % of the days it was recording. Only for such neighbours does the client report "heard less often" or "radio contact lost" (see [Metrics](metrics.md#availability-of-the-neighbours)).
 
+**Mesh Observatory**
+: The window behind the Mesh Health score in the header: the observed radio links on the map, critical nodes, a list of what needs attention and a failure simulation. It shows what was observed; a missing link is not proven absent. Details under [Telemetry](telemetry.md#mesh-observatory).
+
 **precision_bits (position precision)**
 : Meshtastic can deliberately coarsen transmitted positions (e.g. 13 bits ≈ ±2.9 km). The client displays and accounts for this blur (for instance in position estimation).
 

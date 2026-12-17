@@ -98,7 +98,73 @@ The flyout when a request arrives:
   * **Nbrs** – single neighbours whose SNR falls clearly faster than that of the others, and regular neighbours to which radio contact was lost. A neighbour that fell silent does not vanish from the rating
   * **Path** – paths: how much reserve the radio links from your own traceroutes have above the decoding limit of the modem preset, which link is the weakest, how many traceroutes were answered at all and how often the way to the same destination changed
   * **Radio** – your own radio as the firmware reports it: share of bad packets, noise floor, dropped transmissions, reboots and own transmit airtime against the duty-cycle limit, plus the age of the latest report
-  * **Mesh Health** – overall score 0–100 % from six parts: radio links, path changes, reception rate, channel utilization, radio and own transmit airtime. A part without data does not count, which is why the data coverage stands next to it; without any data it shows "–". A critical condition such as failed reception is not averaged away: a ⚠ then stands behind the score, and the LED is never better than the condition. The tooltip also names hints from the readings taken together. The score describes the radio surroundings of the connected node, not the whole mesh
+  * **Mesh Health** – overall score 0–100 % from six parts: radio links, path changes, reception rate, channel utilization, radio and own transmit airtime. A part without data does not count, which is why the data coverage stands next to it; without any data it shows "–". A critical condition such as failed reception is not averaged away: a ⚠ then stands behind the score, and the LED is never better than the condition. The tooltip also names hints from the readings taken together. The score describes the radio surroundings of the connected node, not the whole mesh. A click on it opens the [Mesh Observatory](#mesh-observatory)
+
+## 🔭 Mesh Observatory
+
+A click on **Mesh Health** in the header opens the Mesh Observatory: one window for the state of the mesh as far as it was observed. Mesh Health describes your own station. The observatory adds the structure: who hears whom, which nodes carry others, and where observation is missing.
+
+* **Key figures** in five tiles:
+    * **Mesh Health** of your own station with its data coverage
+    * **Nodes heard**, split into radio and MQTT only
+    * **Topology coverage:** the share of the nodes heard for which at least one radio link is known. The structure figures cannot speak about the rest
+    * **Radio links**, and how many are confirmed in both directions
+    * **Critical nodes**, split into confirmed and open
+* **Map:** the observed radio links over the configured raster map. The colour of a link follows the SNR reserve of its weaker direction. Nodes without a known position are drawn hollow next to a neighbour. The wheel zooms, dragging pans, a click selects a node. **Ctrl+click** adds further nodes to the selection or takes them out again
+* **Needs attention:** a list sorted by urgency. It takes over what Mesh Health reports and adds findings from the structure. A click on an entry shows the nodes concerned on the map. Where an entry suggests a traceroute and you start it, the entry shows the state at once in place of the button: running, answered or without an answer. That holds for 24 hours
+* **Selection:** for the chosen node the role, the precision of its position, the number of relays to your own node, and every known link with direction, SNR, source and age. With several nodes selected the panel lists them
+* **Simulate failure:** takes the chosen node out of the net and shows which nodes lose their known radio path. The area concerned appears on the map as a red hatched surface with a firm edge. With several nodes selected, **Simulate their joint failure** plays through what happens if they fail together. That shows what two nodes carry between them even though each one alone could be replaced
+* **Tile "Critical nodes":** a click shows all critical nodes on the map and lists them, the confirmed ones first. A click on an entry plays through its failure
+* **Set the site:** a node that sends no position is only drawn hollow next to a neighbour. If you know where it stands, set its site with this button and a click on the map. The site you set outranks every reported position and counts as exact. It is stored only locally in `telemetry.db` and sent nowhere. **Remove the set site** takes it back. For your own node the Observatory uses the position the device reports right now
+
+Above the map you choose what it shows:
+
+| Layer | Content |
+|---|---|
+| **Topology** | The observed radio links with SNR reserve, direction and age |
+| **Critical infrastructure** | For every critical node the area that hangs on it, with the number of dependent nodes next to it. Red and solid means confirmed, yellow and dashed means open. Every node belongs to one area only: where one critical node lies behind another, its nodes count for the nearer one. The number still names the whole dependency. If nearly everything you see hangs on a single node, that is your own way into the mesh. It keeps its ring and number but gets no area. A click on a critical node shows what its failure cuts off |
+| **Coverage** | The **computed** coverage as a surface and next to it the **measured** links as lines. The two stand apart: the surface is a computation, the lines are observation. The layer starts with your own node; a click chooses another one, Ctrl+click several for one joint surface. Green means plausible, yellow possible, and both ranges have a line as their edge. Towards the rim of the computation the surface fades out: that is where the computation ends, not the signal |
+| **Planning** | A click on the map sets a planned node. Antenna height, gain and role can be set |
+
+**What the computation can do and what it cannot.** Coverage and planning compute with distance and terrain. The model was checked against the observed links of the Hessian mesh: it ranks real links reliably ahead of other pairs, but it cannot predict the SNR of a link. So the result is one of three classes and never a level:
+
+| Class | Meaning |
+|---|---|
+| **plausible** | Half of all observed links lie in this range, but only one pair of nodes in twelve |
+| **possible** | Links occur here but are clearly rarer |
+| **unlikely** | Only about one pair in a hundred was observed here |
+
+* The computation is for another station on a roof at 8 m. Forest and buildings are not included
+* The largest source of error is the blurred position of the other nodes. From about 1.5 km of blur on, practically only the distance counts; the planning says how many nodes that concerns
+* Where an antenna is on record for a node, the client computes with its height and gain. That information comes from the Hesse map, today for MQTT gateways
+* Without terrain data for the area the client computes with distance alone and says so
+* **Aligned with measurements.** Where a node has at least three measured links to nodes with an exact position, the client aligns its surface with them and says what it did. First the site height: a blurred position puts the node somewhere within its cell, often on a slope below the real site, and the model then sees a hill in every path. If a higher antenna explains the links better by at least 6 dB, the client computes with the lowest height that is enough, up to 130 m. Then the reach: if the better half of the links still lies beyond "plausible", it shifts the surface by that amount, by 12 dB at most. A node is never computed worse than the model has it
+* The computation runs to just beyond the farthest partner of a node, at least 30 and at most 110 km
+
+**A planned node** is rated like this: the client computes the links to all nodes with a position, adds the plausible ones to the graph and compares before and after. It names how many nodes become newly reachable from your own node and which nodes are no longer critical because of it. A node in the role Client Mute does not relay and so changes nothing about the reach of others. Nothing is sent; the planned node only exists in this window.
+
+**What the window knows and what it does not.** A link comes from three sources: own direct reception, a hop of a traceroute, or a NeighborInfo packet with an SNR. What was never observed is missing from the picture. That does not mean it is not there. The findings take that into account:
+
+| Term | Meaning |
+|---|---|
+| **Critical node** | If it fails, at least two other nodes lose their known radio path. A single leaf behind a node is the edge of the mesh, not a weak point |
+| **Confirmed** | At least half of the dependent nodes report their neighbours themselves and name no other path. Then the missing alternative means something |
+| **Open** | Who else hears the dependent nodes was never reported. A traceroute only gives the one path a packet took. So the entry offers the traceroute that settles the question |
+| **Group without a radio path** | Nodes that hear each other, but to which no path from your own node was observed |
+| **Beyond the hop limit** | Over the known links more relays would be needed than your own node allows |
+
+The computation follows the way Meshtastic floods: every node relays, except in the role Client Mute. A link counts as usable in both directions even when only one was observed, because a missing return direction is mostly just a missing report. The client sends nothing for the observatory. A suggested traceroute is started by you.
+
+**Data of the Hesse map, if you want it.** A single station sees only part of the links. So the foot of the window offers an online source: the node file of map.meshhessen.de. It is off until you switch it on, and the client asks first.
+
+* **Coverage:** Hesse, more exactly whatever reaches the Hessian MQTT systems. It adds nothing for other regions
+* **What is loaded:** names, roles and positions of the nodes there and the list "who hears whom" with SNR. The links come from NeighborInfo, traceroutes and direct reception at a gateway. For gateways the antenna on record is added, with kind, gain, height and mounting place; for that the client asks once a week per gateway
+* **What is sent:** nothing besides the request itself, about every 30 minutes. The client does not connect to MQTT
+* **Where it ends up:** in tables of its own in `telemetry.db`, up to 90 days after it was last seen. The data only appears in the observatory. "Direct link", the real RF neighbors and the Net LEDs keep to your own recordings
+* **On the map:** links only the online source knows are dashed. Nodes the client never heard itself are grey
+* **Switching off:** the client asks whether the stored map data should be deleted
+
+<!-- SCREENSHOT-WUNSCH: mesh-observatory.png – window with map, key figures and the list "needs attention" -->
 
 ## ⛰ Elevation profile per radio link
 

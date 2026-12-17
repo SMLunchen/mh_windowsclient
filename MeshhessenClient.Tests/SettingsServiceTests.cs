@@ -213,4 +213,25 @@ public class SettingsServiceTests
 
         SettingsService.Save(new AppSettings());
     }
+
+    /// <summary>The online source of the Mesh Observatory loads data from a server that covers Hesse only:
+    /// it is off unless the user switched it on, and a damaged value never switches it on.</summary>
+    [Fact]
+    public void RoundTrip_TheObservatoryOnlineSourceIsOffUnlessChosen()
+    {
+        Assert.False(new AppSettings().ObservatoryOnlineSource);
+        Assert.Equal(7, new AppSettings().ObservatoryWindowDays);
+
+        SettingsService.Save(new AppSettings { ObservatoryOnlineSource = true, ObservatoryWindowDays = 30 });
+        var loaded = SettingsService.Load();
+        Assert.True(loaded.ObservatoryOnlineSource);
+        Assert.Equal(30, loaded.ObservatoryWindowDays);
+
+        SettingsService.Save(new AppSettings { ObservatoryWindowDays = 12 });        // not one of the offered periods
+        loaded = SettingsService.Load();
+        Assert.False(loaded.ObservatoryOnlineSource);
+        Assert.Equal(7, loaded.ObservatoryWindowDays);
+
+        SettingsService.Save(new AppSettings());
+    }
 }

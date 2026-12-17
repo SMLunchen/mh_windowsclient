@@ -117,7 +117,7 @@ The client keeps everything in the EXE directory and **encrypts none of it**. Wh
 | `messages\` | Message history as a database, decrypted direct messages included | High |
 | `logs\` | Message logs as text, per channel and per conversation partner | High |
 | `meshhessen-client.log` and older log files | Application log. From 1.7.4.1 on without keys and passwords as long as the debug switch for them is off; logs from older versions may contain them | High, depending on content |
-| `telemetry.db` | Telemetry, positions and position history of the nodes, traceroutes, radio links, the "Who's pinging us?" journal | Location and infrastructure data, high depending on the use |
+| `telemetry.db` | Telemetry, positions and position history of the nodes, traceroutes, radio links, the "Who's pinging us?" journal; with the online source of the Mesh Observatory switched on also nodes and links from the Hesse map | Location and infrastructure data, high depending on the use |
 | `locationlogs\` | Position log per node as CSV, when switched on | Location data |
 | `traceroutes\` | Saved traceroutes with the nodes involved | Infrastructure data |
 | `node_keys.csv` | Public keys of the nodes heard, with their names | The keys are public, but the list shows whom the node knows |

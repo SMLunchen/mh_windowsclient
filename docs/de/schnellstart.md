@@ -117,7 +117,7 @@ Der Client legt alles im EXE-Verzeichnis ab und **verschlüsselt nichts davon**.
 | `messages\` | Nachrichtenverlauf als Datenbank, auch entschlüsselte Direktnachrichten | Hoch |
 | `logs\` | Nachrichten-Logs als Text, je Kanal und je Gesprächspartner | Hoch |
 | `meshhessen-client.log` und ältere Log-Dateien | Programm-Log. Ab 1.7.4.1 ohne Schlüssel und Passwörter, solange der Debug-Schalter dafür aus ist; Logs aus älteren Versionen können sie enthalten | Je nach Inhalt hoch |
-| `telemetry.db` | Telemetrie, Positionen und Positionsverlauf der Nodes, Traceroutes, Funkstrecken, Funk-Echo-Journal | Standort- und Infrastrukturdaten, je nach Anwendung hoch |
+| `telemetry.db` | Telemetrie, Positionen und Positionsverlauf der Nodes, Traceroutes, Funkstrecken, Funk-Echo-Journal; bei eingeschalteter Online-Quelle des Mesh Observatory auch Nodes und Strecken aus der Hessen-Karte | Standort- und Infrastrukturdaten, je nach Anwendung hoch |
 | `locationlogs\` | Positions-Log je Node als CSV, wenn eingeschaltet | Standortdaten |
 | `traceroutes\` | Gespeicherte Traceroutes mit den beteiligten Nodes | Infrastrukturdaten |
 | `node_keys.csv` | Öffentliche Schlüssel der gehörten Nodes mit ihren Namen | Die Schlüssel sind öffentlich, die Zuordnung zeigt aber, wen der Node kennt |

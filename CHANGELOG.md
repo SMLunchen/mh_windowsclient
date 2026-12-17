@@ -27,6 +27,26 @@ Dritte fachliche Durchsicht von außen, diesmal mit dem Blick auf die Funkdiagno
 
 ### ✨ Neu
 
+- **Mesh Observatory, erste Stufe.** Ein Klick auf Mesh Health in der Kopfzeile öffnet ein Fenster für den Zustand des Meshes, so weit es beobachtet wurde:
+  - **Karte** der beobachteten Funkstrecken über der eingestellten Rasterkarte, Farbe nach SNR-Reserve. Nodes ohne Position stehen hohl neben einem Nachbarn.
+  - **Kennzahlen:** Mesh Health der eigenen Station, gehörte Nodes, Topologie-Abdeckung, Funkstrecken, kritische Nodes.
+  - **Handlungsbedarf:** eine Liste aus den Meldungen von Mesh Health und aus der Struktur. Ein kritischer Node ist „belegt“, wenn die abhängigen Nodes ihre Nachbarn selbst melden, sonst „offen“. Offene Einträge bieten den Traceroute an, der die Frage klärt.
+  - **Ausfall simulieren:** zeigt, welche Nodes ihren bekannten Funkweg verlieren, wenn ein Node ausfällt. Gerechnet wird mit Weiterleitung durch jeden Node außer Client Mute.
+  - **Daten der Hessen-Karte, auf Wunsch:** Im Fenster lässt sich die Knotendatei von map.meshhessen.de einbeziehen. Das ist aus, bis man es einschaltet, und der Client fragt vorher. Abgedeckt ist Hessen. Der Client lädt nur herunter, verbindet sich nicht mit MQTT und hält die Daten getrennt von den eigenen Aufzeichnungen. Beim Ausschalten bietet er das Löschen an.
+  - **Vier Kartenebenen:** Topologie, kritische Infrastruktur, Funkversorgung und Planung.
+  - **Funkversorgung:** die berechnete Versorgung als Fläche mit Kantenlinien, daneben die gemessenen Strecken als Linien. Die Ebene beginnt mit dem eigenen Node. Zum Rand der Rechnung hin blendet die Fläche aus.
+  - **Funkversorgung an Messungen ausgerichtet:** Ab drei gemessenen Strecken eines Nodes passt der Client erst die Standorthöhe an, dann die Reichweite, und nennt beides. Eine vergröberte Position setzt einen Node oft an einen Hang unterhalb des echten Standorts; die Fläche reichte deshalb nicht bis zu Partnern, die nachweislich gehört werden. Gerechnet wird bis kurz hinter den fernsten Partner statt fest 40 km.
+  - **Planung:** Ein Klick auf die Karte setzt einen geplanten Node mit Antennenhöhe, Gewinn und Rolle. Der Client rechnet, welche Nodes er voraussichtlich erreicht, wie viele dadurch neu erreichbar werden und welche Nodes nicht mehr kritisch sind.
+  - **Die Rechnung liefert Klassen, keinen Pegel:** plausibel, möglich, unwahrscheinlich. Das Modell aus Entfernung und Gelände ist an den beobachteten Strecken des hessischen Meshes geprüft. Es ordnet Strecken gut ein, den SNR kann es nicht vorhersagen.
+  - **Antennendaten der Gateways** aus der Hessen-Karte gehen in die Rechnung ein und stehen in der Auswahl.
+  - **Ausfallsimulation mit roter Fläche:** Der Bereich, der seinen Funkweg verliert, erscheint als eine schraffierte Fläche mit fester Kante. Die Kachel „Kritische Nodes“ ist klickbar und listet sie auf.
+  - **Kritische Infrastruktur als Flächen:** Zu jedem kritischen Node zeigt die Ebene die Fläche, die an ihm hängt, mit der Zahl der abhängigen Nodes. Jeder Node gehört nur zu einer Fläche. Der eigene Zugang zum Mesh bekommt keine Fläche.
+  - **Mehrfachauswahl:** Strg+Klick wählt mehrere Nodes. Daraus wird ein gemeinsamer Ausfall oder eine gemeinsame Funkversorgung.
+  - **Standort setzen:** Für einen Node ohne gemeldete Position lässt sich der Standort per Klick auf die Karte setzen. Er wird nur lokal gespeichert. Für den eigenen Node gilt die Position, die das Gerät meldet.
+  - **Vorgeschlagener Traceroute:** Nach dem Start steht im Eintrag statt des Knopfs der Stand: läuft, beantwortet oder ohne Antwort.
+  - Eine Aktualisierung lässt Kartenausschnitt, Auswahl und laufende Simulation stehen. Die Ebenen zeigen beim ersten Klick sofort etwas, ein Band über der Karte nennt den nächsten Schritt.
+  - Ein Traceroute lässt sich auch zu einem Node öffnen, den das Gerät nicht mehr führt. Der Client kennt dann noch Nummer und Namen.
+  - Der Client sendet für das Observatory nichts von sich aus.
 - **Hinweise aus der Kombination der Werte** im Mesh-Health-Tooltip: fehlerhafte Pakete bei hoher oder bei niedriger Kanalauslastung, verworfene Sendungen bei hoher Sendezeit, unbeantwortete Traceroutes bei unauffälligem Empfang, Funkempfang eingebrochen bei stabilem MQTT-Verkehr, mehrere Neustarts des Funkgeräts. Hinweise färben nichts.
 - **Traceroute-Fenster: Reserve-Zeile und schwächste Teilstrecke.** Über der Tabelle stehen Median der Reserve, schwächste Teilstrecke, Zahl der grenzwertigen und der Teilstrecken ohne Messwert. Die schwächste Teilstrecke ist mit ▼ markiert, jeder SNR nach seiner Reserve eingefärbt.
 - **Echte HF-Nachbarn: Zeitpunkt und Quelle je Richtung.** Bei NeighborInfo steht „gemeldet“, denn das Paket nennt nicht, wann der Nachbar gemessen hat.
@@ -46,9 +66,11 @@ Dritte fachliche Durchsicht von außen, diesmal mit dem Blick auf die Funkdiagno
 - **Glossar:** Die Dekodiergrenze ist ein nomineller Wert. Bei einem Traceroute trägt sich nicht jede Station ein. `RSSI ≈ Noise Floor + SNR` gilt nur eingeschränkt. Neu: verworfene Sendungen, regelmäßiger Nachbar.
 - **Datenschutz:** Nach dem Verlust eines Sticks mit Konfigurations-Backup auch den privaten Schlüssel des Nodes erneuern und die Zugangsdaten für WLAN und MQTT ändern.
 - **Strahlung:** Die Umrechnung zwischen µR/h und µSv/h ist eine grobe Näherung.
+- **Neu: Mesh Observatory** im Kapitel Telemetrie, mit den Begriffen „kritisch“, „belegt“ und „offen“ und dem, was die Online-Quelle lädt und wo es landet.
 
 ### 🧪 Tests
 
+- **Mesh Observatory:** rund 70 Tests für Graph, Vorhersage, Funkversorgung, Planung, Strukturanalyse, Befunde, den Leser der Knotendatei mit fremden und beschädigten Eingaben, den lokalen Speicher, die Kartenzeichnung als Pixeltest und das Fenster samt Ausfallsimulation.
 - **Störungsbilder als Testreihen:** 29 Tests bauen je eine Woche Normalbetrieb und brechen dann eine Sache: Antennenschaden, lokale Störquelle, gleichmäßiger Empfangsverlust, einzelner Nachbarausfall, kompletter Empfangsausfall, MQTT verdeckt einen Funkausfall, überlasteter Weiterleiter, Neustart, Aufzeichnungslücke, schleichender Ausfall, neuer aktiver Node, unbeantwortete Traceroutes, veraltete Meldung, Normalbetrieb.
 
 ---
