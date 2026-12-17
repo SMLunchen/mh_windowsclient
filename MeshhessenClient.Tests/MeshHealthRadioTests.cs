@@ -193,8 +193,12 @@ public class MeshHealthRadioTests : IDisposable
     }
 
     [Fact]
-    public void Antenna_ASteadyNoiseFloorLeavesTheOwnSide()
+    public void Antenna_SteadyNoiseAndSteadyLevel_LeaveTheCauseOpen()
     {
+        // The SNR falls, the noise floor does not move, and neither does the received level (the
+        // packets of FallingNeighbours all carry -90 dBm). Until 1.7.4.3 this was called "own side".
+        // Without a falling level nothing points to attenuation: the levels do not show the cause.
+        // The cases where they do are in DiagnosticsScenarioTests.
         var now = DateTime.UtcNow;
         FallingNeighbours(now);
         uint rx = 0;
@@ -203,7 +207,7 @@ public class MeshHealthRadioTests : IDisposable
 
         var a = _db.GetSignalAnalysis(0, 6, 7, _names);
         Assert.Equal(LedState.Alert, a.AntennaLed);
-        Assert.Equal(SnrLossCause.OwnSide, a.AntennaCause);
+        Assert.Equal(SnrLossCause.Unclear, a.AntennaCause);
     }
 
     // ── Limits and modem presets ─────────────────────────────────────────────

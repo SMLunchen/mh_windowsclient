@@ -131,8 +131,8 @@ public partial class MainWindow : Window
     private readonly Dictionary<uint, TracerouteWindow> _tracerouteWindows = new();
     // Keyed by layerKey: "live_{destId:x8}" for live routes, filename for loaded routes
     private readonly Dictionary<string, MemoryLayer> _tracerouteLayers = new();
-    private readonly Dictionary<string, string> _tracerouteNames = new();  // layerKey ? display name
-    private readonly Dictionary<string, Mapsui.Styles.Color> _tracerouteColors = new(); // layerKey ? color
+    private readonly Dictionary<string, string> _tracerouteNames = new();  // layerKey → display name
+    private readonly Dictionary<string, Mapsui.Styles.Color> _tracerouteColors = new(); // layerKey → color
     private int _tracerouteColorIndex = 0;
 
     // Segment midpoints for click detection (T3)
@@ -159,7 +159,7 @@ public partial class MainWindow : Window
         new( 29, 233, 182, 255), // Teal
         new(255, 171,  64, 255), // Amber
     };
-    // Map from packet-ID ? MessageItem (for attaching reactions)
+    // Map from packet-ID → MessageItem (for attaching reactions)
     private readonly Dictionary<uint, MessageItem> _messageById = new();
     // Currently pending reply (set by context menu "Reply")
     private MessageItem? _replyToMessage;
@@ -4497,7 +4497,7 @@ public partial class MainWindow : Window
             for (int i = 0; i < n - 1; i++)
             {
                 double t = n > 2 ? (double)i / (n - 2) : 1.0;
-                int alpha = (int)(80 + t * 175);  // 80 (oldest) ? 255 (newest)
+                int alpha = (int)(80 + t * 175);  // 80 (oldest) → 255 (newest)
                 var segColor = new Mapsui.Styles.Color(baseColor.R, baseColor.G, baseColor.B, alpha);
                 var segCoords = new[] { new Coordinate(coords[i].X, coords[i].Y), new Coordinate(coords[i + 1].X, coords[i + 1].Y) };
                 var segLine = new GeometryFeature(new NetTopologySuite.Geometries.LineString(segCoords));
@@ -4640,7 +4640,7 @@ public partial class MainWindow : Window
         // Amplitude: 3% of segment length
         double amp = len * 0.03;
 
-        // Build zigzag points: from ? peaks alternating sides ? to
+        // Build zigzag points: from → peaks alternating sides → to
         int totalPts = peaks * 2 + 2;
         var coords = new Coordinate[totalPts];
         coords[0] = new Coordinate(from.X, from.Y);
@@ -4918,7 +4918,7 @@ public partial class MainWindow : Window
                     var midX = (ptFrom.x + ptTo.x) / 2;
                     var midY = (ptFrom.y + ptTo.y) / 2;
                     var midPt = new MPoint(midX, midY);
-                    // Atan2 gibt Winkel Ost=0 CCW; Mapsui-Rotation: 0=Norden CW ? konvertieren
+                    // Atan2 gibt Winkel Ost=0 CCW; Mapsui-Rotation: 0=Norden CW → konvertieren
                     var bearing    = Math.Atan2(ptTo.y - ptFrom.y, ptTo.x - ptFrom.x) * 180 / Math.PI;
                     var mapRotation = (90 - bearing + 360) % 360;
                     var arrow = new PointFeature(midPt);
@@ -5259,7 +5259,7 @@ public partial class MainWindow : Window
         var traceroutes = _db.GetRecentTracerouteResults(days);
         if (traceroutes.Count == 0) { MessageBox.Show($"Keine Traceroutes in den letzten {(days == 0 ? "8" : days.ToString())} Tagen.", "Traceroute aus DB", MessageBoxButton.OK, MessageBoxImage.Information); return; }
 
-        // T5: node-pair deduplication (only keep newest per A?B pair)
+        // T5: node-pair deduplication (only keep newest per A↔B pair)
         bool dedupe = TracerouteDedupeCheckBox?.IsChecked == true;
         if (dedupe)
         {
@@ -6436,7 +6436,7 @@ public partial class MainWindow : Window
             int shortH = _currentSettings.SignalWeatherWindowHours;
             int longD  = _currentSettings.SignalAntennaWindowDays;
 
-            // Global signal analysis (nodeId=0 ? all nodes)
+            // Global signal analysis (nodeId=0 → all nodes)
             var analysis = _db.GetSignalAnalysis(0, shortH, longD, nodeNames);
             // Global mesh health
             var health = _db.GetMeshHealthScore(longD);
@@ -6470,13 +6470,10 @@ public partial class MainWindow : Window
                         ? string.Format(Loc("StrLedAntennaDown"), analysis.MedianLongSlope) + "\n" + Services.MeshHealthText.AntennaCause(analysis, Loc)
                   : analysis.MedianLongSlope > -Services.MeshHealthThresholds.LongWarning ? string.Format(Loc("StrLedAntennaUp"), analysis.MedianLongSlope)
                   : Loc("StrLedAntennaFlat"));
-                LedFill(GlobalNeighborLed, analysis.NeighborLed,
-                    neighborNoData ? NotEnough(analysis.ShortValidNeighbors)
-                    : (string.IsNullOrEmpty(analysis.ProblemNeighborName)
-                        ? Loc("StrLedAllGoodNeighbor")
-                        : string.Format(Loc("StrLedNeighborProblem"), analysis.ProblemNeighborName))
-                      + Services.MeshHealthText.QuietNeighbours(analysis, Loc));
-                string pathText = Services.MeshHealthText.Path(analysis, _db.SnrLimitDb, Loc);
+                LedFill(GlobalNeighborLed, analysis.NeighborLed, Services.MeshHealthText.NeighbourLed(analysis, Loc));
+                string NodeName(uint id) => id == _myNodeId ? Loc("StrMe")
+                    : _allNodes.FirstOrDefault(n => n.NodeId == id)?.Name ?? $"!{id:x8}";
+                string pathText = Services.MeshHealthText.Path(analysis, _db.SnrLimitDb, Loc, NodeName);
                 LedFill(GlobalPathLed, analysis.PathLed, pathText);
                 // The own radio as the firmware reports it: bad packets, noise floor, transmit airtime
                 LedFill(GlobalRadioLed, analysis.RadioLed, Services.MeshHealthText.Radio(analysis.Radio, Loc));
@@ -6512,14 +6509,15 @@ public partial class MainWindow : Window
                     flatTip: string.Format(Loc("StrArrowAntennaFlat"), snrSlope, analysis.LongValidNeighbors),
                     downTip: string.Format(Loc("StrArrowAntennaDown"), snrSlope, analysis.LongValidNeighbors));
 
-                bool hasNeighborProblem = analysis.ProblemNeighborId.HasValue;
+                // The arrow follows the LED. A neighbour that fell silent colours the LED without any
+                // SNR outlier; an arrow that only looked at the outlier pointed up next to a yellow LED.
                 SetTopArrow(GlobalNeighborArrow,
-                    up:   !hasNeighborProblem && !neighborNoData,
-                    down: hasNeighborProblem,
+                    up:   analysis.NeighborLed == LedState.Good,
+                    down: analysis.NeighborLed is LedState.Warning or LedState.Alert,
                     noData: neighborNoData,
                     upTip:   Loc("StrArrowNeighborUp"),
                     flatTip: Loc("StrArrowNeighborFlat"),
-                    downTip: string.Format(Loc("StrArrowNeighborDown"), analysis.ProblemNeighborName));
+                    downTip: Services.MeshHealthText.NeighbourArrowDown(analysis, Loc));
 
                 SetTopArrow(GlobalPathArrow,
                     up:   analysis.PathLed == LedState.Good,
@@ -6543,8 +6541,10 @@ public partial class MainWindow : Window
                     downTip: string.Format(Loc("StrArrowRxDown"), health.CurrentRxPerHour, (int)(health.RxScore * 100), rxPeriod, rxBase));
 
                 // Mesh health in the status strip. Without any data there is no score: "–", not "100%".
-                LedFill(GlobalMeshHealthLed, health.State, Services.MeshHealthText.Summary(health, Loc));
-                GlobalMeshHealthText.Text = health.State == LedState.NoData ? "–" : $"{health.Score:0}%";
+                LedFill(GlobalMeshHealthLed, health.State, Services.MeshHealthText.Summary(health, Loc, NodeName));
+                // A condition that outranks the score is marked next to it: the figure alone would hide it.
+                GlobalMeshHealthText.Text = health.State == LedState.NoData ? "–"
+                    : $"{health.Score:0}%" + (health.Issues.Count > 0 ? " ⚠" : string.Empty);
                 // Next to it, small: how much of the value stands on data. Hidden when all six parts have some.
                 bool partial = health.State != LedState.NoData && health.MissingParts.Count > 0;
                 GlobalMeshHealthCoverage.Visibility = partial ? Visibility.Visible : Visibility.Collapsed;
@@ -6566,7 +6566,7 @@ public partial class MainWindow : Window
         string upTip, string flatTip, string downTip)
     {
         if (noData) { tb.Text = ""; ToolTipService.SetToolTip(tb, null); return; }
-        tb.Text = up ? "?" : down ? "?" : "?";
+        tb.Text = Services.MeshHealthText.TrendGlyph(up, down);
         tb.ClearValue(TextBlock.ForegroundProperty); // inherit theme color – LED provides the color indicator
         ToolTipService.SetToolTip(tb, up ? upTip : down ? downTip : flatTip);
     }

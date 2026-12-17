@@ -10,14 +10,14 @@
   * **Eigene Pakete zählen nicht als Empfang:** Was der verbundene Node selbst erzeugt, wird ausgewertet, steht aber nicht in der Paketstatistik
 * **Telemetrie-Dashboard** – frei konfigurierbares Widget-Dashboard mit benannten Dashboards (📊-Button in der Toolbar):
   * **14 Widget-Typen:** Linie, Fläche, Balken, Scatter, Gauge, Stat-Wert, Heatmap, Histogramm, Candlestick, State-Timeline, Ranking, Multi-Stat, Mesh-Health, Uhrzeit
-  * Multi-Node-Support, alle Metriken: SNR, RSSI, Batterie, Spannung, Kanal-/TX-Auslastung, Temperatur, Luftfeuchtigkeit, Luftdruck, **Strahlung** (µR/h, auf Wunsch in µSv/h — Einstellung „Strahlung in µSv/h anzeigen", 1 µSv/h = 100 µR/h), **⚡ Blitze/1 h und Gewitter-Distanz** (AS3935-Blitzsensor; für Gewitter-Alarme die *untere* Alarm-Grenze nutzen: „Alarm, wenn Distanz < 10 km"), **Bodenfeuchte und Boden-pH** (Boden-/Wassersonden), Pakete/h, Noise Floor, RX/TX-Statistiken, Funk-Echo
+  * Multi-Node-Support, alle Metriken: SNR, RSSI, Batterie, Spannung, Kanal-/TX-Auslastung, Temperatur, Luftfeuchtigkeit, Luftdruck, **Strahlung** (µR/h, auf Wunsch in µSv/h — Einstellung „Strahlung in µSv/h anzeigen"; umgerechnet wird mit 100 µR/h je µSv/h, einer groben Näherung, die von Strahlungsart und Energie abhängt), **⚡ Blitze/1 h und Gewitter-Distanz** (AS3935-Blitzsensor; für Gewitter-Alarme die *untere* Alarm-Grenze nutzen: „Alarm, wenn Distanz < 10 km"), **Bodenfeuchte und Boden-pH** (Boden-/Wassersonden), Pakete/h, Noise Floor, RX/TX-Statistiken, Funk-Echo
   * Boden-/Wasserchemie (pH, Leitfähigkeit, NPK, gelöster Sauerstoff, Trübung u. a.) wird vollständig erfasst und ist auch als Karten-Overlay wählbar
   * Widgets per Drag-and-Drop anordnen, frei skalierbar (Resize-Griff), editierbar, duplizierbar, Auto-Refresh
   * **Zoom/Pan auf der Zeitachse** (bleibt über den Auto-Refresh erhalten; Doppelklick setzt zurück), Tag/Nacht-Schattierung
   * **Warn- & Alarm-Zonen (Grafana-Stil):** pro Widget je eine Warn- und Alarm-Grenze nach oben und unten; Gauge/Stat/Charts färben sich grün/orange/rot nach Zone, **Windows-Toasts** melden jeden Zonen-Wechsel (inkl. ✅ Entwarnung)
   * **Export:** CSV (wahlweise für deutsches Excel), Widget als PNG, Bild in Zwischenablage, ganze Dashboards als JSON teilen (Export/Import)
   * **Vollbild-Modus (F11)** für Wandmonitore; Fensterposition und zuletzt aktives Dashboard werden gemerkt
-  * **Automatische Telemetrie-Abfragen (📥):** bis zu 4 Nodes werden aktiv nach LocalStats/Umwelt-/Gerätedaten gefragt (mesh-schonend: LocalStats max. 1×/h, anderes max. alle 30 min); aus den Zähler-Deltas entstehen Raten in Pakete/h
+  * **Automatische Telemetrie-Abfragen (📥):** bis zu 4 Nodes werden aktiv nach LocalStats/Umwelt-/Gerätedaten gefragt (mesh-schonend: LocalStats max. 1×/h, anderes max. alle 30 min); aus den Zähler-Deltas entstehen Raten in Pakete/h. Lag zwischen zwei Meldungen ein Neustart des Funkgeräts (die Betriebszeit fällt zurück oder der Zähler steht niedriger), liefert dieses Intervall keinen Wert
   * Dark & Light Mode, Theme-adaptiv, folgt Windows-Theme-Wechseln live; Persistenz in `dashboards.json`
   * **Unabhängiges Fenster** – kann auf einem zweiten Monitor platziert werden
 
@@ -91,15 +91,15 @@ Die Einblendung beim Eintreffen einer Anfrage:
 * **Node-Statistik-Fenster** – detaillierte Auswertung pro Node:
   * Tag/Nacht-Auswertung der Empfangsqualität
   * Zeitreihen-Graphen für SNR, RSSI, Paketrate und Gerätedaten (Batterie, Spannung)
-  * **Echte HF-Nachbarn** – belegt durch Direktempfang, Traceroute-Teilstrecken und NeighborInfo-Pakete, mit SNR in beide Richtungen (füllt sich mit der Zeit; bis dahin automatisch die klassische „gehört"-Liste)
+  * **Echte HF-Nachbarn** – belegt durch Direktempfang, Traceroute-Teilstrecken und NeighborInfo-Pakete, mit SNR in beide Richtungen, je Richtung mit Zeitpunkt und Quelle. „Gemessen“ steht bei eigenem Direktempfang und Traceroute, „gemeldet“ bei NeighborInfo: Dieses Paket nennt Node und SNR, aber nicht, wann der Nachbar gemessen hat. Zwei Richtungen können deshalb beide belegt und doch nicht gleichzeitig aktuell sein (füllt sich mit der Zeit; bis dahin automatisch die klassische „gehört"-Liste)
   * **LocalStats** (neuere Firmware): Noise Floor, RX fehlerhaft/Duplikate, TX Relay u. v. m. (Routing-Tab)
 * **LED-Ampel „Netz:“** im Hauptfenster — der Zustand der eigenen Funkumgebung auf einen Blick. Die drei Signal-LEDs werten nur Pakete aus, die das eigene Funkgerät direkt empfangen hat; Einzelheiten und Schwellen stehen unter [Messwerte](messwerte.md):
   * **KT-SNR** – fällt der Kurzzeit-SNR mehrerer direkter Nachbarn gleichzeitig (letzte 6 h)? Das spricht für eine gemeinsame Ursache, oft Wetterfolgen wie nasser Bewuchs oder Nässe an der Antenne
   * **LZ-SNR** – fällt der Langzeit-SNR der meisten direkten Nachbarn gemeinsam (letzte 7 Tage)? Ein Hinweis auf die eigene Seite (Antenne, Kabel, Standort) oder eine Störquelle, keine Diagnose
-  * **NB** – einzelne Nachbarn, deren SNR deutlich stärker fällt als das der anderen
-  * **PS** – Pfade: wie viel Reserve die Funkstrecken aus den eigenen Traceroutes über der Dekodiergrenze des Modem-Presets haben, und wie oft sich der Weg zum selben Ziel geändert hat
-  * **Funk** – das eigene Funkgerät, wie es die Firmware meldet: Anteil fehlerhafter Pakete, Grundrauschen und eigene Sendezeit gegen die Duty-Cycle-Grenze
-  * **Mesh Health** – Gesamt-Score 0–100 % aus sechs Teilen: Funkstrecken, Wegwechsel, Empfangsrate, Kanalauslastung, Funkgerät und eigene Sendezeit. Ein Teil ohne Daten zählt nicht mit, daneben steht deshalb die Datenabdeckung; ganz ohne Daten steht dort „–“. Der Wert beschreibt die Funkumgebung des verbundenen Nodes, nicht das ganze Mesh
+  * **NB** – einzelne Nachbarn, deren SNR deutlich stärker fällt als das der anderen, und regelmäßige Nachbarn, zu denen der Funkkontakt verloren ging. Ein verstummter Nachbar verschwindet nicht aus der Bewertung
+  * **PS** – Pfade: wie viel Reserve die Funkstrecken aus den eigenen Traceroutes über der Dekodiergrenze des Modem-Presets haben, welche Strecke die schwächste ist, wie viele Traceroutes überhaupt beantwortet wurden und wie oft sich der Weg zum selben Ziel geändert hat
+  * **Funk** – das eigene Funkgerät, wie es die Firmware meldet: Anteil fehlerhafter Pakete, Grundrauschen, verworfene Sendungen, Neustarts und eigene Sendezeit gegen die Duty-Cycle-Grenze, dazu das Alter der letzten Meldung
+  * **Mesh Health** – Gesamt-Score 0–100 % aus sechs Teilen: Funkstrecken, Wegwechsel, Empfangsrate, Kanalauslastung, Funkgerät und eigene Sendezeit. Ein Teil ohne Daten zählt nicht mit, daneben steht deshalb die Datenabdeckung; ganz ohne Daten steht dort „–“. Ein kritischer Zustand wie ein Empfangsausfall wird nicht weggemittelt: Dann steht ein ⚠ hinter dem Wert, und die LED ist nie besser als der Zustand. Der Tooltip nennt außerdem Hinweise aus der Kombination der Werte. Der Wert beschreibt die Funkumgebung des verbundenen Nodes, nicht das ganze Mesh
 
 ## ⛰ Höhenprofil pro Funkstrecke
 

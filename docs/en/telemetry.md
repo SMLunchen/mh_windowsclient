@@ -10,14 +10,14 @@
   * **Own packets do not count as reception:** what the connected node produces itself is evaluated but does not appear in the packet statistics
 * **Telemetry Dashboard** – freely configurable widget dashboard with named dashboards (📊 button in the toolbar):
   * **14 widget types:** line, area, bar, scatter, gauge, stat value, heatmap, histogram, candlestick, state timeline, ranking, multi-stat, mesh health, clock
-  * Multi-node support, all metrics: SNR, RSSI, battery, voltage, channel/TX utilization, temperature, humidity, pressure, **radiation** (µR/h, optionally in µSv/h — setting "Show radiation in µSv/h", 1 µSv/h = 100 µR/h), **⚡ lightning strikes/1 h and storm distance** (AS3935 lightning sensor; for storm alerts use the *lower* alarm bound: "alarm when distance < 10 km"), **soil moisture and soil pH** (soil/water probes), packets/h, noise floor, RX/TX stats, Funk-Echo
+  * Multi-node support, all metrics: SNR, RSSI, battery, voltage, channel/TX utilization, temperature, humidity, pressure, **radiation** (µR/h, optionally in µSv/h — setting "Show radiation in µSv/h"; converted at 100 µR/h per µSv/h, a rough approximation that depends on the kind of radiation and its energy), **⚡ lightning strikes/1 h and storm distance** (AS3935 lightning sensor; for storm alerts use the *lower* alarm bound: "alarm when distance < 10 km"), **soil moisture and soil pH** (soil/water probes), packets/h, noise floor, RX/TX stats, Funk-Echo
   * Soil/water chemistry (pH, conductivity, NPK, dissolved oxygen, turbidity and more) is fully recorded and also selectable as a map overlay
   * Drag-and-drop arrangement, freely resizable, editable, duplicatable, auto-refresh
   * **Zoom/pan on the time axis** (survives auto-refresh; double-click resets), day/night shading
   * **Warn & alarm zones (Grafana-style):** per widget one warning and one alarm bound in each direction; gauge/stat/charts color green/orange/red by zone, **Windows toasts** report every zone transition (incl. ✅ all-clear)
   * **Export:** CSV (incl. a German-Excel flavour), widget as PNG, copy image, share whole dashboards as JSON (export/import)
   * **Fullscreen mode (F11)** for wall monitors; window placement and last active dashboard are remembered
-  * **Automatic telemetry polling (📥):** up to 4 nodes are actively polled for LocalStats/environment/device data (mesh-friendly: LocalStats at most 1×/h, others every 30 min max); counter deltas yield packets/h rates
+  * **Automatic telemetry polling (📥):** up to 4 nodes are actively polled for LocalStats/environment/device data (mesh-friendly: LocalStats at most 1×/h, others every 30 min max); counter deltas yield packets/h rates. If the radio rebooted between two reports (the uptime falls back or the counter stands lower), that interval yields no value
   * Persisted in `dashboards.json`, theme-adaptive incl. live Windows theme switching; independent window for a second monitor
 
 **📊 Telemetry dashboard** – freely configurable widgets with threshold alerts, auto-refresh and fullscreen:
@@ -90,15 +90,15 @@ The flyout when a request arrives:
 * **Node statistics window** – detailed analysis per node:
   * Day/night breakdown of reception quality
   * Time-series graphs for SNR, RSSI, packet rate and device data (battery, voltage)
-  * **Real RF neighbors** – proven by direct reception, traceroute hop pairs and NeighborInfo packets, with SNR in both directions (fills over time; classic "heard" list as automatic fallback until then)
+  * **Real RF neighbors** – proven by direct reception, traceroute hop pairs and NeighborInfo packets, with SNR in both directions, per direction with time and source. "Measured" stands for own direct reception and traceroute, "reported" for NeighborInfo: that packet names node and SNR, but not when the neighbour measured. Two directions can therefore both be proven and still not be current at the same time (fills over time; classic "heard" list as automatic fallback until then)
   * **LocalStats** (newer firmware): noise floor, RX bad/duplicates, TX relay and more (routing tab)
 * **"Net:" LED strip** in the main window — the state of your own radio surroundings at a glance. The three signal LEDs only evaluate packets your own radio received directly; details and thresholds are under [Metrics](metrics.md):
   * **ST-SNR** – does the short-term SNR of several direct neighbours fall at the same time (last 6 h)? That points to a common cause, often effects of the weather such as wet vegetation or moisture at the antenna
   * **LT-SNR** – does the long-term SNR of most direct neighbours fall together (last 7 days)? An indication of your own side (antenna, cable, position) or of an interferer, not a diagnosis
-  * **Nbrs** – single neighbours whose SNR falls clearly faster than that of the others
-  * **Path** – paths: how much reserve the radio links from your own traceroutes have above the decoding limit of the modem preset, and how often the way to the same destination changed
-  * **Radio** – your own radio as the firmware reports it: share of bad packets, noise floor and own transmit airtime against the duty-cycle limit
-  * **Mesh Health** – overall score 0–100 % from six parts: radio links, path changes, reception rate, channel utilization, radio and own transmit airtime. A part without data does not count, which is why the data coverage stands next to it; without any data it shows "–". The score describes the radio surroundings of the connected node, not the whole mesh
+  * **Nbrs** – single neighbours whose SNR falls clearly faster than that of the others, and regular neighbours to which radio contact was lost. A neighbour that fell silent does not vanish from the rating
+  * **Path** – paths: how much reserve the radio links from your own traceroutes have above the decoding limit of the modem preset, which link is the weakest, how many traceroutes were answered at all and how often the way to the same destination changed
+  * **Radio** – your own radio as the firmware reports it: share of bad packets, noise floor, dropped transmissions, reboots and own transmit airtime against the duty-cycle limit, plus the age of the latest report
+  * **Mesh Health** – overall score 0–100 % from six parts: radio links, path changes, reception rate, channel utilization, radio and own transmit airtime. A part without data does not count, which is why the data coverage stands next to it; without any data it shows "–". A critical condition such as failed reception is not averaged away: a ⚠ then stands behind the score, and the LED is never better than the condition. The tooltip also names hints from the readings taken together. The score describes the radio surroundings of the connected node, not the whole mesh
 
 ## ⛰ Elevation profile per radio link
 

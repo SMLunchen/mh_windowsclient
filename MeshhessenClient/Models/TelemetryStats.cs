@@ -107,7 +107,58 @@ public enum SnrLossCause
     OwnSide,
     /// <summary>The noise floor climbs along: an interferer near the own node.</summary>
     Interference,
+    /// <summary>Received level and noise floor fell together: the receive chain itself (antenna, cable,
+    /// preamplifier) attenuates signal and noise alike.</summary>
+    ReceiveChain,
+    /// <summary>Neither the received level nor the noise floor moved: the levels do not show the cause
+    /// (intermittent interference, frequency offset, measuring uncertainty).</summary>
+    Unclear,
 }
+
+/// <summary>How a regularly heard direct neighbour is doing, judged by how often it is heard.</summary>
+public enum NeighborAvailabilityState
+{
+    /// <summary>Heard about as often as usual.</summary>
+    Regular,
+    /// <summary>Heard far less often than its usual rate, and clearly worse than the other neighbours.</summary>
+    Quiet,
+    /// <summary>Not heard at all in the last 24 hours although receptions were to be expected.</summary>
+    Lost,
+}
+
+/// <summary>
+/// A neighbour of the reference set: a node the connected node has heard directly on most of the days
+/// it was listening. Its availability is judged independently of its SNR trend, because the trend needs
+/// packets: a link that gets worse loses its weak packets first, and a neighbour that has gone quiet or
+/// silent would otherwise simply drop out of the picture.
+/// </summary>
+public class NeighborAvailability
+{
+    public uint   NodeId { get; set; }
+    public string Name   { get; set; } = string.Empty;
+    public NeighborAvailabilityState State { get; set; }
+    /// <summary>Direct receptions in the last 24 hours.</summary>
+    public int    RecentRx { get; set; }
+    /// <summary>Usual direct receptions per hour of listening, before the last 24 hours.</summary>
+    public float  UsualPerHour { get; set; }
+    /// <summary>Direct receptions per hour of listening in the last 24 hours.</summary>
+    public float  RecentPerHour { get; set; }
+    /// <summary>What the usual rate would have given in the listening time of the last 24 hours.</summary>
+    public float  ExpectedRx { get; set; }
+    /// <summary>The same, scaled down by a drop that all neighbours share: the yardstick for THIS link.</summary>
+    public float  ExpectedGivenAll { get; set; }
+    /// <summary>Its share of all direct receptions now against before (1 = unchanged). Tells a neighbour
+    /// that behaves differently from the rest apart from a common change.</summary>
+    public float  ShareRatio { get; set; }
+    /// <summary>Days of the reference period on which it was heard.</summary>
+    public int    HeardDays { get; set; }
+    public DateTime LastHeardUtc { get; set; }
+}
+
+public sealed record HealthIssue(string TextKey, LedState Severity, object[] Args);
+public sealed record HealthHint(string TextKey, object[] Args);
+/// <summary>Channel utilization of one node inside the evaluation window.</summary>
+public sealed record ChannelUtilNode(uint NodeId, float Median, float Max, int Count, int AgeMinutes);
 
 /// <summary>The own radio as the firmware reports it in LocalStats, for the last hours, and the
 /// transmit airtime against the duty cycle. A value without data is null.</summary>
@@ -124,8 +175,20 @@ public class RadioHealth
     public float? DupeSharePercent { get; set; }
     /// <summary>Share of the node's own relays that it cancelled because another node was faster.</summary>
     public float? RelayCanceledSharePercent { get; set; }
-    /// <summary>Transmissions the radio gave up on.</summary>
+    /// <summary>Packets dropped in the window because the transmit queue was full (num_tx_dropped).
+    /// A counter increase inside the window, not the lifetime total.</summary>
     public int    TxDropped { get; set; }
+    /// <summary>The same per hour of covered time.</summary>
+    public float? TxDroppedPerHour { get; set; }
+    /// <summary>Time inside the window the counters actually cover, hours (pairs of reports no more than
+    /// two hours apart and without a reboot in between).</summary>
+    public float  CoveredHours { get; set; }
+    /// <summary>Reboots of the radio seen in the last 24 hours (uptime or counters fell back).</summary>
+    public int    Reboots24h { get; set; }
+    /// <summary>When the radio last reported, null without any report in the long window.</summary>
+    public DateTime? LastReportUtc { get; set; }
+    /// <summary>Free heap of the radio at the last report, bytes.</summary>
+    public long?  HeapFreeBytes { get; set; }
 
     /// <summary>Noise floor now, dBm (median of the last readings).</summary>
     public float? NoiseFloorNow { get; set; }
@@ -172,6 +235,8 @@ public class NeighborTrend
     /// <summary>Heard far less often than its usual share. The SNR trend cannot show that: it only sees
     /// the packets that still arrive, and those are the strong ones.</summary>
     public bool   Quiet        { get; set; }
+    /// <summary>Trend of the received level (RSSI) over the long window, dB per day; null without enough data.</summary>
+    public float? RssiLongSlope { get; set; }
 }
 
 public class SignalAnalysisResult
@@ -218,6 +283,27 @@ public class SignalAnalysisResult
     public RadioHealth? Radio          { get; set; }
 
     public List<NeighborTrend> Trends  { get; set; } = new();
+
+    // Availability of the regularly heard neighbours (global view only)
+    /// <summary>The reference set: neighbours heard on most listening days, with their state.</summary>
+    public List<NeighborAvailability> Neighbours { get; set; } = new();
+    /// <summary>Direct receptions of all neighbours per listening hour, last 24 hours against before
+    /// (1 = unchanged). Null when it cannot be judged.</summary>
+    public float?   CommonRxRatio      { get; set; }
+    /// <summary>All neighbours are heard clearly less often: a common reception problem rather than single links.</summary>
+    public bool     CommonRxDrop       { get; set; }
+    /// <summary>Hours of the last 24 in which the client was recording.</summary>
+    public int      RecentListeningHours { get; set; }
+    /// <summary>Median trend of the received level over the neighbours with a long-term trend, dB per day.</summary>
+    public float?   MedianRssiSlope    { get; set; }
+
+    // Paths: what the hop cost alone does not show
+    public float?   PathP10MarginDb    { get; set; }
+    public float?   WeakestLinkMarginDb { get; set; }
+    public uint     WeakestLinkObserver { get; set; }
+    public uint     WeakestLinkNeighbor { get; set; }
+    public int      TraceRequests      { get; set; }
+    public int      TraceAnswered      { get; set; }
 }
 
 public class MeshHealthScore
@@ -268,4 +354,24 @@ public class MeshHealthScore
     public int      ChannelUtilNodeCount { get; set; }
     /// <summary>The five highest readings, one "!aabb1122 = 8.3%" per line.</summary>
     public string   ChannelUtilDetail  { get; set; } = string.Empty;
+    /// <summary>Per node: median, peak, number and age of the readings in the window, highest first.</summary>
+    public List<ChannelUtilNode> ChannelUtilNodes { get; set; } = new();
+
+    /// <summary>What the weighted score alone gives. <see cref="State"/> is never better than the worst
+    /// entry of <see cref="Issues"/>: a critical single condition is not averaged away.</summary>
+    public LedState ScoreState         { get; set; }
+    /// <summary>Operating conditions that take precedence over the score colour.</summary>
+    public List<HealthIssue> Issues    { get; set; } = new();
+    /// <summary>Diagnosis hints from combined readings. They colour nothing.</summary>
+    public List<HealthHint> Hints      { get; set; } = new();
+    /// <summary>Current reception rate related to the time the radio could listen at all
+    /// (it hears nothing while it transmits). Null when the own airtime is negligible.</summary>
+    public float?   RxPerHourTxCorrected { get; set; }
+    public float?   PathP10MarginDb    { get; set; }
+    public float?   WeakestLinkMarginDb { get; set; }
+    public uint     WeakestLinkObserver { get; set; }
+    public uint     WeakestLinkNeighbor { get; set; }
+    /// <summary>Traceroutes this client asked for in the window (old enough to have been answered) and how many were.</summary>
+    public int      TraceRequests      { get; set; }
+    public int      TraceAnswered      { get; set; }
 }

@@ -301,6 +301,19 @@ CREATE TABLE IF NOT EXISTS radio_settings_log (
     timestamp INTEGER NOT NULL,
     signature TEXT    NOT NULL
 );
+
+-- Every traceroute this client asked for, answered or not. The hop rows above only exist for answered
+-- ones: judged by them alone, a path looks fine when four of five requests never came back.
+CREATE TABLE IF NOT EXISTS traceroute_requests (
+    request_id  INTEGER NOT NULL,   -- packet id of the request, the reply names it
+    source_node INTEGER NOT NULL,   -- the own node that asked
+    dest_node   INTEGER NOT NULL,
+    timestamp   INTEGER NOT NULL,   -- when it was sent
+    rf_only     INTEGER NOT NULL DEFAULT 0,
+    answered_at INTEGER,            -- NULL = no usable reply (yet)
+    PRIMARY KEY (request_id, source_node)
+);
+CREATE INDEX IF NOT EXISTS idx_trreq_time ON traceroute_requests(source_node, timestamp);
 ";
         cmd.ExecuteNonQuery();
 
@@ -328,6 +341,18 @@ CREATE TABLE IF NOT EXISTS radio_settings_log (
             add.ExecuteNonQuery();
         }
         catch { /* column already exists */ }
+
+        // Migration: LocalStats keep uptime and heap (reboot detection, resource hints).
+        foreach (var col in new[] { "uptime_seconds INTEGER", "heap_free_bytes INTEGER", "heap_total_bytes INTEGER" })
+        {
+            try
+            {
+                using var add = con.CreateCommand();
+                add.CommandText = "ALTER TABLE local_stats ADD COLUMN " + col;
+                add.ExecuteNonQuery();
+            }
+            catch { /* column already exists */ }
+        }
 
         // Migration: a reception names the own node that heard it since 1.7.4.1 (see OwnRx).
         try
@@ -637,6 +662,71 @@ VALUES ($n, $pid, $ts, $snr, $rssi, $hops, $wa, 0, $mqtt, $rxn)";
     /// not via MQTT. Rows older than the via_mqtt column pass; they never carry an RSSI/SNR for MQTT receptions.</summary>
     private const string DirectRxFilter = "hop_count = 0 AND (via_mqtt IS NULL OR via_mqtt = 0)";
 
+    /// <summary>Remembers a traceroute this client asked for. Whether it is ever answered is the other
+    /// half of the picture: <see cref="NoteTracerouteAnswered"/>.</summary>
+    public void NoteTracerouteRequest(uint requestId, uint destNode, bool rfOnly, DateTime? nowUtc = null)
+    {
+        if (requestId == 0 || _ownNodeId == 0) return;
+        lock (_lock)
+        {
+            using var con = Open();
+            using var cmd = con.CreateCommand();
+            cmd.CommandText = @"INSERT OR IGNORE INTO traceroute_requests (request_id, source_node, dest_node, timestamp, rf_only)
+VALUES ($r, $s, $d, $ts, $rf)";
+            cmd.Parameters.AddWithValue("$r", (long)requestId);
+            cmd.Parameters.AddWithValue("$s", (long)_ownNodeId);
+            cmd.Parameters.AddWithValue("$d", (long)destNode);
+            cmd.Parameters.AddWithValue("$ts", ToUnix(nowUtc ?? DateTime.UtcNow));
+            cmd.Parameters.AddWithValue("$rf", rfOnly ? 1 : 0);
+            cmd.ExecuteNonQuery();
+        }
+    }
+
+    /// <summary>A reply to one of our requests arrived. A reply to a request this client did not send
+    /// (another app on the Virtual Node, an older version) matches no row and changes nothing.</summary>
+    public void NoteTracerouteAnswered(uint requestId, DateTime answeredUtc)
+    {
+        if (requestId == 0 || _ownNodeId == 0) return;
+        lock (_lock)
+        {
+            using var con = Open();
+            using var cmd = con.CreateCommand();
+            cmd.CommandText = "UPDATE traceroute_requests SET answered_at = $a WHERE request_id = $r AND source_node = $s AND answered_at IS NULL";
+            cmd.Parameters.AddWithValue("$a", ToUnix(answeredUtc));
+            cmd.Parameters.AddWithValue("$r", (long)requestId);
+            cmd.Parameters.AddWithValue("$s", (long)_ownNodeId);
+            cmd.ExecuteNonQuery();
+        }
+    }
+
+    /// <summary>
+    /// How many of the traceroutes the connected node asked for in the window were answered. A request
+    /// younger than <see cref="MeshHealthThresholds.TracerouteAnswerTimeoutSeconds"/> is still open and
+    /// counts for neither side. No answer does not prove that the request never reached its target:
+    /// it says that no usable reply came back.
+    /// destNode = 0: all targets.
+    /// </summary>
+    public (int requests, int answered) GetTracerouteSuccess(int days, DateTime? nowUtc = null, uint destNode = 0)
+    {
+        if (_ownNodeId == 0) return (0, 0);
+        long nowTs = ToUnix(nowUtc ?? DateTime.UtcNow);
+        long since = AnalysisSince(days <= 0 ? 0 : nowTs - days * 86400L);
+        using var con = Open();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = @"SELECT COUNT(*), SUM(CASE WHEN answered_at IS NOT NULL THEN 1 ELSE 0 END)
+FROM traceroute_requests
+WHERE source_node = $s AND timestamp >= $since AND timestamp <= $now
+  AND (answered_at IS NOT NULL OR timestamp <= $closed)" + (destNode != 0 ? " AND dest_node = $d" : "");
+        cmd.Parameters.AddWithValue("$s", (long)_ownNodeId);
+        cmd.Parameters.AddWithValue("$since", since);
+        cmd.Parameters.AddWithValue("$now", nowTs);
+        cmd.Parameters.AddWithValue("$closed", nowTs - MeshHealthThresholds.TracerouteAnswerTimeoutSeconds);
+        if (destNode != 0) cmd.Parameters.AddWithValue("$d", (long)destNode);
+        using var r = cmd.ExecuteReader();
+        if (!r.Read()) return (0, 0);
+        return ((int)r.GetInt64(0), r.IsDBNull(1) ? 0 : (int)r.GetInt64(1));
+    }
+
     public void MarkAckReceived(uint packetId)
     {
         lock (_lock)
@@ -718,8 +808,8 @@ VALUES ($n, $ts, $bat, $v, $cu, $au, $up)";
             cmd.CommandText = @"
 INSERT INTO local_stats (node_id, timestamp, noise_floor, num_packets_tx, num_packets_rx,
     num_packets_rx_bad, num_rx_dupe, num_tx_relay, num_tx_relay_canceled, num_tx_dropped,
-    num_online_nodes, num_total_nodes)
-VALUES ($n, $ts, $noise, $tx, $rx, $rxbad, $dupe, $relay, $relayc, $drop, $online, $total)";
+    num_online_nodes, num_total_nodes, uptime_seconds, heap_free_bytes, heap_total_bytes)
+VALUES ($n, $ts, $noise, $tx, $rx, $rxbad, $dupe, $relay, $relayc, $drop, $online, $total, $up, $heapf, $heapt)";
             cmd.Parameters.AddWithValue("$n",      (long)nodeId);
             cmd.Parameters.AddWithValue("$ts",     ToUnix(timestamp));
             cmd.Parameters.AddWithValue("$noise",  ls.NoiseFloor != 0 ? ls.NoiseFloor : (object)DBNull.Value);
@@ -730,6 +820,10 @@ VALUES ($n, $ts, $noise, $tx, $rx, $rxbad, $dupe, $relay, $relayc, $drop, $onlin
             cmd.Parameters.AddWithValue("$relay",  (long)ls.NumTxRelay);
             cmd.Parameters.AddWithValue("$relayc", (long)ls.NumTxRelayCanceled);
             cmd.Parameters.AddWithValue("$drop",   (long)ls.NumTxDropped);
+            // 0 = the firmware did not report the field; stored as "unknown", not as a reading.
+            cmd.Parameters.AddWithValue("$up",    ls.UptimeSeconds  != 0 ? (long)ls.UptimeSeconds  : DBNull.Value);
+            cmd.Parameters.AddWithValue("$heapf", ls.HeapFreeBytes  != 0 ? (long)ls.HeapFreeBytes  : DBNull.Value);
+            cmd.Parameters.AddWithValue("$heapt", ls.HeapTotalBytes != 0 ? (long)ls.HeapTotalBytes : DBNull.Value);
             cmd.Parameters.AddWithValue("$online", (long)ls.NumOnlineNodes);
             cmd.Parameters.AddWithValue("$total",  (long)ls.NumTotalNodes);
             cmd.ExecuteNonQuery();
@@ -753,8 +847,10 @@ VALUES ($n, $ts, $noise, $tx, $rx, $rxbad, $dupe, $relay, $relayc, $drop, $onlin
 
     /// <summary>Rate series (per hour) derived from a cumulative local_stats counter:
     /// each point = (counterΔ / hoursΔ) between two consecutive readings, stamped at the
-    /// later reading. Negative deltas (counter reset after reboot) and degenerate
-    /// intervals (&lt; 1 min or &gt; 24 h apart) are skipped.</summary>
+    /// later reading. A pair with a reboot in between is skipped: the uptime fell back, or the
+    /// counter went down (reset, or wrapped at 32 bits). So are degenerate intervals
+    /// (&lt; 1 min or &gt; 24 h apart). A counter can stand higher after a reboot than before it,
+    /// so the uptime is looked at first.</summary>
     private List<TimeSeriesPoint> GetLocalStatsRateSeries(
         IEnumerable<uint> nodeIds, string col, int days, string metricName)
     {
@@ -765,22 +861,24 @@ VALUES ($n, $ts, $noise, $tx, $rx, $rxbad, $dupe, $relay, $relayc, $drop, $onlin
         foreach (var nodeId in nodeIds)
         {
             using var cmd = con.CreateCommand();
-            cmd.CommandText = $"SELECT timestamp, {col} FROM local_stats " +
+            cmd.CommandText = $"SELECT timestamp, {col}, uptime_seconds FROM local_stats " +
                               $"WHERE node_id=$n AND timestamp>=$s AND {col} IS NOT NULL ORDER BY timestamp";
             cmd.Parameters.AddWithValue("$n", (long)nodeId);
             cmd.Parameters.AddWithValue("$s", since);
 
-            long prevTs = 0; double prevVal = double.NaN;
+            long prevTs = 0; double prevVal = double.NaN; long? prevUp = null;
             using var r = cmd.ExecuteReader();
             while (r.Read())
             {
                 long ts = r.GetInt64(0);
                 double v = r.GetDouble(1);
+                long? up = r.IsDBNull(2) ? null : r.GetInt64(2);
+                bool rebooted = prevUp.HasValue && up.HasValue && up.Value < prevUp.Value;
                 if (!double.IsNaN(prevVal))
                 {
                     double dtHours = (ts - prevTs) / 3600.0;
                     double delta = v - prevVal;
-                    if (dtHours >= 1.0 / 60 && dtHours <= 24 && delta >= 0)
+                    if (dtHours >= 1.0 / 60 && dtHours <= 24 && delta >= 0 && !rebooted)
                         result.Add(new TimeSeriesPoint
                         {
                             NodeId    = nodeId,
@@ -789,7 +887,7 @@ VALUES ($n, $ts, $noise, $tx, $rx, $rxbad, $dupe, $relay, $relayc, $drop, $onlin
                             Metric    = metricName,
                         });
                 }
-                prevTs = ts; prevVal = v;
+                prevTs = ts; prevVal = v; prevUp = up;
             }
         }
         return result;
@@ -891,6 +989,14 @@ VALUES ($o, $n, $snr, $src, $ts)";
         public string    NeighborName { get; set; } = "";
         public float?    SnrIn        { get; set; }  // selected node heard the partner at …
         public float?    SnrOut       { get; set; }  // partner heard the selected node at …
+        // Each direction is its own measurement with its own age and source: two opposite readings can
+        // lie days apart, so "both directions known" does not mean "both confirmed now". For the source
+        // 'neighborinfo' the time is when the REPORT was heard; the firmware does not send when the
+        // neighbour was measured.
+        public DateTime? InAt         { get; set; }
+        public string?   InSource     { get; set; }
+        public DateTime? OutAt        { get; set; }
+        public string?   OutSource    { get; set; }
         public List<string> Sources   { get; set; } = new();
         public DateTime  LastSeen     { get; set; }
     }
@@ -1022,8 +1128,8 @@ ORDER BY last_seen ASC"; // newest row read last → deterministically wins the 
             }
 
             // observer == selected node ⇒ the selected node HEARD the partner (SnrIn)
-            if (observer == nodeId) { if (snr.HasValue) row.SnrIn = snr; }
-            else                    { if (snr.HasValue) row.SnrOut = snr; }
+            if (observer == nodeId) { if (snr.HasValue) { row.SnrIn = snr;  row.InAt = lastSeen;  row.InSource = source; } }
+            else                    { if (snr.HasValue) { row.SnrOut = snr; row.OutAt = lastSeen; row.OutSource = source; } }
             if (!row.Sources.Contains(source)) row.Sources.Add(source);
             if (lastSeen > row.LastSeen) row.LastSeen = lastSeen;
         }
@@ -2018,12 +2124,13 @@ ORDER BY bucket";
         long since = AnalysisSince(longDays <= 0 ? 0 : nowTs - longDays * 86400L);
         long shortSince = nowTs - shortHours * 3600L;
 
-        var rawData = new Dictionary<uint, List<(long ts, float val)>>();
+        var rawData  = new Dictionary<uint, List<(long ts, float val)>>();
+        var rssiData = new Dictionary<uint, List<(long ts, float val)>>();
 
         using var con = Open();
         using var cmd = con.CreateCommand();
         cmd.CommandText =
-            "SELECT node_id, timestamp, rx_snr FROM packet_rx WHERE timestamp>=$s AND rx_snr IS NOT NULL " +
+            "SELECT node_id, timestamp, rx_snr, rx_rssi FROM packet_rx WHERE timestamp>=$s AND rx_snr IS NOT NULL " +
             $"AND {DirectRxFilter} AND {OwnRx()}" + (nodeId != 0 ? " AND node_id=$n" : "") + " ORDER BY node_id, timestamp";
         cmd.Parameters.AddWithValue("$s", since);
         if (nodeId != 0) cmd.Parameters.AddWithValue("$n", (long)nodeId);
@@ -2034,56 +2141,142 @@ ORDER BY bucket";
             var nid = (uint)r.GetInt64(0);
             if (!rawData.TryGetValue(nid, out var list)) rawData[nid] = list = new List<(long, float)>();
             list.Add((r.GetInt64(1), (float)r.GetDouble(2)));
+            // The received level of the same packets: together with SNR and noise floor it tells
+            // attenuation from interference (see GetSignalAnalysis). 0 = not reported.
+            if (!r.IsDBNull(3) && r.GetInt64(3) != 0)
+            {
+                if (!rssiData.TryGetValue(nid, out var rl)) rssiData[nid] = rl = new List<(long, float)>();
+                rl.Add((r.GetInt64(1), r.GetInt64(3)));
+            }
         }
 
         var result = new List<NeighborTrend>();
         foreach (var (nid, pts) in rawData)
         {
             if (pts.Count < 5) continue;  // not enough data for any statement
-            result.Add(BuildTrend(nid, pts, shortSince, shortHours, longDays, nodeNames));
+            var trend = BuildTrend(nid, pts, shortSince, shortHours, longDays, nodeNames);
+            if (rssiData.TryGetValue(nid, out var rssi))
+                trend.RssiLongSlope = SignalTrendMath.LongSlopePerDay(rssi, longDays);
+            result.Add(trend);
         }
-        if (nodeId == 0) MarkQuietNeighbours(result, rawData, nowTs);
         return result;
     }
 
     /// <summary>
-    /// The SNR trend only sees packets that arrive. When a link gets worse, the weak packets are lost
-    /// first and the ones that still come through are the strong ones: the median SNR stays level or
-    /// even rises while the link collapses (survivorship bias). So next to the trend, each neighbour's
-    /// receptions of the last 24 hours are held against what its usual SHARE of all direct receptions
-    /// would have given. Shares instead of counts, because the client is not always running: a day with
-    /// the PC switched off thins out every neighbour alike. A neighbour far below its share is marked,
-    /// for the tooltip only: its sending intervals may have changed, so it is a hint, not a verdict.
+    /// How the regularly heard direct neighbours are doing, judged by how often they are heard.
+    ///
+    /// The SNR trend only sees packets that arrive. A link that gets worse loses its weak packets
+    /// first, so the median SNR of what still comes through stays level or even rises (survivorship
+    /// bias), and a neighbour that has gone silent drops out of the trend altogether, which made the
+    /// picture look BETTER. So a reference set is kept: the nodes heard directly on most of the days
+    /// the client was listening during the last <see cref="MeshHealthThresholds.NeighborReferenceDays"/>
+    /// days. For each of them three numbers are held against each other:
+    ///   absolute: receptions per hour of LISTENING, last 24 hours against before. Is it heard less?
+    ///   relative: its share of all direct receptions. Does it behave differently from the rest?
+    ///   common:   all direct receptions per listening hour. Is everything heard less?
+    /// The shares alone (the first version) could not see a loss that hits all neighbours alike, and a
+    /// new busy node pushed everybody's share down. A neighbour is therefore judged by its absolute
+    /// rate, scaled by the common ratio: "lost" and "quiet" mean clearly worse than the common change
+    /// explains. A common drop is reported on its own.
+    /// Listening hours are hours with any radio reception or with a report of the own radio (the client
+    /// asks for its LocalStats every five minutes while connected), so a night with the PC switched off
+    /// thins out nobody.
     /// </summary>
-    private static void MarkQuietNeighbours(List<NeighborTrend> trends,
-        Dictionary<uint, List<(long ts, float val)>> rawData, long nowTs)
+    /// <returns>The reference set with states, the common ratio (null when it cannot be judged) and
+    /// the listening hours of the last 24.</returns>
+    public (List<NeighborAvailability> neighbours, float? commonRatio, int recentListeningHours)
+        GetNeighbourAvailability(Dictionary<uint, string> nodeNames, DateTime? nowUtc = null)
     {
-        long dayStart = nowTs - 86400L;
-        long recentTotal = 0, earlierTotal = 0, firstTs = long.MaxValue;
-        foreach (var pts in rawData.Values)
+        long nowTs    = ToUnix(nowUtc ?? DateTime.UtcNow);
+        long refSince = AnalysisSince(nowTs - MeshHealthThresholds.NeighborReferenceDays * 86400L);
+        var neighbours = new List<NeighborAvailability>();
+
+        // Hour buckets counted back from now: bucket 0 is the last 60 minutes, 0..23 the last 24 hours.
+        var listening = new HashSet<long>();
+        var perNode   = new Dictionary<uint, (int recent, int earlier, HashSet<long> days, long last)>();
+        using (var con = Open())
         {
-            foreach (var (ts, _) in pts)
+            using (var cmd = con.CreateCommand())
             {
-                if (ts >= dayStart) recentTotal++; else earlierTotal++;
-                if (ts < firstTs) firstTs = ts;
+                cmd.CommandText = $"SELECT node_id, ($now - timestamp) / 3600, COUNT(*), MAX(timestamp) FROM packet_rx " +
+                                  $"WHERE timestamp >= $s AND timestamp <= $now AND {DirectRxFilter} AND {OwnRx()} GROUP BY 1, 2";
+                cmd.Parameters.AddWithValue("$s", refSince);
+                cmd.Parameters.AddWithValue("$now", nowTs);
+                using var r = cmd.ExecuteReader();
+                while (r.Read())
+                {
+                    var nid = (uint)r.GetInt64(0);
+                    long bucket = r.GetInt64(1);
+                    int count = (int)r.GetInt64(2);
+                    if (!perNode.TryGetValue(nid, out var n)) n = (0, 0, new HashSet<long>(), 0);
+                    if (bucket < 24) n.recent += count;
+                    else { n.earlier += count; n.days.Add(bucket / 24); }
+                    n.last = Math.Max(n.last, r.GetInt64(3));
+                    perNode[nid] = n;
+                }
+            }
+            void AddHours(string sql)
+            {
+                using var cmd = con.CreateCommand();
+                cmd.CommandText = sql;
+                cmd.Parameters.AddWithValue("$s", refSince);
+                cmd.Parameters.AddWithValue("$now", nowTs);
+                cmd.Parameters.AddWithValue("$own", (long)OwnNodeId);
+                using var r = cmd.ExecuteReader();
+                while (r.Read()) listening.Add(r.GetInt64(0));
+            }
+            AddHours($"SELECT DISTINCT ($now - timestamp) / 3600 FROM packet_rx WHERE timestamp >= $s AND timestamp <= $now AND {RadioRxFilter} AND {OwnRx()}");
+            if (OwnNodeId != 0)
+            {
+                AddHours("SELECT DISTINCT ($now - timestamp) / 3600 FROM local_stats WHERE node_id = $own AND timestamp >= $s AND timestamp <= $now");
+                AddHours("SELECT DISTINCT ($now - timestamp) / 3600 FROM device_telemetry WHERE node_id = $own AND timestamp >= $s AND timestamp <= $now");
             }
         }
-        // Needs a usual picture (two days of history) and a day that was actually listened to.
-        if (recentTotal < MeshHealthThresholds.NeighborQuietMinRecentTotal
-            || earlierTotal < MeshHealthThresholds.NeighborQuietMinEarlierTotal
-            || dayStart - firstTs < 2 * 86400L) return;
 
-        foreach (var t in trends)
+        int recentHours   = listening.Count(b => b < 24);
+        int earlierHours  = listening.Count(b => b >= 24);
+        int listeningDays = listening.Where(b => b >= 24).Select(b => b / 24).Distinct().Count();
+        if (recentHours < MeshHealthThresholds.NeighborMinRecentListeningHours
+            || earlierHours < MeshHealthThresholds.NeighborMinEarlierListeningHours)
+            return (neighbours, null, recentHours);
+
+        long totalRecent  = perNode.Values.Sum(n => (long)n.recent);
+        long totalEarlier = perNode.Values.Sum(n => (long)n.earlier);
+        float? common = totalEarlier > 0
+            ? (totalRecent / (float)recentHours) / (totalEarlier / (float)earlierHours)
+            : null;
+        // What a drop shared by everybody explains. A rise explains nothing away.
+        float scale = common.HasValue ? Math.Min(1f, common.Value) : 1f;
+
+        foreach (var (nid, n) in perNode)
         {
-            var pts = rawData[t.NeighborId];
-            int recent  = pts.Count(p => p.ts >= dayStart);
-            int earlier = pts.Count - recent;
-            float expected = earlier / (float)earlierTotal * recentTotal;
-            t.RecentRx   = recent;
-            t.ExpectedRx = expected;
-            t.Quiet = expected >= MeshHealthThresholds.NeighborQuietMinExpected
-                      && recent < expected * MeshHealthThresholds.NeighborQuietRatio;
+            // Only stations that were regular before: a hiker heard once raises no alarm.
+            if (n.days.Count < MeshHealthThresholds.NeighborRegularMinDays
+                || n.days.Count < MeshHealthThresholds.NeighborRegularDayShare * listeningDays) continue;
+
+            float usual       = n.earlier / (float)earlierHours;
+            float expected    = usual * recentHours;
+            float expectedOwn = expected * scale;
+            var state = n.recent == 0 && expectedOwn >= MeshHealthThresholds.NeighborLostMinExpected
+                    ? NeighborAvailabilityState.Lost
+                : n.recent > 0 && expectedOwn >= MeshHealthThresholds.NeighborQuietMinExpected
+                               && n.recent < expectedOwn * MeshHealthThresholds.NeighborQuietRatio
+                    ? NeighborAvailabilityState.Quiet
+                : NeighborAvailabilityState.Regular;
+
+            nodeNames.TryGetValue(nid, out var name);
+            neighbours.Add(new NeighborAvailability
+            {
+                NodeId = nid, Name = name ?? $"!{nid:x8}", State = state,
+                RecentRx = n.recent, UsualPerHour = usual, RecentPerHour = n.recent / (float)recentHours,
+                ExpectedRx = expected, ExpectedGivenAll = expectedOwn,
+                ShareRatio = totalRecent > 0 && n.earlier > 0
+                    ? (n.recent / (float)totalRecent) / (n.earlier / (float)totalEarlier) : 0f,
+                HeardDays = n.days.Count, LastHeardUtc = DateTime.UnixEpoch.AddSeconds(n.last),
+            });
         }
+        neighbours = neighbours.OrderByDescending(a => a.State).ThenBy(a => a.RecentRx / Math.Max(1f, a.ExpectedRx)).ToList();
+        return (neighbours, common, recentHours);
     }
 
     private static float MedianOf(IEnumerable<float> values) => Median(values) ?? 0f;
@@ -2097,9 +2290,9 @@ ORDER BY bucket";
     /// long-term trend of this link and "neighbour" its short-term trend.
     /// </summary>
     public SignalAnalysisResult GetSignalAnalysis(
-        uint nodeId, int shortHours, int longDays, Dictionary<uint, string> nodeNames)
+        uint nodeId, int shortHours, int longDays, Dictionary<uint, string> nodeNames, DateTime? nowUtc = null)
     {
-        var trends = GetNeighborSnrTrends(nodeId, shortHours, longDays, nodeNames);
+        var trends = GetNeighborSnrTrends(nodeId, shortHours, longDays, nodeNames, nowUtc);
         var result = new SignalAnalysisResult { Trends = trends, TotalNeighbors = trends.Count };
 
         var shortValid = trends.Where(t => t.ShortValid).ToList();
@@ -2139,7 +2332,7 @@ ORDER BY bucket";
         {
             // The own radio as the firmware sees it (LocalStats). Also tells the antenna LED whether
             // a falling SNR comes with a rising noise floor.
-            result.Radio    = GetRadioHealth(longDays);
+            result.Radio    = GetRadioHealth(longDays, nowUtc);
             result.RadioLed = result.Radio.State;
 
             // LED 1: Weather — several neighbours falling at the same time in the short window.
@@ -2168,16 +2361,30 @@ ORDER BY bucket";
                     : median < MeshHealthThresholds.LongWarning && fallingShare >= MeshHealthThresholds.LongWarningShare ? LedState.Warning
                     : LedState.Good;
 
-                // Why is it falling? A noise floor that climbs along with it points to an interferer:
-                // the neighbours are as loud as before, the room got louder. A steady noise floor leaves
-                // the own side: antenna, cable, plug, position.
+                // Why is it falling? Three levels together say more than two: the SNR, the received
+                // level of the packets (RSSI) and the noise floor. SNR and noise floor alone cannot tell
+                // whether the neighbours are still as loud as before.
+                //   noise up                 -> more interference power
+                //   RSSI down, noise steady  -> attenuation: antenna, cable, plug or the path
+                //   RSSI down, noise down    -> the receive chain attenuates signal and noise alike
+                //   both steady              -> the levels do not show it
+                // A heuristic, not an assignment: RSSI and noise floor are not measured at the same moment.
+                var rssiSlopes = longValid.Where(t => t.RssiLongSlope.HasValue).Select(t => t.RssiLongSlope!.Value).ToList();
+                if (rssiSlopes.Count >= 2) result.MedianRssiSlope = MedianOf(rssiSlopes);
                 if (result.AntennaLed != LedState.Good)
                 {
                     float? noiseSlope = result.Radio.NoiseSlopePerDay;
-                    result.AntennaCause = !noiseSlope.HasValue ? SnrLossCause.Unknown
-                        : noiseSlope.Value >= Math.Max(MeshHealthThresholds.NoiseExplainsSlope, -median / 2f)
-                            ? SnrLossCause.Interference
-                            : SnrLossCause.OwnSide;
+                    float? rssiSlope  = result.MedianRssiSlope;
+                    bool noiseUp   = noiseSlope.HasValue && noiseSlope.Value >= Math.Max(MeshHealthThresholds.NoiseExplainsSlope, -median / 2f);
+                    bool noiseDown = noiseSlope.HasValue && noiseSlope.Value <= -MeshHealthThresholds.LevelFallingSlope;
+                    bool rssiDown  = rssiSlope.HasValue  && rssiSlope.Value  <= -MeshHealthThresholds.LevelFallingSlope;
+                    result.AntennaCause =
+                          noiseUp                              ? SnrLossCause.Interference
+                        : rssiDown && noiseDown                ? SnrLossCause.ReceiveChain
+                        : rssiDown                             ? SnrLossCause.OwnSide
+                        : noiseSlope.HasValue && rssiSlope.HasValue ? SnrLossCause.Unclear
+                        : noiseSlope.HasValue                  ? SnrLossCause.OwnSide      // no RSSI trend: as before
+                        : SnrLossCause.Unknown;
                 }
             }
 
@@ -2205,24 +2412,51 @@ ORDER BY bucket";
                     result.NeighborLed = LedState.Good;
                 }
             }
+
+            // Availability of the regular neighbours. A neighbour that has gone silent takes no part in
+            // the trends above any more; it must not make the LED greener by disappearing.
+            var (avail, common, recentHours) = GetNeighbourAvailability(nodeNames, nowUtc);
+            result.Neighbours           = avail;
+            result.CommonRxRatio        = common;
+            result.CommonRxDrop         = common.HasValue && common.Value < MeshHealthThresholds.CommonRxDropRatio;
+            result.RecentListeningHours = recentHours;
+            foreach (var t in trends)
+            {
+                var a = avail.FirstOrDefault(x => x.NodeId == t.NeighborId);
+                if (a == null) continue;
+                t.RecentRx = a.RecentRx; t.ExpectedRx = a.ExpectedGivenAll;
+                t.Quiet = a.State == NeighborAvailabilityState.Quiet;
+            }
+            var ledCut = (nowUtc ?? DateTime.UtcNow).AddDays(-MeshHealthThresholds.NeighborLostLedDays);
+            int lost = avail.Count(a => a.State == NeighborAvailabilityState.Lost && a.LastHeardUtc >= ledCut);
+            if (lost > 0)
+            {
+                var lostLed = lost >= 2 || lost > avail.Count * 0.25 ? LedState.Alert : LedState.Warning;
+                if (lostLed > result.NeighborLed) result.NeighborLed = lostLed;
+            }
         }
 
         // LED 4: Paths, from the traceroutes
-        var hop = GetHopCost(nodeId, longDays);
-        var (changes, comparisons) = GetRouteChanges(nodeId, longDays);
+        var hop = GetHopCost(nodeId, longDays, nowUtc);
+        var (changes, comparisons) = GetRouteChanges(nodeId, longDays, nowUtc);
         result.HopCost          = hop.Cost;
         result.HopSamples       = hop.Samples;
         result.HopMedianSnr     = hop.MedianSnr;
         result.HopMarginDb      = hop.MarginDb;
+        result.PathP10MarginDb     = hop.P10MarginDb;
+        result.WeakestLinkMarginDb = hop.WeakestMarginDb;
+        result.WeakestLinkObserver = hop.WeakestObserver;
+        result.WeakestLinkNeighbor = hop.WeakestNeighbor;
         result.RouteChanges     = changes;
         result.RouteComparisons = comparisons;
+        (result.TraceRequests, result.TraceAnswered) = GetTracerouteSuccess(longDays, nowUtc, nodeId);
         // Two or three comparisons say little: the share only counts from a handful on.
         float share = comparisons >= MeshHealthThresholds.PathChangeMinComparisons ? result.RouteChangeShare : 0f;
 
         if (hop.Samples == 0)
         {
             // No measured link SNR. Are there traceroutes at all?
-            if (CountTracerouteRows(nodeId, longDays) == 0)
+            if (CountTracerouteRows(nodeId, longDays, nowUtc) == 0)
                 result.PathLed = LedState.NoData;
             else
                 result.PathLed = share > MeshHealthThresholds.PathChangeWarningShare
@@ -2238,6 +2472,16 @@ ORDER BY bucket";
                            : LedState.Good;
         }
 
+        // What the cost of the answered traceroutes cannot show:
+        // links that regularly drop below the decoding limit, although the median looks fine …
+        if (hop.Samples >= MeshHealthThresholds.PathP10MinSamples && hop.P10MarginDb < 0f && result.PathLed < LedState.Warning)
+            result.PathLed = LedState.Warning;
+        // … and requests that never came back. Twenty good answers out of a hundred requests are not a good path.
+        if (result.TraceRequests >= MeshHealthThresholds.TracerouteMinRequests
+            && result.TraceAnswered < result.TraceRequests * MeshHealthThresholds.TracerouteSuccessWarning
+            && result.PathLed < LedState.Warning)
+            result.PathLed = LedState.Warning;
+
         return result;
     }
 
@@ -2245,9 +2489,9 @@ ORDER BY bucket";
     /// Returns the total number of traceroute rows (including direct-link sentinels) for a node.
     /// Used to distinguish "no data" from "data but no SNR".
     /// </summary>
-    public int CountTracerouteRows(uint myNodeId, int days)
+    public int CountTracerouteRows(uint myNodeId, int days, DateTime? nowUtc = null)
     {
-        long since = AnalysisSince(Since(days));
+        long since = AnalysisSince(Since(days, nowUtc));
         using var con = Open();
         using var cmd = con.CreateCommand();
         if (myNodeId == 0)
@@ -2270,7 +2514,12 @@ ORDER BY bucket";
     /// <param name="Samples">Measured link SNRs behind it (0 = no statement).</param>
     /// <param name="MedianSnr">Median SNR of these links in dB.</param>
     /// <param name="MarginDb">Median SNR above the decoding limit of the modem preset.</param>
-    public sealed record HopCostResult(float Cost, int Samples, float MedianSnr, float MarginDb);
+    /// <param name="P10MarginDb">Reserve of the weakest tenth of the readings: what the links regularly drop to.</param>
+    /// <param name="WeakestMarginDb">Reserve of the weakest single link (by its median).</param>
+    /// <param name="WeakestObserver">The node that heard on that link …</param>
+    /// <param name="WeakestNeighbor">… and the node it heard.</param>
+    public sealed record HopCostResult(float Cost, int Samples, float MedianSnr, float MarginDb,
+        float? P10MarginDb = null, float? WeakestMarginDb = null, uint WeakestObserver = 0, uint WeakestNeighbor = 0);
 
     /// <summary>
     /// Path cost from the link SNRs that traceroutes measured.
@@ -2285,9 +2534,9 @@ ORDER BY bucket";
     /// no unsteadiness.
     /// nodeId = 0: all links. Otherwise the links that touch this node.
     /// </summary>
-    public HopCostResult GetHopCost(uint nodeId, int days)
+    public HopCostResult GetHopCost(uint nodeId, int days, DateTime? nowUtc = null)
     {
-        long since = AnalysisSince(Since(days));
+        long since = AnalysisSince(Since(days, nowUtc));
 
         var byLink = new Dictionary<(long observer, long neighbor), List<float>>();
         using (var con = Open())
@@ -2321,7 +2570,13 @@ ORDER BY bucket";
 
         float level = Math.Clamp(1f - margin / MeshHealthThresholds.FullMarginDb, 0f, 1f);
         float cost  = 0.7f * level + 0.3f * Math.Min(1f, linkVariance / MeshHealthThresholds.FullLinkVariance);
-        return new HopCostResult(Math.Clamp(cost, 0f, 1f), all.Count, median, margin);
+
+        // A path is as good as its weakest link, and a median over many good links hides one bad one.
+        var sorted = all.OrderBy(v => v).ToList();
+        float p10 = sorted[(int)Math.Floor(0.1 * (sorted.Count - 1))];
+        var weakest = byLink.Select(kv => (kv.Key, median: Median(kv.Value) ?? 0f)).OrderBy(x => x.median).First();
+        return new HopCostResult(Math.Clamp(cost, 0f, 1f), all.Count, median, margin,
+            p10 - SnrLimitDb, weakest.median - SnrLimitDb, (uint)weakest.Key.observer, (uint)weakest.Key.neighbor);
     }
 
     /// <summary>
@@ -2334,9 +2589,9 @@ ORDER BY bucket";
     /// without a return leg is left out.
     /// nodeId = 0: all traceroutes. Otherwise those from or to this node.
     /// </summary>
-    public (int changes, int comparisons) GetRouteChanges(uint nodeId, int days)
+    public (int changes, int comparisons) GetRouteChanges(uint nodeId, int days, DateTime? nowUtc = null)
     {
-        long since = AnalysisSince(Since(days));
+        long since = AnalysisSince(Since(days, nowUtc));
 
         // One traceroute = (source, destination, request) → time and the relays of the way back
         var routes = new Dictionary<(long src, long dst, long req), (long ts, List<uint> relays, bool hasBack)>();
@@ -2396,9 +2651,12 @@ ORDER BY bucket";
     /// duty-cycle allowance of the region.
     ///
     /// The counters (packets received, bad, duplicate, relays, dropped) count since the node booted.
-    /// What matters is their increase between two readings; a counter that went down marks a reboot and
-    /// that pair is skipped, as is a pair more than two hours apart (the client was not connected and
-    /// cannot say when the packets came). The noise floor is compared with the node's own usual level,
+    /// What matters is their increase between two readings. A pair of readings is skipped when the
+    /// radio rebooted in between: its uptime fell back, or (older rows without uptime, and a 32-bit
+    /// counter that wrapped) a counter went down. A pair more than two hours apart is skipped too: the
+    /// client was not connected and cannot say when the packets came. So a reboot or a gap never
+    /// produces a negative or an inflated rate; the time that IS covered is reported with the result.
+    /// A field the firmware does not report is "unknown", not zero. The noise floor is compared with the node's own usual level,
     /// the median over the long window: what is normal differs from site to site and radio to radio.
     /// </summary>
     /// <param name="days">Window for the usual noise level and its trend.</param>
@@ -2412,22 +2670,24 @@ ORDER BY bucket";
         long since    = AnalysisSince(days <= 0 ? 0 : nowTs - days * 86400L);
         long winStart = nowTs - MeshHealthThresholds.RadioWindowHours * 3600L;
 
-        var rows = new List<(long ts, int? noise, long rx, long bad, long dupe, long relay, long canceled, long dropped)>();
+        var rows = new List<(long ts, int? noise, long rx, long bad, long dupe, long relay, long canceled, long dropped, long? uptime, long? heap)>();
         float? airUtil = null;
         using (var con = Open())
         {
             using (var cmd = con.CreateCommand())
             {
                 cmd.CommandText = @"
-SELECT timestamp, noise_floor, num_packets_rx, num_packets_rx_bad, num_rx_dupe, num_tx_relay, num_tx_relay_canceled, num_tx_dropped
+SELECT timestamp, noise_floor, num_packets_rx, num_packets_rx_bad, num_rx_dupe, num_tx_relay, num_tx_relay_canceled, num_tx_dropped,
+       uptime_seconds, heap_free_bytes
 FROM local_stats WHERE node_id = $n AND timestamp >= $s AND timestamp <= $now ORDER BY timestamp";
                 cmd.Parameters.AddWithValue("$n", (long)OwnNodeId);
                 cmd.Parameters.AddWithValue("$s", since);
                 cmd.Parameters.AddWithValue("$now", nowTs);
                 using var r = cmd.ExecuteReader();
                 long V(int i) => r.IsDBNull(i) ? 0 : r.GetInt64(i);
+                long? N(int i) => r.IsDBNull(i) ? null : r.GetInt64(i);
                 while (r.Read())
-                    rows.Add((r.GetInt64(0), r.IsDBNull(1) ? null : r.GetInt32(1), V(2), V(3), V(4), V(5), V(6), V(7)));
+                    rows.Add((r.GetInt64(0), r.IsDBNull(1) ? null : r.GetInt32(1), V(2), V(3), V(4), V(5), V(6), V(7), N(8), N(9)));
             }
             using (var cmd = con.CreateCommand())
             {
@@ -2443,25 +2703,46 @@ WHERE node_id = $n AND air_util_tx IS NOT NULL AND timestamp >= $w AND timestamp
             }
         }
 
+        if (rows.Count > 0)
+        {
+            radio.LastReportUtc = DateTime.UnixEpoch.AddSeconds(rows[^1].ts);
+            radio.HeapFreeBytes = rows[^1].heap;
+        }
+
         // ── Counters: what was added inside the current window ──
-        long rx = 0, bad = 0, dupe = 0, relay = 0, canceled = 0, dropped = 0;
+        long rx = 0, bad = 0, dupe = 0, relay = 0, canceled = 0, dropped = 0, covered = 0;
+        int reboots = 0;
         for (int i = 1; i < rows.Count; i++)
         {
             var a = rows[i - 1];
             var b = rows[i];
+            bool rebooted = (a.uptime.HasValue && b.uptime.HasValue && b.uptime.Value < a.uptime.Value)
+                         || b.rx < a.rx || b.bad < a.bad || b.dupe < a.dupe || b.relay < a.relay
+                         || b.canceled < a.canceled || b.dropped < a.dropped;
+            if (rebooted && b.ts >= nowTs - 86400) reboots++;
             if (b.ts < winStart) continue;
-            if (b.ts - a.ts > 2 * 3600) continue;
-            if (b.rx < a.rx || b.bad < a.bad || b.dupe < a.dupe || b.relay < a.relay
-                || b.canceled < a.canceled || b.dropped < a.dropped) continue;      // reboot
+            if (b.ts - a.ts > 2 * 3600) continue;      // a gap: the client was not connected
+            if (rebooted) continue;
             rx += b.rx - a.rx; bad += b.bad - a.bad; dupe += b.dupe - a.dupe;
             relay += b.relay - a.relay; canceled += b.canceled - a.canceled; dropped += b.dropped - a.dropped;
+            covered += b.ts - a.ts;
+        }
+        radio.Reboots24h   = reboots;
+        radio.CoveredHours = covered / 3600f;
+        // Dropped transmissions are judged from the first one on, whatever the packet count: a full
+        // transmit queue on a quiet channel is still a full transmit queue.
+        if (covered > 0)
+        {
+            radio.TxDropped        = (int)Math.Min(int.MaxValue, dropped);
+            radio.TxDroppedPerHour = dropped / radio.CoveredHours;
         }
         if (rx >= MeshHealthThresholds.RadioMinPackets)
         {
             radio.PacketsRx        = (int)Math.Min(int.MaxValue, rx);
             radio.BadSharePercent  = 100f * bad / rx;
-            radio.DupeSharePercent = 100f * dupe / rx;
-            radio.TxDropped        = (int)Math.Min(int.MaxValue, dropped);
+            // A firmware that never reports duplicates leaves the counter at zero for ever. In a mesh
+            // that is no reading of "none", it is "not reported".
+            if (rows.Any(x => x.dupe > 0)) radio.DupeSharePercent = 100f * dupe / rx;
             if (relay + canceled > 0)
                 radio.RelayCanceledSharePercent = 100f * canceled / (relay + canceled);
         }
@@ -2484,8 +2765,8 @@ WHERE node_id = $n AND air_util_tx IS NOT NULL AND timestamp >= $w AND timestamp
             states.Add(badShare > MeshHealthThresholds.BadShareAlert   ? LedState.Alert
                      : badShare > MeshHealthThresholds.BadShareWarning ? LedState.Warning
                      : LedState.Good);
-            if (radio.TxDropped > 0) states.Add(LedState.Warning);
         }
+        if (radio.TxDropped > 0) states.Add(LedState.Warning);
         if (radio.NoiseRiseDb is float rise)
             states.Add(rise >= MeshHealthThresholds.NoiseRiseAlert   ? LedState.Alert
                      : rise >= MeshHealthThresholds.NoiseRiseWarning ? LedState.Warning
@@ -2643,11 +2924,17 @@ WHERE node_id = $n AND air_util_tx IS NOT NULL AND timestamp >= $w AND timestamp
         var rx = GetReceptionRate(days, 2, nowUtc);
 
         // 2. Channel utilization where it matters for us: our own node and the nodes our radio hears
-        //    directly, each with its latest reading, and only readings that are still fresh. A node far
-        //    away that reached us over MQTT measures a different channel.
+        //    directly, and only readings that are still fresh. A node far away that reached us over MQTT
+        //    measures a different channel.
+        //    A reading covers about one minute (the firmware sums six ten-second slots) and a node
+        //    reports one every quarter of an hour or less often. Taking each node's LATEST reading let a
+        //    single busy minute stand for three hours. So each node counts with the MEDIAN of its
+        //    readings in the window; the peak and the age of the last reading are kept for the tooltip.
         var relevant = new HashSet<uint>();
         if (OwnNodeId != 0) relevant.Add(OwnNodeId);
         var chanUtilPerNode = new List<(uint nodeId, float cu)>();
+        var chanReadings = new Dictionary<uint, List<(long ts, float cu)>>();
+        var chanNodes = new List<ChannelUtilNode>();
         using (var con = Open())
         {
             using (var cmd = con.CreateCommand())
@@ -2659,12 +2946,11 @@ WHERE node_id = $n AND air_util_tx IS NOT NULL AND timestamp >= $w AND timestamp
             }
             using (var cmd = con.CreateCommand())
             {
-                // SQLite: the bare column of a MAX() query comes from the row holding the maximum.
                 cmd.CommandText = @"
-SELECT node_id, channel_utilization, MAX(timestamp)
+SELECT node_id, timestamp, channel_utilization
 FROM device_telemetry
 WHERE channel_utilization IS NOT NULL AND timestamp >= $recent AND timestamp <= $now
-GROUP BY node_id";
+ORDER BY node_id, timestamp";
                 cmd.Parameters.AddWithValue("$recent", nowTs - ChannelUtilMaxAgeHours * 3600L);
                 cmd.Parameters.AddWithValue("$now", nowTs);
                 using var r = cmd.ExecuteReader();
@@ -2672,10 +2958,19 @@ GROUP BY node_id";
                 {
                     var nid = (uint)r.GetInt64(0);
                     if (!relevant.Contains(nid)) continue;
-                    chanUtilPerNode.Add((nid, Math.Clamp((float)r.GetDouble(1), 0f, 100f)));
+                    if (!chanReadings.TryGetValue(nid, out var list)) chanReadings[nid] = list = new List<(long, float)>();
+                    list.Add((r.GetInt64(1), Math.Clamp((float)r.GetDouble(2), 0f, 100f)));
                 }
             }
         }
+        foreach (var (nid, list) in chanReadings)
+        {
+            float med = Median(list.Select(x => x.cu)) ?? 0f;
+            chanUtilPerNode.Add((nid, med));
+            chanNodes.Add(new ChannelUtilNode(nid, med, list.Max(x => x.cu), list.Count,
+                (int)Math.Max(0, (nowTs - list[^1].ts) / 60)));
+        }
+        chanNodes = chanNodes.OrderByDescending(n => n.Median).ToList();
         // What the value stands on: how long this node has been recorded (inside the current analysis
         // period) and how many direct neighbours the window holds. Two nodes with the same score and the
         // same coverage can rest on one day with two neighbours or on months with thirty.
@@ -2694,13 +2989,16 @@ GROUP BY node_id";
         float channelUtil = chanKnown ? chanUtilPerNode.Average(x => x.cu) : 0f;
 
         // 3. Paths: link quality and share of changed paths over all recorded traceroutes
-        var hop = GetHopCost(0, days);
-        var (changes, comparisons) = GetRouteChanges(0, days);
+        var hop = GetHopCost(0, days, nowUtc);
+        var (changes, comparisons) = GetRouteChanges(0, days, nowUtc);
         float changeShare = comparisons > 0 ? changes / (float)comparisons : 0f;
-        bool  routesKnown = comparisons > 0 || CountTracerouteRows(0, days) > 0;
+        bool  routesKnown = comparisons > 0 || CountTracerouteRows(0, days, nowUtc) > 0;
 
         // 4. The own radio and its transmit airtime
         var radio = GetRadioHealth(days, nowUtc);
+
+        // 5. Traceroutes asked for and answered
+        var (traceRequests, traceAnswered) = GetTracerouteSuccess(days, nowUtc);
 
         // Score: 100 = perfect. Each part is a penalty between 0 and 1 with a weight; only parts with
         // data take part.
@@ -2729,10 +3027,57 @@ GROUP BY node_id";
             ? Math.Clamp(100f * (1f - parts.Sum(p => p.weight * p.penalty) / parts.Sum(p => p.weight)), 0f, 100f)
             : 0f;
 
-        var state = !hasData                                  ? LedState.NoData
-                  : score > MeshHealthThresholds.ScoreGood    ? LedState.Good
-                  : score > MeshHealthThresholds.ScoreWarning ? LedState.Warning
-                  : LedState.Alert;
+        var scoreState = !hasData                                  ? LedState.NoData
+                       : score > MeshHealthThresholds.ScoreGood    ? LedState.Good
+                       : score > MeshHealthThresholds.ScoreWarning ? LedState.Warning
+                       : LedState.Alert;
+
+        // ── Conditions that take precedence over the score ──
+        // The score is a weighted mean. A radio that hears nothing at all has an idle channel, no bad
+        // packets and little airtime of its own: with the reception part at zero the mean still came to
+        // 75 % and a green LED. A critical single condition must not be averaged away by the rest, so
+        // it is named on its own and the LED is never better than its severity. The score stays what it
+        // is, a figure to compare over time.
+        var issues = new List<HealthIssue>();
+        if (rx.Known && rx.Score <= MeshHealthThresholds.RxCritical)
+            issues.Add(new HealthIssue("StrIssueReceptionLost", LedState.Alert, new object[] { rx.CurrentPerHour, rx.Expected }));
+        if (radio.DutyShare is float dutyNow && dutyNow >= MeshHealthThresholds.DutyAlertShare)
+            issues.Add(new HealthIssue("StrIssueDutyLimit", LedState.Alert, new object[] { radio.AirUtilTx ?? 0f, radio.DutyCyclePercent }));
+        if (radio.TxDropped > 0)
+            issues.Add(new HealthIssue("StrIssueTxQueue", LedState.Warning, new object[] { radio.TxDropped, radio.CoveredHours }));
+        var state = issues.Count > 0 && issues.Max(i => i.Severity) > scoreState ? issues.Max(i => i.Severity) : scoreState;
+
+        // ── Diagnosis hints: readings that only mean something together ──
+        // They colour nothing and claim nothing: each names what the combination points to.
+        var hints = new List<HealthHint>();
+        if (radio.BadSharePercent is float badNow && badNow > MeshHealthThresholds.BadShareWarning && chanKnown)
+            hints.Add(channelUtil >= MeshHealthThresholds.CollisionChannelUtil
+                ? new HealthHint("StrHintCollisions", new object[] { badNow, channelUtil })
+                : new HealthHint("StrHintBadWithoutLoad", new object[] { badNow, channelUtil }));
+        if (radio.TxDropped > 0 && ((radio.DutyShare ?? 0f) >= MeshHealthThresholds.DutyPoliteShare || (radio.AirUtilTx ?? 0f) >= 5f))
+            hints.Add(new HealthHint("StrHintRelayOverload", new object[] { radio.TxDropped, radio.AirUtilTx ?? 0f }));
+        if (traceRequests >= MeshHealthThresholds.TracerouteMinRequests
+            && traceAnswered < traceRequests * MeshHealthThresholds.TracerouteSuccessWarning
+            && (!rx.Known || rx.Score >= MeshHealthThresholds.RxTolerance)
+            && (hop.Samples == 0 || hop.Cost <= MeshHealthThresholds.PathWarning))
+            hints.Add(new HealthHint("StrHintRemoteMesh", new object[] { traceAnswered, traceRequests }));
+        if (rx.Known && rx.Score < MeshHealthThresholds.RxLow)
+        {
+            // Does MQTT hide it? The radio side is thin while the broker delivers as much as ever.
+            float? mqtt = MqttRateRatio(since, nowTs);
+            if (mqtt >= 0.7f)
+                hints.Add(new HealthHint("StrHintMqttMasks", new object[] { rx.Score * 100f, mqtt.Value * 100f }));
+        }
+        if (radio.Reboots24h >= MeshHealthThresholds.RebootHintCount)
+            hints.Add(new HealthHint("StrHintReboots", new object[] { radio.Reboots24h }));
+
+        // While the radio transmits it hears nothing (half duplex). With noticeable airtime of its own,
+        // also relate the receptions to the time it could listen at all. An approximation: switching
+        // times are not in it.
+        float? rxTxCorrected = rx.HasCurrent && radio.AirUtilTx is float txNow
+                               && txNow >= MeshHealthThresholds.TxCorrectionMinPercent && txNow < 100f
+            ? rx.CurrentPerHour / (1f - txNow / 100f)
+            : null;
 
         var inv = System.Globalization.CultureInfo.InvariantCulture;
         var ordered = chanUtilPerNode.OrderByDescending(x => x.cu).ToList();
@@ -2767,8 +3112,46 @@ GROUP BY node_id";
             ChannelUtilKnown     = chanKnown,
             ChannelUtilNodeCount = ordered.Count,
             ChannelUtilDetail    = string.Join("\n  ", ordered.Take(5).Select(x => $"!{x.nodeId:x8} = {x.cu.ToString("F1", inv)}%")),
+            ChannelUtilNodes     = chanNodes,
             Radio                = radio,
+            ScoreState           = scoreState,
+            Issues               = issues,
+            Hints                = hints,
+            RxPerHourTxCorrected = rxTxCorrected,
+            PathP10MarginDb      = hop.P10MarginDb,
+            WeakestLinkMarginDb  = hop.WeakestMarginDb,
+            WeakestLinkObserver  = hop.WeakestObserver,
+            WeakestLinkNeighbor  = hop.WeakestNeighbor,
+            TraceRequests        = traceRequests,
+            TraceAnswered        = traceAnswered,
         };
+    }
+
+    /// <summary>Packets from the MQTT broker per hour in the last two hours against the usual hourly
+    /// count before (median over the hours that had any). Null when there is no usual level.</summary>
+    private float? MqttRateRatio(long since, long nowTs)
+    {
+        long winStart = nowTs - 2 * 3600L;
+        var hourly = new List<float>();
+        long current = 0;
+        using var con = Open();
+        using (var cmd = con.CreateCommand())
+        {
+            cmd.CommandText = $"SELECT timestamp / 3600, COUNT(*) FROM packet_rx WHERE timestamp >= $s AND timestamp < $w AND via_mqtt = 1 AND {OwnRx()} GROUP BY 1";
+            cmd.Parameters.AddWithValue("$s", since);
+            cmd.Parameters.AddWithValue("$w", winStart);
+            using var r = cmd.ExecuteReader();
+            while (r.Read()) hourly.Add(r.GetInt64(1));
+        }
+        using (var cmd = con.CreateCommand())
+        {
+            cmd.CommandText = $"SELECT COUNT(*) FROM packet_rx WHERE timestamp >= $w AND timestamp <= $now AND via_mqtt = 1 AND {OwnRx()}";
+            cmd.Parameters.AddWithValue("$w", winStart);
+            cmd.Parameters.AddWithValue("$now", nowTs);
+            current = cmd.ExecuteScalar() is long c ? c : 0;
+        }
+        float usual = Median(hourly) ?? 0f;
+        return usual >= 5f ? (current / 2f) / usual : null;
     }
 
     /// <summary>Every node id that has rows in one of the telemetry tables.</summary>
@@ -3029,6 +3412,8 @@ AND timestamp >= $s AND battery_percent IS NOT NULL";
                 changed += Exec($"UPDATE {table} SET node_id = $new WHERE node_id = $old");
             changed += Exec("UPDATE packet_rx SET rx_node = $new WHERE rx_node = $old");
             changed += Exec("UPDATE radio_settings_log SET own_node = $new WHERE own_node = $old");
+            changed += Exec("UPDATE OR IGNORE traceroute_requests SET source_node = $new WHERE source_node = $old");
+            changed += Exec("UPDATE traceroute_requests SET dest_node = $new WHERE dest_node = $old");
             foreach (var col in new[] { "source_node_id", "dest_node_id", "node_id" })
                 changed += Exec($"UPDATE traceroute_hops SET {col} = $new WHERE {col} = $old");
             foreach (var col in new[] { "observer", "neighbor" })
@@ -3146,8 +3531,8 @@ AND timestamp >= $s AND battery_percent IS NOT NULL";
     private static DateTime FromUnix(long unix)
         => DateTime.UnixEpoch.AddSeconds(unix).ToLocalTime();
 
-    private long Since(int days)
-        => days <= 0 ? 0 : ToUnix(DateTime.UtcNow.AddDays(-days));
+    private long Since(int days, DateTime? nowUtc = null)
+        => days <= 0 ? 0 : ToUnix((nowUtc ?? DateTime.UtcNow).AddDays(-days));
 
     private bool IsDay(long unixTs)
         => SunriseSunsetService.IsDay(DateTime.UnixEpoch.AddSeconds(unixTs), Latitude, Longitude);

@@ -17,6 +17,11 @@ public class TracerouteHopItem
     public TraceSegmentKind Segment { get; set; } = TraceSegmentKind.Rf;
     public bool IsMqttBridge => Segment is TraceSegmentKind.MqttConfirmed or TraceSegmentKind.MqttSuspected;
     public bool IsUnknownSegment => Segment == TraceSegmentKind.Unknown;
+    /// <summary>SNR of the link into this hop in dB, null without a radio reading.</summary>
+    public float? SnrDb { get; set; }
+    /// <summary>The link into this hop has the smallest reserve of the whole traceroute: a path is as
+    /// good as its weakest segment.</summary>
+    public bool IsWeakest { get; set; }
     public bool HasPosition { get; set; } = false;
     public double? Latitude { get; set; }
     public double? Longitude { get; set; }

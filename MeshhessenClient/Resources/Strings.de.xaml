@@ -761,7 +761,7 @@
     <sys:String x:Key="StrRfHeardTooltip">Per Funk gehört (beliebige Hop-Zahl, auf dem aktuellen LoRa-Slot, laut Gerät) – kein Beleg für eine Direktverbindung</sys:String>
     <sys:String x:Key="StrChannelAeadTooltip">AEAD-Kanal (AES-CCM, authentifiziert, Firmware 2.8, experimentell) – alle Nodes auf dem Kanal müssen AEAD aktiviert haben</sys:String>
     <sys:String x:Key="StrRadiationSievert">Strahlung in µSv/h anzeigen (statt µR/h)</sys:String>
-    <sys:String x:Key="StrRadiationSievertTip">Umrechnung 1 µSv/h = 100 µR/h. Gilt für Karten-Infoboxen und Dashboard; gespeichert wird weiter in µR/h.</sys:String>
+    <sys:String x:Key="StrRadiationSievertTip">Umgerechnet wird mit 100 µR/h je µSv/h. Das ist eine grobe Näherung, die von Strahlungsart und Energie abhängt. Gilt für Karten-Infoboxen und Dashboard; gespeichert wird weiter in µR/h.</sys:String>
 
     <!-- Security: packet signature policy (FW 2.8) -->
     <sys:String x:Key="StrSecSignaturePolicy">Paket-Signaturen (Firmware 2.8)</sys:String>
@@ -2002,7 +2002,7 @@ Grün ≤15% | Gelb 15–25% | Rot &gt;25% | Grau = keine Airtime-Daten</sys:Str
     <sys:String x:Key="StrRadioNoiseNoBase">Grundrauschen: {0:0} dBm (noch kein üblicher Wert zum Vergleich)</sys:String>
     <sys:String x:Key="StrRadioDupes">Mehrfach gehört: {0:0} % der Pakete (mehrere Weiterleiter in Reichweite; ein hoher Anteil heißt auch, dass mehr weitergeleitet wird als nötig)</sys:String>
     <sys:String x:Key="StrRadioRelayCanceled">Abgebrochene Weiterleitungen: {0:0} % (ein anderer Node war schneller; bei Router-Rollen immer 0)</sys:String>
-    <sys:String x:Key="StrRadioTxDropped">Verworfene Sendungen: {0}</sys:String>
+    <sys:String x:Key="StrRadioTxDropped">Verworfene Sendungen: {0} in {1:0.#} h, weil die Sendewarteschlange voll war ({2:0.#} pro Stunde)</sys:String>
     <sys:String x:Key="StrRadioDuty">Eigene Sendezeit: {0:0.0} % bei erlaubten {1:0.#} % pro Stunde</sys:String>
     <sys:String x:Key="StrRadioAirNoLimit">Eigene Sendezeit: {0:0.0} % (keine Duty-Cycle-Grenze in dieser Region)</sys:String>
     <sys:String x:Key="StrPathLinks">Funkstrecken: Median {0:0.0} dB, das sind {1:0.0} dB über der Dekodiergrenze von {2:0.0} dB (Messungen: {3})</sys:String>
@@ -2010,8 +2010,8 @@ Grün ≤15% | Gelb 15–25% | Rot &gt;25% | Grau = keine Airtime-Daten</sys:Str
     <sys:String x:Key="StrPathChanges">Wegwechsel: {0} von {1} aufeinanderfolgenden Traceroutes ({2:0} %)</sys:String>
     <sys:String x:Key="StrPathChangesUnknown">Wegwechsel: noch kein Vergleich möglich</sys:String>
     <sys:String x:Key="StrLedAntennaCauseInterference">Das Grundrauschen ist im selben Zeitraum gestiegen ({0:+0.00} dB/Tag). Das spricht für eine Störquelle in der Nähe und gegen die Antenne. Ein Nachweis ist es nicht.</sys:String>
-    <sys:String x:Key="StrLedAntennaCauseOwnSide">Das Grundrauschen ist unverändert. Das spricht gegen eine Störquelle: Antenne, Kabel, Stecker und Standort prüfen. Auch Bewuchs im Weg oder geänderte Ausbreitung kommen in Frage.</sys:String>
-    <sys:String x:Key="StrLedAntennaCauseUnknown">Ob Störquelle oder Antenne, lässt sich ohne Grundrauschen-Werte des Funkgeräts nicht sagen.</sys:String>
+    <sys:String x:Key="StrLedAntennaCauseOwnSide">Das Grundrauschen ist unverändert, das spricht gegen eine Störquelle. Ein Trend des Empfangspegels liegt nicht vor. Antenne, Kabel, Stecker und Standort prüfen; auch Bewuchs im Weg oder geänderte Ausbreitung kommen in Frage.</sys:String>
+    <sys:String x:Key="StrLedAntennaCauseUnknown">Ob Störquelle, Dämpfung oder Empfangsanlage, lässt sich ohne Grundrauschen-Werte und ohne Trend des Empfangspegels nicht sagen.</sys:String>
 
     <!-- DM / Channel / Port strings -->
     <sys:String x:Key="StrNoDmToSelf">Sie können keine DM an sich selbst senden.</sys:String>
@@ -2645,8 +2645,38 @@ Endgültig fortfahren?</sys:String>
     <sys:String x:Key="StrVirtualNodeSecurityHint">Nur in einem Netz nutzen, dem du vertraust. Der Virtual Node spricht das Meshtastic-Protokoll, und das kennt weder Anmeldung noch Verschlüsselung der Verbindung. Wer den Port erreicht, liest Nachrichten samt Direktnachrichten mit, sendet im Namen deines Nodes und erhält dessen Konfiguration mit Kanalschlüsseln und privatem Schlüssel. Den Port nicht ins Internet freigeben; die Firewall-Regel auf das eigene Netz begrenzen.</sys:String>
     <sys:String x:Key="StrTrViaMqttOnTheWayTip">Die Antwort ist auf ihrem Weg irgendwo über MQTT gelaufen. Bei deinem Node kam sie per Funk an.</sys:String>
     <sys:String x:Key="StrTrViaMqttUnknownTip">Die Antwort ist auf ihrem Weg irgendwo über MQTT gelaufen. Wo, meldet diese Firmware nicht.</sys:String>
-    <sys:String x:Key="StrMeshSumBasis">Datenbasis: Aufzeichnung über {0:0.#} Tage, {1} direkte Nachbarn im Fenster</sys:String>
+    <sys:String x:Key="StrMeshSumBasis">Datenbasis: Aufzeichnung über {0:0.#} Tage, direkte Nachbarn im Fenster: {1}</sys:String>
     <sys:String x:Key="StrMeshSumSince">Ausgewertet wird erst ab {0:g}: Da hat der Node andere Funkeinstellungen bekommen, ältere Werte sind nicht vergleichbar.</sys:String>
     <sys:String x:Key="StrLedNeighborQuietIntro">Seltener gehört als üblich (der SNR-Trend sieht nur Pakete, die ankommen):</sys:String>
     <sys:String x:Key="StrLedNeighborQuietLine">{0}: {1} Empfänge in 24 h, üblich wären etwa {2:0}</sys:String>
+    <sys:String x:Key="StrPathWeakest">Schwächste Strecke: {0}, Reserve {1:0.0} dB. Schwächstes Zehntel aller Messungen: {2:0.0} dB Reserve</sys:String>
+    <sys:String x:Key="StrPathTraceSuccess">Traceroutes: {0} von {1} beantwortet ({2:0} %). Ohne Antwort heißt nicht, dass die Anfrage das Ziel nicht erreicht hat</sys:String>
+    <sys:String x:Key="StrRadioReboots">Neustarts des Funkgeräts in 24 h: {0}</sys:String>
+    <sys:String x:Key="StrRadioAge">Stand: letzte Meldung des Funkgeräts vor {0:0} min</sys:String>
+    <sys:String x:Key="StrRadioAgeStale">Veraltet: letzte Meldung des Funkgeräts vor {0:0} min. Die Werte oben gelten für damals</sys:String>
+    <sys:String x:Key="StrLedAntennaCauseAttenuation">Der Empfangspegel (RSSI) ist mitgefallen ({0:+0.00} dB/Tag), das Grundrauschen nicht. Das spricht für Dämpfung: Antenne, Kabel, Stecker oder der Ausbreitungsweg. Ein Hinweis, keine Diagnose.</sys:String>
+    <sys:String x:Key="StrLedAntennaCauseReceiveChain">Empfangspegel ({0:+0.00} dB/Tag) und Grundrauschen ({1:+0.00} dB/Tag) sind beide gefallen. Das spricht für die Empfangsanlage selbst: Antenne, Kabel oder Vorverstärker dämpfen Nutzsignal und Rauschen gemeinsam. Ein Hinweis, keine Diagnose.</sys:String>
+    <sys:String x:Key="StrLedAntennaCauseUnclear">Empfangspegel und Grundrauschen sind unverändert. Aus den Pegeln lässt sich die Ursache nicht ablesen: In Frage kommen eine zeitweise Störung, eine Frequenzabweichung oder Messunsicherheit.</sys:String>
+    <sys:String x:Key="StrMeshSumRxTxCorrected">Bezogen auf die Zeit, in der das Funkgerät hören konnte: {0:0.0} Pakete/h. Es sendet {1:0.#} % der Zeit und hört dabei nichts</sys:String>
+    <sys:String x:Key="StrMeshSumChanNode">{0} = {1:0.0} % (Median aus {2} Meldungen, letzte vor {3} min)</sys:String>
+    <sys:String x:Key="StrMeshSumChanPeak">, Spitze {0:0} %</sys:String>
+    <sys:String x:Key="StrMeshSumHints">Hinweise aus der Kombination der Werte:</sys:String>
+    <sys:String x:Key="StrLedNeighborLostIntro">Funkkontakt verloren (bisher regelmäßig gehört, in den letzten 24 h gar nicht):</sys:String>
+    <sys:String x:Key="StrLedNeighborLostLine">{0}: zuletzt gehört {1:g}, erwartet wären etwa {2:0} Empfänge</sys:String>
+    <sys:String x:Key="StrLedNeighborCommonDrop">Alle Nachbarn zusammen werden seltener gehört: {0:0} % der üblichen Rate. Das spricht für ein gemeinsames Empfangsproblem und nicht für einzelne Strecken.</sys:String>
+    <sys:String x:Key="StrIssueReceptionLost">Kritisch: Funkempfang ausgefallen. Aktuell {0:0.0} Pakete/h, üblich sind {1:0.0}. Der Wert darüber gleicht das nicht aus.</sys:String>
+    <sys:String x:Key="StrIssueDutyLimit">Kritisch: eigene Sendezeit an der Duty-Cycle-Grenze ({0:0.0} % von erlaubten {1:0.#} %).</sys:String>
+    <sys:String x:Key="StrIssueTxQueue">Sendewarteschlange läuft über: {0} verworfene Pakete in {1:0.#} h.</sys:String>
+    <sys:String x:Key="StrHintCollisions">{0:0} % fehlerhafte Pakete bei {1:0} % Kanalauslastung: wahrscheinlich Kollisionen.</sys:String>
+    <sys:String x:Key="StrHintBadWithoutLoad">{0:0} % fehlerhafte Pakete bei nur {1:0} % Kanalauslastung: Kollisionen erklären das kaum. In Frage kommen schwache Signale, eine Störquelle oder der Empfänger.</sys:String>
+    <sys:String x:Key="StrHintRelayOverload">{0} verworfene Sendungen bei {1:0.#} % eigener Sendezeit: Der Node ist als Weiterleiter möglicherweise überlastet.</sys:String>
+    <sys:String x:Key="StrHintRemoteMesh">Nur {0} von {1} Traceroutes beantwortet, der eigene Empfang ist unauffällig: Das Problem liegt eher in entfernten Abschnitten des Meshes oder am Ziel.</sys:String>
+    <sys:String x:Key="StrHintMqttMasks">Über Funk kommen {0:0} % der üblichen Pakete, über MQTT {1:0} %: Der Node hängt gerade am MQTT-Weg.</sys:String>
+    <sys:String x:Key="StrHintReboots">Das Funkgerät ist in 24 Stunden {0}-mal neu gestartet: Stromversorgung prüfen.</sys:String>
+    <sys:String x:Key="StrTrReserveSummary">Reserve über der Dekodiergrenze: Median {0:0.0} dB, schwächste Teilstrecke {1:0.0} dB (zu {2}). Grenzwertig unter 5 dB: {3}. Ohne Messwert: {4} von {5} Teilstrecken.</sys:String>
+    <sys:String x:Key="StrTrReserveTip">{0:0.0} dB Reserve über der Dekodiergrenze des Modem-Presets</sys:String>
+    <sys:String x:Key="StrTrReserveWeakestTip">Schwächste Teilstrecke dieses Traceroutes: {0:0.0} dB Reserve über der Dekodiergrenze. Ein Weg ist so gut wie seine schwächste Teilstrecke.</sys:String>
+    <sys:String x:Key="StrRfDirMeasured">{0:F1} dB · gemessen {1:dd.MM. HH:mm} ({2})</sys:String>
+    <sys:String x:Key="StrRfDirReported">{0:F1} dB · gemeldet {1:dd.MM. HH:mm} ({2}; der Messzeitpunkt ist nicht bekannt)</sys:String>
+    <sys:String x:Key="StrLedAntennaCauseLevelOnly">Der Empfangspegel (RSSI) ist mitgefallen ({0:+0.00} dB/Tag). Ein Grundrauschen-Wert liegt nicht vor. Das spricht für Dämpfung oder die Empfangsanlage: Antenne, Kabel, Stecker oder der Ausbreitungsweg. Ohne Grundrauschen lässt sich das nicht weiter trennen. Ein Hinweis, keine Diagnose.</sys:String>
 </ResourceDictionary>

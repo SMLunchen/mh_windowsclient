@@ -761,7 +761,7 @@
     <sys:String x:Key="StrRfHeardTooltip">Heard over the radio (any hop count, on the current LoRa slot, per the device) – not proof of a direct link</sys:String>
     <sys:String x:Key="StrChannelAeadTooltip">AEAD channel (AES-CCM, authenticated, firmware 2.8, experimental) – every node on the channel must have AEAD enabled</sys:String>
     <sys:String x:Key="StrRadiationSievert">Show radiation in µSv/h (instead of µR/h)</sys:String>
-    <sys:String x:Key="StrRadiationSievertTip">Conversion 1 µSv/h = 100 µR/h. Applies to map info boxes and the dashboard; storage stays in µR/h.</sys:String>
+    <sys:String x:Key="StrRadiationSievertTip">Converted at 100 µR/h per µSv/h. That is a rough approximation that depends on the kind of radiation and its energy. Applies to map info boxes and the dashboard; storage stays in µR/h.</sys:String>
 
     <!-- Security: packet signature policy (FW 2.8) -->
     <sys:String x:Key="StrSecSignaturePolicy">Packet Signatures (firmware 2.8)</sys:String>
@@ -2002,7 +2002,7 @@ Green ≤15% | Yellow 15–25% | Red &gt;25% | Gray = no airtime data</sys:Strin
     <sys:String x:Key="StrRadioNoiseNoBase">Noise floor: {0:0} dBm (no usual value to compare with yet)</sys:String>
     <sys:String x:Key="StrRadioDupes">Heard more than once: {0:0} % of the packets (several relays in reach; a high share also means more is relayed than needed)</sys:String>
     <sys:String x:Key="StrRadioRelayCanceled">Cancelled relays: {0:0} % (another node was faster; always 0 for router roles)</sys:String>
-    <sys:String x:Key="StrRadioTxDropped">Dropped transmissions: {0}</sys:String>
+    <sys:String x:Key="StrRadioTxDropped">Dropped transmissions: {0} in {1:0.#} h because the transmit queue was full ({2:0.#} per hour)</sys:String>
     <sys:String x:Key="StrRadioDuty">Own transmit airtime: {0:0.0} % of an allowed {1:0.#} % per hour</sys:String>
     <sys:String x:Key="StrRadioAirNoLimit">Own transmit airtime: {0:0.0} % (no duty-cycle limit in this region)</sys:String>
     <sys:String x:Key="StrPathLinks">Radio links: median {0:0.0} dB, that is {1:0.0} dB above the decoding limit of {2:0.0} dB (readings: {3})</sys:String>
@@ -2010,8 +2010,8 @@ Green ≤15% | Yellow 15–25% | Red &gt;25% | Gray = no airtime data</sys:Strin
     <sys:String x:Key="StrPathChanges">Path changes: {0} of {1} consecutive traceroutes ({2:0} %)</sys:String>
     <sys:String x:Key="StrPathChangesUnknown">Path changes: no comparison possible yet</sys:String>
     <sys:String x:Key="StrLedAntennaCauseInterference">The noise floor rose over the same period ({0:+0.00} dB/day). That points to an interferer nearby and away from the antenna. It is not proof.</sys:String>
-    <sys:String x:Key="StrLedAntennaCauseOwnSide">The noise floor is unchanged. That speaks against an interferer: check antenna, cable, plug and position. Vegetation in the path or changed propagation are possible too.</sys:String>
-    <sys:String x:Key="StrLedAntennaCauseUnknown">Interferer or antenna cannot be told without noise floor readings of the radio.</sys:String>
+    <sys:String x:Key="StrLedAntennaCauseOwnSide">The noise floor is unchanged, which speaks against an interferer. There is no trend of the received level. Check antenna, cable, plug and position; vegetation in the path or changed propagation are possible too.</sys:String>
+    <sys:String x:Key="StrLedAntennaCauseUnknown">Interferer, attenuation or receive chain cannot be told without noise floor readings and without a trend of the received level.</sys:String>
 
     <!-- DM / Channel / Port strings -->
     <sys:String x:Key="StrNoDmToSelf">You cannot send a DM to yourself.</sys:String>
@@ -2645,8 +2645,38 @@ Proceed?</sys:String>
     <sys:String x:Key="StrVirtualNodeSecurityHint">Use it only in a network you trust. The Virtual Node speaks the Meshtastic protocol, which has neither a login nor an encrypted connection. Whoever reaches the port reads messages including direct messages, sends in the name of your node and receives its configuration with the channel keys and the private key. Do not forward the port to the internet; limit the firewall rule to your own network.</sys:String>
     <sys:String x:Key="StrTrViaMqttOnTheWayTip">The reply passed MQTT somewhere along its way. It arrived at your node by radio.</sys:String>
     <sys:String x:Key="StrTrViaMqttUnknownTip">The reply passed MQTT somewhere along its way. This firmware does not report where.</sys:String>
-    <sys:String x:Key="StrMeshSumBasis">Data basis: recorded over {0:0.#} days, {1} direct neighbours in the window</sys:String>
+    <sys:String x:Key="StrMeshSumBasis">Data basis: recorded over {0:0.#} days, direct neighbours in the window: {1}</sys:String>
     <sys:String x:Key="StrMeshSumSince">Evaluated only from {0:g} on: the node got other radio settings then, older readings are not comparable.</sys:String>
     <sys:String x:Key="StrLedNeighborQuietIntro">Heard less often than usual (the SNR trend only sees packets that arrive):</sys:String>
     <sys:String x:Key="StrLedNeighborQuietLine">{0}: {1} receptions in 24 h, about {2:0} would be usual</sys:String>
+    <sys:String x:Key="StrPathWeakest">Weakest link: {0}, reserve {1:0.0} dB. Weakest tenth of all readings: {2:0.0} dB reserve</sys:String>
+    <sys:String x:Key="StrPathTraceSuccess">Traceroutes: {0} of {1} answered ({2:0} %). No answer does not mean the request did not reach its target</sys:String>
+    <sys:String x:Key="StrRadioReboots">Reboots of the radio in 24 h: {0}</sys:String>
+    <sys:String x:Key="StrRadioAge">As of: last report of the radio {0:0} min ago</sys:String>
+    <sys:String x:Key="StrRadioAgeStale">Stale: last report of the radio {0:0} min ago. The values above describe that moment</sys:String>
+    <sys:String x:Key="StrLedAntennaCauseAttenuation">The received level (RSSI) fell along ({0:+0.00} dB/day), the noise floor did not. That points to attenuation: antenna, cable, plug or the path. An indication, not a diagnosis.</sys:String>
+    <sys:String x:Key="StrLedAntennaCauseReceiveChain">Received level ({0:+0.00} dB/day) and noise floor ({1:+0.00} dB/day) both fell. That points to the receive chain itself: antenna, cable or preamplifier attenuate signal and noise alike. An indication, not a diagnosis.</sys:String>
+    <sys:String x:Key="StrLedAntennaCauseUnclear">Received level and noise floor are unchanged. The levels do not show the cause: an intermittent interferer, a frequency offset or measuring uncertainty are possible.</sys:String>
+    <sys:String x:Key="StrMeshSumRxTxCorrected">Related to the time the radio could listen: {0:0.0} pkts/h. It transmits {1:0.#} % of the time and hears nothing while it does</sys:String>
+    <sys:String x:Key="StrMeshSumChanNode">{0} = {1:0.0} % (median of {2} reports, last {3} min ago)</sys:String>
+    <sys:String x:Key="StrMeshSumChanPeak">, peak {0:0} %</sys:String>
+    <sys:String x:Key="StrMeshSumHints">Hints from the readings taken together:</sys:String>
+    <sys:String x:Key="StrLedNeighborLostIntro">Radio contact lost (heard regularly so far, not at all in the last 24 h):</sys:String>
+    <sys:String x:Key="StrLedNeighborLostLine">{0}: last heard {1:g}, about {2:0} receptions would be expected</sys:String>
+    <sys:String x:Key="StrLedNeighborCommonDrop">All neighbours together are heard less often: {0:0} % of the usual rate. That points to a common reception problem rather than to single links.</sys:String>
+    <sys:String x:Key="StrIssueReceptionLost">Critical: radio reception has failed. Currently {0:0.0} pkts/h, {1:0.0} are usual. The score above does not make up for that.</sys:String>
+    <sys:String x:Key="StrIssueDutyLimit">Critical: own airtime at the duty-cycle limit ({0:0.0} % of an allowed {1:0.#} %).</sys:String>
+    <sys:String x:Key="StrIssueTxQueue">Transmit queue is overflowing: {0} dropped packets in {1:0.#} h.</sys:String>
+    <sys:String x:Key="StrHintCollisions">{0:0} % bad packets at {1:0} % channel utilization: probably collisions.</sys:String>
+    <sys:String x:Key="StrHintBadWithoutLoad">{0:0} % bad packets at only {1:0} % channel utilization: collisions hardly explain that. Weak signals, an interferer or the receiver are possible.</sys:String>
+    <sys:String x:Key="StrHintRelayOverload">{0} dropped transmissions at {1:0.#} % own airtime: the node may be overloaded as a relay.</sys:String>
+    <sys:String x:Key="StrHintRemoteMesh">Only {0} of {1} traceroutes answered while your own reception is unremarkable: the problem is more likely in remote parts of the mesh or at the target.</sys:String>
+    <sys:String x:Key="StrHintMqttMasks">Radio delivers {0:0} % of the usual packets, MQTT {1:0} %: the node currently depends on the MQTT path.</sys:String>
+    <sys:String x:Key="StrHintReboots">The radio rebooted {0} times in 24 hours: check the power supply.</sys:String>
+    <sys:String x:Key="StrTrReserveSummary">Reserve above the decoding limit: median {0:0.0} dB, weakest segment {1:0.0} dB (into {2}). Marginal below 5 dB: {3}. Without a reading: {4} of {5} segments.</sys:String>
+    <sys:String x:Key="StrTrReserveTip">{0:0.0} dB reserve above the decoding limit of the modem preset</sys:String>
+    <sys:String x:Key="StrTrReserveWeakestTip">Weakest segment of this traceroute: {0:0.0} dB reserve above the decoding limit. A path is as good as its weakest segment.</sys:String>
+    <sys:String x:Key="StrRfDirMeasured">{0:F1} dB · measured {1:dd.MM. HH:mm} ({2})</sys:String>
+    <sys:String x:Key="StrRfDirReported">{0:F1} dB · reported {1:dd.MM. HH:mm} ({2}; the time of the measurement is not known)</sys:String>
+    <sys:String x:Key="StrLedAntennaCauseLevelOnly">The received level (RSSI) fell as well ({0:+0.00} dB/day). There is no noise floor reading. That points to attenuation or the receive chain: antenna, cable, plug or the propagation path. Without the noise floor the two cannot be told apart. A hint, not a diagnosis.</sys:String>
 </ResourceDictionary>

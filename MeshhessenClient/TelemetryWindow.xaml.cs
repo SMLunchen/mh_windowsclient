@@ -431,15 +431,21 @@ public partial class TelemetryWindow : Window
         {
             NeighborId    = n.NeighborId;
             NeighborName  = n.NeighborName;
-            SnrInDisplay  = n.SnrIn.HasValue  ? $"{n.SnrIn:F1} dB"  : "–";
-            SnrOutDisplay = n.SnrOut.HasValue ? $"{n.SnrOut:F1} dB" : "–";
-            SourcesDisplay = string.Join(", ", n.Sources.Select(s => s switch
+            string Source(string? s) => s switch
             {
                 "rx"           => loc("StrRfSrcRx"),
                 "traceroute"   => loc("StrRfSrcTraceroute"),
                 "neighborinfo" => loc("StrRfSrcNeighborInfo"),
-                _              => s,
-            }));
+                _              => s ?? string.Empty,
+            };
+            // Per direction: value, when and from what. A NeighborInfo row carries the time of the report.
+            string Direction(float? snr, DateTime? at, string? source) =>
+                !snr.HasValue ? "–"
+                : !at.HasValue ? $"{snr:F1} dB"
+                : string.Format(loc(source == "neighborinfo" ? "StrRfDirReported" : "StrRfDirMeasured"), snr.Value, at.Value.ToLocalTime(), Source(source));
+            SnrInDisplay  = Direction(n.SnrIn,  n.InAt,  n.InSource);
+            SnrOutDisplay = Direction(n.SnrOut, n.OutAt, n.OutSource);
+            SourcesDisplay = string.Join(", ", n.Sources.Select(s => Source(s)));
             LastSeenDisplay = n.LastSeen > DateTime.MinValue
                 ? n.LastSeen.ToLocalTime().ToString("dd.MM. HH:mm") : "–";
         }

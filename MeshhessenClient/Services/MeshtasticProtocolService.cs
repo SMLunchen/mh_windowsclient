@@ -2666,6 +2666,8 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             };
 
             TracerouteReceived?.Invoke(this, result);
+            // The request is answered. Requests that never get here are the other half of the picture.
+            try { _db?.NoteTracerouteAnswered(data.RequestId, heardAt.ToUniversalTime()); } catch { /* statistics only */ }
 
             // Persist hops for telemetry analysis
             try { _db?.InsertTracerouteHops(result); }
@@ -2738,6 +2740,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             var toRadio = new ToRadio { Packet = meshPacket };
             TrackRequest(meshPacket.Id, destinationId, "Traceroute");
             await SendToRadioAsync(toRadio);
+            _db?.NoteTracerouteRequest(meshPacket.Id, destinationId, rfOnly: false);
             Logger.Info($"Traceroute request sent to !{destinationId:x8}{(hfOnly ? " (HF-only fallback to normal path!)" : "")}");
         }
         catch (Exception ex)
@@ -2807,6 +2810,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             HopStart  = 7,
         };
         await SendToRadioAsync(new ToRadio { Packet = meshPacket });
+        _db?.NoteTracerouteRequest(id, destinationId, rfOnly: true);
         Logger.Info($"Traceroute request (HF only, ok_to_mqtt=0) sent to !{destinationId:x8} " +
             $"pktId={id:x8} chanHash=0x{hash:x2}");
         return true;

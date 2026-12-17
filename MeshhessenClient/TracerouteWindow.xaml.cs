@@ -73,6 +73,8 @@ public partial class TracerouteWindow : Window
         var hops = BuildHopList(result);
         var backHops = BuildBackHopList(result);
 
+        ShowReserveSummary(hops, backHops);
+
         StatusText.Text = $"{Loc("StrTrResultReceived")} {result.ReceivedAt:HH:mm:ss}";
         LastResultText.Text = $"{Loc("StrTrLastResult")} {result.ReceivedAt:HH:mm:ss}";
         // The header badge: the reply passed MQTT somewhere. The tooltip says what is known about where.
@@ -208,9 +210,38 @@ public partial class TracerouteWindow : Window
         return hops;
     }
 
+    /// <summary>
+    /// A path is as good as its weakest segment, and an average over several good ones hides a bad one.
+    /// So below the header: the median reserve above the decoding limit, the smallest one with the hop
+    /// it belongs to, how many segments are marginal and how many have no reading at all (that share
+    /// says how far the numbers can be trusted). The weakest row is marked in the table.
+    /// </summary>
+    private void ShowReserveSummary(List<TracerouteHopItem> hops, List<TracerouteHopItem> backHops)
+    {
+        // Row 0 of a leg is its sender; every further row stands for the segment into that hop.
+        var segments = hops.Skip(1).Concat(backHops.Skip(1)).ToList();
+        var measured = segments.Where(h => h.SnrDb.HasValue).ToList();
+        if (measured.Count == 0)
+        {
+            ReserveSummaryText.Visibility = Visibility.Collapsed;
+            return;
+        }
+        float Reserve(TracerouteHopItem h) => SignalRating.ReserveDb(h.SnrDb!.Value);
+        var sorted  = measured.Select(Reserve).OrderBy(v => v).ToList();
+        float median = sorted.Count % 2 == 1 ? sorted[sorted.Count / 2] : (sorted[sorted.Count / 2 - 1] + sorted[sorted.Count / 2]) / 2f;
+        var weakest = measured.OrderBy(Reserve).First();
+        if (measured.Count >= 2) weakest.IsWeakest = true;
+        int marginal = measured.Count(h => Reserve(h) < SignalRating.SufficientReserveDb);
+
+        ReserveSummaryText.Text = string.Format(Loc("StrTrReserveSummary"),
+            median, Reserve(weakest), weakest.NodeName, marginal, segments.Count - measured.Count, segments.Count);
+        ReserveSummaryText.Visibility = Visibility.Visible;
+    }
+
     private static void ApplySegmentSnr(TracerouteHopItem hop, int snrScaled, bool reachedUsViaMqtt = false)
     {
         hop.Segment = TracerouteResult.SegmentKind(snrScaled, reachedUsViaMqtt);
+        hop.SnrDb = hop.Segment == TraceSegmentKind.Rf ? snrScaled / 4f : null;
         hop.SnrDisplay = hop.Segment switch
         {
             TraceSegmentKind.Rf      => FormatSnr(snrScaled),
@@ -425,7 +456,15 @@ public partial class TracerouteWindow : Window
 
             // SNR column
             var snrStack = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(4, 0, 4, 0) };
-            snrStack.Children.Add(new TextBlock { Text = hop.SnrDisplay, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Right });
+            var snrText = new TextBlock { Text = hop.SnrDisplay, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Right };
+            if (hop.SnrDb is float snrDb)
+            {
+                // Coloured by the reserve above the decoding limit of the mesh's preset, like the node list.
+                snrText.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString(SignalRating.ColorHex(snrDb)));
+                snrText.ToolTip = string.Format(Loc(hop.IsWeakest ? "StrTrReserveWeakestTip" : "StrTrReserveTip"), SignalRating.ReserveDb(snrDb));
+                if (hop.IsWeakest) { snrText.Text = "▼ " + hop.SnrDisplay; snrText.FontWeight = FontWeights.Bold; }
+            }
+            snrStack.Children.Add(snrText);
             snrStack.Children.Add(new TextBlock { Text = Loc("StrTrSnr"), FontSize = 9, Opacity = 0.5, HorizontalAlignment = HorizontalAlignment.Right });
             Grid.SetColumn(snrStack, 3);
             grid.Children.Add(snrStack);
@@ -510,6 +549,7 @@ public partial class TracerouteWindow : Window
         RequestButton.IsEnabled = false;
         StatusText.Text = Loc("StrTrNoRequest");
         HopCountText.Text = string.Empty;
+        ReserveSummaryText.Visibility = Visibility.Collapsed;
         MqttIndicator.Visibility = Visibility.Collapsed;
         HopsPanel.Children.Clear();
 

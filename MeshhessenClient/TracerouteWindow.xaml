@@ -34,6 +34,13 @@
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <!-- What the hop table does not show at a glance: the weakest segment and how many have no reading -->
+                <TextBlock x:Name="ReserveSummaryText" Grid.Row="1" Grid.ColumnSpan="2" FontSize="11"
+                           TextWrapping="Wrap" Margin="0,4,0,0" Opacity="0.85" Visibility="Collapsed"/>
                 <TextBlock x:Name="StatusText" Grid.Column="0"
                            Text="{DynamicResource StrTrNoRequest}" FontSize="11" VerticalAlignment="Center"/>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">

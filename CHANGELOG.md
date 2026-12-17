@@ -9,6 +9,48 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+Dritte fachliche Durchsicht von außen, diesmal mit dem Blick auf die Funkdiagnose. Drei Regeln ziehen sich durch die Änderungen: Ein fehlender Messwert ist kein guter Messwert. Eine ausgefallene Strecke darf nicht aus der Bewertung verschwinden. Ein kritischer Einzelzustand darf nicht in einem guten Mittelwert untergehen.
+
+### 🐛 Fehlerbehebungen
+
+- **Mesh Health blieb bei ausgefallenem Empfang grün:** Ein Funkgerät, das nichts mehr hört, hat einen leeren Kanal, keine fehlerhaften Pakete und wenig eigene Sendezeit. Das gewichtete Mittel kam so noch auf rund 75 %. Drei Zustände gehen jetzt vor: ausgefallener Empfang und Sendezeit an der Duty-Cycle-Grenze machen die LED rot, eine überlaufende Sendewarteschlange mindestens gelb. In der Leiste steht dann ein ⚠ hinter dem Wert, der Tooltip beginnt mit dem Zustand. Der Wert selbst bleibt als Vergleichszahl unverändert.
+- **Verstummte Nachbarn verschwanden aus der Bewertung:** Ein Nachbar, der gar nicht mehr gehört wird, liefert keinen SNR-Trend und fiel aus der NB-LED heraus. Die Leiste sah nach seinem Ausfall besser aus als vorher. Regelmäßige Nachbarn, von denen 24 Stunden lang nichts kam, meldet die NB-LED jetzt als „Funkkontakt verloren“: gelb, ab zwei oder mehr als einem Viertel rot, längstens sieben Tage nach dem letzten Empfang.
+- **„Seltener gehört“ rechnete nur mit Anteilen:** Verlor die eigene Empfangsanlage bei allen Nachbarn gleich viele Pakete, behielt jeder seinen Anteil, und nichts fiel auf. Der Client rechnet jetzt mit Empfängen je Stunde, in der er zugehört hat. Werden alle Nachbarn zusammen seltener gehört, meldet er das einmal als gemeinsamen Rückgang und lastet es nicht jedem einzeln an. Stunden ohne Aufzeichnung zählen nicht als Ausfall, und nur regelmäßig gehörte Nachbarn werden beurteilt.
+- **Pfad-LED kannte nur beantwortete Traceroutes:** Zwanzig gute Antworten auf hundert Anfragen ergaben gute Hop-Kosten. Der Client merkt sich jetzt jede eigene Anfrage und ob binnen drei Minuten eine Antwort kam. Ab fünf Anfragen mit weniger als der Hälfte Antworten wird die LED mindestens gelb, auch ohne jede Antwort.
+- **Ein guter Median verdeckte eine schlechte Teilstrecke:** Der Pfad-Tooltip nennt jetzt die schwächste Strecke und die Reserve des schwächsten Zehntels aller Messungen. Liegt dieses unter der Dekodiergrenze, wird die LED mindestens gelb.
+- **Zähler des Funkgeräts nach einem Neustart:** Ein Neustart wurde nur erkannt, wenn ein Zähler danach niedriger stand. Ein belebter Node kann nach dem Neustart schon höher stehen als vorher. Der Client zeichnet jetzt die Betriebszeit mit auf und lässt das Zählerpaar aus, wenn sie zurückfällt, auch in den Raten des Dashboards. Lücken von mehr als zwei Stunden zwischen zwei Meldungen werden nicht mehr als ein langes Intervall gewertet.
+- **Verworfene Sendungen wurden erst ab 20 empfangenen Paketen gewertet.** Eine volle Sendewarteschlange zählt jetzt unabhängig davon, und gewertet wird, was im Fenster dazukam, nicht der Zählerstand seit dem Start.
+- **Kanalauslastung: ein einzelner Wert stand bis zu drei Stunden für einen Node.** Ein Node meldet die Auslastung einer Minute. In Mesh Health geht jetzt der Median seiner Meldungen aus drei Stunden ein; der Tooltip nennt Zahl und Alter der Meldungen und eine Spitze, wenn sie deutlich darüber liegt.
+- **Ursachenhinweis der LZ-SNR-LED folgerte zu viel:** Aus fallendem SNR und unverändertem Grundrauschen allein lässt sich nicht sagen, ob die Nachbarn noch so laut ankommen. Der Hinweis liest jetzt auch den Empfangspegel der Pakete mit und unterscheidet Störleistung, Dämpfung, Empfangsanlage und „nicht ablesbar“.
+- **Trendpfeile in der Netz-Leiste zeigten seit Juni ein Fragezeichen:** Die kleinen Pfeile neben den LEDs und neben dem Mesh-Health-Wert sollen ↑, ↓ oder → zeigen. Eine als ANSI gespeicherte Datei hatte alle drei durch „?“ ersetzt, die Leiste zeigte seitdem für jeden Zustand ein Fragezeichen. Die Pfeile sind zurück, und ein Test fängt diesen Fall künftig ab. Der Pfeil der NB-LED folgt jetzt der LED: Bei einem verstummten Nachbarn zeigt er nach unten und nennt ihn.
+- **Ein nie gemeldeter Zähler galt als null:** Meldet eine Firmware die mehrfach gehörten Pakete nie, zeigt der Funk-Tooltip dazu jetzt nichts statt 0 %.
+
+### ✨ Neu
+
+- **Hinweise aus der Kombination der Werte** im Mesh-Health-Tooltip: fehlerhafte Pakete bei hoher oder bei niedriger Kanalauslastung, verworfene Sendungen bei hoher Sendezeit, unbeantwortete Traceroutes bei unauffälligem Empfang, Funkempfang eingebrochen bei stabilem MQTT-Verkehr, mehrere Neustarts des Funkgeräts. Hinweise färben nichts.
+- **Traceroute-Fenster: Reserve-Zeile und schwächste Teilstrecke.** Über der Tabelle stehen Median der Reserve, schwächste Teilstrecke, Zahl der grenzwertigen und der Teilstrecken ohne Messwert. Die schwächste Teilstrecke ist mit ▼ markiert, jeder SNR nach seiner Reserve eingefärbt.
+- **Echte HF-Nachbarn: Zeitpunkt und Quelle je Richtung.** Bei NeighborInfo steht „gemeldet“, denn das Paket nennt nicht, wann der Nachbar gemessen hat.
+- **Funk-Tooltip:** Alter der letzten Meldung, ab 20 Minuten als veraltet gekennzeichnet; Neustarts der letzten 24 Stunden; verworfene Sendungen mit erfasster Zeit und Rate je Stunde.
+- **Empfangsrate bezogen auf die Hörzeit:** Ab 2 % eigener Sendezeit nennt der Mesh-Health-Tooltip zusätzlich die Rate, bezogen auf die Zeit ohne eigene Aussendung. Wer sendet, hört nichts.
+- **Aufzeichnung:** Betriebszeit und freier Speicher des Funkgeräts werden mitgeschrieben. Der freie Speicher wird noch nicht ausgewertet.
+
+### 🔧 Geändert
+
+- **Tooltip der Einstellung „Strahlung in µSv/h“:** Die Umrechnung mit 100 µR/h je µSv/h ist als grobe Näherung benannt.
+
+### 📖 Handbuch und Doku
+
+- **Messwerte:** neue Abschnitte „Erreichbarkeit der Nachbarn“ und „Schwächste Strecke und Erfolgsquote“; kritische Zustände, Hinweise und die vier Ebenen der Diagnose bei Mesh Health; Ursachentabelle mit drei Pegeln; wie der Client die Zähler des Funkgeräts liest.
+- **Kanalauslastung ist kein Spektrumanalysator:** Die Firmware rechnet sie aus der Dauer der Pakete, die ihr Funkgerät gesendet und erkannt hat, über etwa eine Minute. Ein rauschender Störer hebt sie nicht an. Der Satz „Beide sind gemessen, nicht geschätzt“ ist ersetzt, dazu eine Tabelle der Zeitbasen.
+- **Korrekturen:** Ein Bandpassfilter hilft nur gegen Signale außerhalb seines Durchlassbereichs. Erholt sich der SNR nach dem Abtrocknen, kann es auch die Antenne gewesen sein. Viele fehlerhafte Pakete bei niedriger Auslastung müssen kein Störer in Antennennähe sein. „Stabil“ beim Signal-Trend ist ein Schwellwert und kein Signifikanztest. Verworfene Sendungen sind Pakete aus einer vollen Sendewarteschlange.
+- **Glossar:** Die Dekodiergrenze ist ein nomineller Wert. Bei einem Traceroute trägt sich nicht jede Station ein. `RSSI ≈ Noise Floor + SNR` gilt nur eingeschränkt. Neu: verworfene Sendungen, regelmäßiger Nachbar.
+- **Datenschutz:** Nach dem Verlust eines Sticks mit Konfigurations-Backup auch den privaten Schlüssel des Nodes erneuern und die Zugangsdaten für WLAN und MQTT ändern.
+- **Strahlung:** Die Umrechnung zwischen µR/h und µSv/h ist eine grobe Näherung.
+
+### 🧪 Tests
+
+- **Störungsbilder als Testreihen:** 29 Tests bauen je eine Woche Normalbetrieb und brechen dann eine Sache: Antennenschaden, lokale Störquelle, gleichmäßiger Empfangsverlust, einzelner Nachbarausfall, kompletter Empfangsausfall, MQTT verdeckt einen Funkausfall, überlasteter Weiterleiter, Neustart, Aufzeichnungslücke, schleichender Ausfall, neuer aktiver Node, unbeantwortete Traceroutes, veraltete Meldung, Normalbetrieb.
+
 ---
 
 ## [1.7.4.3] - 2026-12-17

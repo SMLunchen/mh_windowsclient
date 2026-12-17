@@ -130,7 +130,7 @@ Die Schlüssel des verbundenen Nodes hält der Client nur im Arbeitsspeicher. Au
 
 **Eine saubere Kopie zum Weitergeben** besteht aus der EXE allein. Beim ersten Start legt der Client alles andere neu an. Sollen Karten mitgehen, kommen `maptiles` und `vectortiles` dazu.
 
-**Auf einem USB-Stick im Einsatz** gilt: Den Stick wie ein Funkgerät mit eingelegtem Schlüssel behandeln. Geht er verloren, sind die Kanalschlüssel aus einem Backup und der Nachrichtenverlauf in fremder Hand; dann die Kanalschlüssel wechseln. Ein verschlüsselter Stick, zum Beispiel mit BitLocker To Go, nimmt dem Verlust die Schärfe.
+**Auf einem USB-Stick im Einsatz** gilt: Den Stick wie ein Funkgerät mit eingelegtem Schlüssel behandeln. Geht er verloren, ist der Nachrichtenverlauf in fremder Hand. Liegt ein Konfigurations-Backup darauf, gilt alles darin als bekannt: die Kanalschlüssel, der private Schlüssel des Nodes und die Zugangsdaten für WLAN und MQTT. Dann die Kanalschlüssel wechseln, am Node ein neues Schlüsselpaar erzeugen und die Passwörter für WLAN und MQTT ändern. War der Node als Admin anderer Nodes eingetragen, dort den alten öffentlichen Schlüssel aus den Admin-Schlüsseln entfernen. Mit Firmware 2.8 bekommt der Node mit dem neuen Schlüssel auch eine neue Nummer, und Gesprächspartner brauchen seinen neuen öffentlichen Schlüssel. Ein verschlüsselter Stick, zum Beispiel mit BitLocker To Go, nimmt dem Verlust die Schärfe.
 
 ## Bekannte Einschränkungen
 
