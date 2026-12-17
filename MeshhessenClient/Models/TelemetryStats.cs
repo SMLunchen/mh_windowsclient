@@ -98,6 +98,60 @@ public class TimeSeriesPoint
 
 public enum LedState { NoData, Good, Warning, Alert }
 
+/// <summary>Why the long-term SNR of most neighbours is falling.</summary>
+public enum SnrLossCause
+{
+    /// <summary>The radio reports no noise floor: cannot be told.</summary>
+    Unknown,
+    /// <summary>The noise floor is steady: antenna, cable, plug or position of the own node.</summary>
+    OwnSide,
+    /// <summary>The noise floor climbs along: an interferer near the own node.</summary>
+    Interference,
+}
+
+/// <summary>The own radio as the firmware reports it in LocalStats, for the last hours, and the
+/// transmit airtime against the duty cycle. A value without data is null.</summary>
+public class RadioHealth
+{
+    /// <summary>The worst of the parts that have data; NoData when none has.</summary>
+    public LedState State { get; set; }
+
+    /// <summary>Packets the radio received in the window (good and bad).</summary>
+    public int    PacketsRx { get; set; }
+    /// <summary>Share of packets that failed the checksum, percent. Collisions and interference raise it.</summary>
+    public float? BadSharePercent { get; set; }
+    /// <summary>Share of packets heard more than once, percent. A sign of several relays in reach.</summary>
+    public float? DupeSharePercent { get; set; }
+    /// <summary>Share of the node's own relays that it cancelled because another node was faster.</summary>
+    public float? RelayCanceledSharePercent { get; set; }
+    /// <summary>Transmissions the radio gave up on.</summary>
+    public int    TxDropped { get; set; }
+
+    /// <summary>Noise floor now, dBm (median of the last readings).</summary>
+    public float? NoiseFloorNow { get; set; }
+    /// <summary>The node's own usual noise floor, dBm (median over the long window).</summary>
+    public float? NoiseFloorBaseline { get; set; }
+    public float? NoiseRiseDb => NoiseFloorNow - NoiseFloorBaseline;
+    /// <summary>Trend of the noise floor over the long window, dB per day.</summary>
+    public float? NoiseSlopePerDay { get; set; }
+
+    /// <summary>The node's own transmit airtime of the last hour, percent.</summary>
+    public float? AirUtilTx { get; set; }
+    /// <summary>What the region allows, percent (100 = no limit).</summary>
+    public float  DutyCyclePercent { get; set; } = 100f;
+    /// <summary>Share of the allowance in use, 0…1. Null without a limit or without a reading.</summary>
+    public float? DutyShare => AirUtilTx.HasValue && DutyCyclePercent > 0f && DutyCyclePercent < 100f
+        ? AirUtilTx.Value / DutyCyclePercent
+        : null;
+
+    /// <summary>Bad packets or noise floor can be judged.</summary>
+    public bool  PenaltyKnown => BadSharePercent.HasValue || NoiseRiseDb.HasValue;
+    /// <summary>Penalty 0…1 for the mesh health score: the worse of bad packets and noise floor.</summary>
+    public float Penalty => Math.Max(
+        BadSharePercent is float bad  ? Services.MeshHealthThresholds.BadSharePenalty(bad)   : 0f,
+        NoiseRiseDb     is float rise ? Services.MeshHealthThresholds.NoiseRisePenalty(rise) : 0f);
+}
+
 public class NeighborTrend
 {
     public uint   NeighborId   { get; set; }
@@ -105,6 +159,12 @@ public class NeighborTrend
     public float  ShortSlope   { get; set; }  // dB/h in short window (negative = falling)
     public float  LongSlope    { get; set; }  // dB/day in long window
     public int    PointCount   { get; set; }
+    /// <summary>Direct receptions inside the short window.</summary>
+    public int    ShortPointCount { get; set; }
+    /// <summary>The short window holds enough data, spread widely enough, for a slope.</summary>
+    public bool   ShortValid   { get; set; }
+    /// <summary>The same for the long window.</summary>
+    public bool   LongValid    { get; set; }
 }
 
 public class SignalAnalysisResult
@@ -112,11 +172,19 @@ public class SignalAnalysisResult
     // LED 1: multiple neighbors simultaneously falling short-term → weather effect
     public LedState WeatherLed         { get; set; }
     public int      DecliningNeighbors { get; set; }
+    /// <summary>Direct neighbours with at least five receptions in the long window.</summary>
     public int      TotalNeighbors     { get; set; }
+    /// <summary>Of those, how many have enough recent data for a short-term slope.</summary>
+    public int      ShortValidNeighbors { get; set; }
+    /// <summary>Of those, how many have enough data for a long-term slope.</summary>
+    public int      LongValidNeighbors { get; set; }
 
-    // LED 2: all/most neighbors falling long-term → own antenna problem
+    // LED 2: most neighbors falling long-term → own antenna problem
     public LedState AntennaLed         { get; set; }
-    public float    AvgLongSlope       { get; set; }
+    /// <summary>Median of the long-term slopes in dB/day.</summary>
+    public float    MedianLongSlope    { get; set; }
+    /// <summary>Set when the LED is yellow or red: interferer or own side.</summary>
+    public SnrLossCause AntennaCause   { get; set; }
 
     // LED 3: exactly one neighbor falling while others stable → neighbor problem
     public LedState NeighborLed            { get; set; }
@@ -126,7 +194,21 @@ public class SignalAnalysisResult
     // LED 4: path stability from traceroute data
     public LedState PathLed            { get; set; }
     public float    HopCost            { get; set; }
-    public float    RouteChangeRate    { get; set; }
+    /// <summary>Measured link SNRs the hop cost rests on.</summary>
+    public int      HopSamples         { get; set; }
+    /// <summary>Median SNR of these links, dB.</summary>
+    public float    HopMedianSnr       { get; set; }
+    /// <summary>The median above the decoding limit of the modem preset, dB.</summary>
+    public float    HopMarginDb        { get; set; }
+    /// <summary>Consecutive traceroutes to the same destination that took a different way back …</summary>
+    public int      RouteChanges       { get; set; }
+    /// <summary>… out of this many comparisons.</summary>
+    public int      RouteComparisons   { get; set; }
+    public float    RouteChangeShare => RouteComparisons > 0 ? RouteChanges / (float)RouteComparisons : 0f;
+
+    // LED 5: the own radio (global view only)
+    public LedState RadioLed           { get; set; }
+    public RadioHealth? Radio          { get; set; }
 
     public List<NeighborTrend> Trends  { get; set; } = new();
 }
@@ -134,9 +216,21 @@ public class SignalAnalysisResult
 public class MeshHealthScore
 {
     public float    Score              { get; set; }  // 0–100, higher = better
+    /// <summary>NoData when none of the four parts has data; the score is then meaningless.</summary>
     public LedState State              { get; set; }
     public float    AvgPathCost        { get; set; }
-    public float    RouteChangeRate    { get; set; }
+    /// <summary>Traceroute data exists (path cost and/or route changes).</summary>
+    public bool     PathKnown          { get; set; }
+    public int      PathSamples        { get; set; }
+    public float    PathMedianSnr      { get; set; }
+    public float    PathMarginDb       { get; set; }
+    /// <summary>Decoding limit of the modem preset the margin refers to, dB.</summary>
+    public float    SnrLimitDb         { get; set; }
+    public int      RouteChanges       { get; set; }
+    public int      RouteComparisons   { get; set; }
+    public float    RouteChangeShare => RouteComparisons > 0 ? RouteChanges / (float)RouteComparisons : 0f;
+    /// <summary>The own radio (LocalStats) and its transmit airtime.</summary>
+    public RadioHealth? Radio          { get; set; }
     /// <summary>Historical baseline: average packets/hour during daytime (NOAA).</summary>
     public float    DayRxPerHour       { get; set; }
     /// <summary>Historical baseline: average packets/hour during nighttime (NOAA).</summary>
@@ -145,8 +239,14 @@ public class MeshHealthScore
     public float    CurrentRxPerHour   { get; set; }
     /// <summary>currentRx / expectedRx (day or night baseline), 0–1. 1 = on par with baseline.</summary>
     public float    RxScore            { get; set; }
+    /// <summary>A baseline for the current period exists and the current window is long enough.</summary>
+    public bool     RxKnown            { get; set; }
+    /// <summary>Whether the score was formed by day (which baseline applies).</summary>
+    public bool     IsDay              { get; set; }
+    /// <summary>Average over our own node and its direct neighbours, readings of the last hours only.</summary>
     public float    ChannelUtilization { get; set; }
-    /// <summary>Per-node channel util breakdown, sorted descending. E.g. "!aabb1122=8.3%, !deadbeef=4.1%"</summary>
+    public bool     ChannelUtilKnown   { get; set; }
+    public int      ChannelUtilNodeCount { get; set; }
+    /// <summary>The five highest readings, one "!aabb1122 = 8.3%" per line.</summary>
     public string   ChannelUtilDetail  { get; set; } = string.Empty;
-    public string   Summary            { get; set; } = string.Empty;
 }

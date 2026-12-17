@@ -69,7 +69,7 @@ public static class MeshStickDeviceProbe
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[MeshStick] WMI probe failed: {ex.Message}");
+            Logger.Error($"[MeshStick] WMI probe failed: {ex.Message}");
         }
         return new MeshStickProbe(false, 0, null, null, null, dll);
     }

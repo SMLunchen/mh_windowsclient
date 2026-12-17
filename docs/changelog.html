@@ -190,10 +190,69 @@
 <div class="section active" id="de">
 <main>
 
-  <!-- ── v1.7.4 ── -->
+  <!-- ── v1.7.4.1 ── -->
   <div class="version-entry current">
     <div class="version-header">
-      <span class="version-tag tag-latest">v1.7.4</span>
+      <span class="version-tag tag-latest">v1.7.4.1</span>
+      <span class="version-date">2026-12-17</span>
+      Kanäle-Tab und Einstellungen neu gestaltet, Netz-LEDs korrigiert, Log-Stufen, Anfordern über Kanal, zügiges Wiederverbinden nach dem Speichern; dazu Fehlerbehebungen aus einem Hardwaretest
+    </div>
+    <p class="version-desc">Vier Issues (#114, #117, #118, #119), Funde aus einem Hardwaretest mit drei Geräten (RAK3312 mit Firmware 2.8.3, zwei Heltec V3 mit 2.7.21), ein neu gestalteter Kanäle-Tab und eine Runde durch Handbuch und Doku mit vielen neuen Bildern.</p>
+
+    <div class="cl-section fixed">
+      <h3>🐛 Behoben</h3>
+      <div class="cl-group">
+        <ul class="cl-list">
+          <li><strong>Absturz nach dem Schließen des Kartenfensters:</strong> War in der Karte im eigenen Fenster ein Tooltip offen, beendete sich der Client nach dem Schließen bei der nächsten Mausbewegung. Offene Tooltips werden jetzt geschlossen, bevor die Karte das Fenster wechselt.</li>
+          <li><strong>Diagramm-Tooltip im dunklen Design unlesbar (#117):</strong> Der Tooltip war hellgelb mit weißer Schrift. Er nimmt jetzt in allen Diagrammen die Farben des Designs.</li>
+          <li><strong>Log enthielt Passwörter und Schlüssel:</strong> Beim Laden und Speichern der Node-Konfiguration standen WLAN-Passwort, MQTT-Passwort, Kanal-Schlüssel und der private Schlüssel als Hex-Folge im Log. Das Log nennt für solche Nachrichten jetzt nur noch Art und Größe. Ältere Log-Dateien vor dem Weitergeben löschen.</li>
+          <li><strong>Nach dem Speichern der Konfiguration blieb der Client minutenlang „verbunden“:</strong> Der Client weiß jetzt, dass das Gerät neu startet, und verbindet zum passenden Zeitpunkt neu. Gemessen über WLAN: rund 30 Sekunden statt etwa drei Minuten.</li>
+          <li><strong>Programm-Log wuchs unbegrenzt und wurde beim Start gelöscht:</strong> Das Log rolliert jetzt: 5 MB je Datei, drei ältere Dateien bleiben erhalten.</li>
+          <li><strong>Log-Ansicht im Debug-Tab bremste die Oberfläche:</strong> Zeilen werden gesammelt und einige Male pro Sekunde eingefügt.</li>
+          <li><strong>Kartenstil wechseln sprang auf die Weltkarte:</strong> Beim Wechsel der Kartenquelle oder des Kartenmodus bleibt der Ausschnitt der Rasterkarte jetzt stehen.</li>
+          <li><strong>Node-Liste und Node-Konfiguration im dunklen Design:</strong> Grauer Balken beim Überfahren, fast weiße markierte Zeile und helle Kopfbalken sind behoben. Alles folgt dem Design.</li>
+          <li><strong>Deutsche Texte in der englischen Oberfläche:</strong> Metrik-Namen im Widget-Editor, Meldungen der Node-Konfiguration und des Kanäle-Tabs, „(Quelle)“ im Traceroute-Fenster und „Ich“ auf der Karte kommen jetzt aus den Sprachdateien.</li>
+          <li><strong>Traceroute zählte Stationen als Hops:</strong> Ein direkter Funkweg stand als „2 Hops“ da. Die Zeile heißt jetzt „2 Stationen“.</li>
+          <li><strong>Positions-Log:</strong> Semikolon oder Zeilenumbruch im Node-Namen verschob die Spalten der CSV-Datei.</li>
+          <li><strong>Netz-LEDs werteten weitergeleitete Pakete als Signal des Absenders:</strong> Wetter/KT, LZ-SNR und NB werten jetzt nur noch Direktempfang aus. Der Trend wird aus Medianen gebildet und zählt erst mit genug Daten über das Fenster verteilt. Mit weniger als zwei auswertbaren Nachbarn bleiben die LEDs grau.</li>
+          <li><strong>Empfangsrate brach bei Sonnenauf- und -untergang ein:</strong> Dazu war der Vergleichswert durch Stunden ohne Aufzeichnung verdünnt, und Pakete vom MQTT-Broker zählten mit. Gezählt wird jetzt nur Funkempfang gegen den Median der aufgezeichneten Stunden.</li>
+          <li><strong>Mesh Health zeigte 100 % ohne Daten:</strong> Ein Teil ohne Daten zählte als fehlerfrei. Der Wert wird jetzt aus den Teilen mit Daten gebildet; ohne Daten steht dort „–“. Die Kanalauslastung zählt nur noch für den eigenen Node und direkte Nachbarn mit Werten der letzten 3 Stunden.</li>
+          <li><strong>Pfad-LED rechnete mit falschen Werten:</strong> Unbekannter SNR ging als −32 dB ein, verschiedene Strecken galten als Unruhe, Traceroutes verschiedener eigener Nodes wurden verglichen.</li>
+          <li><strong>Mesh-Health-Widget im Dashboard:</strong> Die Kacheln je Node zeigten für jeden Node fast dasselbe. Sie beschreiben jetzt die Verbindung zu genau diesem Node.</li>
+          <li><strong>Netz-LEDs mischten die Daten mehrerer eigener Geräte:</strong> Wer den Client mit wechselnden Nodes nutzt, bekam Trends und Vergleichswerte aus allen zusammen. Jeder Empfang nennt jetzt den Node, der ihn gehört hat, und die LEDs werten nur den verbundenen aus.</li>
+          <li><strong>„Nachrichten-DB leeren“ ließ Nachrichten zurück:</strong> Der Knopf leerte nur eine von mehreren Dateien eines Kanals, nach dem nächsten Start waren die Nachrichten wieder da. Er leert jetzt alles zu diesem Kanal, räumt die Ansicht sofort auf und nennt die Anzahl. Die beiden Knöpfe in den Einstellungen fragen vorher nach.</li>
+          <li><strong>Traceroutes wurden unvollständig gespeichert:</strong> Nur der Rückweg, mit falsch zugeordnetem SNR bei mehr als einem Weiterleiter. Jetzt werden Hin- und Rückweg vollständig gespeichert, „Traceroutes aus DB laden“ zeigt sie so, wie sie gemeldet wurden.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="cl-section added">
+      <h3>✨ Neu</h3>
+      <div class="cl-group">
+        <ul class="cl-list">
+          <li><strong>Kanäle-Tab im Stil der Node-Liste:</strong> Slot als Abzeichen, Rolle, Art der Verschlüsselung (AES-256, AES-128, öffentlicher Standardschlüssel, Schlüssel des Primärkanals, unverschlüsselt), MQTT-Richtung und Positionsgenauigkeit je Kanal.</li>
+          <li><strong>LED „Funk“:</strong> Das eigene Funkgerät, wie es die Firmware meldet: Anteil fehlerhafter Pakete, Grundrauschen und eigene Sendezeit gegen die Duty-Cycle-Grenze. Wird der Langzeit-SNR schlechter, sagt der Tooltip jetzt, ob eine Störquelle oder die eigene Antenne wahrscheinlicher ist.</li>
+          <li><strong>Pfad-LED kennt das Modem-Preset:</strong> Bewertet wird die Reserve über der Dekodiergrenze, etwa −10 dB bei ShortSlow und −17,5 dB bei LongFast. Wegwechsel zählen als Anteil und nur noch mit kleinem Gewicht.</li>
+          <li><strong>Grenzwerte an Felddaten geprüft:</strong> Mehrere Grenzen der Netz-LEDs waren gegen 80 Tage Aufzeichnung zu empfindlich und sind angehoben.</li>
+          <li><strong>Einstellungen in sieben Seiten:</strong> Navigation links mit Allgemein, Benachrichtigungen, Karte, Nachrichten, Daten und Analyse, Kiosk und Debug statt einer Spalte mit 18 Gruppen. Alle Schalter behalten Namen und Funktion.</li>
+          <li><strong>„Kanäle aus Liste“ im neuen Stil:</strong> Region, Art der Verschlüsselung und MQTT-Empfehlung je Zeile, Suche in einem Feld. Kanäle, die das Gerät schon hat, sind markiert.</li>
+          <li><strong>Kanalschlüssel standardmäßig verdeckt:</strong> Die Schlüssel standen im Klartext in der Liste. Sie sind jetzt verdeckt, bis „Schlüssel anzeigen“ angehakt wird. Ein Knopf neben jedem Schlüssel kopiert ihn in die Zwischenablage.</li>
+          <li><strong>Informationen über einen gewählten Kanal anfordern (#114):</strong> „📥 Anfordern über Kanal“: erst den Kanal wählen, dann die Art der Information. Es antwortet nur, wer den Kanal auch hat.</li>
+          <li><strong>Sortierpfeil in der Node-Liste (#118):</strong> Die sortierte Spalte zeigt ▲ oder ▼.</li>
+          <li><strong>Kanalliste: Bodensee (#119).</strong></li>
+          <li><strong>Log-Stufen und schlanke Log-Datei:</strong> Vier Stufen (Detail, Ereignis, Warnung, Fehler). Detailzeilen stehen standardmäßig nicht mehr in der Datei, werden aber vor einer Warnung oder einem Fehler nachgetragen. Ein Verbindungsaufbau braucht rund 50 statt 900 Zeilen. „Ausführliches Log“ schreibt wieder alles.</li>
+          <li><strong>Debug-Schalter „Schlüssel und Passwörter ins Log schreiben“:</strong> Standardmäßig aus. Wer die Bytes zur Fehlersuche braucht, schaltet sie selbst ein.</li>
+          <li><strong>Schlüsselprüfung nennt die Firmware als Ursache:</strong> Zwischen einem Node mit Firmware 2.8 und einem mit 2.7 kommt die Prüfung nie zustande. Die Meldungen sagen das jetzt.</li>
+          <li><strong>Handbuch:</strong> Neue Abschnitte zu Kanälen und Programm-Log, Display-Spiegelung neu gegliedert, über 25 neue Bilder, die Kartenstile im Vergleich in zwei Zoomstufen und eine Animation eines Traceroutes auf dem Lagebild.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── v1.7.4 ── -->
+  <div class="version-entry">
+    <div class="version-header">
+      <span class="version-tag tag-release">v1.7.4</span>
       <span class="version-date">2026-12-13</span>
       Firmware 2.8.3 / 2.8.4: Node-Nummern, Geräte-Meldungen, Schlüsselprüfung, bestätigte Fernverwaltung, Store &amp; Forward; dazu Netzwerk-Nodes, Fensterposition und Karte im eigenen Fenster
     </div>
@@ -1713,10 +1772,69 @@
 <div class="section" id="en">
 <main>
 
-  <!-- ── v1.7.4 (EN) ── -->
+  <!-- ── v1.7.4.1 (EN) ── -->
   <div class="version-entry current">
     <div class="version-header">
-      <span class="version-tag tag-latest">v1.7.4</span>
+      <span class="version-tag tag-latest">v1.7.4.1</span>
+      <span class="version-date">2026-12-17</span>
+      Redesigned Channels tab and settings, corrected net LEDs, log levels, request over a channel, quick reconnect after saving; plus fixes from a hardware test
+    </div>
+    <p class="version-desc">Four issues (#114, #117, #118, #119), findings from a hardware test with three devices (RAK3312 with firmware 2.8.3, two Heltec V3 with 2.7.21), a redesigned Channels tab and a pass through handbook and docs with many new images.</p>
+
+    <div class="cl-section fixed">
+      <h3>🐛 Fixed</h3>
+      <div class="cl-group">
+        <ul class="cl-list">
+          <li><strong>Crash after closing the map window:</strong> With a tooltip open in the map's own window, the client quit on the next mouse move after closing it. Open tooltips are now dismissed before the map changes windows.</li>
+          <li><strong>Chart tooltip unreadable in dark mode (#117):</strong> The tooltip was pale yellow with white text. It now takes the theme colours in every chart.</li>
+          <li><strong>Log contained passwords and keys:</strong> Loading and saving the node configuration put the Wi-Fi password, MQTT password, channel keys and the private key into the log as hex. For such messages the log now only names kind and size. Delete older log files before passing them on.</li>
+          <li><strong>After saving the configuration the client stayed "connected" for minutes:</strong> The client now knows the device is about to restart and reconnects at the right moment. Measured over Wi-Fi: about 30 seconds instead of roughly three minutes.</li>
+          <li><strong>Application log grew without limit and was deleted at start:</strong> The log now rolls: 5 MB per file, three older files are kept.</li>
+          <li><strong>Log view on the Debug tab slowed the UI down:</strong> Lines are collected and inserted a few times per second.</li>
+          <li><strong>Switching the map style jumped to the world map:</strong> When the map source or map mode changes, the raster map now keeps its view.</li>
+          <li><strong>Node list and node configuration in dark mode:</strong> The grey bar on hover, the near-white selected row and the light section headers are fixed. Everything follows the theme.</li>
+          <li><strong>German texts in the English UI:</strong> Metric names in the widget editor, messages of the node configuration and the Channels tab, "(Quelle)" in the traceroute window and "Ich" on the map now come from the language files.</li>
+          <li><strong>Traceroute counted stations as hops:</strong> A direct radio path read "2 hops". The line now says "2 stations".</li>
+          <li><strong>Position log:</strong> A semicolon or line break in a node name shifted the columns of the CSV file.</li>
+          <li><strong>Net LEDs took relayed packets for the sender's signal:</strong> Weather/ST, LT-SNR and Nbrs now evaluate direct receptions only. The trend is formed from medians and only counts with enough data spread over the window. With fewer than two usable neighbours the LEDs stay grey.</li>
+          <li><strong>Reception rate collapsed at sunrise and sunset:</strong> In addition the baseline was thinned out by hours without recording, and packets from the MQTT broker were counted. Now only radio receptions count, against the median of the recorded hours.</li>
+          <li><strong>Mesh Health showed 100 % without data:</strong> A part without data counted as flawless. The score is now formed from the parts that have data; without data it shows "–". Channel utilization only counts for your own node and direct neighbours with readings from the last 3 hours.</li>
+          <li><strong>Path LED calculated with wrong values:</strong> An unknown SNR went in as −32 dB, different links counted as unsteadiness, traceroutes of different own nodes were compared.</li>
+          <li><strong>Mesh health widget on the dashboard:</strong> The per-node tiles showed nearly the same for every node. They now describe the link to exactly that node.</li>
+          <li><strong>Net LEDs mixed the data of several own devices:</strong> Whoever uses the client with changing nodes got trends and baselines from all of them together. Every reception now names the node that heard it, and the LEDs only evaluate the connected one.</li>
+          <li><strong>"Clear message DB" left messages behind:</strong> The button emptied only one of several files of a channel, and after the next start the messages were back. It now clears everything of that channel, tidies the view at once and names the number. The two buttons in the settings ask first.</li>
+          <li><strong>Traceroutes were stored incompletely:</strong> Only the way back, with a wrongly paired SNR on paths with more than one relay. Now both ways are stored in full, and "Load traceroutes from DB" shows them as they were reported.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="cl-section added">
+      <h3>✨ New</h3>
+      <div class="cl-group">
+        <ul class="cl-list">
+          <li><strong>Channels tab in the style of the node list:</strong> Slot as a badge, role, kind of encryption (AES-256, AES-128, public default key, key of the primary channel, unencrypted), MQTT direction and position precision per channel.</li>
+          <li><strong>"Radio" LED:</strong> Your own radio as the firmware reports it: share of bad packets, noise floor and own transmit airtime against the duty-cycle limit. When the long-term SNR gets worse, the tooltip now says whether an interferer or your own antenna is more likely.</li>
+          <li><strong>Path LED knows the modem preset:</strong> It rates the reserve above the decoding limit, about −10 dB on ShortSlow and −17.5 dB on LongFast. Path changes count as a share and only with a small weight.</li>
+          <li><strong>Limits checked against field data:</strong> Several limits of the net LEDs were too sensitive against 80 days of recordings and have been raised.</li>
+          <li><strong>Settings on seven pages:</strong> A navigation on the left with General, Notifications, Map, Messages, Data and analysis, Kiosk and Debug instead of one column with 18 groups. Every switch keeps its name and function.</li>
+          <li><strong>"Channels from list" in the new style:</strong> Region, kind of encryption and MQTT recommendation per row, one search field. Channels the device already has are marked.</li>
+          <li><strong>Channel keys masked by default:</strong> The keys used to stand in the list in clear text. They are now masked until "Show keys" is ticked. A button next to each key copies it to the clipboard.</li>
+          <li><strong>Request information over a channel of your choice (#114):</strong> "📥 Request over channel": pick the channel first, then the kind of information. Only nodes that have the channel answer.</li>
+          <li><strong>Sort arrow in the node list (#118):</strong> The sorted column shows ▲ or ▼.</li>
+          <li><strong>Channel list: Bodensee (#119).</strong></li>
+          <li><strong>Log levels and a lean log file:</strong> Four levels (detail, event, warning, error). Detail lines no longer go to the file by default, but are added before a warning or an error. A connect takes about 50 lines instead of 900. "Verbose log" writes everything again.</li>
+          <li><strong>Debug switch "Write keys and passwords to the log":</strong> Off by default. Whoever needs the bytes for troubleshooting switches them on.</li>
+          <li><strong>Key verification names the firmware as the cause:</strong> Between a node with firmware 2.8 and one with 2.7 the verification never completes. The messages now say so.</li>
+          <li><strong>Handbook:</strong> New sections on channels and the application log, display mirroring restructured, more than 25 new images, the map styles compared at two zoom levels and an animation of a traceroute on the situation map.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── v1.7.4 (EN) ── -->
+  <div class="version-entry">
+    <div class="version-header">
+      <span class="version-tag tag-release">v1.7.4</span>
       <span class="version-date">2026-12-13</span>
       Firmware 2.8.3 / 2.8.4: node numbers, device notices, key verification, confirmed remote admin, Store &amp; Forward; plus network nodes, window placement and the map in its own window
     </div>

@@ -47,6 +47,39 @@ public class MessageDbManager : IDisposable
         }
     }
 
+    /// <summary>The cached service for an existing channel_*.db file.</summary>
+    private MessageDatabaseService ChannelDbForFile(string path)
+    {
+        var key = Path.GetFileNameWithoutExtension(path)["channel_".Length..];
+        lock (_lock)
+        {
+            if (!_channelDbs.TryGetValue(key, out var svc))
+            {
+                svc = new MessageDatabaseService(path);
+                _channelDbs[key] = svc;
+            }
+            return svc;
+        }
+    }
+
+    /// <summary>
+    /// Every database file that holds messages of one channel index. A channel has more than one: the
+    /// file is named after index AND name at the time a message is stored, so a message that arrived
+    /// before the channel list was loaded sits in "channel_1_Kanal_1.db" and the rest in
+    /// "channel_1_Mesh_Hessen.db"; a renamed channel leaves its old file behind too. The view shows them
+    /// all together (it loads every channel_*.db and sorts by index), so everything that acts on "the
+    /// channel" has to cover all of them. Clearing only the file with the current name left the others,
+    /// and their messages were back after the next start.
+    /// </summary>
+    private List<MessageDatabaseService> ChannelDbsForIndex(int index)
+    {
+        string prefix = $"channel_{index}_";
+        return Directory.EnumerateFiles(_baseDir, prefix + "*.db")
+            .Where(p => Path.GetFileName(p).StartsWith(prefix, StringComparison.Ordinal))
+            .Select(ChannelDbForFile)
+            .ToList();
+    }
+
     private MessageDatabaseService GetOrCreateDmDb()
     {
         lock (_lock)
@@ -62,7 +95,7 @@ public class MessageDbManager : IDisposable
     public void InsertChannelMessage(int channelIndex, string channelName, MessageItem msg)
     {
         try { GetOrCreateChannelDb(channelIndex, channelName).Insert(msg, channelIndex, channelName); }
-        catch (Exception ex) { Logger.WriteLine($"[MsgDB] InsertChannel: {ex.Message}"); }
+        catch (Exception ex) { Logger.Error($"[MsgDB] InsertChannel: {ex.Message}"); }
     }
 
     public void InsertDmMessage(uint partnerId, MessageItem msg)
@@ -70,28 +103,28 @@ public class MessageDbManager : IDisposable
         // Persist the channel index/hash (for an encrypted DM this is the channel
         // hash) so a restored DM can be channel-decrypted without brute-forcing.
         try { GetOrCreateDmDb().Insert(msg, channelIndex: (int)msg.ChannelIndex, channelName: string.Empty, partnerId: partnerId); }
-        catch (Exception ex) { Logger.WriteLine($"[MsgDB] InsertDM: {ex.Message}"); }
+        catch (Exception ex) { Logger.Error($"[MsgDB] InsertDM: {ex.Message}"); }
     }
 
     /// <summary>True when the channel's history already holds this sender's packet (Store &amp; Forward dedupe).</summary>
     public bool ContainsChannelMessage(int channelIndex, string channelName, uint fromId, uint packetId)
     {
         try { return GetOrCreateChannelDb(channelIndex, channelName).Contains(fromId, packetId); }
-        catch (Exception ex) { Logger.WriteLine($"[MsgDB] ContainsChannel: {ex.Message}"); return false; }
+        catch (Exception ex) { Logger.Error($"[MsgDB] ContainsChannel: {ex.Message}"); return false; }
     }
 
     /// <summary>True when the DM history already holds this sender's packet (Store &amp; Forward dedupe).</summary>
     public bool ContainsDmMessage(uint fromId, uint packetId)
     {
         try { return GetOrCreateDmDb().Contains(fromId, packetId); }
-        catch (Exception ex) { Logger.WriteLine($"[MsgDB] ContainsDM: {ex.Message}"); return false; }
+        catch (Exception ex) { Logger.Error($"[MsgDB] ContainsDM: {ex.Message}"); return false; }
     }
 
     /// <summary>Correct a stored DM's text after retroactive PKI decryption.</summary>
     public void UpdateDmMessage(uint packetId, string text)
     {
         try { GetOrCreateDmDb().UpdateMessageText(packetId, text); }
-        catch (Exception ex) { Logger.WriteLine($"[MsgDB] UpdateDM: {ex.Message}"); }
+        catch (Exception ex) { Logger.Error($"[MsgDB] UpdateDM: {ex.Message}"); }
     }
 
     /// <summary>A node moved to a new number: re-file its messages in every channel DB and in dm.db, so chat
@@ -118,7 +151,7 @@ public class MessageDbManager : IDisposable
             if (File.Exists(Path.Combine(_baseDir, "dm.db")))
                 changed += GetOrCreateDmDb().RemapNode(oldId, newId);
         }
-        catch (Exception ex) { Logger.WriteLine($"[MsgDB] RemapNode: {ex.Message}"); }
+        catch (Exception ex) { Logger.Error($"[MsgDB] RemapNode: {ex.Message}"); }
         return changed;
     }
 
@@ -146,24 +179,29 @@ public class MessageDbManager : IDisposable
                 result.AddRange(svc.LoadSince(sinceUnixSeconds));
             }
         }
-        catch (Exception ex) { Logger.WriteLine($"[MsgDB] LoadAllChannels: {ex.Message}"); }
+        catch (Exception ex) { Logger.Error($"[MsgDB] LoadAllChannels: {ex.Message}"); }
         return result;
     }
 
+    /// <summary>The newest <paramref name="count"/> messages of a channel before a point in time, from
+    /// every file of that channel index (see <see cref="ChannelDbsForIndex"/>). The name is not needed
+    /// any more; it stays in the signature for the callers.</summary>
     public List<MessageDbEntry> LoadChannelMessagesBefore(int channelIndex, string channelName,
         long beforeUnixSeconds, int count)
     {
         try
         {
-            // Only query if the file exists (don't create an empty DB just for a read)
-            var path = ChannelDbPath(channelIndex, channelName);
-            if (!File.Exists(path)) return new();
-            return GetOrCreateChannelDb(channelIndex, channelName)
-                       .LoadBefore(beforeUnixSeconds, count);
+            // Only existing files are read (no empty DB is created just for a read)
+            return ChannelDbsForIndex(channelIndex)
+                .SelectMany(db => db.LoadBefore(beforeUnixSeconds, count))
+                .OrderByDescending(e => e.Timestamp)
+                .Take(count)
+                .OrderBy(e => e.Timestamp)
+                .ToList();
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[MsgDB] LoadChannelBefore: {ex.Message}");
+            Logger.Error($"[MsgDB] LoadChannelBefore: {ex.Message}");
             return new();
         }
     }
@@ -190,14 +228,14 @@ public class MessageDbManager : IDisposable
                 result.AddRange(svc.LoadNewest(count));
             }
         }
-        catch (Exception ex) { Logger.WriteLine($"[MsgDB] LoadAllChannelsNewest: {ex.Message}"); }
+        catch (Exception ex) { Logger.Error($"[MsgDB] LoadAllChannelsNewest: {ex.Message}"); }
         return result;
     }
 
     public List<MessageDbEntry> LoadDmMessagesSince(long sinceUnixSeconds)
     {
         try   { return GetOrCreateDmDb().LoadSince(sinceUnixSeconds); }
-        catch (Exception ex) { Logger.WriteLine($"[MsgDB] LoadDmSince: {ex.Message}"); return new(); }
+        catch (Exception ex) { Logger.Error($"[MsgDB] LoadDmSince: {ex.Message}"); return new(); }
     }
 
     /// <summary>Newest <paramref name="perPartner"/> messages of EVERY conversation — one query for the whole
@@ -205,66 +243,59 @@ public class MessageDbManager : IDisposable
     public List<MessageDbEntry> LoadDmNewestPerPartner(int perPartner)
     {
         try   { return GetOrCreateDmDb().LoadNewestPerPartner(perPartner); }
-        catch (Exception ex) { Logger.WriteLine($"[MsgDB] LoadDmNewestPerPartner: {ex.Message}"); return new(); }
+        catch (Exception ex) { Logger.Error($"[MsgDB] LoadDmNewestPerPartner: {ex.Message}"); return new(); }
     }
 
     public List<MessageDbEntry> LoadDmConversationBefore(uint partnerId,
         long beforeUnixSeconds, int count)
     {
         try   { return GetOrCreateDmDb().LoadBefore(beforeUnixSeconds, count, partnerId); }
-        catch (Exception ex) { Logger.WriteLine($"[MsgDB] LoadDmBefore: {ex.Message}"); return new(); }
+        catch (Exception ex) { Logger.Error($"[MsgDB] LoadDmBefore: {ex.Message}"); return new(); }
     }
 
     // ── Clear ─────────────────────────────────────────────────────────────────
 
-    /// <summary>Clear one channel DB (optionally only entries older than N days).</summary>
-    public void ClearChannelDb(int channelIndex, string channelName, int olderThanDays = 0)
+    /// <summary>Clear the stored messages of one channel (optionally only those older than N days), in
+    /// every file of that channel index. Returns the number of messages deleted.</summary>
+    public int ClearChannelDb(int channelIndex, string channelName, int olderThanDays = 0)
     {
+        int deleted = 0;
         try
         {
-            var path = ChannelDbPath(channelIndex, channelName);
-            if (!File.Exists(path)) return;
-            var svc = GetOrCreateChannelDb(channelIndex, channelName);
-            if (olderThanDays > 0) svc.ClearOlderThan(olderThanDays);
-            else                   svc.ClearAll();
+            foreach (var svc in ChannelDbsForIndex(channelIndex))
+                deleted += olderThanDays > 0 ? svc.ClearOlderThan(olderThanDays) : svc.ClearAll();
         }
-        catch (Exception ex) { Logger.WriteLine($"[MsgDB] ClearChannel: {ex.Message}"); }
+        catch (Exception ex) { Logger.Error($"[MsgDB] ClearChannel: {ex.Message}"); }
+        return deleted;
     }
 
-    /// <summary>Clear all channel DBs in the base directory.</summary>
-    public void ClearAllChannelDbs(int olderThanDays = 0)
+    /// <summary>Clear all channel DBs in the base directory. Returns the number of messages deleted.</summary>
+    public int ClearAllChannelDbs(int olderThanDays = 0)
     {
+        int deleted = 0;
         try
         {
             foreach (var path in Directory.EnumerateFiles(_baseDir, "channel_*.db"))
             {
-                var key = Path.GetFileNameWithoutExtension(path)["channel_".Length..];
-                MessageDatabaseService svc;
-                lock (_lock)
-                {
-                    if (!_channelDbs.TryGetValue(key, out svc!))
-                    {
-                        svc = new MessageDatabaseService(path);
-                        _channelDbs[key] = svc;
-                    }
-                }
-                if (olderThanDays > 0) svc.ClearOlderThan(olderThanDays);
-                else                   svc.ClearAll();
+                var svc = ChannelDbForFile(path);
+                deleted += olderThanDays > 0 ? svc.ClearOlderThan(olderThanDays) : svc.ClearAll();
             }
         }
-        catch (Exception ex) { Logger.WriteLine($"[MsgDB] ClearAllChannels: {ex.Message}"); }
+        catch (Exception ex) { Logger.Error($"[MsgDB] ClearAllChannels: {ex.Message}"); }
+        return deleted;
     }
 
     public void ClearDmConversation(uint partnerId)
     {
         try   { GetOrCreateDmDb().ClearAll(partnerId); }
-        catch (Exception ex) { Logger.WriteLine($"[MsgDB] ClearDm: {ex.Message}"); }
+        catch (Exception ex) { Logger.Error($"[MsgDB] ClearDm: {ex.Message}"); }
     }
 
-    public void ClearAllDms()
+    /// <summary>Deletes every stored direct message. Returns the number deleted.</summary>
+    public int ClearAllDms()
     {
-        try   { GetOrCreateDmDb().ClearAll(); }
-        catch (Exception ex) { Logger.WriteLine($"[MsgDB] ClearAllDms: {ex.Message}"); }
+        try   { return GetOrCreateDmDb().ClearAll(); }
+        catch (Exception ex) { Logger.Error($"[MsgDB] ClearAllDms: {ex.Message}"); return 0; }
     }
 
     /// <summary>Apply retention policy: delete all messages older than N days (0 = skip).</summary>
@@ -290,7 +321,7 @@ public class MessageDbManager : IDisposable
             if (File.Exists(Path.Combine(_baseDir, "dm.db")))
                 GetOrCreateDmDb().ClearOlderThan(days);
         }
-        catch (Exception ex) { Logger.WriteLine($"[MsgDB] ApplyRetention: {ex.Message}"); }
+        catch (Exception ex) { Logger.Error($"[MsgDB] ApplyRetention: {ex.Message}"); }
     }
 
     public void Dispose()

@@ -108,7 +108,7 @@ public class CachingHttpTileProvider : ITileProvider
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[CachingTile] Fetch error {url}: {ex.Message}");
+            Logger.Warn($"[CachingTile] Fetch error {url}: {ex.Message}");
             return null;
         }
     }
@@ -159,7 +159,7 @@ public class CachingHttpTileProvider : ITileProvider
 
             if (!response.IsSuccessStatusCode)
             {
-                Logger.WriteLine($"[CachingTile] HTTP {(int)response.StatusCode} for {url}");
+                Logger.Warn($"[CachingTile] HTTP {(int)response.StatusCode} for {url}");
                 if (File.Exists(tilePath))
                     try { return await File.ReadAllBytesAsync(tilePath); } catch { }
                 return null;
@@ -180,7 +180,7 @@ public class CachingHttpTileProvider : ITileProvider
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[CachingTile] Error fetching {url}: {ex.Message}");
+            Logger.Warn($"[CachingTile] Error fetching {url}: {ex.Message}");
             // Serve stale cache rather than a blank tile on network error
             if (File.Exists(tilePath))
                 try { return await File.ReadAllBytesAsync(tilePath); } catch { }

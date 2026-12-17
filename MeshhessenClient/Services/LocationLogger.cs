@@ -8,6 +8,8 @@ public static class LocationLogger
 {
     private static string LogDir => Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "locationlogs");
 
+    private static readonly object _lock = new();
+
     public static string GetLogPath(uint nodeId) =>
         Path.Combine(LogDir, $"NODE_{nodeId:X8}.csv");
 
@@ -26,18 +28,23 @@ public static class LocationLogger
             var alt   = node.Altitude?.ToString(ci) ?? "";
             var speed = node.GroundSpeed.HasValue ? node.GroundSpeed.Value.ToString("F1", ci) : "";
             var track = node.GroundTrack.HasValue ? node.GroundTrack.Value.ToString("F1", ci) : "";
-            var name  = node.ShortName ?? node.Id;
+            // The name is free text from the mesh: a separator or line break in it would shift the columns.
+            var name  = (node.ShortName ?? node.Id ?? "").Replace(';', ',').Replace('\r', ' ').Replace('\n', ' ');
 
-            // Write header if file is new
-            bool isNew = !File.Exists(path);
-            using var sw = new StreamWriter(path, append: true);
-            if (isNew)
-                sw.WriteLine("Timestamp;NodeId;Name;Latitude;Longitude;Altitude;GroundSpeed;GroundTrack");
-            sw.WriteLine($"{timestamp};{node.NodeId:X8};{name};{lat};{lon};{alt};{speed};{track}");
+            // Positions arrive on several threads; two writers on one file would lose a line to an IOException.
+            lock (_lock)
+            {
+                // Write header if file is new
+                bool isNew = !File.Exists(path);
+                using var sw = new StreamWriter(path, append: true);
+                if (isNew)
+                    sw.WriteLine("Timestamp;NodeId;Name;Latitude;Longitude;Altitude;GroundSpeed;GroundTrack");
+                sw.WriteLine($"{timestamp};{node.NodeId:X8};{name};{lat};{lon};{alt};{speed};{track}");
+            }
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"LocationLogger error: {ex.Message}");
+            Logger.Error($"LocationLogger error: {ex.Message}");
         }
     }
 
@@ -68,7 +75,7 @@ public static class LocationLogger
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"LocationLogger read error: {ex.Message}");
+            Logger.Error($"LocationLogger read error: {ex.Message}");
         }
         return entries;
     }

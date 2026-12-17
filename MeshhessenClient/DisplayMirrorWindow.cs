@@ -107,7 +107,7 @@ public class DisplayMirrorWindow : Window
         refresh.Click += async (_, _) =>
         {
             try { ShowOutcome(await _svc.RequestDisplayFrameAsync(), quietOnTimeout: true); }
-            catch (Exception ex) { Logger.WriteLine($"[DisplayMirror] frame request failed: {ex.Message}"); }
+            catch (Exception ex) { Logger.Error($"[DisplayMirror] frame request failed: {ex.Message}"); }
         };
         bar.Children.Add(refresh);
 
@@ -152,7 +152,7 @@ public class DisplayMirrorWindow : Window
             }
             catch (Exception ex)
             {
-                Logger.WriteLine($"[DisplayMirror] start failed: {ex.Message}");
+                Logger.Error($"[DisplayMirror] start failed: {ex.Message}");
                 _waitText.Text = ex.Message;
             }
         };
@@ -238,7 +238,7 @@ public class DisplayMirrorWindow : Window
     private async Task SendAsync(uint eventCode, uint kbChar, uint touchX, uint touchY)
     {
         try { await _svc.SendInputEventAsync(eventCode, kbChar, touchX, touchY); }
-        catch (Exception ex) { Logger.WriteLine($"[DisplayMirror] input event failed: {ex.Message}"); }
+        catch (Exception ex) { Logger.Error($"[DisplayMirror] input event failed: {ex.Message}"); }
     }
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
@@ -317,7 +317,7 @@ public class DisplayMirrorWindow : Window
                     _waitText.Visibility = Visibility.Collapsed;
                 if (firstFrame || formatChanged) UpdateRemoteState();
             }
-            catch (Exception ex) { Logger.WriteLine($"[DisplayMirror] render failed: {ex.Message}"); }
+            catch (Exception ex) { Logger.Error($"[DisplayMirror] render failed: {ex.Message}"); }
         });
     }
 }

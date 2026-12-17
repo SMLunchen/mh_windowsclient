@@ -28,11 +28,11 @@ public class PkiDecryptionService
     {
         if (privateKey.Length != 32)
         {
-            Logger.WriteLine($"PkiDecrypt: invalid private key length {privateKey.Length}, expected 32");
+            Logger.Warn($"PkiDecrypt: invalid private key length {privateKey.Length}, expected 32");
             return;
         }
         _ourPrivateKey = (byte[])privateKey.Clone();
-        Logger.WriteLine("PkiDecrypt: private key loaded into memory");
+        Logger.Info("PkiDecrypt: private key loaded into memory");
     }
 
     /// <summary>Derive our Curve25519 public key from the loaded private key
@@ -53,7 +53,7 @@ public class PkiDecryptionService
             CryptographicOperations.ZeroMemory(_ourPrivateKey);
             _ourPrivateKey = null;
         }
-        Logger.WriteLine("PkiDecrypt: private key cleared from memory");
+        Logger.Info("PkiDecrypt: private key cleared from memory");
     }
 
     /// <summary>
@@ -90,7 +90,7 @@ public class PkiDecryptionService
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"PkiDecrypt: decryption failed: {ex.Message}");
+            Logger.Error($"PkiDecrypt: decryption failed: {ex.Message}");
             return null;
         }
     }
@@ -124,7 +124,7 @@ public class PkiDecryptionService
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"PkiDecrypt: encryption failed: {ex.Message}");
+            Logger.Error($"PkiDecrypt: encryption failed: {ex.Message}");
             return null;
         }
     }

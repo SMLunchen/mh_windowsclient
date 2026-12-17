@@ -65,7 +65,7 @@ public static class TileMigrationService
         int total = CountTilesToMigrate(tileDir);
         int done = 0;
 
-        Logger.WriteLine($"[Migration] Starting tile migration: {total} files");
+        Logger.Info($"[Migration] Starting tile migration: {total} files");
 
         for (int z = 1; z <= 19 && !ct.IsCancellationRequested; z++)
         {
@@ -103,7 +103,7 @@ public static class TileMigrationService
                 }
                 catch (Exception ex)
                 {
-                    Logger.WriteLine($"[Migration] Failed to migrate {oldFilePath}: {ex.Message}");
+                    Logger.Error($"[Migration] Failed to migrate {oldFilePath}: {ex.Message}");
                 }
             }
 
@@ -121,7 +121,7 @@ public static class TileMigrationService
             }
         }
 
-        Logger.WriteLine($"[Migration] Migration completed: {done} files migrated");
+        Logger.Info($"[Migration] Migration completed: {done} files migrated");
         progress.Report((done, total, "Abgeschlossen"));
     }
 }

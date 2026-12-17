@@ -183,7 +183,7 @@ public partial class MainWindow
 
         List<TelemetryDatabaseService.EnvReading> readings;
         try { readings = _db.GetLatestEnvironmentPerNode(); }
-        catch (Exception ex) { Services.Logger.WriteLine($"[Env] query error: {ex.Message}"); return; }
+        catch (Exception ex) { Services.Logger.Error($"[Env] query error: {ex.Message}"); return; }
 
         // Positioned nodes only (a value box / heat point needs a location).
         var nodeById = new Dictionary<uint, NodeInfo>();
@@ -379,7 +379,7 @@ public partial class MainWindow
         }
 
         var grid = sensors.Count > 0 ? EnvironmentField.Build(sensors, EnvInfluenceKm) : null;
-        Services.Logger.WriteLine($"[Env] surface push: metric={metric.Key} sensors={sensors.Count} " +
+        Services.Logger.Debug($"[Env] surface push: metric={metric.Key} sensors={sensors.Count} " +
                                   $"disabled=[{string.Join(",", _envDisabledNodes)}] " +
                                   $"grid={(grid == null ? "none" : $"{grid.Nx}x{grid.Ny}")} vector={UseVectorMap}");
         if (grid == null) { ClearEnvSurfaceBoth(); return; }
@@ -407,7 +407,7 @@ public partial class MainWindow
             if (seenLbl.Add((gx, gy)))
                 labels.Add((lon, lat, zoneAvg[warmerCell].ToString("0.00", inv)));
         }
-        Services.Logger.WriteLine($"[Env] line labels: {labels.Count} (contours segs={segs.Count})");
+        Services.Logger.Debug($"[Env] line labels: {labels.Count} (contours segs={segs.Count})");
 
         // Outer border of the whole covered area: iso-line of the coverage (alpha) field.
         var alphaGrid = new EnvironmentField.Grid

@@ -14,4 +14,5 @@ Für geteilte Stationen (Vereinslokal, Schulung, Veranstaltung):
 Kiosk-/Trainingsmodus – sperrbare Oberfläche für geteilte Stationen (Einstellungen):
 <img alt="Meshhessen Client – Kiosk- und Trainingsmodus: sperrbare Oberfläche mit Passwortschutz für geteilte Stationen" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/kiosk_settings.png" />
 
-<!-- SCREENSHOT-WUNSCH: Hauptfenster im GESPERRTEN Kiosk-Zustand (reduzierte Tabs, 🔒 in der Fußleiste) -->
+Das Hauptfenster im gesperrten Zustand: nur noch Nachrichten, Nodes und Karte, das Schloss steht unten rechts in der Fußleiste:
+<img alt="Meshhessen Client – Kiosk-Modus gesperrt: reduzierte Tabs und Schloss-Symbol in der Fußleiste" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/kiosk-locked.png" />

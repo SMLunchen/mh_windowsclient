@@ -45,7 +45,7 @@ public sealed class SecureDfuTransport : IDfuTransport
             _rx = await link.SubscribeAsync(_control, indicate: false, ct);
             await Task.Delay(500, ct);
             _link = link;
-            Logger.WriteLine($"[DFU/Secure] Connected to {BleAddress.Format(Address)}, payload {link.MaxWriteNoResponse} bytes");
+            Logger.Info($"[DFU/Secure] Connected to {BleAddress.Format(Address)}, payload {link.MaxWriteNoResponse} bytes");
         }
         catch (BleException ex)
         {
@@ -68,17 +68,17 @@ public sealed class SecureDfuTransport : IDfuTransport
     public async Task TransferAsync(DfuPackage package, Action<string>? onPhase, IProgress<double>? onProgress, CancellationToken ct)
     {
         var link = _link ?? throw new DfuConnectionException("Not connected");
-        Logger.WriteLine($"[DFU/Secure] Init packet {package.InitPacket.Length} B, firmware {package.Firmware.Length} B");
+        Logger.Info($"[DFU/Secure] Init packet {package.InitPacket.Length} B, firmware {package.Firmware.Length} B");
         onPhase?.Invoke("StrFwPhaseStartingDfu");
         await SetPrnAsync(0, ct);
         await TransferObjectWithRetryAsync(SecureDfuObjectType.Command, package.InitPacket, 0, null, ct);
-        Logger.WriteLine("[DFU/Secure] Init packet accepted");
+        Logger.Info("[DFU/Secure] Init packet accepted");
 
         link.RequestHighThroughput();
         onPhase?.Invoke("StrFwPhaseUploading");
         await SetPrnAsync(PrnInterval, ct);
         await TransferObjectWithRetryAsync(SecureDfuObjectType.Data, package.Firmware, PrnInterval, onProgress, ct);
-        Logger.WriteLine("[DFU/Secure] Firmware transferred and executed; bootloader activates the image");
+        Logger.Info("[DFU/Secure] Firmware transferred and executed; bootloader activates the image");
     }
 
     public async Task AbortAsync()
@@ -87,11 +87,11 @@ public sealed class SecureDfuTransport : IDfuTransport
         try
         {
             await _link.WriteAsync(_control, new[] { SecureDfuOpcode.Abort }, withResponse: true, TimeSpan.FromSeconds(2), CancellationToken.None);
-            Logger.WriteLine("[DFU/Secure] ABORT sent");
+            Logger.Info("[DFU/Secure] ABORT sent");
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[DFU/Secure] ABORT failed (device may be gone): {ex.Message}");
+            Logger.Warn($"[DFU/Secure] ABORT failed (device may be gone): {ex.Message}");
         }
     }
 
@@ -112,7 +112,7 @@ public sealed class SecureDfuTransport : IDfuTransport
             catch (Exception ex)
             {
                 last = ex;
-                Logger.WriteLine($"[DFU/Secure] Object transfer failed (attempt {attempt}/{ObjectRetryCount}): {ex.Message}");
+                Logger.Warn($"[DFU/Secure] Object transfer failed (attempt {attempt}/{ObjectRetryCount}): {ex.Message}");
                 if (_link!.IsDisconnected) throw new DfuConnectionException("BLE link dropped during object transfer", ex);
                 if (attempt < ObjectRetryCount) await Task.Delay(RetryDelay, ct);
             }
@@ -139,14 +139,14 @@ public sealed class SecureDfuTransport : IDfuTransport
                 int pending = select.Offset - executed;
                 if (select.Offset == total)
                 {
-                    Logger.WriteLine($"[DFU/Secure] Device already holds all {total} bytes (CRC ok) — executing");
+                    Logger.Info($"[DFU/Secure] Device already holds all {total} bytes (CRC ok) — executing");
                     await SendExecuteAsync(ct);
                     progress?.Report(1.0);
                     return;
                 }
                 if (pending == 0 && executed > 0)
                 {
-                    Logger.WriteLine($"[DFU/Secure] Resuming at object boundary {executed}; executing last object");
+                    Logger.Info($"[DFU/Secure] Resuming at object boundary {executed}; executing last object");
                     try { await SendExecuteAsync(ct); }
                     catch (DfuProtocolException e) when (e.ResultCode == SecureDfuResult.OperationNotPermitted) { }
                     offset = executed;
@@ -154,14 +154,14 @@ public sealed class SecureDfuTransport : IDfuTransport
                 }
                 else if (pending > 0)
                 {
-                    Logger.WriteLine($"[DFU/Secure] Resuming at {executed} (partial object of {pending} bytes is re-sent)");
+                    Logger.Info($"[DFU/Secure] Resuming at {executed} (partial object of {pending} bytes is re-sent)");
                     offset = executed;
                     firstChunk = false;
                 }
             }
             else
             {
-                Logger.WriteLine($"[DFU/Secure] Offset {select.Offset} CRC mismatch — restarting object from 0");
+                Logger.Warn($"[DFU/Secure] Offset {select.Offset} CRC mismatch — restarting object from 0");
             }
         }
 
@@ -183,7 +183,7 @@ public sealed class SecureDfuTransport : IDfuTransport
             {
                 // Packets were lost in the stack: verify what arrived, then resend the rest with PRN=1.
                 int lost = end - crc.Offset;
-                Logger.WriteLine($"[DFU/Secure] {lost} bytes lost (device at {crc.Offset}, sent to {end}); tightening PRN and resending");
+                Logger.Warn($"[DFU/Secure] {lost} bytes lost (device at {crc.Offset}, sent to {end}); tightening PRN and resending");
                 var partial = DfuCrc32.Compute(data.AsSpan(0, crc.Offset));
                 if (crc.Crc32 != partial) throw new DfuChecksumException(partial, crc.Crc32);
                 currentPrn = 1;
@@ -207,7 +207,7 @@ public sealed class SecureDfuTransport : IDfuTransport
             }
             catch (DfuProtocolException e) when (e.ResultCode == SecureDfuResult.InvalidObject && end >= total)
             {
-                Logger.WriteLine("[DFU/Secure] EXECUTE returned INVALID_OBJECT on the final object — retrying once");
+                Logger.Info("[DFU/Secure] EXECUTE returned INVALID_OBJECT on the final object — retrying once");
                 await Task.Delay(RetryDelay, ct);
                 await SendExecuteAsync(ct);
             }
@@ -277,7 +277,7 @@ public sealed class SecureDfuTransport : IDfuTransport
         if (data == null) throw new DfuTimeoutException($"No response from DFU control point after {timeout.TotalSeconds:0}s");
         var r = SecureDfuResponse.Parse(data);
         if (r is SecureDfuResponse.Unknown u)
-            Logger.WriteLine($"[DFU/Secure] Unknown notification {Convert.ToHexString(u.Raw)}");
+            Logger.Warn($"[DFU/Secure] Unknown notification {Convert.ToHexString(u.Raw)}");
         return r;
     }
 

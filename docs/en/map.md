@@ -12,6 +12,9 @@
 | **OSM Dark Mode** | The same map in a dark rendering | Night operation, radio room / wall monitor, matches the client's dark mode |
 | **OpenTopoMap** | Topographic map with contour lines and terrain shading | Site and range planning: the terrain between nodes at a glance |
 
+The same area in the three styles: an overview on top, a close-up with buildings, forest and fields below. Switching in the settings keeps the map view where it is:
+<img alt="Meshhessen Client – map styles compared at two zoom levels: OpenStreetMap Standard, OpenTopoMap and OpenStreetMap Dark, each as overview and as close-up with the edge of a town, forest and fields" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/map-style-comparison.png" />
+
 All three styles are available on the raster and the vector map alike. The **vector map** (MapLibre GL) renders them razor-sharp and additionally brings the optional special-purpose layers and 3D terrain:
 * **Vector maps** (switchable in settings, raster remains the default):
   * Razor-sharp at every zoom level (MapLibre GL), much smaller offline data, style updates without a client update
@@ -69,6 +72,9 @@ The vector map (MapLibre GL) – razor-sharp at every zoom level, with node pins
 ## On the map
 
 * **Map in its own window** – right-click the "Map" tab → "Own window". The map moves into a window of its own with toolbar, layers and markers, handy for a second monitor. The tab then shows "Bring back"; closing the window puts the map back as well. Position and size are remembered
+
+<img alt="Meshhessen Client – map in a window of its own with toolbar, node positions and legend" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/map-own-window.png" />
+
 * **Your own position** – right-click the map → "Set my position here". Under Settings → Map you can choose instead: **"Use the connected node's position as my position"**. Pin, distances, bearings and day/night then follow the position the connected node reports (GPS or fixed position). If it reports none, the position set in the client still applies
 * **Node positions** as colored pins; right-click a node → node info, send DM, set color, edit note, pin, start traceroute, open telemetry/position track, request information
 * **Node paths** – record and display GPS position history

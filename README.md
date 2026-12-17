@@ -47,7 +47,7 @@ Offline-Karten (Raster + gestochen scharfe Vektorkarte), Node-Positionen, Tracer
 → [Telemetrie & Funkanalyse](docs/de/telemetrie.md) · [Traceroute](docs/de/traceroute.md)
 
 ### 📊 Erkenne Probleme, bevor Verbindungen ausfallen
-Frei konfigurierbares **Telemetrie-Dashboard** (11 Widget-Typen, Schwellwert-Alarme als Windows-Toast, Tag/Nacht-Schattierung, Vollbild für Wandmonitore), Node-Statistiken mit Tag/Nacht-Auswertung und LED-Ampeln für Signal, Nachbarn, Pfad-Stabilität und Mesh-Health.
+Frei konfigurierbares **Telemetrie-Dashboard** (14 Widget-Typen, Warn- und Alarmzonen mit Windows-Toast, Tag/Nacht-Schattierung, Vollbild für Wandmonitore), Node-Statistiken mit Tag/Nacht-Auswertung und LED-Ampeln für Signal, Nachbarn, Pfad-Stabilität und Mesh-Health.
 
 <img alt="Meshhessen Client – Telemetrie-Dashboard mit konfigurierbaren Widgets: Gauges, Heatmaps, Mesh-Health und Schwellwert-Alarmen" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/telemetry-dashboard.png" />
 
@@ -59,6 +59,13 @@ Kanal-Chat und Direktnachrichten mit Reaktionen, Antworten und optionaler Nachri
 <img width="1443" height="813" alt="Meshhessen Client – Meshtastic Nachrichten, Kanal-Chat und Direktnachrichten (DM) unter Windows" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/new-chat-layout.png" />
 
 → [Nachrichten](docs/de/nachrichten.md) · [Node-Verwaltung & Fernkonfiguration](docs/de/node-verwaltung.md)
+
+### 🖥 Bediene dein Gerät vom Schreibtisch aus
+**Geräte-Display spiegeln und fernbedienen** (ab Firmware 2.8.3): Das Display des verbundenen Nodes erscheint live in einem Fenster und lässt sich mit Tastatur und Maus bedienen, praktisch für verbaute oder schwer erreichbare Geräte. Dazu der **Firmware-Assistent** (WLAN-/Bluetooth-OTA, Bluetooth-DFU, UF2), die **Schlüsselprüfung** für deine DM-Partner und das Konfigurations-Backup.
+
+<img alt="Meshhessen Client – gespiegeltes E-Ink-Display eines Meshtastic-Nodes mit Fernbedienung am PC" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/screen_mirror_rak_eink.png" />
+
+→ [Node-Verwaltung & Fernkonfiguration](docs/de/node-verwaltung.md) · [Firmware-Update](docs/de/firmware-update.md)
 
 ## 🧭 Für deinen Einsatzzweck
 
@@ -139,9 +146,9 @@ The free, native **Windows client for Meshtastic devices**: send messages, analy
 
 * **⛰ Your whole mesh on one map** – offline maps (raster + crisp vector), node pins, traceroutes, neighbor lines, environment heatmaps, fire/rescue layers — plus real **3D terrain** from an SRTM elevation model → [Map & offline use](docs/en/map.md)
 * **📡 Understand your radio links** – **real RF neighbors** (proven by direct reception, traceroutes and NeighborInfo — not just "heard via MQTT"), SNR in both directions, and a right-click **elevation profile** per link: terrain, line of sight, Fresnel zone → [Telemetry](docs/en/telemetry.md) · [Traceroute](docs/en/traceroute.md)
-* **📊 Spot problems before links die** – configurable **telemetry dashboard** (11 widget types, threshold toasts, fullscreen for wall monitors), day/night statistics, LED health indicators → [Telemetry](docs/en/telemetry.md)
+* **📊 Spot problems before links die** – configurable **telemetry dashboard** (14 widget types, warning and alarm zones with toasts, fullscreen for wall monitors), day/night statistics, LED health indicators → [Telemetry](docs/en/telemetry.md)
 * **💬 Communicate comfortably from your PC** – channel chat & DMs with reactions, replies and optional history, client-side **PKI decryption** (X25519 + AES-256-CCM), 🚨 alert bell/SOS → [Messaging](docs/en/messaging.md)
-* **🔧 Configure everything** – full device configuration, **remote admin** across relay/MQTT paths, favorites sync → [Node management](docs/en/node-management.md)
+* **🔧 Configure everything** – full device configuration, **remote admin** across relay/MQTT paths, favorites sync, **display mirroring with remote control** (firmware 2.8.3 and newer), key verification for DM partners → [Node management](docs/en/node-management.md)
 * **⬆️ Update firmware** – guided wizard like the Android app: ESP32 Wi-Fi/Bluetooth OTA, nRF52 Bluetooth DFU or UF2 drive, releases (stable/alpha) or local files, offline catalog cache → [Firmware update](docs/en/firmware-update.md)
 * **🧰 Power tools** – Virtual-Node TCP proxy for phone apps, T-Deck SD-card map assistant, kiosk mode for shared stations → [Virtual Node](docs/en/virtual-node.md) · [T-Deck](docs/en/t-deck.md) · [Kiosk](docs/en/kiosk.md)
 

@@ -25,6 +25,14 @@ public partial class DirectMessagesWindow : Window
     /// <summary>Total unread incoming DMs across all conversations.</summary>
     public int TotalUnreadCount => _conversations.Sum(c => c.UnreadCount);
 
+    /// <summary>"Clear all DM messages" in the settings: the stored history is gone, so the open
+    /// conversations must not keep showing it.</summary>
+    public void ClearAllConversationMessages()
+    {
+        foreach (var conversation in _conversations)
+            conversation.Messages.Clear();
+    }
+
     /// <summary>Raised whenever <see cref="TotalUnreadCount"/> changes.</summary>
     public event Action<int>? UnreadCountChanged;
 
@@ -137,7 +145,7 @@ public partial class DirectMessagesWindow : Window
     {
         if ((sender as FrameworkElement)?.DataContext is MessageItem item)
         {
-            Services.Logger.WriteLine($"[PKI] Manual key request clicked: from=!{item.FromId:x8} pkt=!{item.Id:x8} " +
+            Services.Logger.Info($"[PKI] Manual key request clicked: from=!{item.FromId:x8} pkt=!{item.Id:x8} " +
                 $"hasCipher={item.PkiCipher is { Length: > 0 }} encrypted={item.IsEncrypted}");
             _protocolService.RetryOrRequestPendingDm(item, force: true);
             StatusText.Text = item.PkiCipher is { Length: > 0 }
@@ -146,7 +154,7 @@ public partial class DirectMessagesWindow : Window
         }
         else
         {
-            Services.Logger.WriteLine("[PKI] Manual key request: DataContext is not a MessageItem");
+            Services.Logger.Info("[PKI] Manual key request: DataContext is not a MessageItem");
         }
     }
 
@@ -249,7 +257,7 @@ public partial class DirectMessagesWindow : Window
             }
             catch (Exception ex)
             {
-                Services.Logger.WriteLine($"ERROR in DM window: {ex.Message}");
+                Services.Logger.Error($"ERROR in DM window: {ex.Message}");
             }
         });
     }
@@ -356,7 +364,7 @@ public partial class DirectMessagesWindow : Window
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"[MsgDB] LoadAllDmHistory: {ex.Message}");
+            Services.Logger.Error($"[MsgDB] LoadAllDmHistory: {ex.Message}");
         }
     }
 
@@ -592,7 +600,7 @@ public partial class DirectMessagesWindow : Window
             // Debug log with hex dump (always log for DM alerts as they're critical)
             var bytes = System.Text.Encoding.UTF8.GetBytes(alertMessage);
             var hexDump = string.Join(" ", bytes.Select(b => $"{b:X2}"));
-            Services.Logger.WriteLine($"[MSG DEBUG] Sending DM Alert Bell {bytes.Length} bytes to !{conversation.NodeId:X8}: {hexDump}");
+            Services.Logger.Info($"[MSG DEBUG] Sending DM Alert Bell {bytes.Length} bytes to !{conversation.NodeId:X8}: {hexDump}");
 
             dmReplyTarget = null;
             replyIndicatorBorder.Visibility = Visibility.Collapsed;
@@ -794,7 +802,7 @@ public partial class DirectMessagesWindow : Window
         try
         {
             uint packetId = await _protocolService.SendTextMessageAsync(messageText, toNodeId, 0, replyId);
-            Services.Logger.WriteLine($"DM sent to {toNodeId:X8}: {messageText}");
+            Services.Logger.Info($"DM sent to {toNodeId:X8}: {messageText}");
             item.Id = packetId;
             if (packetId != 0) _dmMessageById[packetId] = item;
             item.Status = SendState.Sent;
@@ -813,7 +821,7 @@ public partial class DirectMessagesWindow : Window
         catch (Exception ex)
         {
             item.Status = SendState.Failed;
-            Services.Logger.WriteLine($"ERROR sending DM: {ex.Message}");
+            Services.Logger.Error($"ERROR sending DM: {ex.Message}");
             MessageBox.Show($"Fehler beim Senden: {ex.Message}", "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -894,7 +902,7 @@ public partial class DirectMessagesWindow : Window
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"ERROR making DM window prominent: {ex.Message}");
+            Services.Logger.Error($"ERROR making DM window prominent: {ex.Message}");
         }
     }
 
@@ -931,7 +939,7 @@ public partial class DirectMessagesWindow : Window
             }
             catch (Exception ex)
             {
-                Services.Logger.WriteLine($"ERROR opening chat with node: {ex.Message}");
+                Services.Logger.Error($"ERROR opening chat with node: {ex.Message}");
             }
         });
     }
@@ -982,7 +990,7 @@ public partial class DirectMessagesWindow : Window
             }
             catch (Exception ex)
             {
-                Services.Logger.WriteLine($"ERROR re-addressing DM conversation: {ex.Message}");
+                Services.Logger.Error($"ERROR re-addressing DM conversation: {ex.Message}");
             }
         });
     }
@@ -1032,7 +1040,7 @@ public partial class DirectMessagesWindow : Window
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"Error showing alert bell animation in DM window: {ex.Message}");
+            Services.Logger.Error($"Error showing alert bell animation in DM window: {ex.Message}");
         }
     }
 
@@ -1086,7 +1094,7 @@ public partial class DirectMessagesWindow : Window
                 }
                 catch (Exception ex)
                 {
-                    Services.Logger.WriteLine($"Error sending DM reaction: {ex.Message}");
+                    Services.Logger.Error($"Error sending DM reaction: {ex.Message}");
                 }
             };
             panel.Children.Add(btn);

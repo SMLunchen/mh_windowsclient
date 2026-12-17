@@ -31,6 +31,8 @@ public partial class MainWindow
         _protocolService.RequestRefused       += OnRequestRefused;
         _protocolService.NodeRenumbered       += OnNodeRenumbered;   // MainWindow.Identity.cs
         _protocolService.KeyVerificationReceived += OnKeyVerification; // MainWindow.KeyVerification.cs
+        _protocolService.LocalRestartExpected += OnLocalRestartExpected; // MainWindow.Link.cs
+        _protocolService.OwnLocalStatsReceived += OnOwnLocalStatsReceived; // refreshes the Net LEDs
     }
 
     private void OnWaypointDeletedEvent(object? sender, uint id) => Dispatcher.Invoke(() => OnWaypointDeleted(id));

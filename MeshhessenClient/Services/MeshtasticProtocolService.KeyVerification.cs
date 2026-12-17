@@ -91,7 +91,7 @@ public partial class MeshtasticProtocolService
 
     private async Task SendKeyVerificationAsync(KeyVerificationAdmin request)
     {
-        Logger.WriteLine($"[KeyVerify] > {request.MessageType} remote=!{request.RemoteNodenum:x8}");
+        Logger.Info($"[KeyVerify] > {request.MessageType} remote=!{request.RemoteNodenum:x8}");
         await SendAdminMessageAsync(new AdminMessage { KeyVerification = request });
     }
 

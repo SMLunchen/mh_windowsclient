@@ -246,7 +246,7 @@ public partial class RequestEchoWindow : Window
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"[FunkEcho] window refresh failed: {ex.Message}");
+            Services.Logger.Error($"[FunkEcho] window refresh failed: {ex.Message}");
         }
     }
 
@@ -781,7 +781,7 @@ public partial class RequestEchoWindow : Window
                 panel.Children.Add(new PlotView { Model = model, Height = 130, Background = Brushes.Transparent });
             }
         }
-        catch (Exception ex) { Services.Logger.WriteLine($"[FunkEcho] drilldown failed: {ex.Message}"); }
+        catch (Exception ex) { Services.Logger.Error($"[FunkEcho] drilldown failed: {ex.Message}"); }
 
         _drillPanel.Child = panel;
         _drillPanel.Visibility = Visibility.Visible;

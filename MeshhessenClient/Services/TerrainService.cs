@@ -158,17 +158,17 @@ public class TerrainService
             }
             catch (Exception ex)
             {
-                Logger.WriteLine($"[Terrain] tile {zoom}/{tx}/{ty} decode failed: {ex.Message}");
+                Logger.Warn($"[Terrain] tile {zoom}/{tx}/{ty} decode failed: {ex.Message}");
             }
         }
 
         if (heights == null || loaded == 0)
         {
-            Logger.WriteLine($"[Terrain] no terrain data for bbox ({minLat:F2},{minLon:F2})–({maxLat:F2},{maxLon:F2}) z{zoom}");
+            Logger.Info($"[Terrain] no terrain data for bbox ({minLat:F2},{minLon:F2})–({maxLat:F2},{maxLon:F2}) z{zoom}");
             return null;
         }
 
-        Logger.WriteLine($"[Terrain] grid z{zoom}: {tilesX}×{tilesY} tiles ({loaded} with data), {w}×{h} px");
+        Logger.Debug($"[Terrain] grid z{zoom}: {tilesX}×{tilesY} tiles ({loaded} with data), {w}×{h} px");
         return new TerrainGrid(heights, w, h,
             (double)range.X0 * tileSize, (double)range.Y0 * tileSize, zoom, tileSize);
     }

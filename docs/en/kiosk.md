@@ -14,4 +14,5 @@ For shared stations (club room, training, events):
 Kiosk / training mode – lockable UI for shared stations (settings):
 <img alt="Meshhessen Client – kiosk and training mode: lockable UI with password protection for shared stations" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/kiosk_settings.png" />
 
-<!-- SCREENSHOT REQUEST: main window in the LOCKED kiosk state (reduced tabs, 🔒 in the footer bar) -->
+The main window while locked: only Messages, Nodes and Map remain, the lock sits at the bottom right of the footer bar:
+<img alt="Meshhessen Client – kiosk mode locked: reduced tabs and the lock icon in the footer bar" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/kiosk-locked.png" />

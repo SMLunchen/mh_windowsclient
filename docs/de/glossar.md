@@ -48,7 +48,19 @@
 : Die Node-Datenbank eines Geräts: alle je gehörten Nodes mit Namen, Position, Telemetrie-Ständen. Der Client lädt sie beim Verbinden und reichert sie mit eigener Telemetrie-Historie an.
 
 **LocalStats**
-: Statistik-Telemetrie neuerer Firmware: Noise Floor, RX gesamt/fehlerhaft/Duplikate, TX/Relay-Zähler, Nodes online. Grundlage für Raten (Pakete/h) und die Funk-Overlays.
+: Statistik-Telemetrie der Firmware über ihr eigenes Funkgerät: Noise Floor, RX gesamt/fehlerhaft/Duplikate, TX/Relay-Zähler, Nodes online. Die Firmware meldet sie alle 15 Minuten; der Client ruft sie zusätzlich alle fünf Minuten vom eigenen Node ab, ohne Sendezeit zu verbrauchen. Grundlage für Raten (Pakete/h), die Funk-Overlays und die LED „Funk“.
+
+**Fehlerhafte Pakete (RX bad)**
+: Empfangene Pakete mit Prüfsummenfehler, als Anteil aller empfangenen. Entstehen durch Kollisionen und Störungen. Rund 20 % sind in einem belebten Mesh normal; die LED „Funk“ wird über 30 % gelb.
+
+**Dekodiergrenze (SNR-Limit)**
+: Der SNR, unter dem ein LoRa-Empfänger ein Signal nicht mehr lesen kann. Sie hängt vom Spreizfaktor des Modem-Presets ab: −7,5 dB bei SF7, −10 dB bei SF8 (ShortSlow), −17,5 dB bei SF11 (LongFast), −20 dB bei SF12. Die Reserve darüber bestimmt die Hop-Kosten.
+
+**Duty-Cycle**
+: Gesetzliche Obergrenze der eigenen Sendezeit je Stunde, in EU868 10 %. Ab der Hälfte hält die Firmware Telemetrie- und Positionspakete zurück; die LED „Funk“ wird dann gelb.
+
+**Mesh Health**
+: Gesamtwert 0–100 % aus sechs Teilen: Hop-Kosten, Wegwechsel, Empfangsrate, Kanalauslastung, Funkgerät und eigene Sendezeit. Einzelheiten unter [Messwerte](messwerte.md).
 
 **precision_bits (Positions-Genauigkeit)**
 : Meshtastic kann Positionen bewusst vergröbert senden (z. B. 13 Bit ≈ ±2,9 km). Der Client zeigt und verrechnet diese Unschärfe (etwa bei der Standort-Schätzung).

@@ -31,7 +31,7 @@ public sealed class WifiOtaTransport : IUnifiedOtaTransport
 
     public async Task ConnectAsync(CancellationToken ct)
     {
-        Logger.WriteLine($"[OTA/WiFi] Connecting to {_host}:{_port}");
+        Logger.Info($"[OTA/WiFi] Connecting to {_host}:{_port}");
         var client = new TcpClient { NoDelay = true };
         try
         {
@@ -51,14 +51,14 @@ public sealed class WifiOtaTransport : IUnifiedOtaTransport
         }
         _client = client;
         _stream = client.GetStream();
-        Logger.WriteLine("[OTA/WiFi] Connected");
+        Logger.Info("[OTA/WiFi] Connected");
     }
 
     public async Task StartAsync(long sizeBytes, string sha256Hex, Action? onErasing, CancellationToken ct)
     {
         var s = _stream ?? throw new OtaException(OtaErrorKind.ConnectionFailed, "Not connected");
         var cmd = OtaResponse.StartCommand(sizeBytes, sha256Hex);
-        Logger.WriteLine($"[OTA/WiFi] > {cmd.Trim()}");
+        Logger.Info($"[OTA/WiFi] > {cmd.Trim()}");
         await s.WriteAsync(Encoding.ASCII.GetBytes(cmd), ct);
         await s.FlushAsync(ct);
 
@@ -74,7 +74,7 @@ public sealed class WifiOtaTransport : IUnifiedOtaTransport
                 case OtaResponse.Error e:
                     throw new OtaException(OtaErrorKind.CommandFailed, $"OTA start failed: {e.Message}");
                 default:
-                    Logger.WriteLine($"[OTA/WiFi] Unexpected handshake response: {line}");
+                    Logger.Warn($"[OTA/WiFi] Unexpected handshake response: {line}");
                     break;
             }
         }
@@ -101,7 +101,7 @@ public sealed class WifiOtaTransport : IUnifiedOtaTransport
         {
             throw new OtaException(OtaErrorKind.TransferFailed, $"Connection lost during transfer at {sent}/{firmware.Length}", ex);
         }
-        Logger.WriteLine($"[OTA/WiFi] Streamed {sent} bytes, waiting for verification");
+        Logger.Info($"[OTA/WiFi] Streamed {sent} bytes, waiting for verification");
 
         while (true)
         {
@@ -136,7 +136,7 @@ public sealed class WifiOtaTransport : IUnifiedOtaTransport
                 {
                     _lineBuf.Remove(0, nl + 1);
                     var line = existing[..nl];
-                    Logger.WriteLine($"[OTA/WiFi] < {line.Trim()}");
+                    Logger.Info($"[OTA/WiFi] < {line.Trim()}");
                     return line;
                 }
                 var n = await s.ReadAsync(buf, cts.Token);
@@ -188,13 +188,13 @@ public static class WifiOtaDiscovery
             udp.Client.Bind(new IPEndPoint(IPAddress.Any, port));
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
             cts.CancelAfter(timeout);
-            Logger.WriteLine($"[OTA/WiFi] Listening for loader beacon on UDP {port} ({timeout.TotalSeconds:0}s)");
+            Logger.Info($"[OTA/WiFi] Listening for loader beacon on UDP {port} ({timeout.TotalSeconds:0}s)");
             while (true)
             {
                 var r = await udp.ReceiveAsync(cts.Token);
                 if (r.RemoteEndPoint.Address.AddressFamily == AddressFamily.InterNetwork && IsBeacon(r.Buffer))
                 {
-                    Logger.WriteLine($"[OTA/WiFi] Loader beacon from {r.RemoteEndPoint.Address}");
+                    Logger.Info($"[OTA/WiFi] Loader beacon from {r.RemoteEndPoint.Address}");
                     return r.RemoteEndPoint.Address;
                 }
             }
@@ -205,7 +205,7 @@ public static class WifiOtaDiscovery
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[OTA/WiFi] Discovery ended without beacon: {ex.GetType().Name} {ex.Message}");
+            Logger.Warn($"[OTA/WiFi] Discovery ended without beacon: {ex.GetType().Name} {ex.Message}");
             return null;
         }
     }

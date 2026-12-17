@@ -130,7 +130,7 @@ public static class TileDownloaderService
                         }
                         catch (Exception ex) when (!ct.IsCancellationRequested)
                         {
-                            Logger.WriteLine($"Tile download failed [{sourceFolderName}] Z{z} X:{x} Y:{y}: {ex.Message}");
+                            Logger.Warn($"Tile download failed [{sourceFolderName}] Z{z} X:{x} Y:{y}: {ex.Message}");
                         }
                     }
 

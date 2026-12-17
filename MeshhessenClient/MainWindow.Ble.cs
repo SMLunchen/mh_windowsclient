@@ -114,7 +114,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"[BLE] Copying the link stats failed: {ex.Message}");
+            Services.Logger.Error($"[BLE] Copying the link stats failed: {ex.Message}");
         }
     }
 
@@ -136,7 +136,7 @@ public partial class MainWindow
         SettingsService.Save(_currentSettings);
         BleGentleModeCheckBox.IsChecked = true;
         ApplyBleGentleModeSetting(true);
-        Services.Logger.WriteLine("[BLE] User switched to the gentle Bluetooth mode after repeated drops");
+        Services.Logger.Info("[BLE] User switched to the gentle Bluetooth mode after repeated drops");
         UpdateStatusBar(Loc("StrBleGentleModeOn"));
     }
 
@@ -150,7 +150,7 @@ public partial class MainWindow
                 ? string.Format(Loc("StrBleStaleBondReconnectHint"), evidence, n)
                 : string.Format(Loc("StrBleStaleBondHint"), evidence);
             var r = MessageBox.Show(this, text, Loc("StrBleStaleBondTitle"), MessageBoxButton.YesNo, MessageBoxImage.Warning);
-            Services.Logger.WriteLine($"[BLE] Stale-pairing dialog answered: {(r == MessageBoxResult.Yes ? "remove pairing" : "keep pairing")}");
+            Services.Logger.Info($"[BLE] Stale-pairing dialog answered: {(r == MessageBoxResult.Yes ? "remove pairing" : "keep pairing")}");
             return r == MessageBoxResult.Yes;
         });
     }
@@ -160,7 +160,7 @@ public partial class MainWindow
     {
         await Dispatcher.InvokeAsync(() => UpdateStatusBar(Loc("StrBleUnpairing")));
         bool ok = await Services.Firmware.BleGattLink.TryUnpairAsync(address, Windows.Devices.Bluetooth.BluetoothAddressType.Unspecified);
-        Services.Logger.WriteLine(ok
+        Services.Logger.Info(ok
             ? "[BLE] Pairing removed at the user's request — the next connect pairs afresh"
             : "[BLE] Removing the pairing failed — the user has to remove it in the Windows Bluetooth settings");
         await Dispatcher.InvokeAsync(() => UpdateStatusBar(Loc(ok ? "StrBleUnpaired" : "StrBleUnpairFailed")));

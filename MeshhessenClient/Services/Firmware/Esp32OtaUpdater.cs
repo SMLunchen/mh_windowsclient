@@ -66,7 +66,7 @@ public sealed class Esp32OtaUpdater
         if (firmware.Length == 0) throw new FirmwareUpdateException("StrFwErrEmptyFile");
         var shaBytes = SHA256.HashData(firmware);
         var shaHex = Convert.ToHexString(shaBytes).ToLowerInvariant();
-        Logger.WriteLine($"[OTA] Image {firmware.Length} bytes sha256={shaHex} mode={(mode == ModeBle ? "BLE" : "WiFi")}");
+        Logger.Info($"[OTA] Image {firmware.Length} bytes sha256={shaHex} mode={(mode == ModeBle ? "BLE" : "WiFi")}");
 
         // 1. Ask the firmware to reboot into the loader and race its confirmation against a timeout.
         _progress.Report(new FirmwareProgress("StrFwPhaseRequestingOta"));
@@ -85,15 +85,15 @@ public sealed class Esp32OtaUpdater
                 var msg = confirmation.Task.Result;
                 if (!IsOtaConfirmation(msg, mode))
                 {
-                    Logger.WriteLine($"[OTA] Firmware refused OTA entry: {msg}");
+                    Logger.Warn($"[OTA] Firmware refused OTA entry: {msg}");
                     throw new FirmwareUpdateException("StrFwErrOtaRejected", msg);
                 }
-                Logger.WriteLine($"[OTA] Firmware confirmed: {msg}");
+                Logger.Info($"[OTA] Firmware confirmed: {msg}");
             }
             else
             {
                 ct.ThrowIfCancellationRequested();
-                Logger.WriteLine("[OTA] No confirmation notification within the preflight window — continuing (older firmware is silent)");
+                Logger.Warn("[OTA] No confirmation notification within the preflight window — continuing (older firmware is silent)");
             }
         }
         finally
@@ -126,7 +126,7 @@ public sealed class Esp32OtaUpdater
             else if (!string.IsNullOrWhiteSpace(knownHost))
             {
                 host = await ResolveHostAsync(knownHost!, ct);
-                Logger.WriteLine($"[OTA] No beacon — falling back to configured host {host}");
+                Logger.Warn($"[OTA] No beacon — falling back to configured host {host}");
                 await Task.Delay(WifiReadinessDelay, ct);
             }
             else
@@ -153,7 +153,7 @@ public sealed class Esp32OtaUpdater
             catch (Exception ex)
             {
                 last = ex;
-                Logger.WriteLine($"[OTA] Connect attempt {i}/{connectAttempts} failed: {BleDiag.Describe(ex)}");
+                Logger.Warn($"[OTA] Connect attempt {i}/{connectAttempts} failed: {BleDiag.Describe(ex)}");
                 await t.DisposeAsync();
                 if (i < connectAttempts) await Task.Delay(RetryDelay, ct);
             }
@@ -183,11 +183,11 @@ public sealed class Esp32OtaUpdater
                         $"{p * 100:0}% · {rate / 1024:0.0} kB/s · ETA {TimeSpan.FromSeconds(eta):m\\:ss}"));
                 }), ct);
                 _progress.Report(new FirmwareProgress("StrFwPhaseValidating", 1.0));
-                Logger.WriteLine($"[OTA] Stream completed in {sw.Elapsed.TotalSeconds:0}s");
+                Logger.Info($"[OTA] Stream completed in {sw.Elapsed.TotalSeconds:0}s");
             }
             catch (OtaException ex)
             {
-                Logger.WriteLine($"[OTA] {ex.Kind}: {ex.Message}");
+                Logger.Error($"[OTA] {ex.Kind}: {ex.Message}");
                 throw ex.Kind switch
                 {
                     OtaErrorKind.HashRejected => new FirmwareUpdateException("StrFwErrHashRejected", ex),
@@ -209,7 +209,7 @@ public sealed class Esp32OtaUpdater
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[OTA] DNS for {host} failed ({ex.Message}); using name as-is");
+            Logger.Warn($"[OTA] DNS for {host} failed ({ex.Message}); using name as-is");
             return host;
         }
     }

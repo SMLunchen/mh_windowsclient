@@ -95,7 +95,7 @@ public static class BleScanner
         void OnStopped(BluetoothLEAdvertisementWatcher _, BluetoothLEAdvertisementWatcherStoppedEventArgs a)
         {
             if (a.Error != BluetoothError.Success)
-                Logger.WriteLine($"[BLE scan] Watcher stopped with error {a.Error}");
+                Logger.Error($"[BLE scan] Watcher stopped with error {a.Error}");
             tcs.TrySetResult(null);
         }
 
@@ -119,7 +119,7 @@ public static class BleScanner
             reg1.Dispose();
             reg2.Dispose();
             timer.Dispose();
-            Logger.WriteLine($"[BLE scan] {seen.Count} devices seen; match={(t.Status == TaskStatus.RanToCompletion && t.Result != null)}");
+            Logger.Info($"[BLE scan] {seen.Count} devices seen; match={(t.Status == TaskStatus.RanToCompletion && t.Result != null)}");
             return t.GetAwaiter().GetResult();
         }, TaskContinuationOptions.ExecuteSynchronously);
     }
@@ -129,11 +129,11 @@ public static class BleScanner
     {
         for (int attempt = 1; attempt <= retries; attempt++)
         {
-            Logger.WriteLine($"[{tag}] Scan attempt {attempt}/{retries}");
+            Logger.Info($"[{tag}] Scan attempt {attempt}/{retries}");
             var hit = await ScanAsync(predicate, scanTimeout, ct);
             if (hit != null)
             {
-                Logger.WriteLine($"[{tag}] Found {BleAddress.Format(hit.Address)} ({hit.AddressType}) '{hit.Name}' rssi={hit.Rssi} uuids=[{string.Join(",", hit.ServiceUuids)}]");
+                Logger.Info($"[{tag}] Found {BleAddress.Format(hit.Address)} ({hit.AddressType}) '{hit.Name}' rssi={hit.Rssi} uuids=[{string.Join(",", hit.ServiceUuids)}]");
                 return hit;
             }
             if (attempt < retries) await Task.Delay(retryDelay, ct);
@@ -165,13 +165,13 @@ public static class BleAdapterQuery
             }
             catch (Exception ex)
             {
-                Logger.WriteLine($"[BLE] Radio enumeration failed: {ex.Message}");
+                Logger.Error($"[BLE] Radio enumeration failed: {ex.Message}");
             }
             return new BleAdapterInfo(name, adapter.BluetoothAddress, adapter.IsLowEnergySupported, count);
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[BLE] Adapter query failed: {ex.Message}");
+            Logger.Error($"[BLE] Adapter query failed: {ex.Message}");
             return null;
         }
     }
@@ -245,18 +245,18 @@ public sealed class BleGattLink : IAsyncDisposable
             var cached = await dev.GetGattServicesAsync(BluetoothCacheMode.Cached);
             if (cached.Status != GattCommunicationStatus.Success || cached.Services.Count == 0)
             {
-                Logger.WriteLine($"[BLE link] Cached GATT table for {BleAddress.Format(dev.BluetoothAddress)}: {cached.Status}, {cached.Services.Count} services — no verdict");
+                Logger.Info($"[BLE link] Cached GATT table for {BleAddress.Format(dev.BluetoothAddress)}: {cached.Status}, {cached.Services.Count} services — no verdict");
                 return false;
             }
             var uuids = cached.Services.Select(s => s.Uuid).ToList();
             foreach (var s in cached.Services) try { s.Dispose(); } catch { }
             bool stale = !uuids.Contains(expectedService);
-            Logger.WriteLine($"[BLE link] Cached GATT table for {BleAddress.Format(dev.BluetoothAddress)}: [{string.Join(", ", uuids)}] → {(stale ? "STALE (expected service missing)" : "ok")}");
+            Logger.Info($"[BLE link] Cached GATT table for {BleAddress.Format(dev.BluetoothAddress)}: [{string.Join(", ", uuids)}] → {(stale ? "STALE (expected service missing)" : "ok")}");
             return stale;
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[BLE link] Cached GATT query failed: {BleDiag.Describe(ex)}");
+            Logger.Error($"[BLE link] Cached GATT query failed: {BleDiag.Describe(ex)}");
             return false;
         }
     }
@@ -279,7 +279,7 @@ public sealed class BleGattLink : IAsyncDisposable
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[BLE link] Stale-bond check for {BleAddress.Format(address)} failed: {BleDiag.Describe(ex)}");
+            Logger.Error($"[BLE link] Stale-bond check for {BleAddress.Format(address)} failed: {BleDiag.Describe(ex)}");
             return false;
         }
     }
@@ -300,14 +300,14 @@ public sealed class BleGattLink : IAsyncDisposable
             {
                 if (!dev.DeviceInformation.Pairing.IsPaired) return false;
                 var r = await dev.DeviceInformation.Pairing.UnpairAsync();
-                Logger.WriteLine($"[BLE link] Unpair {BleAddress.Format(address)} → {r.Status}");
+                Logger.Info($"[BLE link] Unpair {BleAddress.Format(address)} → {r.Status}");
                 return r.Status is Windows.Devices.Enumeration.DeviceUnpairingResultStatus.Unpaired
                     or Windows.Devices.Enumeration.DeviceUnpairingResultStatus.AlreadyUnpaired;
             }
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[BLE link] Unpair {BleAddress.Format(address)} failed: {BleDiag.Describe(ex)}");
+            Logger.Error($"[BLE link] Unpair {BleAddress.Format(address)} failed: {BleDiag.Describe(ex)}");
             return false;
         }
     }
@@ -353,7 +353,7 @@ public sealed class BleGattLink : IAsyncDisposable
         if (dev == null)
             throw new BleException($"BLE device {BleAddress.Format(address)} not found (not advertising / unknown to Windows)");
         link._device = dev;
-        Logger.WriteLine($"[BLE link] Device {BleAddress.Format(address)} '{dev.Name}' type={dev.BluetoothAddressType} paired={dev.DeviceInformation.Pairing.IsPaired} canPair={dev.DeviceInformation.Pairing.CanPair} status={dev.ConnectionStatus} access={dev.DeviceAccessInformation.CurrentStatus}");
+        Logger.Info($"[BLE link] Device {BleAddress.Format(address)} '{dev.Name}' type={dev.BluetoothAddressType} paired={dev.DeviceInformation.Pairing.IsPaired} canPair={dev.DeviceInformation.Pairing.CanPair} status={dev.ConnectionStatus} access={dev.DeviceAccessInformation.CurrentStatus}");
         dev.ConnectionStatusChanged += link.OnConnectionStatusChanged;
         // The GattSession (MaintainConnection + MTU) is created only after the first successful service
         // discovery — exactly like the mesh connection does. Creating it first makes Windows start its own
@@ -371,12 +371,12 @@ public sealed class BleGattLink : IAsyncDisposable
             if (_session != null)
             {
                 _session.MaintainConnection = true;
-                Logger.WriteLine($"[BLE link] GattSession up, MaxPduSize={_session.MaxPduSize}");
+                Logger.Info($"[BLE link] GattSession up, MaxPduSize={_session.MaxPduSize}");
             }
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[BLE link] GattSession unavailable: {BleDiag.Describe(ex)}");
+            Logger.Error($"[BLE link] GattSession unavailable: {BleDiag.Describe(ex)}");
         }
     }
 
@@ -384,7 +384,7 @@ public sealed class BleGattLink : IAsyncDisposable
     {
         if (sender.ConnectionStatus == BluetoothConnectionStatus.Disconnected)
         {
-            Logger.WriteLine($"[BLE link] {BleAddress.Format(Address)} disconnected");
+            Logger.Info($"[BLE link] {BleAddress.Format(Address)} disconnected");
             _disconnected.TrySetResult();
             foreach (var s in _subs) s.Queue.Close();
         }
@@ -408,12 +408,12 @@ public sealed class BleGattLink : IAsyncDisposable
         {
             // Second route: a full (uncached) enumeration. Some Windows builds refuse the per-UUID query
             // for a device they have never enumerated while the full enumeration succeeds.
-            Logger.WriteLine($"[BLE link] GetGattServicesForUuid threw {BleDiag.Describe(ex)} (status={dev.ConnectionStatus}); retrying with full enumeration");
+            Logger.Warn($"[BLE link] GetGattServicesForUuid threw {BleDiag.Describe(ex)} (status={dev.ConnectionStatus}); retrying with full enumeration");
             await Task.Delay(1000, ct);
             try
             {
                 var all = await dev.GetGattServicesAsync(BluetoothCacheMode.Uncached).AsTask(ct).WaitAsync(timeout, ct);
-                Logger.WriteLine($"[BLE link] GetGattServices → {all.Status}: [{string.Join(", ", all.Services.Select(s => s.Uuid))}]");
+                Logger.Info($"[BLE link] GetGattServices → {all.Status}: [{string.Join(", ", all.Services.Select(s => s.Uuid))}]");
                 if (all.Status != GattCommunicationStatus.Success)
                     throw new BleException($"Service enumeration failed: {all.Status} (after {BleDiag.Describe(ex)})", all.Status, ex);
                 var match = all.Services.FirstOrDefault(s => s.Uuid == uuid);
@@ -434,7 +434,7 @@ public sealed class BleGattLink : IAsyncDisposable
             throw new BleException($"Device {BleAddress.Format(Address)} unreachable (status={dev.ConnectionStatus})", result.Status);
         if (result.Status != GattCommunicationStatus.Success)
         {
-            Logger.WriteLine($"[BLE link] GetGattServicesForUuid({uuid}) → {result.Status}" +
+            Logger.Info($"[BLE link] GetGattServicesForUuid({uuid}) → {result.Status}" +
                 (result.ProtocolError.HasValue ? $" att=0x{result.ProtocolError.Value:X2}" : ""));
             if (result.Status == GattCommunicationStatus.AccessDenied || result.ProtocolError is 0x05 or 0x08 or 0x0F)
                 throw new BleException($"Access denied by {BleAddress.Format(Address)} (pairing/encryption required?)", result.Status);
@@ -533,7 +533,7 @@ public sealed class BleGattLink : IAsyncDisposable
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[BLE link] Read {ch.Uuid} failed: {ex.Message}");
+            Logger.Error($"[BLE link] Read {ch.Uuid} failed: {ex.Message}");
             return null;
         }
     }
@@ -545,11 +545,11 @@ public sealed class BleGattLink : IAsyncDisposable
         try
         {
             _connParams ??= _device?.RequestPreferredConnectionParameters(BluetoothLEPreferredConnectionParameters.ThroughputOptimized);
-            Logger.WriteLine($"[BLE link] ThroughputOptimized requested → {_connParams?.Status}");
+            Logger.Info($"[BLE link] ThroughputOptimized requested → {_connParams?.Status}");
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[BLE link] Connection-parameter request unavailable: {ex.Message}");
+            Logger.Error($"[BLE link] Connection-parameter request unavailable: {ex.Message}");
         }
     }
 

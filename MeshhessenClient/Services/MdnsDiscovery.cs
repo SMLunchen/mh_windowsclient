@@ -155,7 +155,7 @@ public static class MdnsDiscovery
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[mDNS] malformed response from {source}: {ex.Message}");
+            Logger.Warn($"[mDNS] malformed response from {source}: {ex.Message}");
             services.Clear();
         }
         return services;
@@ -213,12 +213,12 @@ public static class MdnsDiscovery
                 }
                 catch (Exception ex)
                 {
-                    Logger.WriteLine($"[mDNS] cannot use {address}: {ex.Message}");
+                    Logger.Warn($"[mDNS] cannot use {address}: {ex.Message}");
                 }
             }
             if (sockets.Count == 0)
             {
-                Logger.WriteLine("[mDNS] no usable IPv4 interface");
+                Logger.Warn("[mDNS] no usable IPv4 interface");
                 return Array.Empty<MdnsService>();
             }
 
@@ -233,7 +233,7 @@ public static class MdnsDiscovery
                 foreach (var udp in sockets)
                 {
                     try { await udp.SendAsync(query, query.Length, MulticastGroup); }
-                    catch (Exception ex) { Logger.WriteLine($"[mDNS] send failed: {ex.Message}"); }
+                    catch (Exception ex) { Logger.Error($"[mDNS] send failed: {ex.Message}"); }
                 }
                 try { await Task.Delay(TimeSpan.FromSeconds(1), window.Token); }
                 catch (OperationCanceledException) { break; }
@@ -242,7 +242,7 @@ public static class MdnsDiscovery
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[mDNS] discovery failed: {ex.Message}");
+            Logger.Error($"[mDNS] discovery failed: {ex.Message}");
         }
         finally
         {
@@ -250,7 +250,7 @@ public static class MdnsDiscovery
                 try { udp.Dispose(); } catch { }
         }
         ct.ThrowIfCancellationRequested();
-        Logger.WriteLine($"[mDNS] {serviceType}: {found.Count} answer(s)");
+        Logger.Info($"[mDNS] {serviceType}: {found.Count} answer(s)");
         lock (found) return found.Values.ToList();
     }
 

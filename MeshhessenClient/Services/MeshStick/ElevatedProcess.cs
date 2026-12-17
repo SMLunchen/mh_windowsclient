@@ -40,7 +40,7 @@ public static class ElevatedProcess
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[MeshStick] elevated start of {fileName} failed: {ex.Message}");
+            Logger.Error($"[MeshStick] elevated start of {fileName} failed: {ex.Message}");
             return (ElevatedRunResult.Failed, -1);
         }
     }

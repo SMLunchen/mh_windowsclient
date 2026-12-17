@@ -77,11 +77,11 @@ public sealed class FirmwareRetriever
             {
                 var art = await DownloadAsync(release, app0.Name, progress, ct, app0);
                 if (art != null) return art;
-                Logger.WriteLine("[FW] Manifest app0 download/verification failed — falling back to filename heuristics");
+                Logger.Warn("[FW] Manifest app0 download/verification failed — falling back to filename heuristics");
             }
             else
             {
-                Logger.WriteLine("[FW] Manifest has no app0 entry — falling back to filename heuristics");
+                Logger.Warn("[FW] Manifest has no app0 entry — falling back to filename heuristics");
             }
         }
 
@@ -198,7 +198,7 @@ public sealed class FirmwareRetriever
 
         if (File.Exists(path) && new FileInfo(path).Length > 0 && await MatchesManifestAsync(path, expected, ct))
         {
-            Logger.WriteLine($"[FW] Using cached {fileName}");
+            Logger.Info($"[FW] Using cached {fileName}");
             progress?.Report(1.0);
             return await DescribeAsync(path, ct);
         }
@@ -209,7 +209,7 @@ public sealed class FirmwareRetriever
             using var resp = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
             if (!resp.IsSuccessStatusCode)
             {
-                Logger.WriteLine($"[FW] {fileName}: HTTP {(int)resp.StatusCode}");
+                Logger.Warn($"[FW] {fileName}: HTTP {(int)resp.StatusCode}");
                 return null;
             }
             Directory.CreateDirectory(dir);
@@ -230,13 +230,13 @@ public sealed class FirmwareRetriever
             }
             if (!await MatchesManifestAsync(tmp, expected, ct))
             {
-                Logger.WriteLine($"[FW] {fileName}: manifest integrity check failed (size/md5)");
+                Logger.Error($"[FW] {fileName}: manifest integrity check failed (size/md5)");
                 File.Delete(tmp);
                 return null;
             }
             File.Move(tmp, path, overwrite: true);
             progress?.Report(1.0);
-            Logger.WriteLine($"[FW] Downloaded {fileName} ({new FileInfo(path).Length} bytes)");
+            Logger.Info($"[FW] Downloaded {fileName} ({new FileInfo(path).Length} bytes)");
             return await DescribeAsync(path, ct);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -245,7 +245,7 @@ public sealed class FirmwareRetriever
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[FW] Download {fileName} failed: {ex.Message}");
+            Logger.Error($"[FW] Download {fileName} failed: {ex.Message}");
             return null;
         }
     }
@@ -293,7 +293,7 @@ public sealed class FirmwareRetriever
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[FW] Release zip fallback failed: {ex.Message}");
+            Logger.Error($"[FW] Release zip fallback failed: {ex.Message}");
             return null;
         }
     }
@@ -328,7 +328,7 @@ public sealed class FirmwareRetriever
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[FW] GET {url} failed: {ex.Message}");
+            Logger.Warn($"[FW] GET {url} failed: {ex.Message}");
             return null;
         }
     }

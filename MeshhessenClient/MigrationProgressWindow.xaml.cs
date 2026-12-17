@@ -33,7 +33,7 @@ public partial class MigrationProgressWindow : Window
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[Migration] ERROR: {ex.Message}");
+            Logger.Error($"[Migration] {ex.Message}");
             MessageBox.Show($"Fehler bei der Migration: {ex.Message}", "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
             Close();
         }

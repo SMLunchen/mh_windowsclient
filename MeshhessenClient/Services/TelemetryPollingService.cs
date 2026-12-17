@@ -165,11 +165,11 @@ public sealed class TelemetryPollingService : IDisposable
         {
             var type = Enum.Parse<MeshtasticProtocolService.InfoRequestType>(due.Type);
             await proto.RequestNodeInfoAsync(due.NodeId, type);
-            Logger.WriteLine($"[Polling] {due.Type} requested from !{due.NodeId:x8} (every {due.IntervalMinutes} min)");
+            Logger.Info($"[Polling] {due.Type} requested from !{due.NodeId:x8} (every {due.IntervalMinutes} min)");
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[Polling] request failed: {ex.Message}");
+            Logger.Error($"[Polling] request failed: {ex.Message}");
         }
         finally { _sending = false; }
     }
@@ -187,7 +187,7 @@ public sealed class TelemetryPollingService : IDisposable
     private void Save_NoLock()
     {
         try { File.WriteAllText(PlanFile, JsonSerializer.Serialize(_plan, JsonOpts)); }
-        catch (Exception ex) { Logger.WriteLine($"[Polling] save failed: {ex.Message}"); }
+        catch (Exception ex) { Logger.Error($"[Polling] save failed: {ex.Message}"); }
     }
 
     public void Dispose()

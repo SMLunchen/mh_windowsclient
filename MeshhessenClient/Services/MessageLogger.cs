@@ -20,7 +20,7 @@ public static class MessageLogger
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"ERROR creating message log directory: {ex.Message}");
+            Logger.Error($"ERROR creating message log directory: {ex.Message}");
         }
     }
 
@@ -59,7 +59,7 @@ public static class MessageLogger
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"ERROR writing to message log '{fileName}': {ex.Message}");
+            Logger.Error($"ERROR writing to message log '{fileName}': {ex.Message}");
         }
     }
 

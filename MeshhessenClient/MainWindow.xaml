@@ -104,6 +104,9 @@
                             <MenuItem Header="{DynamicResource StrReqPax}"           Tag="PaxCounter"         Click="RequestInfo_Click"/>
                             <MenuItem Header="{DynamicResource StrReqNeighborInfo}"  Tag="NeighborInfo"       Click="RequestInfo_Click" ToolTip="{DynamicResource StrReqNeighborInfoTip}"/>
                         </MenuItem>
+                        <MenuItem Header="{DynamicResource StrRequestInfoOnChannel}" Tag="node" SubmenuOpened="RequestInfoChannelMenu_Opened">
+                            <MenuItem Header="{DynamicResource StrRequestInfoNoChannels}" IsEnabled="False"/>
+                        </MenuItem>
                         <MenuItem Header="{DynamicResource StrTelemetry}"      Click="NodeContextMenu_Telemetry_Click"/>
                         <MenuItem Header="{DynamicResource StrRemoteAdmin}"    Click="RemoteAdmin_Click"/>
                         <MenuItem x:Name="TileTimeSyncMenuItem" Header="{DynamicResource StrTimeSyncNow}" Click="TimeSyncManual_Click"/>
@@ -717,16 +720,27 @@
                     </StackPanel>
                 </StackPanel>
 
-                <!-- Column: PS / Pfadstabilität -->
-                <StackPanel Grid.Column="4" Orientation="Vertical" Margin="0,0,10,0" VerticalAlignment="Center">
-                    <TextBlock Text="{DynamicResource StrHdrPath}" FontSize="9" Opacity="0.55"
-                               HorizontalAlignment="Center" Margin="0,0,0,1"/>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                        <Ellipse x:Name="GlobalPathLed" Width="11" Height="11" Fill="#757575"
-                                 Margin="0,0,2,0" SnapsToDevicePixels="True" VerticalAlignment="Center"
-                                 ToolTip="{DynamicResource StrPathLedTooltip}"/>
-                        <TextBlock x:Name="GlobalPathArrow" Text="" FontSize="11" VerticalAlignment="Center"
-                                   ToolTip="{DynamicResource StrPathLedTooltip}"/>
+                <!-- Column: PS / Pfade, and next to it Funk (the own radio as the firmware reports it) -->
+                <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+                    <StackPanel Orientation="Vertical" Margin="0,0,6,0" VerticalAlignment="Center">
+                        <TextBlock Text="{DynamicResource StrHdrPath}" FontSize="9" Opacity="0.55"
+                                   HorizontalAlignment="Center" Margin="0,0,0,1"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <Ellipse x:Name="GlobalPathLed" Width="11" Height="11" Fill="#757575"
+                                     Margin="0,0,2,0" SnapsToDevicePixels="True" VerticalAlignment="Center"
+                                     ToolTip="{DynamicResource StrPathLedTooltip}"/>
+                            <TextBlock x:Name="GlobalPathArrow" Text="" FontSize="11" VerticalAlignment="Center"
+                                       ToolTip="{DynamicResource StrPathLedTooltip}"/>
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Orientation="Vertical" Margin="0,0,10,0" VerticalAlignment="Center">
+                        <TextBlock Text="{DynamicResource StrHdrRadio}" FontSize="9" Opacity="0.55"
+                                   HorizontalAlignment="Center" Margin="0,0,0,1"
+                                   ToolTip="{DynamicResource StrRadioLedTooltip}"/>
+                        <Ellipse x:Name="GlobalRadioLed" Width="11" Height="11" Fill="#757575"
+                                 HorizontalAlignment="Center" SnapsToDevicePixels="True"
+                                 AutomationProperties.Name="{DynamicResource StrHdrRadio}"
+                                 ToolTip="{DynamicResource StrRadioLedTooltip}"/>
                     </StackPanel>
                 </StackPanel>
 
@@ -905,6 +919,9 @@
                                         <MenuItem Header="{DynamicResource StrReqHostMetrics}"   Tag="HostMetrics"        Click="DmContext_RequestInfo_Click"/>
                                         <MenuItem Header="{DynamicResource StrReqPax}"           Tag="PaxCounter"         Click="DmContext_RequestInfo_Click"/>
                                         <MenuItem Header="{DynamicResource StrReqNeighborInfo}"  Tag="NeighborInfo"       Click="DmContext_RequestInfo_Click" ToolTip="{DynamicResource StrReqNeighborInfoTip}"/>
+                                    </MenuItem>
+                                    <MenuItem Header="{DynamicResource StrRequestInfoOnChannel}" Tag="dm" SubmenuOpened="RequestInfoChannelMenu_Opened">
+                                        <MenuItem Header="{DynamicResource StrRequestInfoNoChannels}" IsEnabled="False"/>
                                     </MenuItem>
                                     <Separator/>
                                     <MenuItem Header="{DynamicResource StrHideDmChat}" Click="DmContext_HideChat_Click"/>
@@ -1384,6 +1401,9 @@
                                     <MenuItem Header="{DynamicResource StrReqPax}"           Tag="PaxCounter"         Click="MessageContextMenu_RequestInfo_Click"/>
                                     <MenuItem Header="{DynamicResource StrReqNeighborInfo}"  Tag="NeighborInfo"       Click="MessageContextMenu_RequestInfo_Click" ToolTip="{DynamicResource StrReqNeighborInfoTip}"/>
                                 </MenuItem>
+                                <MenuItem x:Name="MsgRequestInfoChannelMenuItem" Header="{DynamicResource StrRequestInfoOnChannel}" Tag="msg" SubmenuOpened="RequestInfoChannelMenu_Opened">
+                                    <MenuItem Header="{DynamicResource StrRequestInfoNoChannels}" IsEnabled="False"/>
+                                </MenuItem>
                                 <Separator/>
                                 <MenuItem Header="{DynamicResource StrReact}" Click="MessageContextMenu_React_Click"/>
                                 <MenuItem Header="{DynamicResource StrReplyMessage}" Click="MessageContextMenu_Reply_Click"/>
@@ -1650,26 +1670,8 @@
 
                     <ListView x:Name="NodesListView" Grid.Row="2"
                               AlternationCount="2"
+                              ItemContainerStyle="{StaticResource MhGridRowStyle}"
                               ContextMenuOpening="NodesListView_ContextMenuOpening">
-
-                        <ListView.ItemContainerStyle>
-                            <Style TargetType="ListViewItem">
-                                <Setter Property="MinHeight" Value="42"/>
-                                <Setter Property="BorderThickness" Value="0"/>
-                                <Setter Property="Padding" Value="0,2"/>
-                                <!-- Cells fill their column width so name trims to the column and follows resize -->
-                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                                <Style.Triggers>
-                                    <!-- Ungerade Zeilen: dezentes Grau -->
-                                    <Trigger Property="ItemsControl.AlternationIndex" Value="1">
-                                        <Setter Property="Background" Value="#14808080"/>
-                                    </Trigger>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter Property="Background" Value="#1A58a6ff"/>
-                                    </Trigger>
-                                </Style.Triggers>
-                            </Style>
-                        </ListView.ItemContainerStyle>
 
                         <ListView.View>
                             <GridView x:Name="NodesGridView">
@@ -1712,7 +1714,13 @@
                                 <!-- Avatar + Name -->
                                 <GridViewColumn Width="200">
                                     <GridViewColumn.Header>
-                                        <GridViewColumnHeader Content="Name" Click="NodeColumnHeader_Click" Tag="Name"/>
+                                        <GridViewColumnHeader Click="NodeColumnHeader_Click" Tag="Name" AutomationProperties.Name="Name">
+                                            <!-- second TextBlock: sort arrow, set by UpdateNodeSortIndicator (#118) -->
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="Name"/>
+                                                <TextBlock Margin="5,0,0,0" FontSize="10" VerticalAlignment="Center" Foreground="{DynamicResource SystemControlHighlightAccentBrush}"/>
+                                            </StackPanel>
+                                        </GridViewColumnHeader>
                                     </GridViewColumn.Header>
                                     <GridViewColumn.CellTemplate>
                                         <DataTemplate>
@@ -1758,7 +1766,12 @@
                                 <!-- ShortName (Sortierung erhalten) -->
                                 <GridViewColumn Width="70">
                                     <GridViewColumn.Header>
-                                        <GridViewColumnHeader Content="{DynamicResource StrColShort}" Click="NodeColumnHeader_Click" Tag="ShortName"/>
+                                        <GridViewColumnHeader Click="NodeColumnHeader_Click" Tag="ShortName" AutomationProperties.Name="{DynamicResource StrColShort}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{DynamicResource StrColShort}"/>
+                                                <TextBlock Margin="5,0,0,0" FontSize="10" VerticalAlignment="Center" Foreground="{DynamicResource SystemControlHighlightAccentBrush}"/>
+                                            </StackPanel>
+                                        </GridViewColumnHeader>
                                     </GridViewColumn.Header>
                                     <GridViewColumn.DisplayMemberBinding>
                                         <Binding Path="ShortName"/>
@@ -1768,7 +1781,12 @@
                                 <!-- ID -->
                                 <GridViewColumn Width="110">
                                     <GridViewColumn.Header>
-                                        <GridViewColumnHeader Content="ID" Click="NodeColumnHeader_Click" Tag="Id"/>
+                                        <GridViewColumnHeader Click="NodeColumnHeader_Click" Tag="Id" AutomationProperties.Name="ID">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="ID"/>
+                                                <TextBlock Margin="5,0,0,0" FontSize="10" VerticalAlignment="Center" Foreground="{DynamicResource SystemControlHighlightAccentBrush}"/>
+                                            </StackPanel>
+                                        </GridViewColumnHeader>
                                     </GridViewColumn.Header>
                                     <GridViewColumn.DisplayMemberBinding>
                                         <Binding Path="Id"/>
@@ -1778,7 +1796,12 @@
                                 <!-- Rolle (Config.DeviceConfig.Role aus der NodeInfo, issue #86) -->
                                 <GridViewColumn Width="92">
                                     <GridViewColumn.Header>
-                                        <GridViewColumnHeader Content="{DynamicResource StrColRole}" Click="NodeColumnHeader_Click" Tag="Role"/>
+                                        <GridViewColumnHeader Click="NodeColumnHeader_Click" Tag="Role" AutomationProperties.Name="{DynamicResource StrColRole}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{DynamicResource StrColRole}"/>
+                                                <TextBlock Margin="5,0,0,0" FontSize="10" VerticalAlignment="Center" Foreground="{DynamicResource SystemControlHighlightAccentBrush}"/>
+                                            </StackPanel>
+                                        </GridViewColumnHeader>
                                     </GridViewColumn.Header>
                                     <GridViewColumn.DisplayMemberBinding>
                                         <Binding Path="RoleDisplay"/>
@@ -1788,7 +1811,12 @@
                                 <!-- Entfernung -->
                                 <GridViewColumn Width="90">
                                     <GridViewColumn.Header>
-                                        <GridViewColumnHeader Content="{DynamicResource StrColDistance}" Click="NodeColumnHeader_Click" Tag="Distance"/>
+                                        <GridViewColumnHeader Click="NodeColumnHeader_Click" Tag="Distance" AutomationProperties.Name="{DynamicResource StrColDistance}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{DynamicResource StrColDistance}"/>
+                                                <TextBlock Margin="5,0,0,0" FontSize="10" VerticalAlignment="Center" Foreground="{DynamicResource SystemControlHighlightAccentBrush}"/>
+                                            </StackPanel>
+                                        </GridViewColumnHeader>
                                     </GridViewColumn.Header>
                                     <GridViewColumn.DisplayMemberBinding>
                                         <Binding Path="Distance"/>
@@ -1798,7 +1826,12 @@
                                 <!-- SNR (HF-Wert, oder letzter HF-SNR / MQTT, oder "N Hops"); Tooltip = Link-Einstufung (NodeInfo.LinkTooltip) -->
                                 <GridViewColumn Width="105">
                                     <GridViewColumn.Header>
-                                        <GridViewColumnHeader Content="SNR" Click="NodeColumnHeader_Click" Tag="Snr"/>
+                                        <GridViewColumnHeader Click="NodeColumnHeader_Click" Tag="Snr" AutomationProperties.Name="SNR">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="SNR"/>
+                                                <TextBlock Margin="5,0,0,0" FontSize="10" VerticalAlignment="Center" Foreground="{DynamicResource SystemControlHighlightAccentBrush}"/>
+                                            </StackPanel>
+                                        </GridViewColumnHeader>
                                     </GridViewColumn.Header>
                                     <GridViewColumn.CellTemplate>
                                         <DataTemplate>
@@ -1810,7 +1843,12 @@
                                 <!-- RSSI (nur bei 0-Hop direkt) -->
                                 <GridViewColumn Width="72">
                                     <GridViewColumn.Header>
-                                        <GridViewColumnHeader Content="RSSI" Click="NodeColumnHeader_Click" Tag="Rssi"/>
+                                        <GridViewColumnHeader Click="NodeColumnHeader_Click" Tag="Rssi" AutomationProperties.Name="RSSI">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="RSSI"/>
+                                                <TextBlock Margin="5,0,0,0" FontSize="10" VerticalAlignment="Center" Foreground="{DynamicResource SystemControlHighlightAccentBrush}"/>
+                                            </StackPanel>
+                                        </GridViewColumnHeader>
                                     </GridViewColumn.Header>
                                     <GridViewColumn.DisplayMemberBinding>
                                         <Binding Path="RssiDisplay"/>
@@ -1820,7 +1858,12 @@
                                 <!-- Batterie -->
                                 <GridViewColumn Width="72">
                                     <GridViewColumn.Header>
-                                        <GridViewColumnHeader Content="{DynamicResource StrColBattery}" Click="NodeColumnHeader_Click" Tag="Battery"/>
+                                        <GridViewColumnHeader Click="NodeColumnHeader_Click" Tag="Battery" AutomationProperties.Name="{DynamicResource StrColBattery}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{DynamicResource StrColBattery}"/>
+                                                <TextBlock Margin="5,0,0,0" FontSize="10" VerticalAlignment="Center" Foreground="{DynamicResource SystemControlHighlightAccentBrush}"/>
+                                            </StackPanel>
+                                        </GridViewColumnHeader>
                                     </GridViewColumn.Header>
                                     <GridViewColumn.DisplayMemberBinding>
                                         <Binding Path="Battery"/>
@@ -1830,7 +1873,12 @@
                                 <!-- Zuletzt gesehen + Status-Punkt -->
                                 <GridViewColumn Width="140">
                                     <GridViewColumn.Header>
-                                        <GridViewColumnHeader Content="{DynamicResource StrColLastSeen}" Click="NodeColumnHeader_Click" Tag="LastSeen"/>
+                                        <GridViewColumnHeader Click="NodeColumnHeader_Click" Tag="LastSeen" AutomationProperties.Name="{DynamicResource StrColLastSeen}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{DynamicResource StrColLastSeen}"/>
+                                                <TextBlock Margin="5,0,0,0" FontSize="10" VerticalAlignment="Center" Foreground="{DynamicResource SystemControlHighlightAccentBrush}"/>
+                                            </StackPanel>
+                                        </GridViewColumnHeader>
                                     </GridViewColumn.Header>
                                     <GridViewColumn.CellTemplate>
                                         <DataTemplate>
@@ -1953,6 +2001,9 @@
                                     <MenuItem Header="{DynamicResource StrReqPax}"           Tag="PaxCounter"         Click="RequestInfo_Click"/>
                             <MenuItem Header="{DynamicResource StrReqNeighborInfo}"  Tag="NeighborInfo"       Click="RequestInfo_Click" ToolTip="{DynamicResource StrReqNeighborInfoTip}"/>
                                 </MenuItem>
+                                <MenuItem Header="{DynamicResource StrRequestInfoOnChannel}" Tag="node" SubmenuOpened="RequestInfoChannelMenu_Opened">
+                                    <MenuItem Header="{DynamicResource StrRequestInfoNoChannels}" IsEnabled="False"/>
+                                </MenuItem>
                                 <MenuItem x:Name="TimeSyncNodeMenuItem" Header="{DynamicResource StrTimeSyncNow}" Click="TimeSyncManual_Click" Visibility="Collapsed"/>
                             </ContextMenu>
                         </ListView.ContextMenu>
@@ -1964,11 +2015,29 @@
             <TabItem x:Name="TabItemChannels" Header="{DynamicResource StrTabChannels}">
                 <Grid Margin="10">
                     <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
-                    <ListView x:Name="ChannelsListView" Grid.Row="0"
+                    <!-- Head line: slot usage on the left, key visibility on the right -->
+                    <DockPanel Grid.Row="0" Margin="4,0,4,8" LastChildFill="False">
+                        <CheckBox x:Name="ChannelShowKeysCheckBox" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                  Content="{DynamicResource StrChShowKeys}"
+                                  ToolTip="{DynamicResource StrChShowKeysTip}"/>
+                        <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource MsgSubtleFg}">
+                            <Run Text="{Binding Items.Count, ElementName=ChannelsListView, Mode=OneWay}"/>
+                            <Run Text="{DynamicResource StrChSlotsSuffix}"/>
+                        </TextBlock>
+                    </DockPanel>
+
+                    <!-- Same row look as the node list (MhGridRowStyle). The key column stays masked
+                         until "Show keys" is ticked, so a screenshot or a glance over the shoulder
+                         does not give a channel key away. -->
+                    <ListView x:Name="ChannelsListView" Grid.Row="1"
+                              AlternationCount="2"
+                              ItemContainerStyle="{StaticResource MhGridRowStyle}"
                               ContextMenuOpening="ChannelsListView_ContextMenuOpening">
                         <ListView.ContextMenu>
                             <ContextMenu>
@@ -1976,29 +2045,281 @@
                             </ContextMenu>
                         </ListView.ContextMenu>
                         <ListView.View>
-                            <GridView>
-                                <GridViewColumn Header="Index" Width="60" DisplayMemberBinding="{Binding Index}"/>
-                                <GridViewColumn Header="Name" Width="150">
+                            <GridView AllowsColumnReorder="False">
+
+                                <!-- Accent stripe: green = primary channel -->
+                                <GridViewColumn Width="8">
                                     <GridViewColumn.CellTemplate>
                                         <DataTemplate>
-                                            <StackPanel Orientation="Horizontal">
-                                                <emoji:TextBlock Text="{Binding Name}"/>
-                                                <TextBlock Text="🛡" FontSize="11" Margin="5,0,0,0"
+                                            <Rectangle Width="4" MinHeight="38" HorizontalAlignment="Left" Margin="-6,-3,2,-3">
+                                                <Rectangle.Style>
+                                                    <Style TargetType="Rectangle">
+                                                        <Setter Property="Fill" Value="#546E7A"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsPrimary}" Value="True">
+                                                                <Setter Property="Fill" Value="#20C997"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Rectangle.Style>
+                                            </Rectangle>
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+
+                                <!-- Slot number as a badge -->
+                                <GridViewColumn Header="{DynamicResource StrChColSlot}" Width="52">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Grid Width="30" Height="30" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                <Ellipse>
+                                                    <Ellipse.Style>
+                                                        <Style TargetType="Ellipse">
+                                                            <Setter Property="Fill" Value="#546E7A"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsPrimary}" Value="True">
+                                                                    <Setter Property="Fill" Value="#198754"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Ellipse.Style>
+                                                </Ellipse>
+                                                <TextBlock Text="{Binding Index}" Foreground="White" FontWeight="Bold" FontSize="13"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+
+                                <!-- Name, with the AEAD shield -->
+                                <GridViewColumn Header="{DynamicResource StrNcChannelName}" Width="150">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <emoji:TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14"
+                                                                 TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="🛡" FontSize="12" Margin="6,0,0,0" VerticalAlignment="Center"
                                                            Visibility="{Binding UseAead, Converter={StaticResource BoolToVis}}"
                                                            ToolTip="{DynamicResource StrChannelAeadTooltip}"/>
                                             </StackPanel>
                                         </DataTemplate>
                                     </GridViewColumn.CellTemplate>
                                 </GridViewColumn>
-                                <GridViewColumn Header="PSK" Width="300" DisplayMemberBinding="{Binding Psk}"/>
-                                <GridViewColumn Header="Role" Width="100" DisplayMemberBinding="{Binding Role}"/>
-                                <GridViewColumn Header="{DynamicResource StrMsgDbClearSelectedChannel}" Width="170">
+
+                                <!-- Role chip -->
+                                <GridViewColumn Header="{DynamicResource StrNcChannelRole}" Width="105">
                                     <GridViewColumn.CellTemplate>
                                         <DataTemplate>
-                                            <Button Content="{DynamicResource StrMsgDbClearBtn}"
+                                            <Border CornerRadius="10" Padding="10,2,10,3" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Background" Value="{DynamicResource ChipNeutralBg}"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsPrimary}" Value="True">
+                                                                <Setter Property="Background" Value="{DynamicResource ChipGreenBg}"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <TextBlock FontSize="12">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Text" Value="{DynamicResource StrChRoleSecondary}"/>
+                                                            <Setter Property="Foreground" Value="{DynamicResource ChipNeutralFg}"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsPrimary}" Value="True">
+                                                                    <Setter Property="Text" Value="{DynamicResource StrChRolePrimary}"/>
+                                                                    <Setter Property="Foreground" Value="{DynamicResource ChipGreenFg}"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Border>
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+
+                                <!-- Kind of key (ChannelInfo.KeyKind) -->
+                                <GridViewColumn Header="{DynamicResource StrChColEncryption}" Width="225">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Border CornerRadius="10" Padding="10,2,10,3" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Background" Value="{DynamicResource ChipNeutralBg}"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding KeyKind}" Value="Aes256">
+                                                                <Setter Property="Background" Value="{DynamicResource ChipGreenBg}"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding KeyKind}" Value="Aes128">
+                                                                <Setter Property="Background" Value="{DynamicResource ChipGreenBg}"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding KeyKind}" Value="Default">
+                                                                <Setter Property="Background" Value="{DynamicResource ChipWarnBg}"/>
+                                                                <Setter Property="ToolTip" Value="{DynamicResource StrChKeyDefaultTip}"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding KeyKind}" Value="Inherited">
+                                                                <Setter Property="ToolTip" Value="{DynamicResource StrChKeyInheritedTip}"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding KeyKind}" Value="None">
+                                                                <Setter Property="Background" Value="{DynamicResource ChipAlertBg}"/>
+                                                                <Setter Property="ToolTip" Value="{DynamicResource StrChKeyNoneTip}"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <TextBlock FontSize="12">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Text" Value="{DynamicResource StrChKeyOther}"/>
+                                                            <Setter Property="Foreground" Value="{DynamicResource ChipNeutralFg}"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding KeyKind}" Value="Aes256">
+                                                                    <Setter Property="Text" Value="{DynamicResource StrChKeyAes256}"/>
+                                                                    <Setter Property="Foreground" Value="{DynamicResource ChipGreenFg}"/>
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding KeyKind}" Value="Aes128">
+                                                                    <Setter Property="Text" Value="{DynamicResource StrChKeyAes128}"/>
+                                                                    <Setter Property="Foreground" Value="{DynamicResource ChipGreenFg}"/>
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding KeyKind}" Value="Default">
+                                                                    <Setter Property="Text" Value="{DynamicResource StrChKeyDefault}"/>
+                                                                    <Setter Property="Foreground" Value="{DynamicResource ChipWarnFg}"/>
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding KeyKind}" Value="Inherited">
+                                                                    <Setter Property="Text" Value="{DynamicResource StrChKeyInherited}"/>
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding KeyKind}" Value="None">
+                                                                    <Setter Property="Text" Value="{DynamicResource StrChKeyNone}"/>
+                                                                    <Setter Property="Foreground" Value="{DynamicResource ChipAlertFg}"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Border>
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+
+                                <!-- Key: masked by default, clear text with "Show keys", copy button either way -->
+                                <GridViewColumn Header="{DynamicResource StrChColKey}" Width="290">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <DockPanel VerticalAlignment="Center">
+                                                <Button DockPanel.Dock="Right" Content="&#xE8C8;" FontFamily="Segoe MDL2 Assets"
+                                                        FontSize="13" Padding="7,4" Margin="8,0,4,0"
+                                                        Tag="{Binding}" Click="ChannelCopyPsk_Click"
+                                                        AutomationProperties.Name="{DynamicResource StrCopyPsk}"
+                                                        ToolTip="{DynamicResource StrCopyPsk}"
+                                                        Visibility="{Binding HasPsk, Converter={StaticResource BoolToVis}}"/>
+                                                <Grid VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding PskMasked}" FontFamily="Consolas" FontSize="14" Opacity="0.55">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsChecked, ElementName=ChannelShowKeysCheckBox}" Value="True">
+                                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                    <TextBlock Text="{Binding Psk}" FontFamily="Consolas" FontSize="13"
+                                                               TextTrimming="CharacterEllipsis" ToolTip="{Binding Psk}"
+                                                               Visibility="{Binding IsChecked, ElementName=ChannelShowKeysCheckBox, Converter={StaticResource BoolToVis}}"/>
+                                                </Grid>
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+
+                                <!-- MQTT direction -->
+                                <GridViewColumn Header="MQTT" Width="165">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Border CornerRadius="10" Padding="9,2,9,3" Margin="0,0,6,0"
+                                                        ToolTip="{DynamicResource StrNcDescChannelUplink}">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Background" Value="{DynamicResource ChipNeutralBg}"/>
+                                                            <Setter Property="TextElement.Foreground" Value="{DynamicResource ChipNeutralFg}"/>
+                                                            <Setter Property="Opacity" Value="0.45"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Uplink}" Value="True">
+                                                                    <Setter Property="Background" Value="{DynamicResource ChipGreenBg}"/>
+                                                                    <Setter Property="TextElement.Foreground" Value="{DynamicResource ChipGreenFg}"/>
+                                                                    <Setter Property="Opacity" Value="1"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <TextBlock FontSize="12">
+                                                        <Run Text="↑"/>
+                                                        <Run Text="{DynamicResource StrNcChannelUplink}"/>
+                                                    </TextBlock>
+                                                </Border>
+                                                <Border CornerRadius="10" Padding="9,2,9,3"
+                                                        ToolTip="{DynamicResource StrNcDescChannelDownlink}">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Background" Value="{DynamicResource ChipNeutralBg}"/>
+                                                            <Setter Property="TextElement.Foreground" Value="{DynamicResource ChipNeutralFg}"/>
+                                                            <Setter Property="Opacity" Value="0.45"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Downlink}" Value="True">
+                                                                    <Setter Property="Background" Value="{DynamicResource ChipGreenBg}"/>
+                                                                    <Setter Property="TextElement.Foreground" Value="{DynamicResource ChipGreenFg}"/>
+                                                                    <Setter Property="Opacity" Value="1"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <TextBlock FontSize="12">
+                                                        <Run Text="↓"/>
+                                                        <Run Text="{DynamicResource StrNcChannelDownlink}"/>
+                                                    </TextBlock>
+                                                </Border>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+
+                                <!-- Position precision of the channel -->
+                                <GridViewColumn Header="{DynamicResource StrChColPosition}" Width="95">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock VerticalAlignment="Center" ToolTip="{DynamicResource StrChPosTip}">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Text" Value="{Binding PositionPrecisionText}"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding PositionKind}" Value="Off">
+                                                                <Setter Property="Text" Value="{DynamicResource StrChPosOff}"/>
+                                                                <Setter Property="Opacity" Value="0.5"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding PositionKind}" Value="Exact">
+                                                                <Setter Property="Text" Value="{DynamicResource StrChPosExact}"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+
+                                <!-- Stored messages of the channel -->
+                                <GridViewColumn Header="{DynamicResource StrChColMessages}" Width="105">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Button Content="{DynamicResource StrChClearMessages}"
                                                     Tag="{Binding}"
                                                     Click="ClearSelectedChannelDb_Click"
-                                                    Padding="4,2" FontSize="11"/>
+                                                    ToolTip="{DynamicResource StrMsgDbClearSelectedChannel}"
+                                                    Padding="9,3" FontSize="12" VerticalAlignment="Center" HorizontalAlignment="Left"/>
                                         </DataTemplate>
                                     </GridViewColumn.CellTemplate>
                                 </GridViewColumn>
@@ -2006,13 +2327,29 @@
                         </ListView.View>
                     </ListView>
 
-                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,10,0,0">
+                    <!-- Empty list: say why instead of showing bare column headers -->
+                    <TextBlock Grid.Row="1" Text="{DynamicResource StrChEmpty}" IsHitTestVisible="False"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Foreground="{DynamicResource MsgSubtleFg}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Items.Count, ElementName=ChannelsListView}" Value="0">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+
+                    <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,10,0,0">
                         <Button Content="{DynamicResource StrAddChannel}" Margin="0,0,10,0" Click="AddChannel_Click"/>
                         <Button Content="{DynamicResource StrDeleteChannel}" Margin="0,0,10,0" Click="DeleteChannel_Click"/>
                         <Button Content="{DynamicResource StrBrowseChannels}" Margin="0,0,10,0" Click="BrowseChannels_Click"/>
                         <Button x:Name="MeshHessenButton" Content="{DynamicResource StrMeshHessenChannel}"
                                 Margin="0,0,10,0" Click="AddMeshHessenChannel_Click"
-                                Background="#FF2E7D32" Foreground="White" FontWeight="Bold"/>
+                                Background="#FF198754" Foreground="White" FontWeight="Bold"/>
                     </StackPanel>
                 </Grid>
             </TabItem>
@@ -2311,489 +2648,527 @@
             <TabItem x:Name="TabItemSettings" Header="{DynamicResource StrTabSettings}">
                 <Grid>
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="210"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="290"/>
                     </Grid.ColumnDefinitions>
 
-                    <!-- ===== Linke Spalte: Einstellungen ===== -->
-                    <Grid Grid.Column="0">
+                    <!-- ===== Navigation: one entry per settings page ===== -->
+                    <Border Grid.Column="0"
+                            BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"
+                            BorderThickness="0,0,1,0">
+                        <ListBox x:Name="SettingsNavList" Margin="8,14,8,8" SelectedIndex="0"
+                                 Background="Transparent" BorderThickness="0"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 SelectionChanged="SettingsNav_SelectionChanged">
+                            <ListBoxItem Tag="General" Padding="12,9" AutomationProperties.AutomationId="SettingsNavGeneral">
+                                <TextBlock Text="{DynamicResource StrSetNavGeneral}"/>
+                            </ListBoxItem>
+                            <ListBoxItem Tag="Notifications" Padding="12,9" AutomationProperties.AutomationId="SettingsNavNotifications">
+                                <TextBlock Text="{DynamicResource StrSetNavNotifications}"/>
+                            </ListBoxItem>
+                            <ListBoxItem Tag="Map" Padding="12,9" AutomationProperties.AutomationId="SettingsNavMap">
+                                <TextBlock Text="{DynamicResource StrSetNavMap}"/>
+                            </ListBoxItem>
+                            <ListBoxItem Tag="Messages" Padding="12,9" AutomationProperties.AutomationId="SettingsNavMessages">
+                                <TextBlock Text="{DynamicResource StrSetNavMessages}"/>
+                            </ListBoxItem>
+                            <ListBoxItem Tag="Data" Padding="12,9" AutomationProperties.AutomationId="SettingsNavData">
+                                <TextBlock Text="{DynamicResource StrSetNavData}"/>
+                            </ListBoxItem>
+                            <ListBoxItem Tag="Kiosk" Padding="12,9" AutomationProperties.AutomationId="SettingsNavKiosk">
+                                <TextBlock Text="{DynamicResource StrSetNavKiosk}"/>
+                            </ListBoxItem>
+                            <ListBoxItem Tag="Debug" Padding="12,9" AutomationProperties.AutomationId="SettingsNavDebug">
+                                <TextBlock Text="{DynamicResource StrSetNavDebug}"/>
+                            </ListBoxItem>
+                        </ListBox>
+                    </Border>
+
+                    <!-- ===== Mitte: Einstellungen der gewählten Seite ===== -->
+                    <Grid Grid.Column="1">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="*"/>
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
 
-                    <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
-                        <StackPanel Margin="20,20,10,20">
+                    <ScrollViewer x:Name="SettingsScrollViewer" Grid.Row="0" VerticalScrollBarVisibility="Auto">
+                        <!-- One page per navigation entry (SettingsNav_SelectionChanged shows exactly one).
+                             Controls on a hidden page are not in the visual tree, so code that has to reach
+                             every setting walks the logical tree (WireSettingsDirtyTracking). -->
+                        <StackPanel Margin="20,16,10,20">
 
-                            <!-- a) Sprache -->
-                            <GroupBox Header="Sprache / Language" Margin="0,0,0,16">
-                                <StackPanel Margin="10">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="{DynamicResource StrLanguage}" Width="120" VerticalAlignment="Center"/>
-                                        <ComboBox x:Name="LanguageComboBox" Width="150" SelectionChanged="LanguageComboBox_SelectionChanged">
-                                            <ComboBoxItem Content="Deutsch" Tag="de"/>
-                                            <ComboBoxItem Content="English" Tag="en"/>
-                                        </ComboBox>
+                            <!-- Page: General -->
+                            <StackPanel x:Name="SettingsPageGeneral">
+                                <GroupBox Header="Sprache / Language" Margin="0,0,0,16">
+                                    <StackPanel Margin="10">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{DynamicResource StrLanguage}" Width="120" VerticalAlignment="Center"/>
+                                            <ComboBox x:Name="LanguageComboBox" Width="150" SelectionChanged="LanguageComboBox_SelectionChanged">
+                                                <ComboBoxItem Content="Deutsch" Tag="de"/>
+                                                <ComboBoxItem Content="English" Tag="en"/>
+                                            </ComboBox>
+                                        </StackPanel>
                                     </StackPanel>
-                                </StackPanel>
-                            </GroupBox>
-
-                            <!-- b) Darstellung -->
-                            <GroupBox Header="{DynamicResource StrAppearance}" Margin="0,0,0,16">
-                                <StackPanel Margin="10">
-                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                                        <TextBlock Text="{DynamicResource StrStationName}" Width="120" VerticalAlignment="Center"/>
-                                        <TextBox x:Name="StationNameTextBox" Width="200"/>
-                                    </StackPanel>
-                                    <TextBlock Text="{DynamicResource StrStationNameHint}"
-                                              FontStyle="Italic" Foreground="Gray" FontSize="11" Margin="0,0,0,10"/>
-                                    <CheckBox x:Name="DarkModeCheckBox"
-                                             Content="{DynamicResource StrDarkMode}"
-                                             IsChecked="False"
-                                             Checked="DarkMode_Changed"
-                                             Unchecked="DarkMode_Changed"
-                                             Margin="0,0,0,6"/>
-                                    <CheckBox x:Name="FancyNodeListCheckBox"
-                                              Content="{DynamicResource StrFancyNodeListEnable}"
-                                              Checked="FancyNodeList_Changed"
-                                              Unchecked="FancyNodeList_Changed"/>
-                                    <TextBlock Text="{DynamicResource StrFancyNodeListEnableHint}"
-                                              FontStyle="Italic" Foreground="Gray" FontSize="11"
-                                              TextWrapping="Wrap" Margin="0,4,0,0"/>
-                                </StackPanel>
-                            </GroupBox>
-
-                            <!-- Kiosk / Training mode -->
-                            <!-- c) Alert Bell -->
-                            <GroupBox Header="{DynamicResource StrNotifications}" Margin="0,0,0,16">
-                                <StackPanel Margin="10">
-                                    <CheckBox x:Name="AlertBellSoundCheckBox"
-                                             Content="{DynamicResource StrAlertBellSound}"
-                                             Margin="0,0,0,4"/>
-                                    <TextBlock Text="{DynamicResource StrAlertBellSoundHint}"
-                                              FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap" FontSize="11"/>
-                                    <CheckBox x:Name="MessageToastsCheckBox"
-                                             Content="{DynamicResource StrMessageToasts}"
-                                             Margin="0,10,0,4"/>
-                                    <TextBlock Text="{DynamicResource StrMessageToastsHint}"
-                                              FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap" FontSize="11"/>
-                                    <CheckBox x:Name="FunkEchoCheckBox"
-                                             Content="{DynamicResource StrFunkEchoEnable}"
-                                             Margin="0,10,0,4"/>
-                                    <StackPanel Orientation="Horizontal" Margin="0,2,0,4">
-                                        <TextBlock Text="{DynamicResource StrFunkEchoToneLabel}" FontSize="12"
-                                                   VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                        <ComboBox x:Name="FunkEchoToneComboBox" MinWidth="260">
-                                            <ComboBoxItem Tag="casual"  Content="{DynamicResource StrFunkEchoToneCasual}"/>
-                                            <ComboBoxItem Tag="factual" Content="{DynamicResource StrFunkEchoToneFactual}"/>
-                                        </ComboBox>
-                                    </StackPanel>
-                                    <CheckBox x:Name="FunkEchoToastsCheckBox"
-                                             Content="{DynamicResource StrFunkEchoToasts}"
-                                             Margin="0,2,0,4"/>
-                                    <CheckBox x:Name="RadiationSievertCheckBox"
-                                             Content="{DynamicResource StrRadiationSievert}"
-                                             ToolTip="{DynamicResource StrRadiationSievertTip}"
-                                             Margin="0,10,0,4"/>
-                                    <CheckBox x:Name="DmInlineCheckBox"
-                                             Content="{DynamicResource StrDmInline}"
-                                             Checked="DmInline_Changed" Unchecked="DmInline_Changed"
-                                             Margin="0,10,0,4"/>
-                                    <TextBlock Text="{DynamicResource StrDmInlineHint}"
-                                              FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap" FontSize="11"/>
-                                </StackPanel>
-                            </GroupBox>
-
-                            <!-- d) Karte / Tiles -->
-                            <GroupBox Header="{DynamicResource StrMapGroup}" Margin="0,0,0,16">
-                                <StackPanel Margin="10">
-
-                                    <!-- Eigener Standort: im Client gesetzt oder vom verbundenen Node (#107) -->
-                                    <CheckBox x:Name="OwnPositionFromNodeCheckBox"
-                                             Content="{DynamicResource StrOwnPositionFromNode}"
-                                             Checked="OwnPositionSource_Changed" Unchecked="OwnPositionSource_Changed"
-                                             Margin="0,0,0,4"/>
-                                    <TextBlock Text="{DynamicResource StrOwnPositionFromNodeHint}"
-                                              FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap" FontSize="11" Margin="0,0,0,12"/>
-
-                                    <!-- Kartendarstellung: Raster / Vektor -->
-                                    <TextBlock Text="{DynamicResource StrMapRenderMode}" Margin="0,0,0,6" FontWeight="SemiBold"/>
-
-                                    <RadioButton x:Name="MapRenderRasterRadio" GroupName="MapRenderMode"
-                                                Content="{DynamicResource StrMapRenderRaster}"
-                                                Margin="0,0,0,2" Checked="MapRenderModeRadio_Changed"/>
-                                    <TextBlock Text="{DynamicResource StrMapRenderRasterDesc}"
-                                              FontSize="11" Foreground="Gray" FontStyle="Italic"
-                                              TextWrapping="Wrap" Margin="20,0,0,8"/>
-
-                                    <RadioButton x:Name="MapRenderVectorRadio" GroupName="MapRenderMode"
-                                                Content="{DynamicResource StrMapRenderVector}"
-                                                Margin="0,0,0,2" Checked="MapRenderModeRadio_Changed"/>
-                                    <TextBlock Text="{DynamicResource StrMapRenderVectorDesc}"
-                                              FontSize="11" Foreground="Gray" FontStyle="Italic"
-                                              TextWrapping="Wrap" Margin="20,0,0,4"/>
-                                    <Border x:Name="VectorPreviewHintBorder"
-                                           Margin="20,2,0,8" Padding="8,6"
-                                           Background="#E3F2FD" BorderBrush="#1E6AB8" BorderThickness="1"
-                                           CornerRadius="3" Visibility="Collapsed">
-                                        <TextBlock Text="{DynamicResource StrMapRenderVectorPreviewHint}"
-                                                  FontSize="11" TextWrapping="Wrap" Foreground="#0D3C61"/>
-                                    </Border>
-                                    <TextBlock x:Name="VectorOsmFallbackHint"
-                                              Text="{DynamicResource StrVectorOsmRasterFallback}"
-                                              FontSize="11" FontStyle="Italic" Foreground="#B26500"
-                                              TextWrapping="Wrap" Margin="20,0,0,8" Visibility="Collapsed"/>
-
-                                    <!-- Zusatz-Layer-Auswahl (nur Vektor-Modus) -->
-                                    <TextBlock x:Name="VectorOverlaysTitle"
-                                              Text="{DynamicResource StrVectorOverlaysTitle}"
-                                              FontWeight="SemiBold" Margin="0,4,0,4" Visibility="Collapsed"/>
-                                    <TextBlock x:Name="VectorOverlaysHint"
-                                              Text="{DynamicResource StrVectorOverlaysHint}"
-                                              FontSize="11" Foreground="Gray" FontStyle="Italic"
-                                              TextWrapping="Wrap" Margin="0,0,0,4" Visibility="Collapsed"/>
-                                    <StackPanel x:Name="VectorOverlaysPanel" Margin="0,0,0,8" Visibility="Collapsed"/>
-
-                                    <Separator Margin="0,4,0,10"/>
-
-                                    <!-- Kartenstil -->
-                                    <TextBlock Text="{DynamicResource StrMapSource}" Margin="0,0,0,4"/>
-                                    <ComboBox x:Name="MapSourceComboBox"
-                                             Width="250" HorizontalAlignment="Left" Margin="0,0,0,14"
-                                             SelectionChanged="MapSourceComboBox_SelectionChanged">
-                                        <ComboBoxItem Content="OpenStreetMap Standard" Tag="osm"/>
-                                        <ComboBoxItem Content="OpenTopoMap" Tag="osmtopo"/>
-                                        <ComboBoxItem Content="OpenStreetMap Dark" Tag="osmdark"/>
-                                    </ComboBox>
-                                    <TextBlock x:Name="MapSourceLockedHint"
-                                              Text="{DynamicResource StrMapModeOnlineOsmSourceLocked}"
-                                              FontSize="11" FontStyle="Italic" Foreground="Gray"
-                                              Margin="0,-10,0,10" Visibility="Collapsed"/>
-
-                                    <!-- Karten-Modus -->
-                                    <TextBlock Text="{DynamicResource StrMapMode}" Margin="0,0,0,6" FontWeight="SemiBold"/>
-
-                                    <!-- Offline -->
-                                    <RadioButton x:Name="MapModeOfflineRadio" GroupName="MapMode"
-                                                Content="{DynamicResource StrMapModeOffline}"
-                                                Margin="0,0,0,2" Checked="MapModeRadio_Changed"/>
-                                    <TextBlock Text="{DynamicResource StrMapModeOfflineDesc}"
-                                              FontSize="11" Foreground="Gray" FontStyle="Italic"
-                                              TextWrapping="Wrap" Margin="20,0,0,8"/>
-
-                                    <!-- Online Meshhessen -->
-                                    <RadioButton x:Name="MapModeOnlineOwnRadio" GroupName="MapMode"
-                                                Content="{DynamicResource StrMapModeOnlineOwn}"
-                                                Margin="0,0,0,2" Checked="MapModeRadio_Changed"/>
-                                    <TextBlock Text="{DynamicResource StrMapModeOnlineOwnDesc}"
-                                              FontSize="11" Foreground="Gray" FontStyle="Italic"
-                                              TextWrapping="Wrap" Margin="20,0,0,8"/>
-
-                                    <!-- Online custom tile server -->
-                                    <RadioButton x:Name="MapModeOnlineCustomRadio" GroupName="MapMode"
-                                                Content="{DynamicResource StrMapModeOnlineCustom}"
-                                                Margin="0,0,0,2" Checked="MapModeRadio_Changed"/>
-                                    <TextBlock Text="{DynamicResource StrMapModeOnlineCustomDesc}"
-                                              FontSize="11" Foreground="Gray" FontStyle="Italic"
-                                              TextWrapping="Wrap" Margin="20,0,0,8"/>
-
-                                    <!-- Online OSM -->
-                                    <RadioButton x:Name="MapModeOnlineOsmRadio" GroupName="MapMode"
-                                                Content="{DynamicResource StrMapModeOnlineOsm}"
-                                                Margin="0,0,0,2" Checked="MapModeRadio_Changed"/>
-                                    <Border x:Name="OsmWarnBorder"
-                                           Margin="20,2,0,10" Padding="8,6"
-                                           Background="#FFF8E1" BorderBrush="#FFB300" BorderThickness="1"
-                                           CornerRadius="3" Visibility="Collapsed">
-                                        <TextBlock Text="{DynamicResource StrMapModeOnlineOsmWarn}"
-                                                  FontSize="11" TextWrapping="Wrap" Foreground="#7B4700"/>
-                                    </Border>
-
-                                    <!-- Tile-Server URL (ausgeblendet im OSM-Online-Modus und im Vektor-Modus) -->
-                                    <StackPanel x:Name="TileServerPanel">
-                                        <TextBlock Text="{DynamicResource StrTileServerUrl}" Margin="0,4,0,4"/>
-                                        <TextBox x:Name="TileServerUrlTextBox" HorizontalAlignment="Stretch" Margin="0,0,0,4"/>
-                                        <TextBlock Text="{DynamicResource StrTileServerUrlHint}"
+                                </GroupBox>
+                                <GroupBox Header="{DynamicResource StrAppearance}" Margin="0,0,0,16">
+                                    <StackPanel Margin="10">
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                            <TextBlock Text="{DynamicResource StrStationName}" Width="120" VerticalAlignment="Center"/>
+                                            <TextBox x:Name="StationNameTextBox" Width="200"/>
+                                        </StackPanel>
+                                        <TextBlock Text="{DynamicResource StrStationNameHint}"
                                                   FontStyle="Italic" Foreground="Gray" FontSize="11" Margin="0,0,0,10"/>
+                                        <CheckBox x:Name="DarkModeCheckBox"
+                                                 Content="{DynamicResource StrDarkMode}"
+                                                 IsChecked="False"
+                                                 Checked="DarkMode_Changed"
+                                                 Unchecked="DarkMode_Changed"
+                                                 Margin="0,0,0,6"/>
+                                        <CheckBox x:Name="FancyNodeListCheckBox"
+                                                  Content="{DynamicResource StrFancyNodeListEnable}"
+                                                  Checked="FancyNodeList_Changed"
+                                                  Unchecked="FancyNodeList_Changed"/>
+                                        <TextBlock Text="{DynamicResource StrFancyNodeListEnableHint}"
+                                                  FontStyle="Italic" Foreground="Gray" FontSize="11"
+                                                  TextWrapping="Wrap" Margin="0,4,0,0"/>
                                     </StackPanel>
-
-                                    <!-- Vector-Style URL (nur im Vektor-Modus mit eigenem Server) -->
-                                    <StackPanel x:Name="VectorStylePanel" Visibility="Collapsed">
-                                        <TextBlock Text="{DynamicResource StrVectorStyleUrl}" Margin="0,4,0,4"/>
-                                        <TextBox x:Name="VectorStyleUrlTextBox" HorizontalAlignment="Stretch" Margin="0,0,0,4"/>
-                                        <TextBlock Text="{DynamicResource StrVectorStyleUrlHint}"
-                                                  FontStyle="Italic" Foreground="Gray" FontSize="11" Margin="0,0,0,10"/>
+                                </GroupBox>
+                                <GroupBox Header="{DynamicResource StrConnectionGroup}" Margin="0,0,0,16">
+                                    <StackPanel Margin="10">
+                                        <CheckBox x:Name="AutoConnectCheckBox"
+                                                 Content="{DynamicResource StrAutoConnectOnStart}" Margin="0,0,0,6"/>
+                                        <TextBlock Text="{DynamicResource StrAutoConnectOnStartHint}"
+                                                   TextWrapping="Wrap" FontSize="11" Foreground="Gray"/>
                                     </StackPanel>
-
-                                    <!-- Download/Import (nur im Offline-Modus, Raster) -->
-                                    <StackPanel x:Name="TileDownloadPanel">
-                                        <Button Content="{DynamicResource StrDownloadTiles}" Width="200" HorizontalAlignment="Left"
-                                               Margin="0,0,0,6" Click="DownloadTiles_Click"/>
-                                        <Button Content="{DynamicResource StrImportTilesZip}" Width="200" HorizontalAlignment="Left"
-                                               Click="ImportTilesFromZip_Click"/>
+                                </GroupBox>
+                                <GroupBox Header="{DynamicResource StrBleSettingsGroup}" Margin="0,0,0,16">
+                                    <StackPanel Margin="10">
+                                        <CheckBox x:Name="BleGentleModeCheckBox"
+                                                 Content="{DynamicResource StrBleGentleMode}" Margin="0,0,0,6"/>
+                                        <TextBlock Text="{DynamicResource StrBleGentleModeHint}"
+                                                   TextWrapping="Wrap" FontSize="11" Foreground="Gray"/>
                                     </StackPanel>
-
-                                    <!-- Vektor-Offlinepaket (nur Vektor-Modus) -->
-                                    <StackPanel x:Name="VectorDownloadPanel" Visibility="Collapsed">
-                                        <Button Content="{DynamicResource StrDownloadVectorTiles}" MinWidth="240" HorizontalAlignment="Left"
-                                               Margin="0,0,0,4" Click="DownloadVectorTiles_Click"/>
-                                        <TextBlock Text="{DynamicResource StrDownloadVectorTilesHint}"
-                                                  FontStyle="Italic" Foreground="Gray" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                </GroupBox>
+                                <GroupBox Header="{DynamicResource StrTimeSyncGroup}" Margin="0,0,0,16">
+                                    <StackPanel Margin="10">
+                                        <CheckBox x:Name="AutoTimeSyncCheckBox" IsChecked="True" Margin="0,0,0,6"
+                                                  Content="{DynamicResource StrAutoTimeSyncLabel}"/>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,4">
+                                            <TextBlock Text="{DynamicResource StrTimeSyncDriftLabel}" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="11"/>
+                                            <TextBox x:Name="TimeSyncDriftBox" Width="60" Text="300" FontSize="11"/>
+                                            <TextBlock Text="{DynamicResource StrTimeSyncDriftZero}" VerticalAlignment="Center" Margin="8,0,0,0" FontSize="10" Foreground="Gray"/>
+                                        </StackPanel>
+                                        <Button Content="{DynamicResource StrTimeSyncNow}" HorizontalAlignment="Left"
+                                                Padding="8,3" FontSize="11"
+                                                Click="TimeSyncManual_Click"/>
                                     </StackPanel>
+                                </GroupBox>
+                                <GroupBox Header="{DynamicResource StrRemoteAdminGroup}" Margin="0,0,0,16">
+                                    <StackPanel Margin="10">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="{DynamicResource StrRemoteAdminTimeoutLabel}" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="11"/>
+                                            <TextBox x:Name="RemoteAdminTimeoutTextBox" Width="50" Text="30" FontSize="11"/>
+                                            <TextBlock Text="s" VerticalAlignment="Center" Margin="4,0,0,0" FontSize="11" Foreground="Gray"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </GroupBox>
+                            </StackPanel>
 
-                                </StackPanel>
-                            </GroupBox>
+                            <!-- Page: Notifications -->
+                            <StackPanel x:Name="SettingsPageNotifications" Visibility="Collapsed">
+                                <GroupBox Header="{DynamicResource StrNotifications}" Margin="0,0,0,16">
+                                    <StackPanel Margin="10">
+                                        <CheckBox x:Name="AlertBellSoundCheckBox"
+                                                 Content="{DynamicResource StrAlertBellSound}"
+                                                 Margin="0,0,0,4"/>
+                                        <TextBlock Text="{DynamicResource StrAlertBellSoundHint}"
+                                                  FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap" FontSize="11"/>
+                                        <CheckBox x:Name="MessageToastsCheckBox"
+                                                 Content="{DynamicResource StrMessageToasts}"
+                                                 Margin="0,10,0,4"/>
+                                        <TextBlock Text="{DynamicResource StrMessageToastsHint}"
+                                                  FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap" FontSize="11"/>
+                                    </StackPanel>
+                                </GroupBox>
+                                <GroupBox Header="{DynamicResource StrFunkEchoGroup}" Margin="0,0,0,16">
+                                    <StackPanel Margin="10">
+                                        <CheckBox x:Name="FunkEchoCheckBox"
+                                                 Content="{DynamicResource StrFunkEchoEnable}"
+                                                 Margin="0,0,0,4"/>
+                                        <StackPanel Orientation="Horizontal" Margin="0,2,0,4">
+                                            <TextBlock Text="{DynamicResource StrFunkEchoToneLabel}" FontSize="12"
+                                                       VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            <ComboBox x:Name="FunkEchoToneComboBox" MinWidth="260">
+                                                <ComboBoxItem Tag="casual"  Content="{DynamicResource StrFunkEchoToneCasual}"/>
+                                                <ComboBoxItem Tag="factual" Content="{DynamicResource StrFunkEchoToneFactual}"/>
+                                            </ComboBox>
+                                        </StackPanel>
+                                        <CheckBox x:Name="FunkEchoToastsCheckBox"
+                                                 Content="{DynamicResource StrFunkEchoToasts}"
+                                                 Margin="0,2,0,4"/>
+                                    </StackPanel>
+                                </GroupBox>
+                            </StackPanel>
 
-                            <!-- e) Telemetrie-Datenbank -->
-                            <GroupBox Header="{DynamicResource StrTelemetryDbGroup}" Margin="0,0,0,16">
-                                <StackPanel Margin="10">
-                                    <TextBlock Text="{DynamicResource StrRetentionLabel}" Margin="0,0,0,4"/>
-                                    <ComboBox x:Name="TelemetryRetentionComboBox" Width="200" HorizontalAlignment="Left">
-                                        <ComboBoxItem Tag="30"  Content="{DynamicResource StrRetention30}"/>
-                                        <ComboBoxItem Tag="90"  Content="{DynamicResource StrRetention90}" IsSelected="True"/>
-                                        <ComboBoxItem Tag="365" Content="{DynamicResource StrRetention365}"/>
-                                        <ComboBoxItem Tag="0"   Content="{DynamicResource StrRetentionUnlimited}"/>
-                                    </ComboBox>
-                                </StackPanel>
-                            </GroupBox>
+                            <!-- Page: Map -->
+                            <StackPanel x:Name="SettingsPageMap" Visibility="Collapsed">
+                                <GroupBox Header="{DynamicResource StrMapGroup}" Margin="0,0,0,16">
+                                    <StackPanel Margin="10">
 
-                            <!-- f) Node Public-Keys (PKI) -->
-                            <GroupBox Header="{DynamicResource StrNodeKeyGroup}" Margin="0,0,0,16">
-                                <StackPanel Margin="10">
-                                    <TextBlock Text="{DynamicResource StrNodeKeyHint}"
-                                              FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap" FontSize="11" Margin="0,0,0,8"/>
-                                    <RadioButton x:Name="PskWarnRadio"
-                                                Content="{DynamicResource StrPskWarn}"
-                                                GroupName="PskAction" Margin="0,0,0,4"/>
-                                    <RadioButton x:Name="PskOverwriteRadio"
-                                                Content="{DynamicResource StrPskOverwrite}"
-                                                GroupName="PskAction" IsChecked="True" Margin="0,0,0,4"/>
-                                    <RadioButton x:Name="PskAskRadio"
-                                                Content="{DynamicResource StrPskAsk}"
-                                                GroupName="PskAction"/>
-                                </StackPanel>
-                            </GroupBox>
+                                        <!-- Eigener Standort: im Client gesetzt oder vom verbundenen Node (#107) -->
+                                        <CheckBox x:Name="OwnPositionFromNodeCheckBox"
+                                                 Content="{DynamicResource StrOwnPositionFromNode}"
+                                                 Checked="OwnPositionSource_Changed" Unchecked="OwnPositionSource_Changed"
+                                                 Margin="0,0,0,4"/>
+                                        <TextBlock Text="{DynamicResource StrOwnPositionFromNodeHint}"
+                                                  FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap" FontSize="11" Margin="0,0,0,12"/>
 
-                            <!-- g) Signalanalyse-Fenster -->
-                            <GroupBox Header="{DynamicResource StrSignalAnalysisGroup}" Margin="0,0,0,16">
-                                <StackPanel Margin="10">
-                                    <TextBlock FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap"
-                                               FontSize="11" Margin="0,0,0,8"
-                                               Text="{DynamicResource StrSignalAnalysisHint}"/>
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="180"/>
-                                            <ColumnDefinition Width="70"/>
-                                            <ColumnDefinition Width="*"/>
-                                        </Grid.ColumnDefinitions>
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height="28"/>
-                                            <RowDefinition Height="28"/>
-                                        </Grid.RowDefinitions>
-                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource StrSignalWeatherHours}" VerticalAlignment="Center" FontSize="11"/>
-                                        <TextBox  Grid.Row="0" Grid.Column="1" x:Name="WeatherHoursBox" Margin="0,2,8,2" VerticalAlignment="Center"/>
-                                        <TextBlock Grid.Row="0" Grid.Column="2" Text="{DynamicResource StrSignalWeatherUnit}" FontSize="11" Opacity="0.6" VerticalAlignment="Center"/>
-                                        <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource StrSignalAntennasDays}" VerticalAlignment="Center" FontSize="11"/>
-                                        <TextBox  Grid.Row="1" Grid.Column="1" x:Name="AntennaDaysBox" Margin="0,2,8,2" VerticalAlignment="Center"/>
-                                        <TextBlock Grid.Row="1" Grid.Column="2" Text="{DynamicResource StrSignalAntennaUnit}" FontSize="11" Opacity="0.6" VerticalAlignment="Center"/>
-                                    </Grid>
-                                </StackPanel>
-                            </GroupBox>
+                                        <!-- Kartendarstellung: Raster / Vektor -->
+                                        <TextBlock Text="{DynamicResource StrMapRenderMode}" Margin="0,0,0,6" FontWeight="SemiBold"/>
 
-                            <!-- g2) Umweltdaten -->
-                            <GroupBox Header="{DynamicResource StrEnvGroup}" Margin="0,0,0,16">
-                                <StackPanel Margin="10">
-                                    <CheckBox x:Name="ShowEnvironmentDataCheckBox"
-                                             Content="{DynamicResource StrEnvEnable}"
-                                             Margin="0,0,0,4"/>
-                                    <TextBlock Text="{DynamicResource StrEnvEnableHint}"
-                                              FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap" FontSize="11"/>
-                                </StackPanel>
-                            </GroupBox>
+                                        <RadioButton x:Name="MapRenderRasterRadio" GroupName="MapRenderMode"
+                                                    Content="{DynamicResource StrMapRenderRaster}"
+                                                    Margin="0,0,0,2" Checked="MapRenderModeRadio_Changed"/>
+                                        <TextBlock Text="{DynamicResource StrMapRenderRasterDesc}"
+                                                  FontSize="11" Foreground="Gray" FontStyle="Italic"
+                                                  TextWrapping="Wrap" Margin="20,0,0,8"/>
 
-                            <!-- h) Standort-Logging -->
-                            <GroupBox Header="{DynamicResource StrLocationLoggingGroup}" Margin="0,0,0,16">
-                                <StackPanel Margin="10">
-                                    <CheckBox x:Name="EnableLocationLoggingCheckBox"
-                                             Content="{DynamicResource StrLocationLogging}"
-                                             Margin="0,0,0,4"/>
-                                    <TextBlock Text="{DynamicResource StrLocationLoggingHint}"
-                                              FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap" FontSize="11"/>
-                                </StackPanel>
-                            </GroupBox>
+                                        <RadioButton x:Name="MapRenderVectorRadio" GroupName="MapRenderMode"
+                                                    Content="{DynamicResource StrMapRenderVector}"
+                                                    Margin="0,0,0,2" Checked="MapRenderModeRadio_Changed"/>
+                                        <TextBlock Text="{DynamicResource StrMapRenderVectorDesc}"
+                                                  FontSize="11" Foreground="Gray" FontStyle="Italic"
+                                                  TextWrapping="Wrap" Margin="20,0,0,4"/>
+                                        <Border x:Name="VectorPreviewHintBorder"
+                                               Margin="20,2,0,8" Padding="8,6"
+                                               Background="#E3F2FD" BorderBrush="#1E6AB8" BorderThickness="1"
+                                               CornerRadius="3" Visibility="Collapsed">
+                                            <TextBlock Text="{DynamicResource StrMapRenderVectorPreviewHint}"
+                                                      FontSize="11" TextWrapping="Wrap" Foreground="#0D3C61"/>
+                                        </Border>
+                                        <TextBlock x:Name="VectorOsmFallbackHint"
+                                                  Text="{DynamicResource StrVectorOsmRasterFallback}"
+                                                  FontSize="11" FontStyle="Italic" Foreground="#B26500"
+                                                  TextWrapping="Wrap" Margin="20,0,0,8" Visibility="Collapsed"/>
 
-                            <!-- h2) Positionsverlauf -->
-                            <GroupBox Header="{DynamicResource StrPositionHistoryGroup}" Margin="0,0,0,16">
-                                <StackPanel Margin="10">
-                                    <TextBlock FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap" FontSize="11" Margin="0,0,0,8"
-                                               Text="{DynamicResource StrPositionHistoryHint}"/>
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock Text="{DynamicResource StrPositionHistoryShow}" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="11"/>
-                                        <ComboBox x:Name="PositionHistoryComboBox" Width="160" FontSize="11">
-                                            <ComboBoxItem Content="{DynamicResource StrPosHistory6h}"        Tag="6"/>
-                                            <ComboBoxItem Content="{DynamicResource StrPosHistory24h}"       Tag="24"  IsSelected="True"/>
-                                            <ComboBoxItem Content="{DynamicResource StrPosHistory7d}"        Tag="168"/>
-                                            <ComboBoxItem Content="{DynamicResource StrPosHistory30d}"       Tag="720"/>
-                                            <ComboBoxItem Content="{DynamicResource StrPosHistoryUnlimited}" Tag="0"/>
+                                        <!-- Zusatz-Layer-Auswahl (nur Vektor-Modus) -->
+                                        <TextBlock x:Name="VectorOverlaysTitle"
+                                                  Text="{DynamicResource StrVectorOverlaysTitle}"
+                                                  FontWeight="SemiBold" Margin="0,4,0,4" Visibility="Collapsed"/>
+                                        <TextBlock x:Name="VectorOverlaysHint"
+                                                  Text="{DynamicResource StrVectorOverlaysHint}"
+                                                  FontSize="11" Foreground="Gray" FontStyle="Italic"
+                                                  TextWrapping="Wrap" Margin="0,0,0,4" Visibility="Collapsed"/>
+                                        <StackPanel x:Name="VectorOverlaysPanel" Margin="0,0,0,8" Visibility="Collapsed"/>
+
+                                        <Separator Margin="0,4,0,10"/>
+
+                                        <!-- Kartenstil -->
+                                        <TextBlock Text="{DynamicResource StrMapSource}" Margin="0,0,0,4"/>
+                                        <ComboBox x:Name="MapSourceComboBox"
+                                                 Width="250" HorizontalAlignment="Left" Margin="0,0,0,14"
+                                                 SelectionChanged="MapSourceComboBox_SelectionChanged">
+                                            <ComboBoxItem Content="OpenStreetMap Standard" Tag="osm"/>
+                                            <ComboBoxItem Content="OpenTopoMap" Tag="osmtopo"/>
+                                            <ComboBoxItem Content="OpenStreetMap Dark" Tag="osmdark"/>
+                                        </ComboBox>
+                                        <TextBlock x:Name="MapSourceLockedHint"
+                                                  Text="{DynamicResource StrMapModeOnlineOsmSourceLocked}"
+                                                  FontSize="11" FontStyle="Italic" Foreground="Gray"
+                                                  Margin="0,-10,0,10" Visibility="Collapsed"/>
+
+                                        <!-- Karten-Modus -->
+                                        <TextBlock Text="{DynamicResource StrMapMode}" Margin="0,0,0,6" FontWeight="SemiBold"/>
+
+                                        <!-- Offline -->
+                                        <RadioButton x:Name="MapModeOfflineRadio" GroupName="MapMode"
+                                                    Content="{DynamicResource StrMapModeOffline}"
+                                                    Margin="0,0,0,2" Checked="MapModeRadio_Changed"/>
+                                        <TextBlock Text="{DynamicResource StrMapModeOfflineDesc}"
+                                                  FontSize="11" Foreground="Gray" FontStyle="Italic"
+                                                  TextWrapping="Wrap" Margin="20,0,0,8"/>
+
+                                        <!-- Online Meshhessen -->
+                                        <RadioButton x:Name="MapModeOnlineOwnRadio" GroupName="MapMode"
+                                                    Content="{DynamicResource StrMapModeOnlineOwn}"
+                                                    Margin="0,0,0,2" Checked="MapModeRadio_Changed"/>
+                                        <TextBlock Text="{DynamicResource StrMapModeOnlineOwnDesc}"
+                                                  FontSize="11" Foreground="Gray" FontStyle="Italic"
+                                                  TextWrapping="Wrap" Margin="20,0,0,8"/>
+
+                                        <!-- Online custom tile server -->
+                                        <RadioButton x:Name="MapModeOnlineCustomRadio" GroupName="MapMode"
+                                                    Content="{DynamicResource StrMapModeOnlineCustom}"
+                                                    Margin="0,0,0,2" Checked="MapModeRadio_Changed"/>
+                                        <TextBlock Text="{DynamicResource StrMapModeOnlineCustomDesc}"
+                                                  FontSize="11" Foreground="Gray" FontStyle="Italic"
+                                                  TextWrapping="Wrap" Margin="20,0,0,8"/>
+
+                                        <!-- Online OSM -->
+                                        <RadioButton x:Name="MapModeOnlineOsmRadio" GroupName="MapMode"
+                                                    Content="{DynamicResource StrMapModeOnlineOsm}"
+                                                    Margin="0,0,0,2" Checked="MapModeRadio_Changed"/>
+                                        <Border x:Name="OsmWarnBorder"
+                                               Margin="20,2,0,10" Padding="8,6"
+                                               Background="#FFF8E1" BorderBrush="#FFB300" BorderThickness="1"
+                                               CornerRadius="3" Visibility="Collapsed">
+                                            <TextBlock Text="{DynamicResource StrMapModeOnlineOsmWarn}"
+                                                      FontSize="11" TextWrapping="Wrap" Foreground="#7B4700"/>
+                                        </Border>
+
+                                        <!-- Tile-Server URL (ausgeblendet im OSM-Online-Modus und im Vektor-Modus) -->
+                                        <StackPanel x:Name="TileServerPanel">
+                                            <TextBlock Text="{DynamicResource StrTileServerUrl}" Margin="0,4,0,4"/>
+                                            <TextBox x:Name="TileServerUrlTextBox" HorizontalAlignment="Stretch" Margin="0,0,0,4"/>
+                                            <TextBlock Text="{DynamicResource StrTileServerUrlHint}"
+                                                      FontStyle="Italic" Foreground="Gray" FontSize="11" Margin="0,0,0,10"/>
+                                        </StackPanel>
+
+                                        <!-- Vector-Style URL (nur im Vektor-Modus mit eigenem Server) -->
+                                        <StackPanel x:Name="VectorStylePanel" Visibility="Collapsed">
+                                            <TextBlock Text="{DynamicResource StrVectorStyleUrl}" Margin="0,4,0,4"/>
+                                            <TextBox x:Name="VectorStyleUrlTextBox" HorizontalAlignment="Stretch" Margin="0,0,0,4"/>
+                                            <TextBlock Text="{DynamicResource StrVectorStyleUrlHint}"
+                                                      FontStyle="Italic" Foreground="Gray" FontSize="11" Margin="0,0,0,10"/>
+                                        </StackPanel>
+
+                                        <!-- Download/Import (nur im Offline-Modus, Raster) -->
+                                        <StackPanel x:Name="TileDownloadPanel">
+                                            <Button Content="{DynamicResource StrDownloadTiles}" Width="200" HorizontalAlignment="Left"
+                                                   Margin="0,0,0,6" Click="DownloadTiles_Click"/>
+                                            <Button Content="{DynamicResource StrImportTilesZip}" Width="200" HorizontalAlignment="Left"
+                                                   Click="ImportTilesFromZip_Click"/>
+                                        </StackPanel>
+
+                                        <!-- Vektor-Offlinepaket (nur Vektor-Modus) -->
+                                        <StackPanel x:Name="VectorDownloadPanel" Visibility="Collapsed">
+                                            <Button Content="{DynamicResource StrDownloadVectorTiles}" MinWidth="240" HorizontalAlignment="Left"
+                                                   Margin="0,0,0,4" Click="DownloadVectorTiles_Click"/>
+                                            <TextBlock Text="{DynamicResource StrDownloadVectorTilesHint}"
+                                                      FontStyle="Italic" Foreground="Gray" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                        </StackPanel>
+
+                                    </StackPanel>
+                                </GroupBox>
+                                <GroupBox Header="{DynamicResource StrPositionHistoryGroup}" Margin="0,0,0,16">
+                                    <StackPanel Margin="10">
+                                        <TextBlock FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap" FontSize="11" Margin="0,0,0,8"
+                                                   Text="{DynamicResource StrPositionHistoryHint}"/>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="{DynamicResource StrPositionHistoryShow}" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="11"/>
+                                            <ComboBox x:Name="PositionHistoryComboBox" Width="160" FontSize="11">
+                                                <ComboBoxItem Content="{DynamicResource StrPosHistory6h}"        Tag="6"/>
+                                                <ComboBoxItem Content="{DynamicResource StrPosHistory24h}"       Tag="24"  IsSelected="True"/>
+                                                <ComboBoxItem Content="{DynamicResource StrPosHistory7d}"        Tag="168"/>
+                                                <ComboBoxItem Content="{DynamicResource StrPosHistory30d}"       Tag="720"/>
+                                                <ComboBoxItem Content="{DynamicResource StrPosHistoryUnlimited}" Tag="0"/>
+                                            </ComboBox>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </GroupBox>
+                                <GroupBox Header="{DynamicResource StrEnvGroup}" Margin="0,0,0,16">
+                                    <StackPanel Margin="10">
+                                        <CheckBox x:Name="ShowEnvironmentDataCheckBox"
+                                                 Content="{DynamicResource StrEnvEnable}"
+                                                 Margin="0,0,0,4"/>
+                                        <TextBlock Text="{DynamicResource StrEnvEnableHint}"
+                                                  FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap" FontSize="11"/>
+                                        <CheckBox x:Name="RadiationSievertCheckBox"
+                                                 Content="{DynamicResource StrRadiationSievert}"
+                                                 ToolTip="{DynamicResource StrRadiationSievertTip}"
+                                                 Margin="0,10,0,4"/>
+                                    </StackPanel>
+                                </GroupBox>
+                            </StackPanel>
+
+                            <!-- Page: Messages -->
+                            <StackPanel x:Name="SettingsPageMessages" Visibility="Collapsed">
+                                <GroupBox Header="{DynamicResource StrMessagesGroup}" Margin="0,0,0,16">
+                                    <StackPanel Margin="10">
+                                        <CheckBox x:Name="ShowEncryptedMessagesCheckBox"
+                                                 Content="{DynamicResource StrShowEncrypted}"
+                                                 IsChecked="False"/>
+                                        <TextBlock Text="{DynamicResource StrShowEncryptedHint}"
+                                                  FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap" FontSize="11" Margin="0,4,0,0"/>
+                                        <CheckBox x:Name="DmInlineCheckBox"
+                                                 Content="{DynamicResource StrDmInline}"
+                                                 Checked="DmInline_Changed" Unchecked="DmInline_Changed"
+                                                 Margin="0,10,0,4"/>
+                                        <TextBlock Text="{DynamicResource StrDmInlineHint}"
+                                                  FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap" FontSize="11"/>
+                                    </StackPanel>
+                                </GroupBox>
+                                <GroupBox Header="{DynamicResource StrMsgDbGroup}" Margin="0,0,0,16">
+                                    <StackPanel Margin="10">
+                                        <CheckBox x:Name="EnableMessageDbCheckBox"
+                                                 Content="{DynamicResource StrMsgDbEnable}"
+                                                 Margin="0,0,0,4"/>
+                                        <TextBlock Text="{DynamicResource StrMsgDbEnableHint}"
+                                                  FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap"
+                                                  FontSize="11" Margin="0,0,0,10"/>
+
+                                        <TextBlock Text="{DynamicResource StrMsgDbRetention}" Margin="0,0,0,4"/>
+                                        <ComboBox x:Name="MessageDbRetentionComboBox" Width="200" HorizontalAlignment="Left" Margin="0,0,0,12">
+                                            <ComboBoxItem Tag="30"  Content="{DynamicResource StrRetention30}"/>
+                                            <ComboBoxItem Tag="90"  Content="{DynamicResource StrRetention90}" IsSelected="True"/>
+                                            <ComboBoxItem Tag="365" Content="{DynamicResource StrRetention365}"/>
+                                            <ComboBoxItem Tag="0"   Content="{DynamicResource StrRetentionUnlimited}"/>
+                                        </ComboBox>
+
+                                        <Separator Margin="0,4,0,8"/>
+
+                                        <TextBlock Text="{DynamicResource StrMsgDbClearHint}"
+                                                  FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap"
+                                                  FontSize="11" Margin="0,0,0,6"/>
+
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                            <Button Content="{DynamicResource StrMsgDbClearChannels}"
+                                                   Click="ClearChannelMessages_Click"
+                                                   Margin="0,0,8,0" Padding="8,3"/>
+                                            <ComboBox x:Name="ClearChannelAgeComboBox" Width="130">
+                                                <ComboBoxItem Tag="0"   Content="{DynamicResource StrMsgDbClearAll}" IsSelected="True"/>
+                                                <ComboBoxItem Tag="30"  Content="{DynamicResource StrMsgDbClearOlder30}"/>
+                                                <ComboBoxItem Tag="90"  Content="{DynamicResource StrMsgDbClearOlder90}"/>
+                                                <ComboBoxItem Tag="365" Content="{DynamicResource StrMsgDbClearOlder365}"/>
+                                            </ComboBox>
+                                        </StackPanel>
+
+                                        <Button Content="{DynamicResource StrMsgDbClearDms}"
+                                               Click="ClearDmMessages_Click"
+                                               HorizontalAlignment="Left" Padding="8,3"/>
+                                    </StackPanel>
+                                </GroupBox>
+                                <GroupBox Header="{DynamicResource StrNodeKeyGroup}" Margin="0,0,0,16">
+                                    <StackPanel Margin="10">
+                                        <TextBlock Text="{DynamicResource StrNodeKeyHint}"
+                                                  FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap" FontSize="11" Margin="0,0,0,8"/>
+                                        <RadioButton x:Name="PskWarnRadio"
+                                                    Content="{DynamicResource StrPskWarn}"
+                                                    GroupName="PskAction" Margin="0,0,0,4"/>
+                                        <RadioButton x:Name="PskOverwriteRadio"
+                                                    Content="{DynamicResource StrPskOverwrite}"
+                                                    GroupName="PskAction" IsChecked="True" Margin="0,0,0,4"/>
+                                        <RadioButton x:Name="PskAskRadio"
+                                                    Content="{DynamicResource StrPskAsk}"
+                                                    GroupName="PskAction"/>
+                                    </StackPanel>
+                                </GroupBox>
+                            </StackPanel>
+
+                            <!-- Page: Data -->
+                            <StackPanel x:Name="SettingsPageData" Visibility="Collapsed">
+                                <GroupBox Header="{DynamicResource StrTelemetryDbGroup}" Margin="0,0,0,16">
+                                    <StackPanel Margin="10">
+                                        <TextBlock Text="{DynamicResource StrRetentionLabel}" Margin="0,0,0,4"/>
+                                        <ComboBox x:Name="TelemetryRetentionComboBox" Width="200" HorizontalAlignment="Left">
+                                            <ComboBoxItem Tag="30"  Content="{DynamicResource StrRetention30}"/>
+                                            <ComboBoxItem Tag="90"  Content="{DynamicResource StrRetention90}" IsSelected="True"/>
+                                            <ComboBoxItem Tag="365" Content="{DynamicResource StrRetention365}"/>
+                                            <ComboBoxItem Tag="0"   Content="{DynamicResource StrRetentionUnlimited}"/>
                                         </ComboBox>
                                     </StackPanel>
-                                </StackPanel>
-                            </GroupBox>
-
-                            <!-- h3) Zeitsynchronisation -->
-                            <GroupBox Header="{DynamicResource StrTimeSyncGroup}" Margin="0,0,0,16">
-                                <StackPanel Margin="10">
-                                    <CheckBox x:Name="AutoTimeSyncCheckBox" IsChecked="True" Margin="0,0,0,6"
-                                              Content="{DynamicResource StrAutoTimeSyncLabel}"/>
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,4">
-                                        <TextBlock Text="{DynamicResource StrTimeSyncDriftLabel}" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="11"/>
-                                        <TextBox x:Name="TimeSyncDriftBox" Width="60" Text="300" FontSize="11"/>
-                                        <TextBlock Text="{DynamicResource StrTimeSyncDriftZero}" VerticalAlignment="Center" Margin="8,0,0,0" FontSize="10" Foreground="Gray"/>
+                                </GroupBox>
+                                <GroupBox Header="{DynamicResource StrSignalAnalysisGroup}" Margin="0,0,0,16">
+                                    <StackPanel Margin="10">
+                                        <TextBlock FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap"
+                                                   FontSize="11" Margin="0,0,0,8"
+                                                   Text="{DynamicResource StrSignalAnalysisHint}"/>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="180"/>
+                                                <ColumnDefinition Width="70"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="28"/>
+                                                <RowDefinition Height="28"/>
+                                            </Grid.RowDefinitions>
+                                            <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource StrSignalWeatherHours}" VerticalAlignment="Center" FontSize="11"/>
+                                            <TextBox  Grid.Row="0" Grid.Column="1" x:Name="WeatherHoursBox" Margin="0,2,8,2" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Row="0" Grid.Column="2" Text="{DynamicResource StrSignalWeatherUnit}" FontSize="11" Opacity="0.6" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource StrSignalAntennasDays}" VerticalAlignment="Center" FontSize="11"/>
+                                            <TextBox  Grid.Row="1" Grid.Column="1" x:Name="AntennaDaysBox" Margin="0,2,8,2" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Row="1" Grid.Column="2" Text="{DynamicResource StrSignalAntennaUnit}" FontSize="11" Opacity="0.6" VerticalAlignment="Center"/>
+                                        </Grid>
                                     </StackPanel>
-                                    <Button Content="{DynamicResource StrTimeSyncNow}" HorizontalAlignment="Left"
-                                            Padding="8,3" FontSize="11"
-                                            Click="TimeSyncManual_Click"/>
-                                </StackPanel>
-                            </GroupBox>
-
-                            <!-- Remote Admin -->
-                            <GroupBox Header="{DynamicResource StrRemoteAdminGroup}" Margin="0,0,0,16">
-                                <StackPanel Margin="10">
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock Text="{DynamicResource StrRemoteAdminTimeoutLabel}" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="11"/>
-                                        <TextBox x:Name="RemoteAdminTimeoutTextBox" Width="50" Text="30" FontSize="11"/>
-                                        <TextBlock Text="s" VerticalAlignment="Center" Margin="4,0,0,0" FontSize="11" Foreground="Gray"/>
+                                </GroupBox>
+                                <GroupBox Header="{DynamicResource StrLocationLoggingGroup}" Margin="0,0,0,16">
+                                    <StackPanel Margin="10">
+                                        <CheckBox x:Name="EnableLocationLoggingCheckBox"
+                                                 Content="{DynamicResource StrLocationLogging}"
+                                                 Margin="0,0,0,4"/>
+                                        <TextBlock Text="{DynamicResource StrLocationLoggingHint}"
+                                                  FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap" FontSize="11"/>
                                     </StackPanel>
-                                </StackPanel>
-                            </GroupBox>
+                                </GroupBox>
+                            </StackPanel>
 
-                            <!-- f) Verschlüsselte Nachrichten -->
-                            <GroupBox Header="{DynamicResource StrMessagesGroup}" Margin="0,0,0,16">
-                                <StackPanel Margin="10">
-                                    <CheckBox x:Name="ShowEncryptedMessagesCheckBox"
-                                             Content="{DynamicResource StrShowEncrypted}"
-                                             IsChecked="False"/>
-                                    <TextBlock Text="{DynamicResource StrShowEncryptedHint}"
-                                              FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap" FontSize="11" Margin="0,4,0,0"/>
-                                </StackPanel>
-                            </GroupBox>
-
-                            <!-- Nachrichten-Datenbank -->
-                            <GroupBox Header="{DynamicResource StrMsgDbGroup}" Margin="0,0,0,16">
-                                <StackPanel Margin="10">
-                                    <CheckBox x:Name="EnableMessageDbCheckBox"
-                                             Content="{DynamicResource StrMsgDbEnable}"
-                                             Margin="0,0,0,4"/>
-                                    <TextBlock Text="{DynamicResource StrMsgDbEnableHint}"
-                                              FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap"
-                                              FontSize="11" Margin="0,0,0,10"/>
-
-                                    <TextBlock Text="{DynamicResource StrMsgDbRetention}" Margin="0,0,0,4"/>
-                                    <ComboBox x:Name="MessageDbRetentionComboBox" Width="200" HorizontalAlignment="Left" Margin="0,0,0,12">
-                                        <ComboBoxItem Tag="30"  Content="{DynamicResource StrRetention30}"/>
-                                        <ComboBoxItem Tag="90"  Content="{DynamicResource StrRetention90}" IsSelected="True"/>
-                                        <ComboBoxItem Tag="365" Content="{DynamicResource StrRetention365}"/>
-                                        <ComboBoxItem Tag="0"   Content="{DynamicResource StrRetentionUnlimited}"/>
-                                    </ComboBox>
-
-                                    <Separator Margin="0,4,0,8"/>
-
-                                    <TextBlock Text="{DynamicResource StrMsgDbClearHint}"
-                                              FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap"
-                                              FontSize="11" Margin="0,0,0,6"/>
-
-                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                                        <Button Content="{DynamicResource StrMsgDbClearChannels}"
-                                               Click="ClearChannelMessages_Click"
-                                               Margin="0,0,8,0" Padding="8,3"/>
-                                        <ComboBox x:Name="ClearChannelAgeComboBox" Width="130">
-                                            <ComboBoxItem Tag="0"   Content="{DynamicResource StrMsgDbClearAll}" IsSelected="True"/>
-                                            <ComboBoxItem Tag="30"  Content="{DynamicResource StrMsgDbClearOlder30}"/>
-                                            <ComboBoxItem Tag="90"  Content="{DynamicResource StrMsgDbClearOlder90}"/>
-                                            <ComboBoxItem Tag="365" Content="{DynamicResource StrMsgDbClearOlder365}"/>
-                                        </ComboBox>
+                            <!-- Page: Kiosk -->
+                            <StackPanel x:Name="SettingsPageKiosk" Visibility="Collapsed">
+                                <GroupBox x:Name="KioskGroupBox" Header="{DynamicResource StrKioskSection}" Margin="0,0,0,16">
+                                    <StackPanel Margin="10">
+                                        <TextBlock Text="{DynamicResource StrKioskHint}"
+                                                  FontStyle="Italic" Foreground="Gray" FontSize="11"
+                                                  TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                        <CheckBox x:Name="KioskEnableCheckBox"
+                                                  Content="{DynamicResource StrKioskEnable}"
+                                                  Checked="KioskEnable_Changed"
+                                                  Unchecked="KioskEnable_Changed"
+                                                  Margin="0,0,0,8"/>
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                            <TextBlock Text="{DynamicResource StrKioskPassword}" Width="80" VerticalAlignment="Center"/>
+                                            <PasswordBox x:Name="KioskPasswordBox" Width="160" Margin="0,0,8,0"/>
+                                            <Button Content="{DynamicResource StrKioskSetPassword}" Padding="8,2"
+                                                    Click="KioskSetPassword_Click"/>
+                                        </StackPanel>
+                                        <TextBlock Text="{DynamicResource StrKioskWhatToLock}" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                        <WrapPanel>
+                                            <CheckBox x:Name="KioskLockTabNodesCheckBox"    Content="{DynamicResource StrKioskLockTabNodes}"    Margin="0,0,14,4"/>
+                                            <CheckBox x:Name="KioskLockTabChannelsCheckBox" Content="{DynamicResource StrKioskLockTabChannels}" Margin="0,0,14,4"/>
+                                            <CheckBox x:Name="KioskLockTabSettingsCheckBox" Content="{DynamicResource StrKioskLockTabSettings}" Margin="0,0,14,4"/>
+                                            <CheckBox x:Name="KioskLockTabInfoCheckBox"     Content="{DynamicResource StrKioskLockTabInfo}"     Margin="0,0,14,4"/>
+                                            <CheckBox x:Name="KioskLockTabToolsCheckBox"    Content="{DynamicResource StrKioskLockTabTools}"    Margin="0,0,14,4"/>
+                                            <CheckBox x:Name="KioskLockTabDebugCheckBox"    Content="{DynamicResource StrKioskLockTabDebug}"    Margin="0,0,14,4"/>
+                                            <CheckBox x:Name="KioskLockNodeConfigCheckBox"  Content="{DynamicResource StrKioskLockNodeConfig}"  Margin="0,0,14,4"/>
+                                            <CheckBox x:Name="KioskLockRemoteAdminCheckBox" Content="{DynamicResource StrKioskLockRemoteAdmin}" Margin="0,0,14,4"/>
+                                            <CheckBox x:Name="KioskLockDashboardCheckBox"   Content="{DynamicResource StrKioskLockDashboard}"   Margin="0,0,14,4"/>
+                                            <CheckBox x:Name="KioskLockSosCheckBox"         Content="{DynamicResource StrKioskLockSos}"         Margin="0,0,14,4"/>
+                                            <CheckBox x:Name="KioskLockMeshHessenCheckBox"  Content="{DynamicResource StrKioskLockMeshHessen}"  Margin="0,0,14,4"/>
+                                            <CheckBox x:Name="KioskLockFunkEchoCheckBox"    Content="{DynamicResource StrKioskLockFunkEcho}"    Margin="0,0,14,4"/>
+                                        </WrapPanel>
+                                        <TextBlock Text="{DynamicResource StrKioskForgotHint}"
+                                                  FontStyle="Italic" Foreground="Gray" FontSize="11"
+                                                  TextWrapping="Wrap" Margin="0,8,0,0"/>
                                     </StackPanel>
+                                </GroupBox>
+                            </StackPanel>
 
-                                    <Button Content="{DynamicResource StrMsgDbClearDms}"
-                                           Click="ClearDmMessages_Click"
-                                           HorizontalAlignment="Left" Padding="8,3"/>
-                                </StackPanel>
-                            </GroupBox>
-
-                            <!-- g) Debug -->
-                            <!-- Kiosk / Training mode -->
-                            <GroupBox x:Name="KioskGroupBox" Header="{DynamicResource StrKioskSection}" Margin="0,0,0,16">
-                                <StackPanel Margin="10">
-                                    <TextBlock Text="{DynamicResource StrKioskHint}"
-                                              FontStyle="Italic" Foreground="Gray" FontSize="11"
-                                              TextWrapping="Wrap" Margin="0,0,0,8"/>
-                                    <CheckBox x:Name="KioskEnableCheckBox"
-                                              Content="{DynamicResource StrKioskEnable}"
-                                              Checked="KioskEnable_Changed"
-                                              Unchecked="KioskEnable_Changed"
-                                              Margin="0,0,0,8"/>
-                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                        <TextBlock Text="{DynamicResource StrKioskPassword}" Width="80" VerticalAlignment="Center"/>
-                                        <PasswordBox x:Name="KioskPasswordBox" Width="160" Margin="0,0,8,0"/>
-                                        <Button Content="{DynamicResource StrKioskSetPassword}" Padding="8,2"
-                                                Click="KioskSetPassword_Click"/>
+                            <!-- Page: Debug -->
+                            <StackPanel x:Name="SettingsPageDebug" Visibility="Collapsed">
+                                <GroupBox Header="Debug" Margin="0,0,0,16">
+                                    <StackPanel Margin="10">
+                                        <CheckBox x:Name="LogVerboseCheckBox"
+                                                 Content="{DynamicResource StrLogVerbose}" Margin="0,0,0,8"
+                                                 ToolTip="{DynamicResource StrLogVerboseTip}"/>
+                                        <CheckBox x:Name="DebugMessagesCheckBox"
+                                                 Content="{DynamicResource StrDebugMessages}" Margin="0,0,0,8"/>
+                                        <CheckBox x:Name="DebugSerialCheckBox"
+                                                 Content="{DynamicResource StrDebugSerial}" Margin="0,0,0,8"
+                                                 ToolTip="{DynamicResource StrDebugSerialTip}"/>
+                                        <CheckBox x:Name="DebugLogSecretsCheckBox"
+                                                 Content="{DynamicResource StrDebugLogSecrets}" Margin="0,0,0,8"
+                                                 ToolTip="{DynamicResource StrDebugLogSecretsTip}"/>
+                                        <CheckBox x:Name="DebugDeviceCheckBox"
+                                                 Content="{DynamicResource StrDebugDevice}" Margin="0,0,0,8"/>
+                                        <CheckBox x:Name="DebugBluetoothCheckBox"
+                                                 Content="{DynamicResource StrDebugBluetooth}" Margin="0,0,0,8"/>
+                                        <CheckBox x:Name="DebugBleNodeLogCheckBox"
+                                                 Content="{DynamicResource StrDebugBleNodeLog}"
+                                                 ToolTip="{DynamicResource StrDebugBleNodeLogTip}"/>
                                     </StackPanel>
-                                    <TextBlock Text="{DynamicResource StrKioskWhatToLock}" FontWeight="SemiBold" Margin="0,0,0,4"/>
-                                    <WrapPanel>
-                                        <CheckBox x:Name="KioskLockTabNodesCheckBox"    Content="{DynamicResource StrKioskLockTabNodes}"    Margin="0,0,14,4"/>
-                                        <CheckBox x:Name="KioskLockTabChannelsCheckBox" Content="{DynamicResource StrKioskLockTabChannels}" Margin="0,0,14,4"/>
-                                        <CheckBox x:Name="KioskLockTabSettingsCheckBox" Content="{DynamicResource StrKioskLockTabSettings}" Margin="0,0,14,4"/>
-                                        <CheckBox x:Name="KioskLockTabInfoCheckBox"     Content="{DynamicResource StrKioskLockTabInfo}"     Margin="0,0,14,4"/>
-                                        <CheckBox x:Name="KioskLockTabToolsCheckBox"    Content="{DynamicResource StrKioskLockTabTools}"    Margin="0,0,14,4"/>
-                                        <CheckBox x:Name="KioskLockTabDebugCheckBox"    Content="{DynamicResource StrKioskLockTabDebug}"    Margin="0,0,14,4"/>
-                                        <CheckBox x:Name="KioskLockNodeConfigCheckBox"  Content="{DynamicResource StrKioskLockNodeConfig}"  Margin="0,0,14,4"/>
-                                        <CheckBox x:Name="KioskLockRemoteAdminCheckBox" Content="{DynamicResource StrKioskLockRemoteAdmin}" Margin="0,0,14,4"/>
-                                        <CheckBox x:Name="KioskLockDashboardCheckBox"   Content="{DynamicResource StrKioskLockDashboard}"   Margin="0,0,14,4"/>
-                                        <CheckBox x:Name="KioskLockSosCheckBox"         Content="{DynamicResource StrKioskLockSos}"         Margin="0,0,14,4"/>
-                                        <CheckBox x:Name="KioskLockMeshHessenCheckBox"  Content="{DynamicResource StrKioskLockMeshHessen}"  Margin="0,0,14,4"/>
-                                        <CheckBox x:Name="KioskLockFunkEchoCheckBox"    Content="{DynamicResource StrKioskLockFunkEcho}"    Margin="0,0,14,4"/>
-                                    </WrapPanel>
-                                    <TextBlock Text="{DynamicResource StrKioskForgotHint}"
-                                              FontStyle="Italic" Foreground="Gray" FontSize="11"
-                                              TextWrapping="Wrap" Margin="0,8,0,0"/>
-                                </StackPanel>
-                            </GroupBox>
-
-                            <!-- Connection (#99) -->
-                            <GroupBox Header="{DynamicResource StrConnectionGroup}" Margin="0,0,0,16">
-                                <StackPanel Margin="10">
-                                    <CheckBox x:Name="AutoConnectCheckBox"
-                                             Content="{DynamicResource StrAutoConnectOnStart}" Margin="0,0,0,6"/>
-                                    <TextBlock Text="{DynamicResource StrAutoConnectOnStartHint}"
-                                               TextWrapping="Wrap" FontSize="11" Foreground="Gray"/>
-                                </StackPanel>
-                            </GroupBox>
-
-                            <!-- Bluetooth -->
-                            <GroupBox Header="{DynamicResource StrBleSettingsGroup}" Margin="0,0,0,16">
-                                <StackPanel Margin="10">
-                                    <CheckBox x:Name="BleGentleModeCheckBox"
-                                             Content="{DynamicResource StrBleGentleMode}" Margin="0,0,0,6"/>
-                                    <TextBlock Text="{DynamicResource StrBleGentleModeHint}"
-                                               TextWrapping="Wrap" FontSize="11" Foreground="Gray"/>
-                                </StackPanel>
-                            </GroupBox>
-
-                            <GroupBox Header="Debug" Margin="0,0,0,16">
-                                <StackPanel Margin="10">
-                                    <CheckBox x:Name="DebugMessagesCheckBox"
-                                             Content="{DynamicResource StrDebugMessages}" Margin="0,0,0,8"/>
-                                    <CheckBox x:Name="DebugSerialCheckBox"
-                                             Content="{DynamicResource StrDebugSerial}" Margin="0,0,0,8"/>
-                                    <CheckBox x:Name="DebugDeviceCheckBox"
-                                             Content="{DynamicResource StrDebugDevice}" Margin="0,0,0,8"/>
-                                    <CheckBox x:Name="DebugBluetoothCheckBox"
-                                             Content="{DynamicResource StrDebugBluetooth}" Margin="0,0,0,8"/>
-                                    <CheckBox x:Name="DebugBleNodeLogCheckBox"
-                                             Content="{DynamicResource StrDebugBleNodeLog}"
-                                             ToolTip="{DynamicResource StrDebugBleNodeLogTip}"/>
-                                </StackPanel>
-                            </GroupBox>
+                                </GroupBox>
+                            </StackPanel>
 
                         </StackPanel>
                     </ScrollViewer>
@@ -2818,7 +3193,7 @@
                     </Grid>
 
                     <!-- ===== Rechte Spalte: Node-Konfig + Geräteinfo ===== -->
-                    <Border Grid.Column="1"
+                    <Border Grid.Column="2"
                             BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"
                             BorderThickness="1,0,0,0">
                         <ScrollViewer VerticalScrollBarVisibility="Auto">

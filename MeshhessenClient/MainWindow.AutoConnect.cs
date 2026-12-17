@@ -22,7 +22,7 @@ public partial class MainWindow
                 case Services.ConnectionType.Serial:
                     if (PortComboBox?.SelectedItem is not string port)
                     {
-                        Services.Logger.WriteLine("[AutoConnect] last COM port not present — not connecting");
+                        Services.Logger.Info("[AutoConnect] last COM port not present — not connecting");
                         return;
                     }
                     target = port;
@@ -32,7 +32,7 @@ public partial class MainWindow
                     await ScanBluetoothAsync(interactive: false);   // fills the list and pre-selects LastBtDevice
                     if (BluetoothDeviceComboBox?.SelectedItem is not Models.BluetoothDeviceInfo dev)
                     {
-                        Services.Logger.WriteLine("[AutoConnect] last Bluetooth device not found — not connecting");
+                        Services.Logger.Info("[AutoConnect] last Bluetooth device not found — not connecting");
                         return;
                     }
                     target = dev.Name;
@@ -42,7 +42,7 @@ public partial class MainWindow
                     var host = TcpHostBox?.Text?.Trim();
                     if (string.IsNullOrEmpty(host))
                     {
-                        Services.Logger.WriteLine("[AutoConnect] no TCP host stored — not connecting");
+                        Services.Logger.Info("[AutoConnect] no TCP host stored — not connecting");
                         return;
                     }
                     target = host;
@@ -52,13 +52,13 @@ public partial class MainWindow
                     return;
             }
             if (_connectionService?.IsConnected == true) return;   // the user was faster
-            Services.Logger.WriteLine($"[AutoConnect] connecting to {target} ({_currentConnectionType})");
+            Services.Logger.Info($"[AutoConnect] connecting to {target} ({_currentConnectionType})");
             UpdateStatusBar(string.Format(Loc("StrAutoConnecting"), target));
             Connect_Click(ConnectButton, new RoutedEventArgs());
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"[AutoConnect] failed: {ex.Message}");
+            Services.Logger.Error($"[AutoConnect] failed: {ex.Message}");
         }
     }
 }

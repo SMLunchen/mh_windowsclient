@@ -269,6 +269,14 @@ public partial class MainWindow : Window
 
         // Logger Event abonnieren für Debug-Fenster
         Services.Logger.LogMessageReceived += OnLogMessageReceived;
+        _logFlushTimer.Tick += (_, _) => FlushPendingLogLines();
+        _logFlushTimer.Start();
+        // Lines that arrived while another tab was open: show the newest ones when the Debug tab comes up.
+        DebugLogTextBox.IsVisibleChanged += (_, _) =>
+        {
+            if (DebugLogTextBox.IsVisible && AutoScrollLogCheckBox?.IsChecked != false)
+                Dispatcher.BeginInvoke(() => DebugLogTextBox.ScrollToEnd(), System.Windows.Threading.DispatcherPriority.Loaded);
+        };
 
         // Zeige Log-Datei-Pfad in der Status-Leiste
         var logPath = Services.Logger.GetLogFilePath();
@@ -314,7 +322,7 @@ public partial class MainWindow : Window
             _db.DeleteOldNodePositions(_currentSettings.PositionHistoryHours);
             _protocolService.SetDatabase(_db);
             _protocolService.TimeDriftThresholdSeconds = _currentSettings.TimeSyncDriftThresholdSeconds;
-            Services.Logger.WriteLine($"TelemetryDB initialized: {dbPath}");
+            Services.Logger.Info($"TelemetryDB initialized: {dbPath}");
             // Populate global status LEDs and waypoints from DB at startup
             Dispatcher.BeginInvoke(LoadWaypointsFromDb);
             // Populate global status LEDs from DB history immediately on startup (no connection required)
@@ -322,7 +330,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"TelemetryDB init failed: {ex.Message}");
+            Services.Logger.Error($"TelemetryDB init failed: {ex.Message}");
         }
 
         // NodeKey CSV Service
@@ -333,11 +341,11 @@ public partial class MainWindow : Window
             _nodeKeyService.KeyMismatchDetected += OnNodeKeyMismatch;
             _protocolService.SetNodeKeyService(_nodeKeyService);
             _protocolService.SetPskMismatchAction(_currentSettings.NodeKeyMismatchAction);
-            Services.Logger.WriteLine($"NodeKeyService initialized: {csvPath}");
+            Services.Logger.Info($"NodeKeyService initialized: {csvPath}");
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"NodeKeyService init failed: {ex.Message}");
+            Services.Logger.Error($"NodeKeyService init failed: {ex.Message}");
         }
 
         RefreshPorts();
@@ -361,7 +369,7 @@ public partial class MainWindow : Window
         if (Services.TileMigrationService.IsMigrationNeeded(tileDir))
         {
             var count = Services.TileMigrationService.CountTilesToMigrate(tileDir);
-            Services.Logger.WriteLine($"[Startup] Tile migration needed: {count} files");
+            Services.Logger.Info($"[Startup] Tile migration needed: {count} files");
 
             var migrationWin = new MigrationProgressWindow { Owner = this };
             migrationWin.Show();
@@ -369,7 +377,7 @@ public partial class MainWindow : Window
             await migrationWin.RunMigrationAsync(tileDir);
 
             // Karte neu laden nach Migration
-            Services.Logger.WriteLine("[Startup] Reloading map after migration");
+            Services.Logger.Info("[Startup] Reloading map after migration");
             InitializeMap();
             UpdateMapTileStatus();
         }
@@ -386,8 +394,11 @@ public partial class MainWindow : Window
             RefreshActiveStationName();
             ShowEncryptedMessagesCheckBox.IsChecked = settings.ShowEncryptedMessages;
             _showEncryptedMessages = settings.ShowEncryptedMessages;
+            LogVerboseCheckBox.IsChecked = settings.LogVerbose;
+            Services.Logger.Verbose = settings.LogVerbose;
             DebugMessagesCheckBox.IsChecked = settings.DebugMessages;
             DebugSerialCheckBox.IsChecked = settings.DebugSerial;
+            DebugLogSecretsCheckBox.IsChecked = settings.DebugLogSecrets;
             DebugDeviceCheckBox.IsChecked = settings.DebugDevice;
             DebugBluetoothCheckBox.IsChecked = settings.DebugBluetooth;
             DebugBleNodeLogCheckBox.IsChecked = settings.DebugBleNodeLog;
@@ -424,8 +435,10 @@ public partial class MainWindow : Window
             _currentSettings = settings;
             ApplyDmStyle();
             _protocolService.SetDebugSerial(settings.DebugSerial);
+            _protocolService.SetLogSecrets(settings.DebugLogSecrets);
             _protocolService.SetDebugDevice(settings.DebugDevice);
             BluetoothConnectionService.SetDebugEnabled(settings.DebugBluetooth);
+            Services.Logger.Verbose = settings.LogVerbose;
             ApplyBleNodeLogSetting(settings.DebugBleNodeLog);
             ApplyBleGentleModeSetting(settings.BleGentleMode);
 
@@ -604,7 +617,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"ERROR loading settings: {ex.Message}");
+            Services.Logger.Error($"ERROR loading settings: {ex.Message}");
             _showEncryptedMessages = false;
         }
         finally
@@ -652,7 +665,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"Window placement save failed: {ex.Message}");
+            Services.Logger.Error($"Window placement save failed: {ex.Message}");
         }
     }
 
@@ -667,7 +680,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"Restoring child windows failed: {ex.Message}");
+            Services.Logger.Error($"Restoring child windows failed: {ex.Message}");
         }
     }
 
@@ -681,7 +694,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"Window placement save failed: {ex.Message}");
+            Services.Logger.Error($"Window placement save failed: {ex.Message}");
         }
     }
 
@@ -695,11 +708,13 @@ public partial class MainWindow : Window
         "MapModeOnlineCustomRadio", "MapModeOnlineOsmRadio"
     };
 
-    /// <summary>Attaches change handlers to every input control in the Settings tab.</summary>
+    /// <summary>Attaches change handlers to every input control in the Settings tab.
+    /// Walks the LOGICAL tree: the settings are spread over pages and only one page is shown at a time;
+    /// the controls of a hidden page have no visual tree yet and a visual walk would miss them.</summary>
     private void WireSettingsDirtyTracking()
     {
         if (TabItemSettings?.Content is not DependencyObject root) return;
-        foreach (var ctrl in EnumerateVisualTree(root))
+        foreach (var ctrl in EnumerateLogicalTree(root))
         {
             switch (ctrl)
             {
@@ -722,16 +737,45 @@ public partial class MainWindow : Window
         }
     }
 
-    private static IEnumerable<DependencyObject> EnumerateVisualTree(DependencyObject root)
+    private static IEnumerable<DependencyObject> EnumerateLogicalTree(DependencyObject root)
     {
-        int count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
-        for (int i = 0; i < count; i++)
+        foreach (var child in LogicalTreeHelper.GetChildren(root).OfType<DependencyObject>())
         {
-            var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
             yield return child;
-            foreach (var descendant in EnumerateVisualTree(child))
+            foreach (var descendant in EnumerateLogicalTree(child))
                 yield return descendant;
         }
+    }
+
+    // ── Settings pages ─────────────────────────────────────────────────────────
+
+    /// <summary>The settings pages by the Tag of their navigation entry.</summary>
+    private IEnumerable<(string Name, FrameworkElement? Panel)> SettingsPages()
+    {
+        yield return ("General",       SettingsPageGeneral);
+        yield return ("Notifications", SettingsPageNotifications);
+        yield return ("Map",           SettingsPageMap);
+        yield return ("Messages",      SettingsPageMessages);
+        yield return ("Data",          SettingsPageData);
+        yield return ("Kiosk",         SettingsPageKiosk);
+        yield return ("Debug",         SettingsPageDebug);
+    }
+
+    private void SettingsNav_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (SettingsNavList?.SelectedItem is ListBoxItem { Tag: string page })
+            ShowSettingsPage(page);
+    }
+
+    /// <summary>Shows one settings page and hides the others. Safe to call while the window is still
+    /// loading its XAML (the navigation list exists before the pages do).</summary>
+    private void ShowSettingsPage(string page)
+    {
+        var pages = SettingsPages().ToList();
+        if (pages.Any(p => p.Panel == null) || pages.All(p => p.Name != page)) return;
+        foreach (var (name, panel) in pages)
+            panel!.Visibility = name == page ? Visibility.Visible : Visibility.Collapsed;
+        SettingsScrollViewer?.ScrollToTop();
     }
 
     private void MarkSettingsDirty()
@@ -750,28 +794,43 @@ public partial class MainWindow : Window
     }
 
 
-    private void OnLogMessageReceived(object? sender, string logMessage)
+    // Log view of the Debug tab. Lines are collected here by the logging threads and written to the text box
+    // a few times per second. Before, every single line went through the dispatcher on its own and, past
+    // 10,000 lines, copied and split the whole text of the box: a busy log (configuration download, hex
+    // dump) kept the UI thread busy with megabytes of string work per second.
+    private readonly System.Collections.Concurrent.ConcurrentQueue<string> _pendingLogLines = new();
+    private readonly System.Windows.Threading.DispatcherTimer _logFlushTimer = new() { Interval = TimeSpan.FromMilliseconds(200) };
+    private int _debugLogLineCount;
+    private const int DebugLogMaxLines = 12000;     // trim when the box holds more than this …
+    private const int DebugLogTrimTo = 10000;       // … down to this many
+    private const int DebugLogHardLimit = 40000;    // also while auto-scroll is off, so a paused view stays bounded
+
+    private void OnLogMessageReceived(object? sender, string logMessage) => _pendingLogLines.Enqueue(logMessage);
+
+    private void FlushPendingLogLines()
     {
-        Dispatcher.BeginInvoke(() =>
+        if (_pendingLogLines.IsEmpty || DebugLogTextBox == null) return;
+
+        var batch = new System.Text.StringBuilder();
+        int added = 0;
+        while (added < 3000 && _pendingLogLines.TryDequeue(out var line))
         {
-            DebugLogTextBox.AppendText(logMessage + Environment.NewLine);
+            batch.Append(line).Append(Environment.NewLine);
+            added++;
+        }
+        DebugLogTextBox.AppendText(batch.ToString());
+        _debugLogLineCount += added;
 
-            // Only follow the tail (and trim, which resets scroll) while auto-scroll is
-            // on, so the user can scroll up and read without being yanked back down.
-            if (AutoScrollLogCheckBox?.IsChecked != false)
-            {
-                // Trim FIRST: reassigning .Text resets the scroll position to the top, so it
-                // must happen before ScrollToEnd — otherwise every append past the limit yanks
-                // the view up instead of following the tail.
-                var lines = DebugLogTextBox.Text.Split('\n');
-                if (lines.Length > 10000)
-                {
-                    DebugLogTextBox.Text = string.Join('\n', lines.Skip(lines.Length - 10000));
-                }
-
-                DebugLogTextBox.ScrollToEnd();
-            }
-        });
+        // Only follow the tail (and trim, which resets scroll) while auto-scroll is on, so the user can
+        // scroll up and read without being yanked back down.
+        bool follow = AutoScrollLogCheckBox?.IsChecked != false;
+        if ((follow && _debugLogLineCount > DebugLogMaxLines) || _debugLogLineCount > DebugLogHardLimit)
+        {
+            // Trim FIRST: reassigning .Text resets the scroll position, so it must happen before ScrollToEnd.
+            DebugLogTextBox.Text = Services.LogViewText.KeepLastLines(DebugLogTextBox.Text, _debugLogLineCount, DebugLogTrimTo);
+            _debugLogLineCount = DebugLogTrimTo;
+        }
+        if (follow) DebugLogTextBox.ScrollToEnd();
     }
 
     /// <summary>WhatsApp-style left sidebar: selecting a channel filters the chat to that channel,
@@ -1126,33 +1185,33 @@ public partial class MainWindow : Window
             _bluetoothDevices.Clear();
 
             // Search for both paired and unpaired BLE devices
-            Services.Logger.WriteLine("[BLE] Starting device discovery...");
+            Services.Logger.Info("[BLE] Starting device discovery...");
 
             // First, get paired devices
-            Services.Logger.WriteLine("[BLE] Searching for paired devices...");
+            Services.Logger.Debug("[BLE] Searching for paired devices...");
             var pairedSelector = Windows.Devices.Bluetooth.BluetoothLEDevice.GetDeviceSelectorFromPairingState(true);
             var pairedDevices = await Windows.Devices.Enumeration.DeviceInformation.FindAllAsync(pairedSelector);
-            Services.Logger.WriteLine($"[BLE] Found {pairedDevices.Count} paired devices");
+            Services.Logger.Info($"[BLE] Found {pairedDevices.Count} paired devices");
 
             foreach (var deviceInfo in pairedDevices)
             {
-                Services.Logger.WriteLine($"[BLE] Paired device: {deviceInfo.Name} (ID: {deviceInfo.Id})");
+                Services.Logger.Debug($"[BLE] Paired device: {deviceInfo.Name} (ID: {deviceInfo.Id})");
                 await TryAddBluetoothDevice(deviceInfo);
             }
 
             // Then, search for nearby unpaired devices
-            Services.Logger.WriteLine("[BLE] Searching for unpaired devices...");
+            Services.Logger.Debug("[BLE] Searching for unpaired devices...");
             var unpairedSelector = Windows.Devices.Bluetooth.BluetoothLEDevice.GetDeviceSelectorFromPairingState(false);
             var unpairedDevices = await Windows.Devices.Enumeration.DeviceInformation.FindAllAsync(unpairedSelector);
-            Services.Logger.WriteLine($"[BLE] Found {unpairedDevices.Count} unpaired devices");
+            Services.Logger.Info($"[BLE] Found {unpairedDevices.Count} unpaired devices");
 
             foreach (var deviceInfo in unpairedDevices)
             {
-                Services.Logger.WriteLine($"[BLE] Unpaired device: {deviceInfo.Name} (ID: {deviceInfo.Id})");
+                Services.Logger.Debug($"[BLE] Unpaired device: {deviceInfo.Name} (ID: {deviceInfo.Id})");
                 await TryAddBluetoothDevice(deviceInfo);
             }
 
-            Services.Logger.WriteLine($"[BLE] Total devices added to list: {_bluetoothDevices.Count}");
+            Services.Logger.Info($"[BLE] Total devices added to list: {_bluetoothDevices.Count}");
             UpdateStatusBar($"{_bluetoothDevices.Count} Bluetooth-Geräte gefunden");
 
             // Pre-select last used BT device
@@ -1169,8 +1228,8 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"[BLE] ERROR scanning Bluetooth: {ex.Message}");
-            Services.Logger.WriteLine($"[BLE] Stack trace: {ex.StackTrace}");
+            Services.Logger.Error($"[BLE] ERROR scanning Bluetooth: {ex.Message}");
+            Services.Logger.Error($"[BLE] Stack trace: {ex.StackTrace}");
             MessageBox.Show(string.Format(Loc("StrBtScanFailed"), ex.Message), Loc("StrError"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
@@ -1185,7 +1244,7 @@ public partial class MainWindow : Window
         {
             if (string.IsNullOrEmpty(deviceInfo.Name))
             {
-                Services.Logger.WriteLine($"[BLE] Skipping device with empty name (ID: {deviceInfo.Id})");
+                Services.Logger.Debug($"[BLE] Skipping device with empty name (ID: {deviceInfo.Id})");
                 return;
             }
 
@@ -1194,7 +1253,7 @@ public partial class MainWindow : Window
             if (bleDevice != null)
             {
                 var address = bleDevice.BluetoothAddress;
-                Services.Logger.WriteLine($"[BLE] Device '{deviceInfo.Name}' has address: {address:X}");
+                Services.Logger.Debug($"[BLE] Device '{deviceInfo.Name}' has address: {address:X}");
 
                 // Check if already in list (avoid duplicates)
                 if (!_bluetoothDevices.Any(d => d.Address == address))
@@ -1204,23 +1263,23 @@ public partial class MainWindow : Window
                         Name = deviceInfo.Name,
                         Address = address
                     });
-                    Services.Logger.WriteLine($"[BLE] Added device '{deviceInfo.Name}' to list");
+                    Services.Logger.Debug($"[BLE] Added device '{deviceInfo.Name}' to list");
                 }
                 else
                 {
-                    Services.Logger.WriteLine($"[BLE] Device '{deviceInfo.Name}' already in list, skipping");
+                    Services.Logger.Debug($"[BLE] Device '{deviceInfo.Name}' already in list, skipping");
                 }
 
                 bleDevice.Dispose();
             }
             else
             {
-                Services.Logger.WriteLine($"[BLE] Could not get BluetoothLEDevice for {deviceInfo.Name}");
+                Services.Logger.Warn($"[BLE] Could not get BluetoothLEDevice for {deviceInfo.Name}");
             }
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"[BLE] Error adding device {deviceInfo.Name}: {ex.Message}");
+            Services.Logger.Error($"[BLE] Error adding device {deviceInfo.Name}: {ex.Message}");
         }
     }
 
@@ -1246,7 +1305,7 @@ public partial class MainWindow : Window
                     _connectionService?.Disconnect();
                 });
                 if (await Task.WhenAny(disconnectTask, Task.Delay(8000)) != disconnectTask)
-                    Services.Logger.WriteLine("[SERIAL] Disconnect took longer than 8s — freeing the UI anyway (teardown continues in background)");
+                    Services.Logger.Warn("[SERIAL] Disconnect took longer than 8s — freeing the UI anyway (teardown continues in background)");
 
                 ConnectButton.Content = Loc("StrConnect");
                 UpdateStatusBar(Loc("StrDisconnectedMsg"));
@@ -1257,7 +1316,7 @@ public partial class MainWindow : Window
             }
             catch (Exception ex)
             {
-                Services.Logger.WriteLine($"Disconnect error: {ex.Message}");
+                Services.Logger.Error($"Disconnect error: {ex.Message}");
                 UpdateStatusBar(Loc("StrDisconnectError"));
                 SetConnectionStatus(ConnectionStatus.Error);
             }
@@ -1380,6 +1439,7 @@ public partial class MainWindow : Window
                 // so serial/device debug would otherwise never take effect on the
                 // connection that actually matters.
                 _protocolService.SetDebugSerial(_currentSettings.DebugSerial);
+                _protocolService.SetLogSecrets(_currentSettings.DebugLogSecrets);
                 _protocolService.SetDebugDevice(_currentSettings.DebugDevice);
                 _dmWindow?.UpdateProtocolService(_protocolService);
                 PrepareVirtualNode();
@@ -1449,7 +1509,7 @@ public partial class MainWindow : Window
                     }
                     catch (Exception initEx)
                     {
-                        Services.Logger.WriteLine($"Initialization error: {initEx.Message}");
+                        Services.Logger.Error($"Initialization error: {initEx.Message}");
                         Dispatcher.BeginInvoke(() =>
                         {
                             UpdateStatusBar(string.Format(Loc("StrConnectedInitError"), displayName));
@@ -1550,8 +1610,8 @@ public partial class MainWindow : Window
             {
                 var bytes = System.Text.Encoding.UTF8.GetBytes(alertMessage);
                 var hexDump = string.Join(" ", bytes.Select(b => $"{b:X2}"));
-                Services.Logger.WriteLine($"[MSG DEBUG] Sending Alert Bell {bytes.Length} bytes: {hexDump}");
-                Services.Logger.WriteLine($"[MSG DEBUG] Text: '{alertMessage}'");
+                Services.Logger.Info($"[MSG DEBUG] Sending Alert Bell {bytes.Length} bytes: {hexDump}");
+                Services.Logger.Info($"[MSG DEBUG] Text: '{alertMessage}'");
             }
 
             uint sentId = await _protocolService.SendTextMessageAsync(alertMessage, 0xFFFFFFFF, (uint)_activeChannelIndex);
@@ -1712,7 +1772,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             item.Status = SendState.Failed;
-            Services.Logger.WriteLine($"Send failed: {ex.Message}");
+            Services.Logger.Error($"Send failed: {ex.Message}");
         }
         finally
         {
@@ -1825,9 +1885,29 @@ public partial class MainWindow : Window
 
     private void ChannelContextMenu_CopyPsk_Click(object sender, RoutedEventArgs e)
     {
-        if (ChannelsListView.SelectedItem is Models.ChannelInfo channel && !string.IsNullOrEmpty(channel.Psk))
+        if (ChannelsListView.SelectedItem is Models.ChannelInfo channel)
+            CopyChannelKey(channel);
+    }
+
+    /// <summary>Copy button in the key column of the channel list (Tag = the row's channel).</summary>
+    private void ChannelCopyPsk_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is Models.ChannelInfo channel)
+            CopyChannelKey(channel);
+    }
+
+    private void CopyChannelKey(Models.ChannelInfo channel)
+    {
+        if (string.IsNullOrEmpty(channel.Psk)) return;
+        try
         {
             Clipboard.SetText(channel.Psk);
+            UpdateStatusBar(string.Format(Loc("StrChKeyCopied"), channel.Name));
+        }
+        catch (Exception ex)
+        {
+            // The clipboard is a shared Windows resource; another program can hold it for a moment.
+            Services.Logger.Warn($"Copying the channel key failed: {ex.Message}");
         }
     }
 
@@ -1842,7 +1922,7 @@ public partial class MainWindow : Window
                 int freeIndex = FindFirstFreeChannelIndex();
                 if (freeIndex < 0)
                 {
-                    MessageBox.Show("Kein freier Kanal-Slot verfügbar (max. 8 Kanäle).", "Fehler",
+                    MessageBox.Show(Loc("StrChNoFreeSlot"), Loc("StrError"),
                         MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
@@ -1853,11 +1933,11 @@ public partial class MainWindow : Window
                 await _protocolService.RefreshChannelAsync(freeIndex);
 
                 UpdateMeshHessenButtonState();
-                Services.Logger.WriteLine($"Channel '{dialog.ChannelName}' added at index {freeIndex}");
+                Services.Logger.Info($"Channel '{dialog.ChannelName}' added at index {freeIndex}");
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Fehler beim Hinzufügen des Kanals: {ex.Message}", "Fehler",
+                MessageBox.Show(string.Format(Loc("StrChAddError"), ex.Message), Loc("StrError"),
                     MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
@@ -1867,14 +1947,14 @@ public partial class MainWindow : Window
     {
         if (ChannelsListView.SelectedItem is not ChannelInfo selectedChannel)
         {
-            MessageBox.Show("Bitte einen Kanal auswählen.", "Hinweis",
+            MessageBox.Show(Loc("StrChSelectFirst"), Loc("StrHint"),
                 MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
         if (selectedChannel.Index == 0)
         {
-            MessageBox.Show("Der primäre Kanal (Index 0) kann nicht gelöscht werden.", "Hinweis",
+            MessageBox.Show(Loc("StrChPrimaryNoDelete"), Loc("StrHint"),
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -1895,18 +1975,19 @@ public partial class MainWindow : Window
             await _protocolService.RefreshAllChannelsAsync();
 
             UpdateMeshHessenButtonState();
-            Services.Logger.WriteLine($"Channel '{selectedChannel.Name}' (Index {selectedChannel.Index}) deleted");
+            Services.Logger.Info($"Channel '{selectedChannel.Name}' (Index {selectedChannel.Index}) deleted");
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Fehler beim Löschen des Kanals: {ex.Message}", "Fehler",
+            MessageBox.Show(string.Format(Loc("StrChDeleteError"), ex.Message), Loc("StrError"),
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
     private async void BrowseChannels_Click(object sender, RoutedEventArgs e)
     {
-        var browser = new ChannelBrowserWindow { Owner = this };
+        // The browser marks what the device already has, so the duplicate is visible before choosing.
+        var browser = new ChannelBrowserWindow(_channels.Select(c => c.Psk).Where(p => !string.IsNullOrEmpty(p))) { Owner = this };
         if (browser.ShowDialog() == true && browser.SelectedChannel != null)
         {
             try
@@ -1916,7 +1997,7 @@ public partial class MainWindow : Window
 
                 if (_channels.Any(c => c.Psk == entry.Psk))
                 {
-                    MessageBox.Show($"Ein Kanal mit diesem PSK existiert bereits.", "Hinweis",
+                    MessageBox.Show(Loc("StrChPskExists"), Loc("StrHint"),
                         MessageBoxButton.OK, MessageBoxImage.Information);
                     return;
                 }
@@ -1924,7 +2005,7 @@ public partial class MainWindow : Window
                 int freeIndex = FindFirstFreeChannelIndex();
                 if (freeIndex < 0)
                 {
-                    MessageBox.Show("Kein freier Kanal-Slot verfügbar (max. 8 Kanäle).", "Fehler",
+                    MessageBox.Show(Loc("StrChNoFreeSlot"), Loc("StrError"),
                         MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
@@ -1938,11 +2019,11 @@ public partial class MainWindow : Window
                 await _protocolService.RefreshChannelAsync(freeIndex);
 
                 UpdateMeshHessenButtonState();
-                Services.Logger.WriteLine($"Channel '{entry.Name}' from list added at index {freeIndex}");
+                Services.Logger.Info($"Channel '{entry.Name}' from list added at index {freeIndex}");
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Fehler beim Hinzufügen des Kanals: {ex.Message}", "Fehler",
+                MessageBox.Show(string.Format(Loc("StrChAddError"), ex.Message), Loc("StrError"),
                     MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
@@ -1974,7 +2055,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"[MeshHessen] Apply error: {ex.Message}");
+            Services.Logger.Error($"[MeshHessen] Apply error: {ex.Message}");
             MessageBox.Show($"Fehler beim Schreiben des Mesh-Hessen-Profils: {ex.Message}", "Fehler",
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
@@ -2060,7 +2141,7 @@ public partial class MainWindow : Window
             result = VerifyMeshHessenProfile();
             if (result.AllOk) break;
 
-            Services.Logger.WriteLine($"[MeshHessen] Pass {pass}/{maxPasses}: profile still incomplete" +
+            Services.Logger.Warn($"[MeshHessen] Pass {pass}/{maxPasses}: profile still incomplete" +
                 (pass < maxPasses ? " — pulling in the missing settings" : " — giving up"));
         }
 
@@ -2095,7 +2176,7 @@ public partial class MainWindow : Window
 
         // Commit — Gerät wendet alles an und startet EINMAL neu.
         await svc.CommitEditSettingsAsync();
-        Services.Logger.WriteLine("[MeshHessen] transaction committed (preset/region → channel → mqtt+hops); device reboots once");
+        Services.Logger.Info("[MeshHessen] transaction committed (preset/region → channel → mqtt+hops); device reboots once");
     }
 
     /// <summary>Wait for a reboot-induced disconnect and the following auto-reconnect. Returns true
@@ -2237,8 +2318,10 @@ public partial class MainWindow : Window
                 OSMTileUrl = osmUrl,
                 OSMTopoTileUrl = osmTopoUrl,
                 OSMDarkTileUrl = osmDarkUrl,
+                LogVerbose = LogVerboseCheckBox.IsChecked == true,
                 DebugMessages = DebugMessagesCheckBox.IsChecked == true,
                 DebugSerial = DebugSerialCheckBox.IsChecked == true,
+                DebugLogSecrets = DebugLogSecretsCheckBox.IsChecked == true,
                 DebugDevice = DebugDeviceCheckBox.IsChecked == true,
                 DebugBluetooth = DebugBluetoothCheckBox.IsChecked == true,
                 DebugBleNodeLog = DebugBleNodeLogCheckBox.IsChecked == true,
@@ -2311,8 +2394,10 @@ public partial class MainWindow : Window
             TileDownloaderService.OSMTopoTileUrl = settings.OSMTopoTileUrl;
             TileDownloaderService.OSMDarkTileUrl = settings.OSMDarkTileUrl;
             _protocolService.SetDebugSerial(settings.DebugSerial);
+            _protocolService.SetLogSecrets(settings.DebugLogSecrets);
             _protocolService.SetDebugDevice(settings.DebugDevice);
             BluetoothConnectionService.SetDebugEnabled(settings.DebugBluetooth);
+            Services.Logger.Verbose = settings.LogVerbose;
             ApplyBleNodeLogSetting(settings.DebugBleNodeLog);
             ApplyBleGentleModeSetting(settings.BleGentleMode);
             UpdateKioskLockButton();
@@ -2337,7 +2422,7 @@ public partial class MainWindow : Window
         if (!isConnected && ReferenceEquals(sender, _connectionService))
         {
             try { _protocolService?.Disconnect(); }
-            catch (Exception ex) { Services.Logger.WriteLine($"Protocol disconnect after link loss failed: {ex.Message}"); }
+            catch (Exception ex) { Services.Logger.Error($"Protocol disconnect after link loss failed: {ex.Message}"); }
         }
 
         // Async Update - blockiert nicht den UI Thread
@@ -2363,6 +2448,7 @@ public partial class MainWindow : Window
                     GlobalAntennaLed.Fill  = gray;
                     GlobalNeighborLed.Fill = gray;
                     GlobalPathLed.Fill     = gray;
+                    GlobalRadioLed.Fill    = gray;
                     GlobalMeshHealthLed.Fill = gray;
                     GlobalMeshHealthText.Text = "–";
 
@@ -2422,7 +2508,7 @@ public partial class MainWindow : Window
             }
             catch (Exception ex)
             {
-                Services.Logger.WriteLine($"Error updating connection state in UI: {ex.Message}");
+                Services.Logger.Error($"Error updating connection state in UI: {ex.Message}");
             }
         });
     }
@@ -2439,7 +2525,7 @@ public partial class MainWindow : Window
         int drops = _bleDropMonitor.DropsInWindow(now);
         string hw = HardwareModelText.Text, fw = FirmwareVersionText.Text;
         bool serialKillsBle = Services.BleDropMonitor.IsSerialKillsBleFirmware(hw, fw);
-        Services.Logger.WriteLine($"[BLE] {drops} unexpected drops within {Services.BleDropMonitor.Window.TotalMinutes:0} min " +
+        Services.Logger.Warn($"[BLE] {drops} unexpected drops within {Services.BleDropMonitor.Window.TotalMinutes:0} min " +
                                   $"(hw={hw}, fw={fw}, nRF52+FW<2.8={serialKillsBle}) — showing hint");
         var text = serialKillsBle
             ? string.Format(Loc("StrBleDropStormNrf52Old"), drops, hw, fw)
@@ -2450,7 +2536,7 @@ public partial class MainWindow : Window
         {
             var quality = rssi >= -70 ? Loc("StrBleRssiGood") : rssi >= -85 ? Loc("StrBleRssiFair") : Loc("StrBleRssiWeak");
             text += "\n\n" + string.Format(Loc("StrBleDropStormRssi"), rssi, quality);
-            Services.Logger.WriteLine($"[BLE] Signal at last connect: {rssi} dBm");
+            Services.Logger.Info($"[BLE] Signal at last connect: {rssi} dBm");
         }
         ShowDropStormHint(text);   // MainWindow.Ble.cs — offers the gentle Bluetooth mode when it is still off
     }
@@ -2469,7 +2555,7 @@ public partial class MainWindow : Window
     /// carried-over list could be stale — download everything instead.</param>
     private async Task TryReconnectAsync(bool keepNodeList = true)
     {
-        Services.Logger.WriteLine("[RECONNECT] Starting auto-reconnect...");
+        Services.Logger.Info("[RECONNECT] Starting auto-reconnect...");
 
         // Same node, same link: keep the node list and ask for config + channels only (want_config_id 69420).
         // The full node-list download after every reconnect was where a weak Bluetooth path dropped most often.
@@ -2487,7 +2573,7 @@ public partial class MainWindow : Window
             ? _bleDropMonitor.DropsInWindow(DateTime.UtcNow) : 0;
         var initialDelay = Services.ReconnectBackoff.InitialDelay(recentDrops);
         if (initialDelay > Services.ReconnectBackoff.BaseInitialDelay)
-            Services.Logger.WriteLine($"[RECONNECT] {recentDrops} drops in the last {Services.BleDropMonitor.Window.TotalMinutes:0} min — " +
+            Services.Logger.Warn($"[RECONNECT] {recentDrops} drops in the last {Services.BleDropMonitor.Window.TotalMinutes:0} min — " +
                                       $"waiting {initialDelay.TotalSeconds:0} s before the first attempt");
         await Task.Delay(initialDelay);
 
@@ -2501,7 +2587,7 @@ public partial class MainWindow : Window
         while (!_intentionalDisconnect && attempt < maxAttempts)
         {
             attempt++;
-            Services.Logger.WriteLine($"[RECONNECT] Attempt {attempt}/{maxAttempts}...");
+            Services.Logger.Info($"[RECONNECT] Attempt {attempt}/{maxAttempts}...");
             Dispatcher.BeginInvoke(() =>
             {
                 UpdateStatusBar(string.Format(Loc("StrReconnectingAttempt"), attempt, maxAttempts));
@@ -2546,6 +2632,7 @@ public partial class MainWindow : Window
                 if (_nodeKeyService != null) _protocolService.SetNodeKeyService(_nodeKeyService);
                 _protocolService.SetPskMismatchAction(_currentSettings.NodeKeyMismatchAction);
                 _protocolService.SetDebugSerial(_currentSettings.DebugSerial);
+                _protocolService.SetLogSecrets(_currentSettings.DebugLogSecrets);
                 _protocolService.SetDebugDevice(_currentSettings.DebugDevice);
                 PrepareVirtualNode();
 
@@ -2564,7 +2651,7 @@ public partial class MainWindow : Window
 
                 // Reconnect successful
                 _isReconnecting = false;
-                Services.Logger.WriteLine("[RECONNECT] Reconnected successfully.");
+                Services.Logger.Info("[RECONNECT] Reconnected successfully.");
 
                 Dispatcher.BeginInvoke(() =>
                 {
@@ -2597,7 +2684,7 @@ public partial class MainWindow : Window
                     }
                     catch (Exception initEx)
                     {
-                        Services.Logger.WriteLine($"[RECONNECT] Init error: {initEx.Message}");
+                        Services.Logger.Error($"[RECONNECT] Init error: {initEx.Message}");
                     }
                 });
                 return;
@@ -2605,7 +2692,7 @@ public partial class MainWindow : Window
             catch (Exception ex)
             {
                 var retryIn = Services.ReconnectBackoff.RetryDelay(attempt);
-                Services.Logger.WriteLine($"[RECONNECT] Attempt {attempt} failed: {ex.Message}" +
+                Services.Logger.Warn($"[RECONNECT] Attempt {attempt} failed: {ex.Message}" +
                                           (attempt < maxAttempts ? $" — next try in {retryIn.TotalSeconds:0} s" : ""));
                 if (ex is Services.BleStaleBondException stale && _lastConnectionParams is BluetoothConnectionParameters bt)
                 {
@@ -2616,7 +2703,7 @@ public partial class MainWindow : Window
                         if (await AskUnpairAsync(stale.Evidence, attempt))
                             await UnpairWithStatusAsync(bt.DeviceAddress);   // next attempt pairs afresh
                         else
-                            Services.Logger.WriteLine("[RECONNECT] User kept the pairing — continuing to retry");
+                            Services.Logger.Info("[RECONNECT] User kept the pairing — continuing to retry");
                     }
                 }
                 if (attempt < maxAttempts)
@@ -2626,7 +2713,7 @@ public partial class MainWindow : Window
 
         // All attempts exhausted
         _isReconnecting = false;
-        Services.Logger.WriteLine("[RECONNECT] All reconnect attempts failed.");
+        Services.Logger.Error("[RECONNECT] All reconnect attempts failed.");
         // The node list was kept for the carry-over; without a link it is stale now.
         OnNodeDbCleared(this, EventArgs.Empty);
         Dispatcher.BeginInvoke(() =>
@@ -2651,7 +2738,7 @@ public partial class MainWindow : Window
             // The partner of an incoming DM is the sender.
             _messageDbManager?.UpdateDmMessage(e.PacketId, e.Text);
             if (_currentSettings.DebugMessages)
-                Services.Logger.WriteLine($"[MSG DEBUG] Late-decrypted DM pkt=!{e.PacketId:x8} from !{e.FromId:x8}");
+                Services.Logger.Info($"[MSG DEBUG] Late-decrypted DM pkt=!{e.PacketId:x8} from !{e.FromId:x8}");
         });
     }
 
@@ -2675,7 +2762,7 @@ public partial class MainWindow : Window
             {
                 if (IsReplayAlreadyStored(message))
                 {
-                    Services.Logger.WriteLine($"[MSG] Store & Forward replay of !{message.FromId:x8} id {message.Id:x8} is already in the history");
+                    Services.Logger.Info($"[MSG] Store & Forward replay of !{message.FromId:x8} id {message.Id:x8} is already in the history");
                     return;
                 }
 
@@ -2684,7 +2771,7 @@ public partial class MainWindow : Window
                     var msgPreview = message.Message != null && message.Message.Length > 0
                         ? message.Message.Substring(0, Math.Min(50, message.Message.Length))
                         : "";
-                    Services.Logger.WriteLine($"[MSG DEBUG] Received message: From={message.From} (ID=!{message.FromId:x8}), To=!{message.ToId:x8}, Channel={message.Channel}, Encrypted={message.IsEncrypted}, MQTT={message.IsViaMqtt}, Text={msgPreview}...");
+                    Services.Logger.Info($"[MSG DEBUG] Received message: From={message.From} (ID=!{message.FromId:x8}), To=!{message.ToId:x8}, Channel={message.Channel}, Encrypted={message.IsEncrypted}, MQTT={message.IsViaMqtt}, Text={msgPreview}...");
                 }
 
                 // Check for Alert Bell - both ASCII (0x07) and Emoji (??)
@@ -2698,12 +2785,12 @@ public partial class MainWindow : Window
                     // Debug log (only if debug messages enabled)
                     if (_currentSettings.DebugMessages)
                     {
-                        Services.Logger.WriteLine($"[MSG DEBUG] Detected alert bell from {message.From} (ID: !{message.FromId:x8})");
+                        Services.Logger.Info($"[MSG DEBUG] Detected alert bell from {message.From} (ID: !{message.FromId:x8})");
                         var bytes = System.Text.Encoding.UTF8.GetBytes(message.Message);
                         var hexDump = string.Join(" ", bytes.Take(50).Select(b => $"{b:X2}"));
-                        Services.Logger.WriteLine($"[MSG DEBUG] Original raw bytes (first 50): {hexDump}");
-                        Services.Logger.WriteLine($"[MSG DEBUG] Original text length: {message.Message.Length}");
-                        Services.Logger.WriteLine($"[MSG DEBUG] Original text: '{message.Message}'");
+                        Services.Logger.Info($"[MSG DEBUG] Original raw bytes (first 50): {hexDump}");
+                        Services.Logger.Info($"[MSG DEBUG] Original text length: {message.Message.Length}");
+                        Services.Logger.Info($"[MSG DEBUG] Original text: '{message.Message}'");
                     }
 
                     // Remove both ASCII bell character and bell emoji for display
@@ -2714,7 +2801,7 @@ public partial class MainWindow : Window
 
                     if (_currentSettings.DebugMessages)
                     {
-                        Services.Logger.WriteLine($"[MSG DEBUG] After removing bell: '{message.Message}' (length: {message.Message.Length})");
+                        Services.Logger.Info($"[MSG DEBUG] After removing bell: '{message.Message}' (length: {message.Message.Length})");
                     }
 
                     if (_currentSettings.AlertBellSound)
@@ -2806,7 +2893,7 @@ public partial class MainWindow : Window
 
                     if (_currentSettings.DebugMessages)
                     {
-                        Services.Logger.WriteLine($"[MSG DEBUG] Message is DM, routing to DM window");
+                        Services.Logger.Info($"[MSG DEBUG] Message is DM, routing to DM window");
                     }
 
                     // Leite an DM-Fenster weiter (Auto-Popup / Badge steuert DirectMessagesWindow)
@@ -2819,7 +2906,7 @@ public partial class MainWindow : Window
                 {
                     if (_currentSettings.DebugMessages)
                     {
-                        Services.Logger.WriteLine($"[MSG DEBUG] Message filtered: Encrypted and ShowEncrypted=false");
+                        Services.Logger.Info($"[MSG DEBUG] Message filtered: Encrypted and ShowEncrypted=false");
                     }
                     return; // Nicht anzeigen
                 }
@@ -2880,7 +2967,7 @@ public partial class MainWindow : Window
                         passesFilter = (msgChannelIndex == _messageChannelFilter.Index);
                         if (_currentSettings.DebugMessages && !passesFilter)
                         {
-                            Services.Logger.WriteLine($"[MSG DEBUG] Message filtered by channel: msgChannel={msgChannelIndex}, filterChannel={_messageChannelFilter.Index}");
+                            Services.Logger.Info($"[MSG DEBUG] Message filtered by channel: msgChannel={msgChannelIndex}, filterChannel={_messageChannelFilter.Index}");
                         }
                     }
                 }
@@ -2895,7 +2982,7 @@ public partial class MainWindow : Window
 
                 if (_currentSettings.DebugMessages)
                 {
-                    Services.Logger.WriteLine($"[MSG DEBUG] Message passes filter: {passesFilter}, adding to display");
+                    Services.Logger.Info($"[MSG DEBUG] Message passes filter: {passesFilter}, adding to display");
                 }
 
                 // Füge zu sichtbarer Liste hinzu wenn Filter passt
@@ -2913,7 +3000,7 @@ public partial class MainWindow : Window
             }
             catch (Exception ex)
             {
-                Services.Logger.WriteLine($"Error adding message to UI: {ex.Message}");
+                Services.Logger.Error($"Error adding message to UI: {ex.Message}");
             }
         });
     }
@@ -2999,7 +3086,7 @@ public partial class MainWindow : Window
             }
             catch (Exception ex)
             {
-                Services.Logger.WriteLine($"Error updating node in UI: {ex.Message}");
+                Services.Logger.Error($"Error updating node in UI: {ex.Message}");
             }
         });
     }
@@ -3011,7 +3098,7 @@ public partial class MainWindow : Window
         Task.Run(() =>
         {
             try { _db?.UpsertNodeStatus(e.NodeId, e.Status); }
-            catch (Exception ex) { Services.Logger.WriteLine($"[NodeStatus] DB upsert failed: {ex.Message}"); }
+            catch (Exception ex) { Services.Logger.Error($"[NodeStatus] DB upsert failed: {ex.Message}"); }
         });
         Dispatcher.BeginInvoke(() =>
         {
@@ -3022,7 +3109,7 @@ public partial class MainWindow : Window
                 node.Status = e.Status;   // list may hold a different instance than the service
                 ApplyNodeSortAndFilter();
             }
-            catch (Exception ex) { Services.Logger.WriteLine($"Error updating node status in UI: {ex.Message}"); }
+            catch (Exception ex) { Services.Logger.Error($"Error updating node status in UI: {ex.Message}"); }
         });
     }
 
@@ -3038,11 +3125,11 @@ public partial class MainWindow : Window
                 _linkEvidence = null;   // reload our link memory for the fresh node objects
                 ApplyNodeSortAndFilterCore();
                 ClearAllNodePinsFromMap();
-                Services.Logger.WriteLine("[Nodes] Internal node DB cleared — UI list and map pins reset");
+                Services.Logger.Info("[Nodes] Internal node DB cleared — UI list and map pins reset");
             }
             catch (Exception ex)
             {
-                Services.Logger.WriteLine($"Error clearing node UI: {ex.Message}");
+                Services.Logger.Error($"Error clearing node UI: {ex.Message}");
             }
         });
     }
@@ -3095,7 +3182,7 @@ public partial class MainWindow : Window
             }
             catch (Exception ex)
             {
-                Services.Logger.WriteLine($"Error updating channel in UI: {ex.Message}");
+                Services.Logger.Error($"Error updating channel in UI: {ex.Message}");
             }
         });
     }
@@ -3107,7 +3194,7 @@ public partial class MainWindow : Window
         {
             try
             {
-                Services.Logger.WriteLine($"OnDeviceInfoReceived: NodeId={deviceInfo.NodeIdHex}");
+                Services.Logger.Info($"OnDeviceInfoReceived: NodeId={deviceInfo.NodeIdHex}");
 
                 // Speichere eigene Node-ID für DM-Fenster
                 _myNodeId = deviceInfo.NodeId;
@@ -3128,8 +3215,8 @@ public partial class MainWindow : Window
                 // Set hardware model and firmware version
                 HardwareModelText.Text = deviceInfo.HardwareModel;
                 FirmwareVersionText.Text = deviceInfo.FirmwareVersion;
-                Services.Logger.WriteLine($"  Hardware: {deviceInfo.HardwareModel}");
-                Services.Logger.WriteLine($"  Firmware: {deviceInfo.FirmwareVersion}");
+                Services.Logger.Info($"  Hardware: {deviceInfo.HardwareModel}");
+                Services.Logger.Info($"  Firmware: {deviceInfo.FirmwareVersion}");
 
                 // Ensure our own node is present in the list so it can be pinned/favorited.
                 // Some firmwares omit self from the NodeDB; create a minimal entry that
@@ -3158,12 +3245,14 @@ public partial class MainWindow : Window
                 {
                     NodeInfoLongNameText.Text = myNode.Name;
                     NodeInfoShortNameText.Text = myNode.ShortName ?? "";
-                    Services.Logger.WriteLine($"  Set device name: {myNode.Name}");
+                    Services.Logger.Debug($"  Set device name: {myNode.Name}");
                     RefreshActiveStationName();
                 }
                 else
                 {
-                    Services.Logger.WriteLine($"  WARNING: Own node not found in node list (have {_nodes.Count} nodes)");
+                    // Normal right after connecting: the node list fills a moment later and the delayed
+                    // look-up below sets the name. Not a warning.
+                    Services.Logger.Debug($"  Own node not found in node list yet (have {_nodes.Count} nodes)");
                     // Warte kurz und probiere nochmal (Node könnte noch nicht da sein)
                     Task.Delay(500).ContinueWith(_ =>
                     {
@@ -3174,7 +3263,7 @@ public partial class MainWindow : Window
                             {
                                 NodeInfoLongNameText.Text = node.Name;
                                 NodeInfoShortNameText.Text = node.ShortName ?? "";
-                                Services.Logger.WriteLine($"  Set device name (delayed): {node.Name}");
+                                Services.Logger.Debug($"  Set device name (delayed): {node.Name}");
                             }
                             RefreshActiveStationName();
                         });
@@ -3196,7 +3285,7 @@ public partial class MainWindow : Window
             }
             catch (Exception ex)
             {
-                Services.Logger.WriteLine($"ERROR updating DeviceInfo in UI: {ex.Message}");
+                Services.Logger.Error($"ERROR updating DeviceInfo in UI: {ex.Message}");
             }
         });
     }
@@ -3231,7 +3320,15 @@ public partial class MainWindow : Window
             try
             {
                 _currentLoRaConfig = loraConfig;
-                Services.Logger.WriteLine($"OnLoRaConfigReceived: Region={loraConfig.Region}, Preset={loraConfig.ModemPreset}");
+                Services.Logger.Debug($"OnLoRaConfigReceived: Region={loraConfig.Region}, Preset={loraConfig.ModemPreset}");
+
+                // The path LED measures link SNRs against the decoding limit of this mesh's modem
+                // settings, the radio LED the transmit airtime against the region's duty cycle.
+                if (_db != null)
+                {
+                    _db.SnrLimitDb       = Services.LoRaAirtime.SnrLimitDb(loraConfig);
+                    _db.DutyCyclePercent = Services.LoRaAirtime.DutyCyclePercent(loraConfig);
+                }
 
                 // Display in Settings right column (read-only)
                 var regionName = loraConfig.Region.ToString();
@@ -3242,7 +3339,7 @@ public partial class MainWindow : Window
             }
             catch (Exception ex)
             {
-                Services.Logger.WriteLine($"ERROR updating LoRa config in UI: {ex.Message}");
+                Services.Logger.Error($"ERROR updating LoRa config in UI: {ex.Message}");
             }
         });
     }
@@ -3252,7 +3349,7 @@ public partial class MainWindow : Window
         if (_mqttProxyService == null) return;
         if (!mqttConfig.Enabled || !mqttConfig.ProxyToClientEnabled) return;
 
-        Services.Logger.WriteLine($"OnMqttConfigReceived: proxy={mqttConfig.ProxyToClientEnabled}, broker={mqttConfig.Address}");
+        Services.Logger.Debug($"OnMqttConfigReceived: proxy={mqttConfig.ProxyToClientEnabled}, broker={mqttConfig.Address}");
         _ = _mqttProxyService.StartAsync(mqttConfig, _myNodeId);
     }
 
@@ -3286,7 +3383,7 @@ public partial class MainWindow : Window
             BlockAdminCommands = _currentSettings.VirtualNodeBlockAdmin || _kioskLocked
         };
         _virtualNodeService.ClientCountChanged += (_, _) => Dispatcher.BeginInvoke(RefreshVirtualNodeStatus);
-        _virtualNodeService.LogMessage += (_, msg) => Services.Logger.WriteLine($"[VN] {msg}");
+        _virtualNodeService.LogMessage += (_, msg) => Services.Logger.Info($"[VN] {msg}");
         _virtualNodeService.ClientPacketReceived += OnVnClientPacket;
         _protocolService.RawFrameReceived += OnVnRawFrame;
         _protocolService.LocalPacketSent  += OnVnLocalPacket;   // #100: replay PC-sent messages to the phones
@@ -3322,7 +3419,7 @@ public partial class MainWindow : Window
             }
             catch (Exception ex)
             {
-                Services.Logger.WriteLine($"Virtual Node start failed: {ex.Message}");
+                Services.Logger.Error($"Virtual Node start failed: {ex.Message}");
                 Dispatcher.BeginInvoke(RefreshVirtualNodeStatus);
             }
         });
@@ -3423,7 +3520,7 @@ public partial class MainWindow : Window
             }
             catch (Exception ex)
             {
-                Services.Logger.WriteLine($"ERROR updating packet count in UI: {ex.Message}");
+                Services.Logger.Error($"ERROR updating packet count in UI: {ex.Message}");
             }
         });
     }
@@ -3560,7 +3657,7 @@ public partial class MainWindow : Window
         int days = cutoff == DateTime.MinValue ? 30 : 1;
         List<(uint Observer, uint Neighbor, float Snr)> rows;
         try { rows = _db.GetRfLinkSnrRows(days); }
-        catch (Exception ex) { Services.Logger.WriteLine($"[Map] rf_links query failed: {ex.Message}"); return result; }
+        catch (Exception ex) { Services.Logger.Error($"[Map] rf_links query failed: {ex.Message}"); return result; }
 
         var byId = new Dictionary<uint, NodeInfo>();
         foreach (var n in _allNodes)
@@ -3645,6 +3742,7 @@ public partial class MainWindow : Window
         var parts = tag.Split('_');
         _nodeSortColumn    = parts[0] == "None" ? null : parts[0];
         _nodeSortAscending = parts.Length < 2 || parts[1] == "asc";
+        UpdateNodeSortIndicator();     // the list view shares this sort state
         ApplyNodeSortAndFilterCore(); // immediate — user action
     }
 
@@ -3702,7 +3800,8 @@ public partial class MainWindow : Window
     // Requesting info only needs the node ID — so this works for still-unknown nodes too
     // (a DM partner we have never received a NodeInfo for). Requesting info is exactly how
     // we get to know such a node.
-    private async void SendInfoRequest(uint nodeId, string nodeName, string tag, string? label)
+    // channel: send on this channel index instead of the automatic choice (issue #114, MainWindow.RequestChannel.cs).
+    private async void SendInfoRequest(uint nodeId, string nodeName, string tag, string? label, ChannelInfo? channel = null)
     {
         if (_connectionService?.IsConnected != true) return;
         if (!Enum.TryParse<Services.MeshtasticProtocolService.InfoRequestType>(tag, out var type)) return;
@@ -3710,8 +3809,11 @@ public partial class MainWindow : Window
         if (nodeId == 0 || (nodeId == _myNodeId && type != Services.MeshtasticProtocolService.InfoRequestType.NeighborInfo)) return;
         try
         {
-            await _protocolService.RequestNodeInfoAsync(nodeId, type);
-            UpdateStatusBar(string.Format(Loc("StrInfoRequestSent"), label ?? tag, string.IsNullOrEmpty(nodeName) ? $"!{nodeId:x8}" : nodeName));
+            await _protocolService.RequestNodeInfoAsync(nodeId, type, channel == null ? null : (uint)channel.Index);
+            string who = string.IsNullOrEmpty(nodeName) ? $"!{nodeId:x8}" : nodeName;
+            UpdateStatusBar(channel == null
+                ? string.Format(Loc("StrInfoRequestSent"), label ?? tag, who)
+                : string.Format(Loc("StrInfoRequestSentOnChannel"), label ?? tag, who, channel.Name));
         }
         catch
         {
@@ -3775,7 +3877,7 @@ public partial class MainWindow : Window
             NodeFilterOnlyDirect      = _nodeFilterOnlyDirect,
             NodeFilterShowIgnored     = _nodeFilterShowIgnored,
         };
-        try { SettingsService.Save(_currentSettings); } catch (Exception ex) { Services.Logger.WriteLine($"[Settings] node filter save: {ex.Message}"); }
+        try { SettingsService.Save(_currentSettings); } catch (Exception ex) { Services.Logger.Error($"[Settings] node filter save: {ex.Message}"); }
     }
 
     // ========== Message Context Menu Handlers ==========
@@ -4015,6 +4117,7 @@ public partial class MainWindow : Window
         var selMsg = MessageListView.SelectedItem as MessageItem;
         bool canRequestInfo = selMsg != null && selMsg.FromId != 0 && selMsg.FromId != _myNodeId;
         MsgRequestInfoMenuItem.Visibility = canRequestInfo ? Visibility.Visible : Visibility.Collapsed;
+        MsgRequestInfoChannelMenuItem.Visibility = MsgRequestInfoMenuItem.Visibility;
 
         if (hasNode)
         {
@@ -4077,7 +4180,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"ApplyLanguage error ({lang}): {ex.Message}");
+            Services.Logger.Error($"ApplyLanguage error ({lang}): {ex.Message}");
         }
     }
 
@@ -4166,7 +4269,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"ERROR opening NodeConfigWindow: {ex.Message}");
+            Services.Logger.Error($"ERROR opening NodeConfigWindow: {ex.Message}");
             MessageBox.Show($"Fehler beim Öffnen der Node-Konfiguration: {ex.Message}", "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -4259,7 +4362,7 @@ public partial class MainWindow : Window
         SettingsService.Save(_currentSettings);
 
         ApplyNodeSortAndFilterCore();
-        Services.Logger.WriteLine($"Node {node.Name} ({node.Id}) {(node.IsPinned ? "pinned" : "unpinned")}");
+        Services.Logger.Info($"Node {node.Name} ({node.Id}) {(node.IsPinned ? "pinned" : "unpinned")}");
     }
 
     private void ToggleFavoriteInternal(NodeInfo node)
@@ -4283,7 +4386,7 @@ public partial class MainWindow : Window
         }
 
         ApplyNodeSortAndFilterCore();
-        Services.Logger.WriteLine($"Node {node.Name} ({node.Id}) {(node.IsFavorite ? "favorited" : "unfavorited")}");
+        Services.Logger.Info($"Node {node.Name} ({node.Id}) {(node.IsFavorite ? "favorited" : "unfavorited")}");
     }
 
     private void NodeContextMenu_Favorite_Click(object sender, RoutedEventArgs e)
@@ -4478,11 +4581,11 @@ public partial class MainWindow : Window
             }
 
             HidePathMenuItem.Visibility = Visibility.Visible;
-            Services.Logger.WriteLine($"Path layer for {node.Name}: {n} points (source: {(dbEntries.Count >= 2 ? "DB" : "CSV")})");
+            Services.Logger.Info($"Path layer for {node.Name}: {n} points (source: {(dbEntries.Count >= 2 ? "DB" : "CSV")})");
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"ERROR showing path: {ex.Message}");
+            Services.Logger.Error($"ERROR showing path: {ex.Message}");
             MessageBox.Show($"Fehler beim Anzeigen des Pfads: {ex.Message}", "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -4540,7 +4643,7 @@ public partial class MainWindow : Window
             _map?.Layers.Remove(layer);
             _pathLayers.Remove(node.NodeId);
             MapControl.Refresh();
-            Services.Logger.WriteLine($"Path layer removed for {node.Name}");
+            Services.Logger.Info($"Path layer removed for {node.Name}");
         }
     }
 
@@ -4580,7 +4683,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"Error showing alert notification: {ex.Message}");
+            Services.Logger.Error($"Error showing alert notification: {ex.Message}");
         }
     }
 
@@ -4612,11 +4715,11 @@ public partial class MainWindow : Window
             // Close notification
             AlertNotificationBar.Visibility = Visibility.Collapsed;
 
-            Services.Logger.WriteLine($"Jumped to map position of node {node.Name} (Lat: {node.Latitude}, Lon: {node.Longitude})");
+            Services.Logger.Info($"Jumped to map position of node {node.Name} (Lat: {node.Latitude}, Lon: {node.Longitude})");
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"Error showing node on map: {ex.Message}");
+            Services.Logger.Error($"Error showing node on map: {ex.Message}");
             MessageBox.Show($"Fehler beim Anzeigen der Node-Position: {ex.Message}", "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -4656,7 +4759,7 @@ public partial class MainWindow : Window
     {
         Dispatcher.BeginInvoke(() =>
         {
-            Services.Logger.WriteLine($"Traceroute result for !{result.DestinationNodeId:x8}: {result.RouteForward.Count} forward hops");
+            Services.Logger.Info($"Traceroute result for !{result.DestinationNodeId:x8}: {result.RouteForward.Count} forward hops");
 
             // Auto-save JSON snapshot on every received result so "Traceroute laden" always has data.
             var positions = new Dictionary<uint, (double Lat, double Lon)>();
@@ -4912,7 +5015,7 @@ public partial class MainWindow : Window
                 }
             }
 
-            Services.Logger.WriteLine($"Traceroute plotted [{layerKey}] for {displayName}: {allPts.Count} known positions");
+            Services.Logger.Info($"Traceroute plotted [{layerKey}] for {displayName}: {allPts.Count} known positions");
         }
 
         MapControl.Refresh();
@@ -5029,7 +5132,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"[VectorMap] traceroute push error: {ex.Message}");
+            Services.Logger.Error($"[VectorMap] traceroute push error: {ex.Message}");
         }
     }
 
@@ -5066,11 +5169,11 @@ public partial class MainWindow : Window
             string file = Path.Combine(folder, $"traceroute_!{result.DestinationNodeId:x8}_{ts}.json");
             string json = JsonSerializer.Serialize(saveData, new JsonSerializerOptions { WriteIndented = true });
             File.WriteAllText(file, json);
-            Services.Logger.WriteLine($"Traceroute saved: {Path.GetFileName(file)}");
+            Services.Logger.Info($"Traceroute saved: {Path.GetFileName(file)}");
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"Error saving traceroute: {ex.Message}");
+            Services.Logger.Error($"Error saving traceroute: {ex.Message}");
         }
     }
 
@@ -5108,11 +5211,11 @@ public partial class MainWindow : Window
                 _tracerouteColorIndex++;
 
                 DrawTracerouteLayer(saveData.Result, displayName, positions, nodeNames, color, layerKey, zoomToFit: true);
-                Services.Logger.WriteLine($"Traceroute loaded: {Path.GetFileName(file)}");
+                Services.Logger.Info($"Traceroute loaded: {Path.GetFileName(file)}");
             }
             catch (Exception ex)
             {
-                Services.Logger.WriteLine($"Error loading traceroute {Path.GetFileName(file)}: {ex.Message}");
+                Services.Logger.Error($"Error loading traceroute {Path.GetFileName(file)}: {ex.Message}");
                 MessageBox.Show($"Fehler beim Laden:\n{ex.Message}", "Traceroute laden", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
@@ -5229,7 +5332,7 @@ public partial class MainWindow : Window
             // Keep color in _tracerouteColors so re-plotting reuses the same color
             MapControl.Refresh();
             UpdateTracerouteLegend();
-            Services.Logger.WriteLine($"Traceroute layer cleared: {layerKey}");
+            Services.Logger.Info($"Traceroute layer cleared: {layerKey}");
         }
     }
 
@@ -5749,12 +5852,12 @@ public partial class MainWindow : Window
             }
             catch (Exception tex)
             {
-                Services.Logger.WriteLine($"[Triangulation] terrain unavailable: {tex.Message}");
+                Services.Logger.Warn($"[Triangulation] terrain unavailable: {tex.Message}");
             }
 
             var est = Services.TriangulationService.Estimate(anchorList, terrain);
             DrawTriangulationLayer(targetNode, anchors, est, bandFactor);
-            Services.Logger.WriteLine($"[Triangulation] !{targetNode.NodeId:x8}: {anchors.Count} anchors → " +
+            Services.Logger.Info($"[Triangulation] !{targetNode.NodeId:x8}: {anchors.Count} anchors → " +
                 $"est {est.Lat:F5},{est.Lon:F5} ±{est.UncertaintyKm:0.0}km" +
                 $"{(est.HasAlternative ? $" ALT {est.AltLat:F5},{est.AltLon:F5}" : "")} " +
                 $"(model: {(cal.IsFitted ? $"self-calibrated P1km={cal.P1Km:0.0}dBm n={cal.Exponent:0.00} σ={cal.SigmaDb:0.0}dB R²={cal.R2:0.00} from {cal.Samples} links" : "default")}; " +
@@ -5764,7 +5867,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"[Triangulation] failed: {ex.Message}");
+            Services.Logger.Error($"[Triangulation] failed: {ex.Message}");
         }
     }
 
@@ -5802,7 +5905,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"[Triangulation] calibration failed: {ex.Message}");
+            Services.Logger.Error($"[Triangulation] calibration failed: {ex.Message}");
             return Services.TriangulationService.Calibration.Default;
         }
     }
@@ -6138,7 +6241,7 @@ public partial class MainWindow : Window
 
     private void OnTimeDriftDetected(object? sender, int driftSeconds)
     {
-        Services.Logger.WriteLine($"Auto time sync triggered (drift={driftSeconds}s)");
+        Services.Logger.Info($"Auto time sync triggered (drift={driftSeconds}s)");
         _ = _protocolService.SendTimeSyncAsync();
     }
 
@@ -6149,7 +6252,7 @@ public partial class MainWindow : Window
         {
             if (_connectionService?.IsConnected == true)
             {
-                Services.Logger.WriteLine("Scheduled 12h time sync");
+                Services.Logger.Info("Scheduled 12h time sync");
                 await _protocolService.SendTimeSyncAsync();
             }
         }, null, TimeSpan.FromHours(12), TimeSpan.FromHours(12));
@@ -6234,7 +6337,7 @@ public partial class MainWindow : Window
         _waypoints.Clear();
         _waypoints.AddRange(wps);
         RefreshWaypointLayer();
-        Services.Logger.WriteLine($"Loaded {wps.Count} waypoints from DB.");
+        Services.Logger.Info($"Loaded {wps.Count} waypoints from DB.");
     }
 
     private async void CreateWaypointAt(double lat, double lon)
@@ -6289,9 +6392,17 @@ public partial class MainWindow : Window
         });
     }
 
+    private int _analysisRunning;
+
+    /// <summary>The connected node reported its LocalStats: show them now instead of at the next
+    /// ten-minute tick. The first report comes within a minute after connecting.</summary>
+    private void OnOwnLocalStatsReceived(object? sender, EventArgs e) => Task.Run(RefreshSignalAnalysis);
+
     private void RefreshSignalAnalysis()
     {
         if (_db == null) return;
+        // One run at a time: the timer and a LocalStats report can fall together.
+        if (System.Threading.Interlocked.Exchange(ref _analysisRunning, 1) == 1) return;
         try
         {
             var nodeNames = _allNodes.ToDictionary(n => n.NodeId, n => n.Name);
@@ -6317,100 +6428,104 @@ public partial class MainWindow : Window
                         node.BatteryValue = bat;
                 }
 
-                // Global 4-LED signal status strip
+                // Global 4-LED signal status strip. The three signal LEDs speak about DIRECT neighbours
+                // only; a grey LED says how many of them have enough data instead of showing "0 of 0".
+                string NotEnough(int valid) => string.Format(Loc("StrLedNotEnoughData"), valid, analysis.TotalNeighbors);
+                bool weatherNoData  = analysis.WeatherLed  == LedState.NoData;
+                bool antennaNoData  = analysis.AntennaLed  == LedState.NoData;
+                bool neighborNoData = analysis.NeighborLed == LedState.NoData;
                 LedFill(GlobalWeatherLed, analysis.WeatherLed,
-                    string.Format(Loc("StrLedWeatherEffect"), analysis.DecliningNeighbors, analysis.TotalNeighbors));
+                    weatherNoData ? NotEnough(analysis.ShortValidNeighbors)
+                    : string.Format(Loc("StrLedWeatherEffect"), analysis.DecliningNeighbors, analysis.ShortValidNeighbors));
                 LedFill(GlobalAntennaLed, analysis.AntennaLed,
-                    analysis.AvgLongSlope > 0.2f ? string.Format(Loc("StrLedAntennaUp"), analysis.AvgLongSlope)
-                  : analysis.AvgLongSlope < -0.2f ? string.Format(Loc("StrLedAntennaDown"), analysis.AvgLongSlope)
+                    antennaNoData ? NotEnough(analysis.LongValidNeighbors)
+                  : analysis.AntennaLed != LedState.Good
+                        ? string.Format(Loc("StrLedAntennaDown"), analysis.MedianLongSlope) + "\n" + Services.MeshHealthText.AntennaCause(analysis, Loc)
+                  : analysis.MedianLongSlope > -Services.MeshHealthThresholds.LongWarning ? string.Format(Loc("StrLedAntennaUp"), analysis.MedianLongSlope)
                   : Loc("StrLedAntennaFlat"));
                 LedFill(GlobalNeighborLed, analysis.NeighborLed,
-                    string.IsNullOrEmpty(analysis.ProblemNeighborName)
+                    neighborNoData ? NotEnough(analysis.ShortValidNeighbors)
+                    : string.IsNullOrEmpty(analysis.ProblemNeighborName)
                     ? Loc("StrLedAllGoodNeighbor")
                     : string.Format(Loc("StrLedNeighborProblem"), analysis.ProblemNeighborName));
-                LedFill(GlobalPathLed, analysis.PathLed,
-                    string.Format(Loc("StrLedPathStability"), analysis.RouteChangeRate,
-                        $"Hop-Kosten: {analysis.HopCost:0.00}"));
+                string pathText = Services.MeshHealthText.Path(analysis, _db.SnrLimitDb, Loc);
+                LedFill(GlobalPathLed, analysis.PathLed, pathText);
+                // The own radio as the firmware reports it: bad packets, noise floor, transmit airtime
+                LedFill(GlobalRadioLed, analysis.RadioLed, Services.MeshHealthText.Radio(analysis.Radio, Loc));
 
-                // Update per-node signal trend colors from analysis trends
+                // Per-node trend dot in the node list: only for nodes with a short-term trend of their
+                // own. Everything else loses a colour it may still carry from an earlier run.
                 var trendDict = analysis.Trends.ToDictionary(t => t.NeighborId);
                 foreach (var node in _allNodes)
                 {
-                    if (trendDict.TryGetValue(node.NodeId, out var trend))
-                    {
-                        node.SignalTrendColor = trend.ShortSlope < -1.0f ? "#F44336"
-                                             : trend.ShortSlope < -0.3f ? "#FFC107"
-                                             : trend.PointCount >= 5    ? "#4CAF50"
-                                             : string.Empty;
-                    }
+                    node.SignalTrendColor = trendDict.TryGetValue(node.NodeId, out var trend) && trend.ShortValid
+                        ? (trend.ShortSlope < Services.MeshHealthThresholds.NeighborProblemSlope(shortH) ? "#F44336"
+                           : trend.ShortSlope < Services.MeshHealthThresholds.ShortFallingSlope(shortH) ? "#FFC107" : "#4CAF50")
+                        : string.Empty;
                 }
                 NodesListView.Items.Refresh();
 
                 // -- Individuelle Trend-Pfeile pro Metrik -------------------------------
+                int shortN = analysis.ShortValidNeighbors;
                 SetTopArrow(GlobalWeatherArrow,
-                    up:   analysis.TotalNeighbors > 0 && analysis.DecliningNeighbors == 0,
-                    down: analysis.TotalNeighbors > 0 && analysis.DecliningNeighbors >= Math.Max(1, analysis.TotalNeighbors * 0.25),
-                    noData: analysis.TotalNeighbors == 0,
+                    up:   !weatherNoData && analysis.DecliningNeighbors == 0,
+                    down: !weatherNoData && analysis.DecliningNeighbors >= Math.Max(1, shortN * 0.25),
+                    noData: weatherNoData,
                     upTip:   Loc("StrArrowWeatherUp"),
-                    flatTip: string.Format(Loc("StrArrowWeatherFlat"), analysis.DecliningNeighbors, analysis.TotalNeighbors),
-                    downTip: string.Format(Loc("StrArrowWeatherDown"), analysis.DecliningNeighbors, analysis.TotalNeighbors));
+                    flatTip: string.Format(Loc("StrArrowWeatherFlat"), analysis.DecliningNeighbors, shortN),
+                    downTip: string.Format(Loc("StrArrowWeatherDown"), analysis.DecliningNeighbors, shortN));
 
-                float snrSlope = analysis.AvgLongSlope; // dB/day
+                float snrSlope = analysis.MedianLongSlope; // dB/day, median over the neighbours
                 SetTopArrow(GlobalAntennaArrow,
-                    up:   snrSlope >  0.2f,
-                    down: snrSlope < -0.2f,
-                    noData: analysis.TotalNeighbors == 0,
-                    upTip:   string.Format(Loc("StrArrowAntennaUp"), snrSlope, analysis.TotalNeighbors),
-                    flatTip: string.Format(Loc("StrArrowAntennaFlat"), snrSlope, analysis.TotalNeighbors),
-                    downTip: string.Format(Loc("StrArrowAntennaDown"), snrSlope, analysis.TotalNeighbors));
+                    up:   snrSlope > -Services.MeshHealthThresholds.LongWarning,
+                    down: analysis.AntennaLed is LedState.Warning or LedState.Alert,
+                    noData: antennaNoData,
+                    upTip:   string.Format(Loc("StrArrowAntennaUp"), snrSlope, analysis.LongValidNeighbors),
+                    flatTip: string.Format(Loc("StrArrowAntennaFlat"), snrSlope, analysis.LongValidNeighbors),
+                    downTip: string.Format(Loc("StrArrowAntennaDown"), snrSlope, analysis.LongValidNeighbors));
 
                 bool hasNeighborProblem = analysis.ProblemNeighborId.HasValue;
                 SetTopArrow(GlobalNeighborArrow,
-                    up:   !hasNeighborProblem && analysis.TotalNeighbors > 0,
+                    up:   !hasNeighborProblem && !neighborNoData,
                     down: hasNeighborProblem,
-                    noData: analysis.TotalNeighbors == 0,
+                    noData: neighborNoData,
                     upTip:   Loc("StrArrowNeighborUp"),
                     flatTip: Loc("StrArrowNeighborFlat"),
                     downTip: string.Format(Loc("StrArrowNeighborDown"), analysis.ProblemNeighborName));
 
                 SetTopArrow(GlobalPathArrow,
-                    up:   analysis.HopCost < 0.2f && analysis.RouteChangeRate < 1f,
-                    down: analysis.HopCost > 0.5f || analysis.RouteChangeRate > 3f,
-                    noData: analysis.HopCost == 0f && analysis.RouteChangeRate == 0f,
-                    upTip:   string.Format(Loc("StrArrowPathUp"), analysis.HopCost, analysis.RouteChangeRate),
-                    flatTip: string.Format(Loc("StrArrowPathFlat"), analysis.HopCost, analysis.RouteChangeRate),
-                    downTip: string.Format(Loc("StrArrowPathDown"), analysis.HopCost, analysis.RouteChangeRate));
+                    up:   analysis.PathLed == LedState.Good,
+                    down: analysis.PathLed == LedState.Alert,
+                    noData: analysis.PathLed == LedState.NoData,
+                    upTip:   string.Format(Loc("StrArrowPathUp"), pathText),
+                    flatTip: string.Format(Loc("StrArrowPathFlat"), pathText),
+                    downTip: string.Format(Loc("StrArrowPathDown"), pathText));
 
-                // Mesh Health: Empfangsrate-Pfeil
-                bool   rxIsDay = Services.SunriseSunsetService.IsDay(DateTime.UtcNow, OwnLat, OwnLon);
+                // Mesh Health: Empfangsrate-Pfeil. Day or night as the score saw it, so that arrow and
+                // score name the same baseline.
+                bool   rxIsDay = health.IsDay;
                 float  rxBase  = rxIsDay ? health.DayRxPerHour : health.NightRxPerHour;
                 string rxPeriod = rxIsDay ? Loc("StrTelDayLabel") : Loc("StrTelNightLabel");
                 SetTopArrow(GlobalRxTrendArrow,
-                    up:   health.RxScore >= 0.8f,
-                    down: health.RxScore <  0.5f,
-                    noData: rxBase == 0f,
+                    up:   health.RxScore >= Services.MeshHealthThresholds.RxTolerance,
+                    down: health.RxScore <  Services.MeshHealthThresholds.RxLow,
+                    noData: !health.RxKnown,
                     upTip:   string.Format(Loc("StrArrowRxUp"),   health.CurrentRxPerHour, (int)(health.RxScore * 100), rxPeriod, rxBase),
                     flatTip: string.Format(Loc("StrArrowRxFlat"), health.CurrentRxPerHour, (int)(health.RxScore * 100), rxPeriod, rxBase),
                     downTip: string.Format(Loc("StrArrowRxDown"), health.CurrentRxPerHour, (int)(health.RxScore * 100), rxPeriod, rxBase));
 
-                // Update mesh health in status strip
-                // Mesh Health: full detail summary with localized labels
-                var meshSummary =
-                    $"Mesh Health Score: {health.Score:0}%\n" +
-                    string.Format(Loc("StrMeshSumPathCost"), health.AvgPathCost) + "\n" +
-                    string.Format(Loc("StrMeshSumRouteChange"), health.RouteChangeRate) + "\n" +
-                    string.Format(Loc("StrMeshSumRxBaseline"), health.DayRxPerHour > 0 ? Loc("StrTelDayLabel") : Loc("StrTelNightLabel"),
-                        health.DayRxPerHour > 0 ? health.DayRxPerHour : health.NightRxPerHour) + "\n" +
-                    string.Format(Loc("StrMeshSumRxCurrent"), health.CurrentRxPerHour, (int)(health.RxScore * 100)) + "\n" +
-                    string.Format(Loc("StrMeshSumChanUtil"), health.ChannelUtilization) +
-                    (string.IsNullOrEmpty(health.ChannelUtilDetail) ? "" : $"\n  {health.ChannelUtilDetail}");
-                LedFill(GlobalMeshHealthLed, health.State, meshSummary);
-                GlobalMeshHealthText.Text = health.Score > 0 ? $"{health.Score:0}%" : "–";
+                // Mesh health in the status strip. Without any data there is no score: "–", not "100%".
+                LedFill(GlobalMeshHealthLed, health.State, Services.MeshHealthText.Summary(health, Loc));
+                GlobalMeshHealthText.Text = health.State == LedState.NoData ? "–" : $"{health.Score:0}%";
             });
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"[Analysis] RefreshSignalAnalysis error: {ex.Message}");
+            Services.Logger.Error($"[Analysis] RefreshSignalAnalysis error: {ex.Message}");
+        }
+        finally
+        {
+            System.Threading.Interlocked.Exchange(ref _analysisRunning, 0);
         }
     }
 
@@ -6556,7 +6671,7 @@ public partial class MainWindow : Window
                     UpdateHintRun.Text = $"🔔 Update verfügbar: {tagName}";
                     UpdateHintLink.NavigateUri = new Uri(htmlUrl);
                     UpdateBanner.Visibility = Visibility.Visible;
-                    Services.Logger.WriteLine($"Update available: {tagName} ? {htmlUrl}");
+                    Services.Logger.Info($"Update available: {tagName} ? {htmlUrl}");
                 });
             }
         }
@@ -6602,7 +6717,7 @@ public partial class MainWindow : Window
             if (!string.IsNullOrEmpty(node.ColorHex)) m.SenderColorHex = node.ColorHex;
         }
         if (updated > 0)
-            Services.Logger.WriteLine($"[Chat] Resolved {updated} message(s) from !{node.NodeId:x8} → \"{name}\" (viaMqtt={node.IsViaMqtt})");
+            Services.Logger.Debug($"[Chat] Resolved {updated} message(s) from !{node.NodeId:x8} → \"{name}\" (viaMqtt={node.IsViaMqtt})");
         // The inline DM sidebar entry was named after the first message's sender — follow the node.
         if (real && _dmByPartner.TryGetValue(node.NodeId, out var dmItem) && dmItem.Name != name)
             dmItem.Name = name;
@@ -6617,11 +6732,11 @@ public partial class MainWindow : Window
             if (_messageById.TryGetValue(reaction.ReplyId, out var msg))
             {
                 msg.AddReaction(reaction.Emoji, reaction.FromId, ResolveNodeName(reaction.FromId));
-                Services.Logger.WriteLine($"Reaction '{reaction.Emoji}' from !{reaction.FromId:x8} added to msg {reaction.ReplyId}");
+                Services.Logger.Debug($"Reaction '{reaction.Emoji}' from !{reaction.FromId:x8} added to msg {reaction.ReplyId}");
             }
             else
             {
-                Services.Logger.WriteLine($"Reaction '{reaction.Emoji}' for unknown msg ID {reaction.ReplyId}");
+                Services.Logger.Debug($"Reaction '{reaction.Emoji}' for unknown msg ID {reaction.ReplyId}");
             }
         });
     }
@@ -6640,7 +6755,7 @@ public partial class MainWindow : Window
             }
             catch (Exception ex)
             {
-                Services.Logger.WriteLine($"Error sending reaction: {ex.Message}");
+                Services.Logger.Error($"Error sending reaction: {ex.Message}");
             }
         });
     }

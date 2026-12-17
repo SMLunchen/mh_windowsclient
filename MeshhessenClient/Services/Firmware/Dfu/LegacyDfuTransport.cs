@@ -67,7 +67,7 @@ public sealed class LegacyDfuTransport : IDfuTransport
                 var v = await link.TryReadAsync(versionChar, TimeSpan.FromSeconds(5), ct);
                 if (v is { Length: >= 2 }) _dfuVersion = v[0] | (v[1] << 8);
             }
-            Logger.WriteLine($"[DFU/Legacy] DFU version characteristic = {_dfuVersion} (-1 = absent)");
+            Logger.Info($"[DFU/Legacy] DFU version characteristic = {_dfuVersion} (-1 = absent)");
             if (_dfuVersion is >= 1 and < MinSupportedDfuVersion)
                 throw new DfuException($"Legacy DFU bootloader version {_dfuVersion} is too old (need ≥ {MinSupportedDfuVersion}) — update the bootloader first");
 
@@ -78,8 +78,8 @@ public sealed class LegacyDfuTransport : IDfuTransport
                 var bytes = rev == null ? null : await link.TryReadAsync(rev, TimeSpan.FromSeconds(5), ct);
                 if (bytes != null) _bootloaderRevision = Encoding.UTF8.GetString(bytes).Trim('\0', ' ');
             }
-            catch (Exception ex) { Logger.WriteLine($"[DFU/Legacy] DIS read skipped: {ex.Message}"); }
-            Logger.WriteLine($"[DFU/Legacy] Connected to {BleAddress.Format(Address)} '{link.Name}', bootloader '{_bootloaderRevision ?? "?"}', payload {link.MaxWriteNoResponse} bytes");
+            catch (Exception ex) { Logger.Warn($"[DFU/Legacy] DIS read skipped: {ex.Message}"); }
+            Logger.Info($"[DFU/Legacy] Connected to {BleAddress.Format(Address)} '{link.Name}', bootloader '{_bootloaderRevision ?? "?"}', payload {link.MaxWriteNoResponse} bytes");
             _link = link;
         }
         catch (BleException ex)
@@ -101,7 +101,7 @@ public sealed class LegacyDfuTransport : IDfuTransport
         var fw = package.Firmware;
         if (init.Length > MaxReasonableLegacyInitSize)
             throw new DfuException($"Init packet is {init.Length} bytes — this looks like a Secure DFU package; the Legacy bootloader will reject it");
-        Logger.WriteLine($"[DFU/Legacy] Starting upload (init {init.Length} B, firmware {fw.Length} B, prn {_prnInterval})");
+        Logger.Info($"[DFU/Legacy] Starting upload (init {init.Length} B, firmware {fw.Length} B, prn {_prnInterval})");
 
         // 1. START_DFU + image sizes; the bootloader erases the app bank before it answers.
         onPhase?.Invoke("StrFwPhasePreparingFlash");
@@ -141,10 +141,10 @@ public sealed class LegacyDfuTransport : IDfuTransport
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            Logger.WriteLine($"[DFU/Legacy] ACTIVATE write did not ACK (expected — device resets): {ex.Message}");
+            Logger.Warn($"[DFU/Legacy] ACTIVATE write did not ACK (expected — device resets): {ex.Message}");
         }
         onProgress?.Report(1.0);
-        Logger.WriteLine("[DFU/Legacy] Upload complete, device reboots into the new firmware");
+        Logger.Info("[DFU/Legacy] Upload complete, device reboots into the new firmware");
     }
 
     private int StreamPacketSize()
@@ -162,7 +162,7 @@ public sealed class LegacyDfuTransport : IDfuTransport
         int sincePrn = 0;
         int lastConfirmed = -1;
         var sw = Stopwatch.StartNew();
-        Logger.WriteLine($"[DFU/Legacy] Streaming {fw.Length} bytes with {size}-byte packets (dfuVersion={_dfuVersion})");
+        Logger.Info($"[DFU/Legacy] Streaming {fw.Length} bytes with {size}-byte packets (dfuVersion={_dfuVersion})");
 
         while (offset < fw.Length)
         {
@@ -191,7 +191,7 @@ public sealed class LegacyDfuTransport : IDfuTransport
                 onProgress?.Report((double)offset / fw.Length);
             }
         }
-        Logger.WriteLine($"[DFU/Legacy] Streamed {offset} bytes in {sw.Elapsed.TotalSeconds:0.0}s (last receipt {lastConfirmed})");
+        Logger.Info($"[DFU/Legacy] Streamed {offset} bytes in {sw.Elapsed.TotalSeconds:0.0}s (last receipt {lastConfirmed})");
     }
 
     // ── GATT helpers ───────────────────────────────────────────────────────
@@ -238,7 +238,7 @@ public sealed class LegacyDfuTransport : IDfuTransport
             catch (BleException ex) { throw new DfuConnectionException("BLE link dropped during DFU handshake — some bootloaders drop the link instead of answering (stale bond?)", ex); }
             if (data == null) continue;
             var r = LegacyDfuResponse.Parse(data);
-            Logger.WriteLine($"[DFU/Legacy] < {r}");
+            Logger.Info($"[DFU/Legacy] < {r}");
             if (r is LegacyDfuResponse.PacketReceipt) continue;
             return r;
         }
@@ -285,11 +285,11 @@ public sealed class LegacyDfuTransport : IDfuTransport
         try
         {
             await _link.WriteAsync(_control, new[] { LegacyDfuOpcode.Reset }, withResponse: true, ResetWriteTimeout, CancellationToken.None);
-            Logger.WriteLine("[DFU/Legacy] RESET acknowledged");
+            Logger.Info("[DFU/Legacy] RESET acknowledged");
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[DFU/Legacy] RESET not acknowledged ({ex.GetType().Name}) — disconnecting anyway");
+            Logger.Warn($"[DFU/Legacy] RESET not acknowledged ({ex.GetType().Name}) — disconnecting anyway");
         }
     }
 

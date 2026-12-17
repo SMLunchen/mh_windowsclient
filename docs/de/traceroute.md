@@ -27,5 +27,8 @@
 Traceroute-Fenster mit Hop-Tabelle, „Nur HF"-Haken und ehrlichen MQTT-Badges (nur die gebrückte Teilstrecke trägt das Badge):
 <img alt="Meshhessen Client – Traceroute mit Hop-Tabelle, Nur-HF-Modus und ehrlicher MQTT-Kennzeichnung pro Teilstrecke" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/traceroute-true-mqtt-labeling.png" />
 
+Ein direkter Funkweg im dunklen Design, Hin- und Rückweg mit SNR:
+<img alt="Meshhessen Client – Traceroute-Fenster mit Hin- und Rückweg zwischen zwei direkt verbundenen Nodes und SNR je Richtung" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/traceroute-window.png" />
+
 Traceroute-Pfad auf der Karte:
 <img width="1278" height="889" alt="Meshhessen Client – Meshtastic Traceroute-Pfad auf Offline-Karte visualisiert" src="https://github.com/user-attachments/assets/800925ef-0d4e-41ad-a7f2-56cdd06da6b7" />

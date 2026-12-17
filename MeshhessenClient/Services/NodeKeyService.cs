@@ -71,11 +71,11 @@ public class NodeKeyService
                 _entries[nodeId] = entry;
             }
 
-            Logger.WriteLine($"NodeKeyService: Loaded {_entries.Count} entries from {_csvPath}");
+            Logger.Info($"NodeKeyService: Loaded {_entries.Count} entries from {_csvPath}");
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"NodeKeyService: Error loading CSV: {ex.Message}");
+            Logger.Error($"NodeKeyService: Error loading CSV: {ex.Message}");
         }
     }
 
@@ -94,7 +94,7 @@ public class NodeKeyService
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"NodeKeyService: Error saving CSV: {ex.Message}");
+            Logger.Error($"NodeKeyService: Error saving CSV: {ex.Message}");
         }
     }
 
@@ -125,7 +125,7 @@ public class NodeKeyService
                 var entry = new NodeKeyEntry(nodeId, shortName, longName, newKeyB64, DateTime.Now, DateTime.Now);
                 _entries[nodeId] = entry;
                 SaveAll();
-                Logger.WriteLine($"NodeKeyService: New key stored for !{nodeId:x8} ({shortName})");
+                Logger.Info($"NodeKeyService: New key stored for !{nodeId:x8} ({shortName})");
                 return NodeKeyStatus.New;
             }
 
@@ -144,7 +144,7 @@ public class NodeKeyService
 
             // Key changed!
             var oldKey = existing.PublicKeyBase64;
-            Logger.WriteLine($"NodeKeyService: Key CHANGED for !{nodeId:x8} ({shortName}) — action={action}");
+            Logger.Warn($"NodeKeyService: Key CHANGED for !{nodeId:x8} ({shortName}) — action={action}");
 
             switch (action)
             {
@@ -161,8 +161,8 @@ public class NodeKeyService
 
                 case PskMismatchAction.Warn:
                     // Only log, do not update
-                    Logger.WriteLine($"  OLD: {oldKey}");
-                    Logger.WriteLine($"  NEW: {newKeyB64}");
+                    Logger.Info($"  OLD: {oldKey}");
+                    Logger.Info($"  NEW: {newKeyB64}");
                     // Update LastSeen + names but keep old key
                     _entries[nodeId] = existing with
                     {

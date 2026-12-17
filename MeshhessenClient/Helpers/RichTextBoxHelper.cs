@@ -35,7 +35,7 @@ public static class RichTextBoxHelper
             }
             catch (Exception ex)
             {
-                Services.Logger.WriteLine($"[Emoji] Inline substitution failed: {ex.Message}");
+                Services.Logger.Error($"[Emoji] Inline substitution failed: {ex.Message}");
             }
         }
     }

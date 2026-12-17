@@ -52,6 +52,11 @@
     <sys:String x:Key="StrReqPax">PAX-Zähler</sys:String>
     <sys:String x:Key="StrInfoRequestSent">Anfrage „{0}" an {1} gesendet.</sys:String>
     <sys:String x:Key="StrInfoRequestFailed">Anfrage fehlgeschlagen.</sys:String>
+    <sys:String x:Key="StrInfoRequestSentOnChannel">Anfrage „{0}" an {1} über Kanal „{2}" gesendet.</sys:String>
+    <sys:String x:Key="StrRequestInfoOnChannel">📥 Anfordern über Kanal</sys:String>
+    <sys:String x:Key="StrRequestInfoOnChannelHint">Es antwortet nur, wer den Kanal auch hat</sys:String>
+    <sys:String x:Key="StrRequestInfoOnChannelTip">Sendet die Anfrage über einen Kanal deiner Wahl. Ohne diese Wahl nimmt der Client den Kanal, auf dem der Node zuletzt gehört wurde.&#10;Der Node antwortet nur, wenn er denselben Kanal hat. Bei einer Positionsanfrage gilt die Positionsgenauigkeit dieses Kanals.</sys:String>
+    <sys:String x:Key="StrRequestInfoNoChannels">Noch keine Kanäle geladen</sys:String>
 
     <!-- Status texts -->
     <sys:String x:Key="StrConnected">Verbunden</sys:String>
@@ -136,6 +141,38 @@
     <sys:String x:Key="StrDeleteChannel">Kanal löschen</sys:String>
     <sys:String x:Key="StrBrowseChannels">Aus Liste...</sys:String>
     <sys:String x:Key="StrMeshHessenChannel">Mesh-Hessen Kanal hinzufügen</sys:String>
+    <sys:String x:Key="StrChShowKeys">Schlüssel anzeigen</sys:String>
+    <sys:String x:Key="StrChShowKeysTip">Zeigt die Kanalschlüssel im Klartext. Standardmäßig aus, damit ein Screenshot oder ein Blick über die Schulter keinen Schlüssel verrät.&#10;Der Kopieren-Knopf neben dem Schlüssel funktioniert in beiden Fällen.</sys:String>
+    <sys:String x:Key="StrChSlotsSuffix">von 8 Kanal-Slots belegt</sys:String>
+    <sys:String x:Key="StrChEmpty">Noch keine Kanäle. Sie erscheinen, sobald ein Gerät verbunden ist.</sys:String>
+    <sys:String x:Key="StrChColSlot">Slot</sys:String>
+    <sys:String x:Key="StrChColEncryption">Verschlüsselung</sys:String>
+    <sys:String x:Key="StrChColKey">Schlüssel (PSK)</sys:String>
+    <sys:String x:Key="StrChColPosition">Position</sys:String>
+    <sys:String x:Key="StrChColMessages">Nachrichten</sys:String>
+    <sys:String x:Key="StrChClearMessages">🗑 Leeren …</sys:String>
+    <sys:String x:Key="StrChRolePrimary">Primär</sys:String>
+    <sys:String x:Key="StrChRoleSecondary">Sekundär</sys:String>
+    <sys:String x:Key="StrChKeyAes256">🔒 AES-256</sys:String>
+    <sys:String x:Key="StrChKeyAes128">🔒 AES-128</sys:String>
+    <sys:String x:Key="StrChKeyDefault">🔑 Öffentlicher Standardschlüssel</sys:String>
+    <sys:String x:Key="StrChKeyInherited">🔗 Schlüssel des Primärkanals</sys:String>
+    <sys:String x:Key="StrChKeyNone">🔓 Unverschlüsselt</sys:String>
+    <sys:String x:Key="StrChKeyOther">Ungewöhnlicher Schlüssel</sys:String>
+    <sys:String x:Key="StrChKeyDefaultTip">Dieser Kanal nutzt den Standardschlüssel, den jedes Meshtastic-Gerät kennt. Jeder in Reichweite kann mitlesen.</sys:String>
+    <sys:String x:Key="StrChKeyInheritedTip">Der Kanal hat keinen eigenen Schlüssel. Das Gerät verschlüsselt ihn dann mit dem Schlüssel des Primärkanals.</sys:String>
+    <sys:String x:Key="StrChKeyNoneTip">Die Verschlüsselung ist für diesen Kanal abgeschaltet. Alles geht im Klartext raus.</sys:String>
+    <sys:String x:Key="StrChPosOff">Aus</sys:String>
+    <sys:String x:Key="StrChPosExact">Genau</sys:String>
+    <sys:String x:Key="StrChPosTip">Wie genau das Gerät seine Position auf diesem Kanal teilt. Eine Entfernung bedeutet: Die Position wird auf etwa diesen Radius verwischt.&#10;Ändern lässt sich das in der Gerätekonfiguration unter Kanäle.</sys:String>
+    <sys:String x:Key="StrChKeyCopied">Schlüssel von Kanal „{0}“ in die Zwischenablage kopiert.</sys:String>
+    <sys:String x:Key="StrChSelectFirst">Bitte zuerst einen Kanal auswählen.</sys:String>
+    <sys:String x:Key="StrChPrimaryNoDelete">Der primäre Kanal (Slot 0) kann nicht gelöscht werden.</sys:String>
+    <sys:String x:Key="StrChNoFreeSlot">Kein freier Kanal-Slot mehr (höchstens 8 Kanäle).</sys:String>
+    <sys:String x:Key="StrChPskExists">Ein Kanal mit diesem Schlüssel existiert bereits.</sys:String>
+    <sys:String x:Key="StrChAddError">Der Kanal konnte nicht hinzugefügt werden: {0}</sys:String>
+    <sys:String x:Key="StrChDeleteError">Der Kanal konnte nicht gelöscht werden: {0}</sys:String>
+    <sys:String x:Key="StrMapOwnMarker">Ich</sys:String>
 
     <!-- Settings tab -->
     <sys:String x:Key="StrAppearance">Darstellung</sys:String>
@@ -317,13 +354,28 @@
     <sys:String x:Key="StrMessagesGroup">Nachrichten</sys:String>
     <sys:String x:Key="StrShowEncrypted">Verschlüsselte Nachrichten anzeigen (ohne PSK)</sys:String>
     <sys:String x:Key="StrShowEncryptedHint">Wenn deaktiviert, werden verschlüsselte Nachrichten ausgeblendet.</sys:String>
+    <sys:String x:Key="StrLogVerbose">Ausführliches Log (Detailzeilen zu jedem Paket, Node und Schritt)</sys:String>
+    <sys:String x:Key="StrLogVerboseTip">Aus (Standard): Die Log-Datei enthält, was passiert ist, dazu Warnungen und Fehler. Die letzten 300 Detailzeilen bleiben im Speicher und werden nachgetragen, sobald eine Warnung oder ein Fehler auftritt (Kennzeichen CTX).&#10;An: Jede Detailzeile wird sofort geschrieben. Die Log-Datei wächst dann deutlich schneller.&#10;Die Live-Ansicht im Debug-Tab zeigt in beiden Fällen alle Zeilen.</sys:String>
     <sys:String x:Key="StrDebugMessages">Nachrichten-Debug (Details im Log)</sys:String>
-    <sys:String x:Key="StrDebugSerial">Serielle Daten-Debug (Hex-Dump)</sys:String>
+    <sys:String x:Key="StrDebugSerial">Serielle Daten-Debug (Hex-Dump, enthält Schlüssel und Passwörter)</sys:String>
+    <sys:String x:Key="StrDebugSerialTip">Schreibt alles, was über die Verbindung geht, als Hex ins Log. Dazu gehört die Konfiguration des Geräts mit WLAN-Passwort, Kanal-Schlüsseln und dem privaten Schlüssel.&#10;Nur zur Fehlersuche einschalten. Ein solches Log nicht ungeprüft weitergeben.</sys:String>
+    <sys:String x:Key="StrDebugLogSecrets">Schlüssel und Passwörter ins Log schreiben (Admin-Nachrichten im Klartext)</sys:String>
+    <sys:String x:Key="StrDebugLogSecretsTip">Aus (Standard): Schreibt der Client Einstellungen ans Gerät, nennt das Log nur Art und Größe der Nachricht.&#10;An: Die Nachricht steht vollständig als Hex im Log, mit WLAN-Passwort, MQTT-Passwort, Kanal-Schlüsseln, privatem Schlüssel und der Sicherheitsnummer einer Schlüsselprüfung.&#10;Nur zur Fehlersuche einschalten. Ein solches Log nicht ungeprüft weitergeben.</sys:String>
+    <sys:String x:Key="StrDebugLogCleared">Debug-Log geleert</sys:String>
+    <sys:String x:Key="StrDeviceRestartingReconnect">Gerät startet neu – die Verbindung wird danach neu aufgebaut …</sys:String>
     <sys:String x:Key="StrDebugDevice">Device-Log (serielle Debug-Ausgabe)</sys:String>
-    <sys:String x:Key="StrDebugBluetooth">Bluetooth-Debug (BLE-Kommunikation)</sys:String>
+    <sys:String x:Key="StrDebugBluetooth">Bluetooth-Debug (BLE-Kommunikation als Hex, enthält Schlüssel und Passwörter)</sys:String>
     <sys:String x:Key="StrDebugBleNodeLog">Node-Log über Bluetooth mitlesen (belastet die Funkstrecke)</sys:String>
     <sys:String x:Key="StrDebugBleNodeLogTip">Zeigt das Debug-Log des Nodes als „[NODE]“-Zeilen im Client-Log. Der Node muss dafür in der Sicherheits-Konfiguration „Debug-Log über API“ aktiviert haben. Jede Log-Zeile geht zusätzlich über die Bluetooth-Verbindung – bei schwachem Signal nur zur Fehlersuche einschalten.</sys:String>
     <sys:String x:Key="StrSaveSettings">Einstellungen speichern</sys:String>
+    <sys:String x:Key="StrSetNavGeneral">⚙️ Allgemein</sys:String>
+    <sys:String x:Key="StrSetNavNotifications">🔔 Benachrichtigungen</sys:String>
+    <sys:String x:Key="StrSetNavMap">🗺️ Karte</sys:String>
+    <sys:String x:Key="StrSetNavMessages">💬 Nachrichten</sys:String>
+    <sys:String x:Key="StrSetNavData">📊 Daten und Analyse</sys:String>
+    <sys:String x:Key="StrSetNavKiosk">🔒 Kiosk</sys:String>
+    <sys:String x:Key="StrSetNavDebug">🐞 Debug</sys:String>
+    <sys:String x:Key="StrFunkEchoGroup">Funk-Echo</sys:String>
     <sys:String x:Key="StrSettingsUnsaved">● Ungespeicherte Änderungen</sys:String>
     <sys:String x:Key="StrNodeConfigGroup">Node-Konfiguration</sys:String>
     <sys:String x:Key="StrNodeConfigHint">Erweiterte Gerätekonfiguration (LoRa, Position, MQTT, Telemetrie u.a.)</sys:String>
@@ -411,6 +463,10 @@
     <sys:String x:Key="StrNcSaveRebootHint">Hinweis: Das Gerät startet nach dem Speichern neu.</sys:String>
     <sys:String x:Key="StrNcSaveRebootWarning">Die Konfiguration wird gespeichert und das Gerät startet neu. Fortfahren?</sys:String>
     <sys:String x:Key="StrNcSaveRebootTitle">Gerät neu starten?</sys:String>
+    <sys:String x:Key="StrNcSaving">Speichern …</sys:String>
+    <sys:String x:Key="StrNcSavedRestarting">Gespeichert. Das Gerät wendet die Änderungen an und startet neu …</sys:String>
+    <sys:String x:Key="StrNcSaveError">Fehler beim Speichern: {0}</sys:String>
+    <sys:String x:Key="StrNcLoadError">Fehler beim Laden: {0}</sys:String>
     <!-- Nav sections -->
     <sys:String x:Key="StrNcSectionNode">NODE</sys:String>
     <sys:String x:Key="StrNcSectionConfig">KONFIGURATION</sys:String>
@@ -742,8 +798,8 @@
     <sys:String x:Key="StrKvReject">Codes sind verschieden</sys:String>
     <sys:String x:Key="StrKvDoneOk">Der Schlüssel von {0} ist jetzt als geprüft markiert.</sys:String>
     <sys:String x:Key="StrKvDoneRejected">Prüfung abgelehnt. Der Schlüssel bleibt ungeprüft.</sys:String>
-    <sys:String x:Key="StrKvNoAnswer">Keine Antwort von {0}. Der Node ist nicht erreichbar, gerade mit einer anderen Prüfung beschäftigt oder seine Firmware kennt die Schlüsselprüfung nicht.</sys:String>
-    <sys:String x:Key="StrKvExpired">Die Prüfung ist abgelaufen. Das Gerät beendet sie nach 60 Sekunden ohne Fortschritt.</sys:String>
+    <sys:String x:Key="StrKvNoAnswer">Keine Antwort von {0}. Der Node ist nicht erreichbar, gerade mit einer anderen Prüfung beschäftigt, oder die Firmware passt nicht: Die Prüfung gelingt nur zwischen zwei Nodes ab Firmware 2.8 oder zwischen zwei Nodes mit 2.7. Gemischt kommt sie nicht zustande.</sys:String>
+    <sys:String x:Key="StrKvExpired">Die Prüfung ist abgelaufen. Das Gerät beendet sie nach 60 Sekunden ohne Fortschritt. Wurde die andere Seite gar nicht nach der Nummer gefragt, passt die Firmware nicht zusammen: beide Nodes ab 2.8 oder beide mit 2.7.</sys:String>
     <sys:String x:Key="StrKvLicensed">Im lizenzierten Betrieb (Amateurfunk) gibt es keine Schlüsselprüfung.</sys:String>
     <sys:String x:Key="StrKvSendFailed">Senden an das Gerät fehlgeschlagen: {0}</sys:String>
     <sys:String x:Key="StrKvIncomingToast">Schlüsselprüfung mit {0}</sys:String>
@@ -1342,11 +1398,24 @@ Erstellt: {5}
 
     <!-- ChannelBrowser window -->
     <sys:String x:Key="StrCbWindowTitle">Kanäle aus Liste</sys:String>
-    <sys:String x:Key="StrCbState">Bundesland:</sys:String>
-    <sys:String x:Key="StrCbSearch">Suche:</sys:String>
-    <sys:String x:Key="StrCbColState">Bundesland</sys:String>
+    <sys:String x:Key="StrCbState">Region</sys:String>
+    <sys:String x:Key="StrCbSearch">Suche</sys:String>
+    <sys:String x:Key="StrCbColState">Region</sys:String>
     <sys:String x:Key="StrCbColNotes">Bemerkung</sys:String>
     <sys:String x:Key="StrCbAdd">Hinzufügen</sys:String>
+    <sys:String x:Key="StrCbSearchHint">Name, Region oder Bemerkung suchen …</sys:String>
+    <sys:String x:Key="StrCbAllRegions">Alle Regionen</sys:String>
+    <sys:String x:Key="StrCbShowKeysTip">Blendet den Schlüssel jedes Kanals unter der Bemerkung ein. Die Liste ist öffentlich; die Schlüssel sind nur der Übersicht halber ausgeblendet.</sys:String>
+    <sys:String x:Key="StrCbOnDevice">✓ auf dem Gerät</sys:String>
+    <sys:String x:Key="StrCbOnDeviceTip">Das verbundene Gerät hat bereits einen Kanal mit diesem Schlüssel.</sys:String>
+    <sys:String x:Key="StrCbMqttOn">MQTT</sys:String>
+    <sys:String x:Key="StrCbMqttOff">kein MQTT</sys:String>
+    <sys:String x:Key="StrCbMqttTip">Ob die Liste für diesen Kanal MQTT empfiehlt. Beim Hinzufügen werden Uplink und Downlink entsprechend gesetzt.</sys:String>
+    <sys:String x:Key="StrCbNoMatch">Kein Kanal passt zur Suche.</sys:String>
+    <sys:String x:Key="StrCbStatus">{0} von {1} Kanälen · {2}</sys:String>
+    <sys:String x:Key="StrCbSourceOnline">aktuelle Liste von GitHub</sys:String>
+    <sys:String x:Key="StrCbSourceOffline">mitgelieferte Liste (offline)</sys:String>
+    <sys:String x:Key="StrCbLoadFailed">Die Kanalliste konnte nicht geladen werden.</sys:String>
 
     <!-- NodeInfo window -->
     <sys:String x:Key="StrNiWindowTitle">Node Info</sys:String>
@@ -1414,6 +1483,8 @@ Abhilfe: Abstand verringern oder einen Bluetooth-Adapter mit externer Antenne nu
     <sys:String x:Key="StrPlotMetric">Metrik</sys:String>
     <sys:String x:Key="StrPlotTimeRange">Zeitraum</sys:String>
     <sys:String x:Key="StrPlotView">Ansicht</sys:String>
+    <sys:String x:Key="StrPlotMetricBattery">Batterie</sys:String>
+    <sys:String x:Key="StrPlotMetricVoltage">Spannung</sys:String>
     <sys:String x:Key="StrPlotRaw">Rohdaten</sys:String>
     <sys:String x:Key="StrPlotMovAvg1h">Gleit. Mittelwert (1h)</sys:String>
     <sys:String x:Key="StrPlotMovAvg6h">Gleit. Mittelwert (6h)</sys:String>
@@ -1467,7 +1538,7 @@ Abhilfe: Abstand verringern oder einen Bluetooth-Adapter mit externer Antenne nu
     <sys:String x:Key="StrTelTabRouting">📡 Routing</sys:String>
     <sys:String x:Key="StrTelTabAirtime">📡 Airtime</sys:String>
     <sys:String x:Key="StrMeshHealthLabel">Mesh Health:</sys:String>
-    <sys:String x:Key="StrMeshHealthTooltip">Globale Mesh-Gesundheit (0–100%) basierend auf Pfad-Kosten, Route-Änderungen, Empfangsrate und Kanalauslastung. Kanalauslastung ist ein gleitender Durchschnitt des Firmware-Counters.</sys:String>
+    <sys:String x:Key="StrMeshHealthTooltip">Mesh-Gesundheit (0–100%) aus sechs Teilen: Qualität der Funkstrecken, Wegwechsel, Empfangsrate, Kanalauslastung, eigenes Funkgerät (fehlerhafte Pakete, Grundrauschen) und eigene Sendezeit. Ein Teil ohne Daten zählt nicht mit; ganz ohne Daten gibt es keinen Wert.</sys:String>
 
     <!-- Map toolbar traceroute -->
     <sys:String x:Key="StrLoadTraceroute">📂 Traceroute von Festplatte laden</sys:String>
@@ -1556,10 +1627,10 @@ Abhilfe: Abstand verringern oder einen Bluetooth-Adapter mit externer Antenne nu
     <sys:String x:Key="StrOwnNodeIdLabel">Eigene Node-ID:</sys:String>
 
     <!-- LED tooltips -->
-    <sys:String x:Key="StrWeatherLedTooltip">Signal-Wetter: Kurzzeit-SNR/RSSI-Trend aller Nodes (letzte 6h)</sys:String>
-    <sys:String x:Key="StrAntennaLedTooltip">Antennen-Gesundheit: Langzeit-SNR-Trend aller Nodes (letzte 7 Tage)</sys:String>
-    <sys:String x:Key="StrNeighborLedTooltip">Nachbar-Qualität: Durchschnittliche Verbindungsqualität zu Nachbar-Nodes</sys:String>
-    <sys:String x:Key="StrPathLedTooltip">Routen-Stabilität: Häufigkeit von Routenänderungen im Mesh</sys:String>
+    <sys:String x:Key="StrWeatherLedTooltip">Signal-Wetter: Kurzzeit-SNR-Trend der direkt gehörten Nachbarn. Fallen mehrere gleichzeitig, liegt es am Wetter oder an der Ausbreitung.</sys:String>
+    <sys:String x:Key="StrAntennaLedTooltip">Antennen-Gesundheit: Langzeit-SNR-Trend der direkt gehörten Nachbarn. Fallen die meisten gemeinsam, liegt es an der eigenen Seite.</sys:String>
+    <sys:String x:Key="StrNeighborLedTooltip">Nachbar-Qualität: einzelne direkt gehörte Nachbarn, deren SNR deutlich stärker fällt als das der anderen</sys:String>
+    <sys:String x:Key="StrPathLedTooltip">Pfade: wie viel Reserve die Funkstrecken aus den eigenen Traceroutes über der Dekodiergrenze haben, und wie oft sich der Weg zum selben Ziel geändert hat</sys:String>
 
     <!-- Traceroute Window -->
     <sys:String x:Key="StrTrTitle">Traceroute</sys:String>
@@ -1703,12 +1774,12 @@ Abhilfe: Abstand verringern oder einen Bluetooth-Adapter mit externer Antenne nu
     <sys:String x:Key="StrNodeDistanceStatus">{0} ({1}): {2:F2} km Entfernung | Letzte Sichtung: {3}</sys:String>
 
     <!-- LED tooltip dynamic content -->
-    <sys:String x:Key="StrLedWeatherEffect">Wetter-Effekt: {0} von {1} Nodes zeigen gleichzeitigen kurzfristigen SNR-Abfall.&#x0a;Mehrere Nodes gleichzeitig fallend → wahrscheinlich Wetter / atmosphärische Effekte.</sys:String>
+    <sys:String x:Key="StrLedWeatherEffect">Wetter-Effekt: {0} von {1} direkten Nachbarn zeigen gleichzeitigen kurzfristigen SNR-Abfall.&#x0a;Mehrere Nodes gleichzeitig fallend → wahrscheinlich Wetter / atmosphärische Effekte.</sys:String>
     <sys:String x:Key="StrLedNeighborProblem">Node '{0}' zeigt signifikant schlechteren SNR als die anderen Nachbarn → mögliches Hardware-/Positionsproblem bei diesem Node.</sys:String>
     <sys:String x:Key="StrLedAllGoodNeighbor">Alle Nachbar-Nodes zeigen ähnliche SNR-Werte → kein einzelner Ausreißer erkennbar.</sys:String>
     <sys:String x:Key="StrLedAntennaUp">↑ SNR-Langzeittrend: {0:+0.00} dB/Tag – langfristig steigend – eigene Antenne und Position sind gut.</sys:String>
     <sys:String x:Key="StrLedAntennaFlat">→ SNR-Langzeittrend: kein signifikanter Trend erkennbar.</sys:String>
-    <sys:String x:Key="StrLedAntennaDown">↓ SNR-Langzeittrend: {0:+0.00} dB/Tag – langfristig fallend über ALLE Nachbarn gleichzeitig → Antenne/Position prüfen.</sys:String>
+    <sys:String x:Key="StrLedAntennaDown">↓ SNR-Langzeittrend: {0:+0.00} dB/Tag – langfristig fallend bei den meisten Nachbarn gleichzeitig.</sys:String>
     <sys:String x:Key="StrLedPathStability">Pfad-Stabilität (aus Traceroute-Daten): {0:0.00} Änderungen/h – {1}</sys:String>
     <sys:String x:Key="StrLedRxUp">↑ Empfangsrate normal: {0:0.0} Pkts/h</sys:String>
     <sys:String x:Key="StrLedRxFlat">→ Empfangsrate leicht unter Erwartung: {0:0.0} Pkts/h</sys:String>
@@ -1717,7 +1788,8 @@ Abhilfe: Abstand verringern oder einen Bluetooth-Adapter mit externer Antenne nu
     <sys:String x:Key="StrLedMeshScore">Mesh-Score: {0:0}/100 – erstellt aus Signal, Akku, Kanal &amp; Routing-Daten</sys:String>
 
     <!-- Traceroute window positions -->
-    <sys:String x:Key="StrTrHopsPositions">{0} Hops · {1} Positionen bekannt</sys:String>
+    <sys:String x:Key="StrTrHopsPositions">{0} Stationen · Positionen bekannt: {1}</sys:String>
+    <sys:String x:Key="StrTrSourceSuffix">(Quelle)</sys:String>
 
     <!-- TelemetryWindow footer -->
     <sys:String x:Key="StrTelFooterInfo">Auswertung der letzten {0}</sys:String>
@@ -1849,27 +1921,27 @@ Abhilfe: Abstand verringern oder einen Bluetooth-Adapter mit externer Antenne nu
     <!-- Rich LED arrow tooltips -->
     <sys:String x:Key="StrArrowWeatherUp">↑ Kein Wettereffekt erkennbar.
 Alle Nachbarn zeigen stabile Kurzzeit-SNR. Günstige atmosphärische Bedingungen für LoRa.</sys:String>
-    <sys:String x:Key="StrArrowWeatherFlat">→ Vereinzelte SNR-Schwankungen ({0}/{1} Nodes leicht fallend).
+    <sys:String x:Key="StrArrowWeatherFlat">→ Vereinzelte SNR-Schwankungen ({0}/{1} direkte Nachbarn leicht fallend).
 Noch kein klarer Wettereffekt, aber Entwicklung beobachten.</sys:String>
-    <sys:String x:Key="StrArrowWeatherDown">↓ Wettereffekt wahrscheinlich: {0} von {1} Nodes zeigen gleichzeitig fallende Kurzzeit-SNR.
+    <sys:String x:Key="StrArrowWeatherDown">↓ Wettereffekt wahrscheinlich: {0} von {1} direkten Nachbarn zeigen gleichzeitig fallende Kurzzeit-SNR.
 LoRa reagiert empfindlich auf Luftfeuchtigkeit, Regen und Temperaturinversionen – alle Verbindungen sind betroffen.</sys:String>
-    <sys:String x:Key="StrArrowAntennaUp">↑ SNR-Langzeittrend: {0:+0.00} dB/Tag (Ø {1} Nachbarn).
+    <sys:String x:Key="StrArrowAntennaUp">↑ SNR-Langzeittrend: {0:+0.00} dB/Tag (Median über {1} Nachbarn).
 Die Empfangsqualität verbessert sich langfristig – eigene Antenne und Position sind gut.</sys:String>
-    <sys:String x:Key="StrArrowAntennaFlat">→ SNR-Langzeittrend: {0:+0.00;-0.00} dB/Tag (Ø {1} Nachbarn).
+    <sys:String x:Key="StrArrowAntennaFlat">→ SNR-Langzeittrend: {0:+0.00;-0.00} dB/Tag (Median über {1} Nachbarn).
 Stabile Verbindungsqualität, kein signifikanter Trend erkennbar.</sys:String>
-    <sys:String x:Key="StrArrowAntennaDown">↓ SNR-Langzeittrend: {0:+0.00;-0.00} dB/Tag (Ø {1} Nachbarn).
-Die Empfangsqualität sinkt langfristig über ALLE Nachbarn gleichzeitig – mögliche Ursache: eigene Antenne beschädigt/verdreht, neuer Störsender oder geänderte Node-Position.</sys:String>
+    <sys:String x:Key="StrArrowAntennaDown">↓ SNR-Langzeittrend: {0:+0.00;-0.00} dB/Tag (Median über {1} Nachbarn).
+Die Empfangsqualität sinkt langfristig bei den meisten Nachbarn gleichzeitig – mögliche Ursache: eigene Antenne beschädigt/verdreht, neuer Störsender oder geänderte Node-Position.</sys:String>
     <sys:String x:Key="StrArrowNeighborUp">↑ Alle Nachbar-Nodes zeigen ähnliche SNR-Werte.
 Kein einzelner Ausreißer erkannt – das Mesh ist homogen verbunden.</sys:String>
     <sys:String x:Key="StrArrowNeighborFlat">→ Leichte Unterschiede zwischen Nachbarn, aber kein klares Problem-Node.</sys:String>
     <sys:String x:Key="StrArrowNeighborDown">↓ Node '{0}' zeigt deutlich schlechtere Kurzzeit-SNR als alle anderen Nachbarn.
 Mögliche Ursache: Problem bei diesem Node (Antenne, Einbauort, Hardware) – nicht das gesamte Mesh ist betroffen.</sys:String>
-    <sys:String x:Key="StrArrowPathUp">↑ Gute Pfadqualität: Hop-Kosten {0:0.00} (niedrig = gut), Route-Änderungen {1:0.00}/h.
-Stabile Routing-Pfade mit guter SNR-Qualität auf allen Hops.</sys:String>
-    <sys:String x:Key="StrArrowPathFlat">→ Mittlere Pfadqualität: Hop-Kosten {0:0.00}, Route-Änderungen {1:0.00}/h.
-Einige Pfade sind suboptimal oder wechseln gelegentlich.</sys:String>
-    <sys:String x:Key="StrArrowPathDown">↓ Schlechte Pfadqualität: Hop-Kosten {0:0.00} (hoch), Route-Änderungen {1:0.00}/h.
-Pfade werden häufig gewechselt oder haben schlechte SNR auf den Hops – Mesh-Topologie ist instabil.</sys:String>
+    <sys:String x:Key="StrArrowPathUp">↑ Gute Funkstrecken mit Reserve über der Dekodiergrenze.
+{0}</sys:String>
+    <sys:String x:Key="StrArrowPathFlat">→ Mittlere Funkstrecken: wenig Reserve oder wechselnde Wege.
+{0}</sys:String>
+    <sys:String x:Key="StrArrowPathDown">↓ Schwache Funkstrecken nahe an der Dekodiergrenze.
+{0}</sys:String>
     <sys:String x:Key="StrArrowRxUp">↑ Empfangsrate normal: {0:0.0} Pkts/h ({1}% der {2}-Baseline {3:0.0} Pkts/h).
 Das Mesh sendet so viel wie erwartet – gute Erreichbarkeit.</sys:String>
     <sys:String x:Key="StrArrowRxFlat">→ Empfangsrate leicht unter Erwartung: {0:0.0} Pkts/h ({1}% der {2}-Baseline {3:0.0} Pkts/h).
@@ -1910,12 +1982,36 @@ Grün ≤15% | Gelb 15–25% | Rot &gt;25% | Grau = keine Airtime-Daten</sys:Str
     <sys:String x:Key="StrMeshSumRxBaseline">Empfangsrate ({0}-Baseline): {1:0.0} Pkts/h</sys:String>
     <sys:String x:Key="StrMeshSumRxCurrent">Empfangsrate aktuell: {0:0.0} Pkts/h ({1}%)</sys:String>
     <sys:String x:Key="StrMeshSumChanUtil">Kanalauslastung (Ø): {0:F1}%</sys:String>
+    <sys:String x:Key="StrLedNotEnoughData">Noch keine Aussage möglich: Dafür braucht es mindestens zwei direkt gehörte Nachbarn mit genug Empfangsdaten im Zeitfenster. Bisher haben {0} von {1} direkten Nachbarn genug.&#x0a;Gezählt werden nur Pakete, die das eigene Funkgerät ohne Zwischenstation empfangen hat.</sys:String>
+    <sys:String x:Key="StrMeshSumNoData">keine Daten</sys:String>
+    <sys:String x:Key="StrMeshSumNoTraceroute">Pfade: keine Traceroute-Daten im Zeitfenster</sys:String>
+    <sys:String x:Key="StrMeshSumRxUnknown">Empfangsrate: noch kein Vergleich möglich (zu wenig Vorgeschichte oder das aktuelle Fenster ist zu kurz)</sys:String>
+    <sys:String x:Key="StrMeshSumChanUtilUnknown">Kanalauslastung: kein Wert aus den letzten 3 Stunden</sys:String>
+    <sys:String x:Key="StrMeshSumChanUtilNodes">– eigener Node und direkte Nachbarn, {0} mit aktuellem Wert</sys:String>
 
     <!-- Status strip column headers -->
     <sys:String x:Key="StrHdrWeather">Wetter/KT</sys:String>
     <sys:String x:Key="StrHdrAntenna">LZ-SNR</sys:String>
     <sys:String x:Key="StrHdrNeighbor">NB</sys:String>
     <sys:String x:Key="StrHdrPath">PS</sys:String>
+    <sys:String x:Key="StrHdrRadio">Funk</sys:String>
+    <sys:String x:Key="StrRadioLedTooltip">Das eigene Funkgerät, wie es die Firmware meldet: Anteil fehlerhafter Pakete, Grundrauschen und eigene Sendezeit</sys:String>
+    <sys:String x:Key="StrRadioNoData">Funkgerät: noch keine Angaben. Der Client ruft sie nach dem Verbinden und dann alle fünf Minuten vom eigenen Node ab; für die Anteile braucht es zwei Meldungen.</sys:String>
+    <sys:String x:Key="StrRadioBad">Fehlerhafte Pakete: {0:0} % von {1} empfangenen</sys:String>
+    <sys:String x:Key="StrRadioNoise">Grundrauschen: {0:0} dBm, {1:+0;-0;±0} dB gegenüber dem üblichen Wert von {2:0} dBm</sys:String>
+    <sys:String x:Key="StrRadioNoiseNoBase">Grundrauschen: {0:0} dBm (noch kein üblicher Wert zum Vergleich)</sys:String>
+    <sys:String x:Key="StrRadioDupes">Mehrfach gehört: {0:0} % der Pakete (mehrere Weiterleiter in Reichweite)</sys:String>
+    <sys:String x:Key="StrRadioRelayCanceled">Abgebrochene Weiterleitungen: {0:0} % (ein anderer Node war schneller)</sys:String>
+    <sys:String x:Key="StrRadioTxDropped">Verworfene Sendungen: {0}</sys:String>
+    <sys:String x:Key="StrRadioDuty">Eigene Sendezeit: {0:0.0} % bei erlaubten {1:0.#} % pro Stunde</sys:String>
+    <sys:String x:Key="StrRadioAirNoLimit">Eigene Sendezeit: {0:0.0} % (keine Duty-Cycle-Grenze in dieser Region)</sys:String>
+    <sys:String x:Key="StrPathLinks">Funkstrecken: Median {0:0.0} dB, das sind {1:0.0} dB über der Dekodiergrenze von {2:0.0} dB ({3} Messungen)</sys:String>
+    <sys:String x:Key="StrPathNoSnr">Funkstrecken: keine SNR-Messungen im Zeitfenster</sys:String>
+    <sys:String x:Key="StrPathChanges">Wegwechsel: {0} von {1} aufeinanderfolgenden Traceroutes ({2:0} %)</sys:String>
+    <sys:String x:Key="StrPathChangesUnknown">Wegwechsel: noch kein Vergleich möglich</sys:String>
+    <sys:String x:Key="StrLedAntennaCauseInterference">Das Grundrauschen ist im selben Zeitraum gestiegen ({0:+0.00} dB/Tag): wahrscheinlich eine Störquelle in der Nähe, nicht die Antenne.</sys:String>
+    <sys:String x:Key="StrLedAntennaCauseOwnSide">Das Grundrauschen ist unverändert: Antenne, Kabel, Stecker oder Standort prüfen.</sys:String>
+    <sys:String x:Key="StrLedAntennaCauseUnknown">Ob Störquelle oder Antenne, lässt sich ohne Grundrauschen-Werte des Funkgeräts nicht sagen.</sys:String>
 
     <!-- DM / Channel / Port strings -->
     <sys:String x:Key="StrNoDmToSelf">Sie können keine DM an sich selbst senden.</sys:String>
@@ -1934,7 +2030,7 @@ Grün ≤15% | Gelb 15–25% | Rot &gt;25% | Grau = keine Airtime-Daten</sys:Str
     <sys:String x:Key="StrMsgDbEnable">Nachrichten in SQLite-Datenbank speichern</sys:String>
     <sys:String x:Key="StrMsgDbEnableHint">Speichert alle empfangenen und gesendeten Kanal- und Direktnachrichten dauerhaft in einer lokalen SQLite-Datenbank (messages/). Nach dem Verbinden werden die letzten 24 Stunden automatisch geladen. Beim Hochscrollen werden ältere Nachrichten nachgeladen.</sys:String>
     <sys:String x:Key="StrMsgDbRetention">Speicherdauer:</sys:String>
-    <sys:String x:Key="StrMsgDbClearHint">Nachrichten aus der Datenbank löschen (nicht aus der aktuellen Ansicht):</sys:String>
+    <sys:String x:Key="StrMsgDbClearHint">Nachrichten aus der Datenbank und aus der Ansicht löschen:</sys:String>
     <sys:String x:Key="StrMsgDbClearChannels">Kanal-DBs leeren</sys:String>
     <sys:String x:Key="StrMsgDbClearAll">Alle</sys:String>
     <sys:String x:Key="StrMsgDbClearOlder30">Älter als 30 Tage</sys:String>
@@ -1949,6 +2045,12 @@ Grün ≤15% | Gelb 15–25% | Rot &gt;25% | Grau = keine Airtime-Daten</sys:Str
     <sys:String x:Key="StrMsgDbClearChannelPrompt">Nachrichten für Kanal »{0}« löschen:</sys:String>
     <sys:String x:Key="StrMsgDbClearConfirm">Leeren</sys:String>
     <sys:String x:Key="StrMsgDbNotEnabled">Nachrichten-Datenbank ist nicht aktiviert.</sys:String>
+    <sys:String x:Key="StrMsgDbConfirmChannelsAll">Alle gespeicherten Nachrichten ALLER Kanäle löschen?&#10;&#10;Das lässt sich nicht rückgängig machen. Direktnachrichten bleiben erhalten.</sys:String>
+    <sys:String x:Key="StrMsgDbConfirmChannelsOlder">Die gespeicherten Nachrichten aller Kanäle löschen, die älter als {0} Tage sind?&#10;&#10;Das lässt sich nicht rückgängig machen.</sys:String>
+    <sys:String x:Key="StrMsgDbConfirmDms">Alle gespeicherten Direktnachrichten löschen?&#10;&#10;Das lässt sich nicht rückgängig machen. Die Unterhaltungen verschwinden auch aus der Ansicht.</sys:String>
+    <sys:String x:Key="StrMsgDbClearedChannel">{0} Nachrichten von Kanal „{1}“ gelöscht.</sys:String>
+    <sys:String x:Key="StrMsgDbClearedChannels">{0} Kanal-Nachrichten gelöscht.</sys:String>
+    <sys:String x:Key="StrMsgDbClearedDms">{0} Direktnachrichten gelöscht.</sys:String>
     <sys:String x:Key="StrRelayHopsTooltip">Relay-Hops (Anzahl Zwischenknoten)</sys:String>
     <sys:String x:Key="StrErrConnectionRefused">Verbindung abgelehnt — läuft der Meshtastic-Dienst auf dem Gerät und ist der Port korrekt?</sys:String>
     <sys:String x:Key="StrMqttBubbleTooltip">Nachricht via MQTT empfangen (nicht direkt per LoRa)</sys:String>
@@ -2085,6 +2187,31 @@ Grün ≤15% | Gelb 15–25% | Rot &gt;25% | Grau = keine Airtime-Daten</sys:Str
     <sys:String x:Key="StrAddWidgetTitle">Widget hinzufügen</sys:String>
     <sys:String x:Key="StrAddWidgetType">Widget-Typ:</sys:String>
     <sys:String x:Key="StrAddWidgetMetric">Metrik:</sys:String>
+    <!-- Dashboard widget editor: metric names -->
+    <sys:String x:Key="StrDwMetricBattery">Batterie (%)</sys:String>
+    <sys:String x:Key="StrDwMetricVoltage">Spannung (V)</sys:String>
+    <sys:String x:Key="StrDwMetricChannelUtil">Kanal-Auslastung (%)</sys:String>
+    <sys:String x:Key="StrDwMetricAirTxUtil">TX-Auslastung (%)</sys:String>
+    <sys:String x:Key="StrDwMetricTemperature">Temperatur (°C)</sys:String>
+    <sys:String x:Key="StrDwMetricHumidity">Luftfeuchtigkeit (%)</sys:String>
+    <sys:String x:Key="StrDwMetricPressure">Luftdruck (hPa)</sys:String>
+    <sys:String x:Key="StrDwMetricRadiation">Strahlung (µR/h bzw. µSv/h)</sys:String>
+    <sys:String x:Key="StrDwMetricLightning1h">⚡ Blitze (letzte Stunde)</sys:String>
+    <sys:String x:Key="StrDwMetricLightningKm">⚡ Gewitter-Distanz (km)</sys:String>
+    <sys:String x:Key="StrDwMetricSoilMoisture">Bodenfeuchte (%)</sys:String>
+    <sys:String x:Key="StrDwMetricSoilPh">Boden-pH</sys:String>
+    <sys:String x:Key="StrDwMetricPacketCount">Pakete pro Stunde</sys:String>
+    <sys:String x:Key="StrDwMetricRxPph">RX-Rate (Pakete/h)</sys:String>
+    <sys:String x:Key="StrDwMetricTxPph">TX-Rate (Pakete/h)</sys:String>
+    <sys:String x:Key="StrDwMetricRxBadPph">RX fehlerhaft (Pakete/h)</sys:String>
+    <sys:String x:Key="StrDwMetricRxDupePph">RX Duplikate (Pakete/h)</sys:String>
+    <sys:String x:Key="StrDwMetricTxRelayPph">TX Relay (Pakete/h)</sys:String>
+    <sys:String x:Key="StrDwMetricRxBad">RX fehlerhaft (gesamt)</sys:String>
+    <sys:String x:Key="StrDwMetricRxDupe">RX Duplikate (gesamt)</sys:String>
+    <sys:String x:Key="StrDwMetricTxRelay">TX Relay (gesamt)</sys:String>
+    <sys:String x:Key="StrDwMetricTxRelayCanceled">TX Relay abgebrochen (gesamt)</sys:String>
+    <sys:String x:Key="StrDwMetricTxDropped">TX verworfen (gesamt)</sys:String>
+    <sys:String x:Key="StrDwMetricFunkEcho">📡 Funk-Echo (Anfragen an uns/h)</sys:String>
     <sys:String x:Key="StrAddWidgetDays">Zeitraum:</sys:String>
     <sys:String x:Key="StrAddWidgetNodes">Knoten (Mehrfachauswahl möglich):</sys:String>
     <sys:String x:Key="StrAddWidgetCustomTitle">Titel (leer = automatisch):</sys:String>

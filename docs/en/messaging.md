@@ -24,7 +24,8 @@
   * **DM history:** all conversations from the last 24 h appear automatically when the DM window is opened – and, in inline mode (DMs in the sidebar), in the sidebar on connect, which lists *every* conversation (most recent first, each with its last 20 messages); sent and received DMs are stored there the same way, on disconnect the sidebar clears together with the chat and is rebuilt from the database on reconnect. Scrolling up in an open DM loads older messages of that conversation
   * **Hide or delete a chat (inline mode):** right-click a name in the sidebar. **"Hide chat"** only takes the chat out of the sidebar, history and log stay; this survives a restart and a reconnect. A new message brings the chat back, and the messages that brought it back carry a green ring for a moment when you open it. **"Delete chat"** removes the history in the client (sidebar, session, database, local log file); on the node it stays. A later new message starts the chat afresh
   * Every channel starts with its newest 20 messages plus everything from the last 24 h; older history loads only on a real scroll-up
-  * **Per-channel deletion** directly in the Channels tab with a time-range dialog (All / 30 / 90 / 365 days)
+  * **Per-channel deletion** directly in the Channels tab: "Clear …" in the "Messages" column, with a time-range dialog (All / 30 / 90 / 365 days). Everything stored for that channel goes, including messages from before a rename, and the messages disappear from the view at once. The status line names the number
+  * **Delete everything** in the settings under Messages: "Clear channel DBs" and "Clear all DM messages" ask first, tidy the view as well and name the number
   * Confirmation before clearing a DM conversation; configurable retention period (30 / 90 / 365 days / unlimited — default: 90 days)
 
 ## How-to: send your first message & an encrypted DM
@@ -43,15 +44,45 @@
 * *No ACK* → target currently unreachable (test with a [traceroute](traceroute.md)) or the link is congested — wait briefly instead of resending (airtime!)
 * *Old conversation missing* → the message database is enabled by default; check whether it was turned off in the settings ("Message database") — without it, history only starts at connect time
 
-<!-- SCREENSHOT REQUEST: DM window with a running conversation + visible 🔑 status in the node list -->
+A conversation in the DM window. The lock on each message stands for node-to-node encryption, the two green check marks for the recipient's confirmation:
+<img alt="Meshhessen Client – direct message window with an encrypted conversation, lock icon and delivery check marks" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/dm-window-pki.png" />
+
+## Managing channels
+
+The **📡 Channels** tab lists every channel slot in use on the connected device. The line above the list says how many of the 8 slots are taken.
+
+<img alt="Meshhessen Client – Channels tab: slot, name, role, kind of encryption, masked key with copy button, MQTT direction and position precision per channel" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/channels-tab.png" />
+
+| Column | Meaning |
+|---|---|
+| **Slot** | The channel's place in the device, 0 to 7. The primary channel is green. |
+| **Name** | Channel name. 🛡 marks a channel with AEAD encryption. |
+| **Role** | Primary or Secondary. |
+| **Encryption** | Kind of key, see below. |
+| **Key (PSK)** | Masked by default. The button next to it copies the key to the clipboard. |
+| **MQTT** | Uplink forwards what was received to the MQTT broker, Downlink sends messages from the broker into the mesh. Active directions are green. |
+| **Position** | How precisely the device shares its position on this channel: "Off", "Exact" or the radius the position is blurred to. |
+| **Messages** | "Clear …" deletes the stored messages of this channel, with a time-range dialog. |
+
+The "Encryption" column tells apart:
+
+* **🔒 AES-256 / AES-128** – a key of your own with 32 or 16 bytes.
+* **🔑 Public default key** – the key `AQ==` that every Meshtastic device knows. Anyone in range can read along.
+* **🔗 Key of the primary channel** – a secondary channel without a key of its own. The device encrypts it with the key of the primary channel.
+* **🔓 Unencrypted** – encryption is switched off.
+
+**Show keys** at the top right reveals the keys in clear text. The box is unticked after every start, so a screenshot or a look over your shoulder does not give a key away. Copying works either way, also via right-click → "Copy PSK".
+
+**From list...** opens the list of known community channels, with a region filter and a search over name, region and note. Each row shows the kind of encryption and whether the list recommends MQTT for the channel. Channels the device already has are marked green and cannot be added twice. A double click adds the channel. The list comes fresh from GitHub; without internet the client uses the bundled one.
+
+<img alt="Meshhessen Client – channels from list: community channels with region, kind of encryption, MQTT recommendation and a mark on the channels the device already has" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/channels-from-list.png" />
+
+Below the list: **Add channel** (enter name and key yourself), **Delete channel**, **From list...** (channel browser with known community channels) and **Add Mesh-Hessen channel** (writes the Mesh-Hessen profile in one step). Role, MQTT direction and position precision of a channel are changed in the [node configuration](node-management.md) under "Channels".
 
 ## Screenshots
 
 Messaging view with channel chat and direct messages:
 <img width="1443" height="813" alt="Meshhessen Client – Meshtastic messages, channel chat and direct messages (DM) on Windows" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/new-chat-layout.png" />
-
-Channel list with all Meshtastic channels:
-<img width="1443" height="814" alt="Meshhessen Client – Meshtastic channel list (multi-channel) on Windows" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/channel_list.png" />
 
 Alert Bell / SOS emergency display:
 <img width="1446" height="816" alt="Meshhessen Client – Alert Bell SOS emergency signalling for Meshtastic devices on Windows" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/alert_bell.png" />

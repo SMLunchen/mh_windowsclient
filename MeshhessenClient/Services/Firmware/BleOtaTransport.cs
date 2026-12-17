@@ -54,7 +54,7 @@ public sealed class BleOtaTransport : IUnifiedOtaTransport
             link.RequestHighThroughput();
             await Task.Delay(500, ct);
             _link = link;
-            Logger.WriteLine($"[OTA/BLE] Service ready, write payload {link.MaxWriteNoResponse} bytes");
+            Logger.Info($"[OTA/BLE] Service ready, write payload {link.MaxWriteNoResponse} bytes");
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -68,7 +68,7 @@ public sealed class BleOtaTransport : IUnifiedOtaTransport
             // that address makes Windows re-encrypt (fails against the loader) and serve a stale GATT
             // table. Drop the bond so the next attempt connects plainly — the mesh connect re-pairs later.
             if (wasPaired && await BleGattLink.TryUnpairAsync(hit.Address, hit.AddressType))
-                Logger.WriteLine("[OTA/BLE] Removed the Windows pairing for the OTA address; retrying without bond");
+                Logger.Info("[OTA/BLE] Removed the Windows pairing for the OTA address; retrying without bond");
             var detail = ex is OtaException ? ex.Message : $"OTA service setup failed: {BleDiag.Describe(ex)}";
             throw new OtaException(OtaErrorKind.ConnectionFailed, detail, ex);
         }
@@ -78,7 +78,7 @@ public sealed class BleOtaTransport : IUnifiedOtaTransport
     {
         var link = _link ?? throw new OtaException(OtaErrorKind.ConnectionFailed, "Not connected");
         var cmd = Encoding.ASCII.GetBytes(OtaResponse.StartCommand(sizeBytes, sha256Hex));
-        Logger.WriteLine($"[OTA/BLE] > OTA {sizeBytes} {sha256Hex}");
+        Logger.Info($"[OTA/BLE] > OTA {sizeBytes} {sha256Hex}");
         // The command may exceed a small MTU; split into with-response writes. The loader answers once.
         var max = link.MaxWriteNoResponse;
         for (int off = 0; off < cmd.Length; off += max)
@@ -96,7 +96,7 @@ public sealed class BleOtaTransport : IUnifiedOtaTransport
                 case OtaResponse.Error e:
                     throw new OtaException(OtaErrorKind.CommandFailed, $"OTA start failed: {e.Message}");
                 default:
-                    Logger.WriteLine($"[OTA/BLE] Unexpected handshake response: {line}");
+                    Logger.Warn($"[OTA/BLE] Unexpected handshake response: {line}");
                     break;
             }
         }
@@ -107,7 +107,7 @@ public sealed class BleOtaTransport : IUnifiedOtaTransport
         var link = _link ?? throw new OtaException(OtaErrorKind.ConnectionFailed, "Not connected");
         if (firmware.Length == 0) throw new OtaException(OtaErrorKind.TransferFailed, "Firmware is empty");
         var chunk = Math.Max(1, Math.Min(RecommendedChunkSize, link.MaxWriteNoResponse));
-        Logger.WriteLine($"[OTA/BLE] Streaming {firmware.Length} bytes in {chunk}-byte writes");
+        Logger.Info($"[OTA/BLE] Streaming {firmware.Length} bytes in {chunk}-byte writes");
         int sent = 0;
         while (sent < firmware.Length)
         {
@@ -169,7 +169,7 @@ public sealed class BleOtaTransport : IUnifiedOtaTransport
         if (data == null)
             throw new OtaException(OtaErrorKind.Timeout, $"Timeout waiting for response after {timeout.TotalSeconds:0}s");
         var text = Encoding.ASCII.GetString(data);
-        Logger.WriteLine($"[OTA/BLE] < {text.Trim()}");
+        Logger.Info($"[OTA/BLE] < {text.Trim()}");
         return text;
     }
 

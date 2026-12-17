@@ -97,7 +97,7 @@ public partial class TracerouteWindow : Window
         {
             HopIndex = 0,
             NodeId = $"!{_myNodeId:x8}",
-            NodeName = Loc("StrSentFrom") + " (Quelle)",
+            NodeName = Loc("StrSentFrom") + " " + Loc("StrTrSourceSuffix"),
             IsSource = true,
             Distance = "—", // no previous hop
         };
@@ -166,7 +166,7 @@ public partial class TracerouteWindow : Window
                 {
                     HopIndex = i,
                     NodeId = $"!{_myNodeId:x8}",
-                    NodeName = Loc("StrSentFrom") + " (Quelle)",
+                    NodeName = Loc("StrSentFrom") + " " + Loc("StrTrSourceSuffix"),
                     IsSource = true,
                 };
                 ApplyPosition(hop, _myNodeId, preferMyPosition: true);
