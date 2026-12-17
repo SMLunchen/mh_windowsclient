@@ -2697,9 +2697,9 @@ Proceed?</sys:String>
     <sys:String x:Key="StrObsNoData">No radio links in the period yet. They come from own direct reception, traceroutes and NeighborInfo.</sys:String>
     <sys:String x:Key="StrObsStatus">Period {0} · {1} links from own recordings · {2} only from the Hesse map · as of {3:HH:mm}</sys:String>
     <sys:String x:Key="StrObsOnline">Include data of the Hesse map</sys:String>
-    <sys:String x:Key="StrObsOnlineTip">Loads the node file of map.meshhessen.de. It covers Hesse, more exactly whatever reaches the Hessian MQTT systems. The client only downloads and sends nothing. Off until you switch it on.</sys:String>
+    <sys:String x:Key="StrObsOnlineTip">Loads the node file of map.meshhessen.de. It covers Hesse, more exactly everything that reaches the Hessian MQTT systems. The client only downloads and sends nothing. Off until you switch it on. Switching it off ends the loading and hides the loaded data; nothing is deleted by that.</sys:String>
     <sys:String x:Key="StrObsOnlineOff">Off. The observatory only shows what this client recorded itself.</sys:String>
-    <sys:String x:Key="StrObsOnlineStored">Off. {0} links from earlier downloads are stored and are left out.</sys:String>
+    <sys:String x:Key="StrObsOnlineStored">Off. The loaded map data stays stored and is hidden.</sys:String>
     <sys:String x:Key="StrObsOnlineWaiting">On. Loading the node file …</sys:String>
     <sys:String x:Key="StrObsOnlineLast">On. Last loaded {0:HH:mm}: {1} nodes, {2} links.</sys:String>
     <sys:String x:Key="StrObsOnlineError">On. The download failed: {0}</sys:String>
@@ -2712,10 +2712,6 @@ Proceed?</sys:String>
 • The data only appears in the observatory. Direct link, neighbours and the Net LEDs keep to your own recordings.
 
 Switch it on?</sys:String>
-    <sys:String x:Key="StrObsOnlineOffTitle">Delete the stored map data?</sys:String>
-    <sys:String x:Key="StrObsOnlineOffText" xml:space="preserve">The online source is off now. Should the links and positions loaded so far be deleted from the local database?
-
-With "No" they stay stored and are not used until you switch the source on again.</sys:String>
     <sys:String x:Key="StrObsKpiHealth">Mesh Health</sys:String>
     <sys:String x:Key="StrObsKpiHealthSub">Data coverage {0} % · the view of your own station</sys:String>
     <sys:String x:Key="StrObsKpiHealthNone">No data of your own station yet</sys:String>
@@ -2755,7 +2751,7 @@ With "No" they stay stored and are not used until you switch the source on again
     <sys:String x:Key="StrObsNodePos">Position accurate to about {0:0} m</sys:String>
     <sys:String x:Key="StrObsNodePosExact">Position exact</sys:String>
     <sys:String x:Key="StrObsNodePosNoPrecision">Position known, precision not stated</sys:String>
-    <sys:String x:Key="StrObsNodePosUnknown">Position unknown. The node is drawn next to a neighbour.</sys:String>
+    <sys:String x:Key="StrObsNodePosUnknown">Position unknown, so the node is not on the map.</sys:String>
     <sys:String x:Key="StrObsNodePosMap" xml:space="preserve"> · from the map</sys:String>
     <sys:String x:Key="StrObsNodeNoRelay">Does not relay: role Client Mute</sys:String>
     <sys:String x:Key="StrObsNodeDirect">Direct neighbour of your node</sys:String>
@@ -2787,7 +2783,6 @@ With "No" they stay stored and are not used until you switch the source on again
     <sys:String x:Key="StrObsLegRf">heard over the radio</sys:String>
     <sys:String x:Key="StrObsLegMqtt">MQTT only</sys:String>
     <sys:String x:Key="StrObsLegMap">only from the map</sys:String>
-    <sys:String x:Key="StrObsLegNoPos">position unknown</sys:String>
     <sys:String x:Key="StrObsLegCritical">critical, confirmed</sys:String>
     <sys:String x:Key="StrObsLegOpen">critical, open</sys:String>
     <sys:String x:Key="StrObsLegLink">link, colour by SNR reserve</sys:String>
@@ -2805,8 +2800,8 @@ With "No" they stay stored and are not used until you switch the source on again
     <sys:String x:Key="StrObsAntOmni">omnidirectional</sys:String>
     <sys:String x:Key="StrObsAntDirectional">directional</sys:String>
     <sys:String x:Key="StrObsAntHeight">{0:0.#} m above ground</sys:String>
-    <sys:String x:Key="StrObsAntBeam">beam width {0:0}°, heading {1:0}°</sys:String>
-    <sys:String x:Key="StrObsKpiCriticalTip">Click shows the critical nodes on the map</sys:String>
+    <sys:String x:Key="StrObsAntBeam">beam width {0:0}°, towards {1} ({2:0}°)</sys:String>
+    <sys:String x:Key="StrObsKpiCriticalTip">A click shows the critical and the load-bearing nodes on the map</sys:String>
     <sys:String x:Key="StrObsCriticalList">Critical nodes: {0}</sys:String>
     <sys:String x:Key="StrObsCriticalRowConfirmed">confirmed · {0} nodes depend on it, {1} of them report their neighbours themselves</sys:String>
     <sys:String x:Key="StrObsCriticalRowOpen">open · {0} nodes observed only through this node</sys:String>
@@ -2815,10 +2810,10 @@ With "No" they stay stored and are not used until you switch the source on again
     <sys:String x:Key="StrObsLayerCoverage">Coverage</sys:String>
     <sys:String x:Key="StrObsLayerPlanning">Planning</sys:String>
     <sys:String x:Key="StrObsLayerTopologyTip">Observed radio links with SNR reserve, direction and age</sys:String>
-    <sys:String x:Key="StrObsLayerCriticalTip">Nodes others depend on, and what their failure would cut off</sys:String>
+    <sys:String x:Key="StrObsLayerCriticalTip">Nodes that others hang on, and what their failure would cut off. With them the nodes that carry the mesh, and every node in a router role</sys:String>
     <sys:String x:Key="StrObsLayerCoverageTip">Computed coverage of a chosen node, next to its measured links</sys:String>
     <sys:String x:Key="StrObsLayerPlanningTip">Plan a node: a click on the map sets it. Nothing is sent.</sys:String>
-    <sys:String x:Key="StrObsNoCritical">No node that at least two others depend on, as far as observed.</sys:String>
+    <sys:String x:Key="StrObsNoCritical">No node that at least two others hang on by the observations, and none that carries a larger part of the connections.</sys:String>
     <sys:String x:Key="StrObsCoverageHint">Choose a node with a known position. The map then shows where a station on a roof is likely to reach it, next to its observed links.</sys:String>
     <sys:String x:Key="StrObsCoverageTitle">Computed coverage</sys:String>
     <sys:String x:Key="StrObsCoverageAreas">Area plausible: {0:0} km² · possible: another {1:0} km²</sys:String>
@@ -2869,4 +2864,52 @@ With "No" they stay stored and are not used until you switch the source on again
     <sys:String x:Key="StrObsCoverageCalNone">Checked against {0} measured links: the model fits, nothing corrected.</sys:String>
     <sys:String x:Key="StrObsCoverageRadius">Computed up to {0:0} km around each selected node, faded out towards the rim.</sys:String>
     <sys:String x:Key="StrObsTraceRunning">Traceroute running, started at {0:t}. The answer can take up to three minutes.</sys:String>
+    <sys:String x:Key="StrObsCompass">N,NNE,NE,ENE,E,ESE,SE,SSE,S,SSW,SW,WSW,W,WNW,NW,NNW</sys:String>
+    <sys:String x:Key="StrObsLegDirectional">directional antenna and its heading</sys:String>
+    <sys:String x:Key="StrObsNodePosHintOnline">If the Hesse map knows the node, the online source delivers its position.</sys:String>
+    <sys:String x:Key="StrObsNodePosHintNone">The online source has no position for it either.</sys:String>
+    <sys:String x:Key="StrObsBtnAskPosition">Request position</sys:String>
+    <sys:String x:Key="StrObsBtnOnline">Switch on the online source …</sys:String>
+    <sys:String x:Key="StrObsPosAsked">Position requested at {0:t}. If an answer arrives, the node is on the map shortly after.</sys:String>
+    <sys:String x:Key="StrObsPosNoAnswer">No answer to the request of {0:t}. A node only answers if it has a position and shares it on the channel.</sys:String>
+    <sys:String x:Key="StrObsPosNotSent">Not sent: there is no connection to the device.</sys:String>
+    <sys:String x:Key="StrObsUnlocatedChip">{0} nodes without a position · show the list</sys:String>
+    <sys:String x:Key="StrObsUnlocatedChipOne">1 node without a position · show it</sys:String>
+    <sys:String x:Key="StrObsUnlocatedTip">Nodes without a known position are not on the map. Their links still count in every evaluation.</sys:String>
+    <sys:String x:Key="StrObsUnlocatedTitle">Without a position: {0}</sys:String>
+    <sys:String x:Key="StrObsUnlocatedNote">These nodes have radio links but no known position. They are not on the map and still count in the evaluations. A click shows the node: there you can request its position or set the site by hand. The online source often knows more positions.</sys:String>
+    <sys:String x:Key="StrObsUnlocatedNoteOnline">These nodes have radio links but no known position, not in the online source either. They are not on the map and still count in the evaluations. A click shows the node: there you can request its position or set the site by hand.</sys:String>
+    <sys:String x:Key="StrObsUnlocatedRow">{0} · links: {1}</sys:String>
+    <sys:String x:Key="StrObsUnlocatedAsked">requested at {0:t}</sys:String>
+    <sys:String x:Key="StrObsUnlocatedMore">… and {0} more</sys:String>
+    <sys:String x:Key="StrObsFindOwnNoPosition">Your own node has no position</sys:String>
+    <sys:String x:Key="StrObsFindOwnNoPositionDetail">So it is not on the map, and its radio links ({0}) are missing there. Set the site by hand: it stays on this computer.</sys:String>
+    <sys:String x:Key="StrObsCoverageDirectional">Directional antenna towards {0}, beam width {1:0}°: to the side and to the back the model computes with up to {2:0} dB less.</sys:String>
+    <sys:String x:Key="StrObsPlanDirectional">Directional antenna</sys:String>
+    <sys:String x:Key="StrObsPlanBeam">Beam width</sys:String>
+    <sys:String x:Key="StrObsPlanHeading">Heading: {0:0}° ({1})</sys:String>
+    <sys:String x:Key="StrObsClearMapData">Delete stored map data …</sys:String>
+    <sys:String x:Key="StrObsClearMapTitle">Delete stored map data?</sys:String>
+    <sys:String x:Key="StrObsClearMapText" xml:space="preserve">Delete the loaded links, positions and antenna data of the Hesse map from the local database?
+
+Your own records are not touched. The next time you switch the source on the client asks again and loads the data anew; the collected history of the links is gone then.</sys:String>
+    <sys:String x:Key="StrObsKpiCriticalLoad" xml:space="preserve"> · {0} load-bearing</sys:String>
+    <sys:String x:Key="StrObsLegLoad">carries the mesh</sys:String>
+    <sys:String x:Key="StrObsLoadList">Load-bearing nodes: {0}</sys:String>
+    <sys:String x:Key="StrObsLoadListNote">Share of the connections that come about with a hop limit of {0} and no longer do without the node. Mostly nobody is cut off by that: the path gets longer than the hop limit allows. You choose the hop limit at the top of the window. 3 is the default of the firmware; the client does not know the hop limit of the other nodes. From 3 % on a node counts as load-bearing. Nodes in a router role are always listed here.</sys:String>
+    <sys:String x:Key="StrObsLoadRow">carries {0:0.#} % of the connections</sys:String>
+    <sys:String x:Key="StrObsLoadRowNone">by the observations every connection still comes about without it</sys:String>
+    <sys:String x:Key="StrObsLoadRowCut">{0} nodes hang on it entirely</sys:String>
+    <sys:String x:Key="StrObsNodeLoad">Carries {0:0.#} % of the connections, computed with hop limit {1}.</sys:String>
+    <sys:String x:Key="StrObsFindLoad">{0} carries {1:0} % of the connections in the mesh</sys:String>
+    <sys:String x:Key="StrObsFindLoadDetail">If the node fails, that many pairs of nodes no longer reach each other with a hop limit of {0}. Hardly anyone is cut off then, but the paths get too long. A second site with a similar view or a safe power supply is worth it here.</sys:String>
+    <sys:String x:Key="StrObsFindLoadDetailRole">Role {1}. If the node fails, that many pairs of nodes no longer reach each other with a hop limit of {0}. Hardly anyone is cut off then, but the paths get too long. A second site with a similar view or a safe power supply is worth it here.</sys:String>
+    <sys:String x:Key="StrObsSimNoCut">If {0} fails, nobody is cut off by the known links.</sys:String>
+    <sys:String x:Key="StrObsSimNoCutMulti">If these {0} nodes fail, nobody is cut off by the known links.</sys:String>
+    <sys:String x:Key="StrObsSimBeyond">{0} nodes stay connected, but only over more relays than the chosen hop limit ({1}) allows. Yellow on the map.</sys:String>
+    <sys:String x:Key="StrObsSimBeyondOne">One node stays connected, but only over more relays than the chosen hop limit ({0}) allows. Yellow on the map.</sys:String>
+    <sys:String x:Key="StrObsSimLoad">In the whole mesh the node carries {0:0.#} % of the connections, computed with hop limit {1}.</sys:String>
+    <sys:String x:Key="StrObsHops">Hop limit:</sys:String>
+    <sys:String x:Key="StrObsHopsTip">The load-bearing nodes and the failure simulation are computed with this hop limit. 3 is the default of the firmware. The client does not know the hop limit of the other nodes. Your own node is set to {0}.</sys:String>
+    <sys:String x:Key="StrObsSimFromOther">Your own node is among the failed ones. So the mesh is looked at from {0}, the best connected node that stays.</sys:String>
 </ResourceDictionary>

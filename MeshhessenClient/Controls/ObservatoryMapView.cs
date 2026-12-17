@@ -13,8 +13,9 @@ namespace MeshhessenClient.Controls;
 /// <summary>
 /// The map of the Mesh Observatory: the observed graph drawn over the configured raster map. Drawn by
 /// hand in <see cref="OnRender"/> (a few hundred nodes and links), so it needs no WebView and works with
-/// the offline map. Nodes without a position are set next to a partner that has one and drawn as a dashed
-/// ring. Wheel zooms, dragging pans, a click selects a node, Ctrl+click adds one to the selection.
+/// the offline map. Only nodes with a known position are drawn: a node without one has no place on a
+/// map, and setting it next to a partner looked like a site (the window lists those nodes instead).
+/// Wheel zooms, dragging pans, a click selects a node, Ctrl+click adds one to the selection.
 /// On top of the graph it can show: the computed coverage of sites, the area a failure would cut off,
 /// the areas that hang on single nodes, and a planned node with its computed links.
 /// </summary>
@@ -35,6 +36,7 @@ public sealed class ObservatoryMapView : FrameworkElement
     private uint _hover;
     private readonly HashSet<uint> _selected = new();
     private readonly HashSet<uint> _failed = new();
+    private readonly Dictionary<uint, NodeLoad> _loads = new();
     private bool _quietLinks, _showSpof;
 
     public bool IsDark { get; set; } = true;
@@ -46,6 +48,8 @@ public sealed class ObservatoryMapView : FrameworkElement
     public uint FailedNode => _failed.Count > 0 ? _failed.First() : 0;
     public IReadOnlyCollection<uint> FailedNodes => _failed;
     public HashSet<uint> Lost { get; } = new();
+    /// <summary>Failure simulation: nodes that keep a path, but only beyond the hop limit.</summary>
+    public HashSet<uint> OutOfReach { get; } = new();
 
     /// <summary>A node was clicked (0 = the bare map). The flag says that Ctrl was held: add to the selection.</summary>
     public event Action<uint, bool>? NodeClicked;
@@ -120,12 +124,23 @@ public sealed class ObservatoryMapView : FrameworkElement
 
     public void ShowFailure(uint failed, IEnumerable<uint> lost) => ShowFailure(failed == 0 ? Array.Empty<uint>() : new[] { failed }, lost);
 
-    public void ShowFailure(IEnumerable<uint> failed, IEnumerable<uint> lost)
+    public void ShowFailure(IEnumerable<uint> failed, IEnumerable<uint> lost, IEnumerable<uint>? outOfReach = null)
     {
         _failed.Clear();
         foreach (uint id in failed) _failed.Add(id);
         Lost.Clear();
         foreach (uint id in lost) Lost.Add(id);
+        OutOfReach.Clear();
+        if (outOfReach != null) foreach (uint id in outOfReach) OutOfReach.Add(id);
+        InvalidateVisual();
+    }
+
+    /// <summary>The nodes that carry the mesh and the nodes in a router role (see <see cref="NodeLoad"/>).
+    /// The layer of the critical infrastructure marks them.</summary>
+    public void SetLoads(IEnumerable<NodeLoad> loads)
+    {
+        _loads.Clear();
+        foreach (var l in loads.Where(l => l.LoadBearing || l.RouterRole)) _loads[l.Id] = l;
         InvalidateVisual();
     }
 
@@ -483,6 +498,8 @@ public sealed class ObservatoryMapView : FrameworkElement
 
     private static Color Hex(string hex) => (Color)ColorConverter.ConvertFromString(hex);
     private static readonly Color Accent = Hex("#20C997"), Red = Hex("#F04C4C"), Yellow = Hex("#FFC107");
+    /// <summary>The colour of a node that carries the mesh.</summary>
+    public static readonly Color Violet = Hex("#B197FC");
 
     /// <summary>Radius around a node that is painted as "affected" when it loses its path, in kilometres.</summary>
     public const double AffectedRadiusKm = 3.0;
@@ -501,7 +518,7 @@ public sealed class ObservatoryMapView : FrameworkElement
 
         var fg = IsDark ? Color.FromRgb(230, 237, 243) : Color.FromRgb(31, 35, 40);
         var muted = IsDark ? Color.FromRgb(139, 148, 158) : Color.FromRgb(96, 105, 115);
-        var labels = new List<(Point P, string Text, bool Strong)>();
+        var labels = new List<(Point P, string Text, bool Strong, bool Left)>();
         double kmPerPx = 40075.0 * Math.Cos(_vp.CenterLat * Math.PI / 180.0) / (MapViewport.TileSize * Math.Pow(2, _vp.Zoom));
         double regionR = Math.Clamp(AffectedRadiusKm / kmPerPx, 16, 120);
 
@@ -542,6 +559,14 @@ public sealed class ObservatoryMapView : FrameworkElement
             var pen = new Pen(new SolidColorBrush(Color.FromArgb(225, col.R, col.G, col.B)), 1.6) { LineJoin = PenLineJoin.Round };
             if (!area.Node.Confirmed) pen.DashStyle = new DashStyle(new double[] { 3, 2 }, 0);
             dc.DrawGeometry(new SolidColorBrush(Color.FromArgb(area.Node.Confirmed ? (byte)74 : (byte)46, col.R, col.G, col.B)), pen, shape);
+        }
+        if (failing && OutOfReach.Count > 0)
+        {
+            // still on a path, but beyond the hop limit: a lighter, dashed surface
+            var shape = Blob(OutOfReach, regionR * 0.85, w, h);
+            if (shape != null)
+                dc.DrawGeometry(new SolidColorBrush(Color.FromArgb(40, Yellow.R, Yellow.G, Yellow.B)),
+                    new Pen(new SolidColorBrush(Color.FromArgb(220, Yellow.R, Yellow.G, Yellow.B)), 1.6) { LineJoin = PenLineJoin.Round, DashStyle = new DashStyle(new double[] { 3, 2 }, 0) }, shape);
         }
         if (failing && Lost.Count > 0)
         {
@@ -591,6 +616,11 @@ public sealed class ObservatoryMapView : FrameworkElement
             dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(28, fg.R, fg.G, fg.B)), cellPen, new Rect(new Point(x0, y0), new Point(x1, y1)));
         }
 
+        // where the directional antenna of a selected node points
+        foreach (uint id in _selected)
+            if (_graph.Nodes.TryGetValue(id, out var dn) && dn.Antenna is { IsDirectional: true } da && _screen.TryGetValue(id, out var dp) && Visible(dp, w, h))
+                DrawWedge(dc, dp, da.BeamAngle!.Value, da.Orientation!.Value, fg);
+
         // nodes
         var partnersOfSelection = _selected.Where(_graph.Nodes.ContainsKey).SelectMany(s => _graph.Nodes[s].Partners).ToHashSet();
         foreach (var n in _graph.Nodes.Values.OrderBy(n => n.Partners.Count))
@@ -600,9 +630,12 @@ public sealed class ObservatoryMapView : FrameworkElement
             bool hi = Highlighted.Contains(n.Id);
             bool isCritical = _critical.TryGetValue(n.Id, out var crit);
             bool inFailure = failing && (Lost.Contains(n.Id) || _failed.Contains(n.Id));
-            bool dim = !sel && !hi && !inFailure
+            bool beyond = failing && !inFailure && OutOfReach.Contains(n.Id);
+            _loads.TryGetValue(n.Id, out var load);
+            bool carries = _showSpof && !failing && load != null;
+            bool dim = !sel && !hi && !inFailure && !beyond && !carries
                     && (Highlighted.Count > 0 || anySelected && !partnersOfSelection.Contains(n.Id)
-                        || spofShown.Count > 0 && !spofMembers.Contains(n.Id) && !_critical.ContainsKey(n.Id));
+                        || _showSpof && !failing && (spofShown.Count > 0 || _loads.Count > 0) && !spofMembers.Contains(n.Id) && !_critical.ContainsKey(n.Id));
             double r = n.IsOwn ? 7.5 : Math.Clamp(3.5 + Math.Sqrt(n.Partners.Count) * 1.3, 3.5, 9);
             Color col = n.IsOwn ? Accent
                       : n.KnownOnlyFromMap ? muted
@@ -610,16 +643,18 @@ public sealed class ObservatoryMapView : FrameworkElement
                       : n.HeardOverRf ? Hex("#58A6FF")
                       : muted;
             if (inFailure) col = Red;
+            else if (beyond) col = Yellow;
             byte a = (byte)(dim ? 80 : 255);
             var fill = new SolidColorBrush(Color.FromArgb(a, col.R, col.G, col.B));
             var edge = new Pen(new SolidColorBrush(Color.FromArgb(a, ground.R, ground.G, ground.B)), 1.2);
-            if (n.HasPosition) dc.DrawEllipse(fill, edge, p, r, r);
-            else
+            if (n.Antenna is { IsDirectional: true } dir)
             {
-                // position not known: a dashed ring, set next to a partner. Not a place on the map.
-                var ring = new Pen(fill, 1.6) { DashStyle = new DashStyle(new double[] { 1.6, 1.4 }, 0) };
-                dc.DrawEllipse(new SolidColorBrush(Color.FromArgb((byte)(a * 0.6), ground.R, ground.G, ground.B)), ring, p, r, r);
+                // a directional antenna: a short stroke out of the dot, in its main direction
+                double rad = dir.Orientation!.Value * Math.PI / 180;
+                var stroke = new Pen(fill, 2.2) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+                dc.DrawLine(stroke, new Point(p.X + Math.Sin(rad) * r, p.Y - Math.Cos(rad) * r), new Point(p.X + Math.Sin(rad) * (r + 7), p.Y - Math.Cos(rad) * (r + 7)));
             }
+            dc.DrawEllipse(fill, edge, p, r, r);
             if (n.PositionPinned) dc.DrawEllipse(new SolidColorBrush(Color.FromArgb(a, ground.R, ground.G, ground.B)), null, p, 1.8, 1.8);
             if (!n.Relays) dc.DrawLine(new Pen(new SolidColorBrush(Color.FromArgb(a, ground.R, ground.G, ground.B)), 1.6), new Point(p.X - r * 0.55, p.Y), new Point(p.X + r * 0.55, p.Y));
 
@@ -628,6 +663,16 @@ public sealed class ObservatoryMapView : FrameworkElement
                 var ringPen = new Pen(new SolidColorBrush(crit!.Confirmed ? Red : Yellow), 2);
                 if (!crit.Confirmed) ringPen.DashStyle = new DashStyle(new double[] { 2, 2 }, 0);
                 dc.DrawEllipse(null, ringPen, p, r + 3.5, r + 3.5);
+            }
+            if (carries)
+            {
+                // carries the mesh: a second ring, the firmer the more runs through the node. A node that is
+                // only listed for its router role gets a thin dotted one.
+                var c = load!.LoadBearing ? Violet : Color.FromArgb(200, Violet.R, Violet.G, Violet.B);
+                var loadPen = new Pen(new SolidColorBrush(c), load.Heavy ? 3 : load.LoadBearing ? 2 : 1.2);
+                if (!load.LoadBearing) loadPen.DashStyle = new DashStyle(new double[] { 1, 2 }, 0);
+                double rr = r + (isCritical && _rings ? 7.5 : 4);
+                dc.DrawEllipse(null, loadPen, p, rr, rr);
             }
             if (_failed.Contains(n.Id))
             {
@@ -638,12 +683,18 @@ public sealed class ObservatoryMapView : FrameworkElement
             if (sel || hi) dc.DrawEllipse(null, new Pen(new SolidColorBrush(fg), sel ? 2 : 1.3), p, r + (sel ? 6.5 : 5.5), r + (sel ? 6.5 : 5.5));
 
             bool spofLabel = isCritical && spofShown.Count > 0;
-            bool label = sel || hi || n.IsOwn || isCritical && _rings
+            bool loadLabel = carries && load!.LoadBearing;
+            bool label = sel || hi || n.IsOwn || isCritical && _rings || carries
                       || _vp.Zoom >= 10.5 && n.Partners.Count > 0 || _vp.Zoom >= 9 && n.Partners.Count >= 4 || n.Partners.Count >= 8;
             if (label && !dim)
-                labels.Add((new Point(p.X + r + 4, p.Y - 7),
-                    (string.IsNullOrEmpty(n.ShortName) ? n.Name : n.ShortName) + (spofLabel ? $"  {crit!.CutOff.Count}" : string.Empty),
-                    sel && n.Id == SelectedNode || n.IsOwn || spofLabel));
+            {
+                // the name stands to the right of the dot; where a directional antenna points that way, to the left
+                bool left = n.Antenna is { IsDirectional: true } aim && aim.Orientation is > 20 and < 160;
+                labels.Add((new Point(left ? p.X - r - 4 : p.X + r + 4, p.Y - 7),
+                    (string.IsNullOrEmpty(n.ShortName) ? n.Name : n.ShortName) + (spofLabel ? $"  {crit!.CutOff.Count}" : string.Empty)
+                        + (loadLabel ? (spofLabel ? " · " : "  ") + (load!.Share * 100).ToString("0", CultureInfo.CurrentCulture) + " %" : string.Empty),
+                    sel && n.Id == SelectedNode || n.IsOwn || spofLabel || loadLabel, left));
+            }
         }
 
         // the planned node: computed links as dotted lines, the site as a diamond
@@ -659,6 +710,7 @@ public sealed class ObservatoryMapView : FrameworkElement
                     l.Likelihood == LinkLikelihood.Plausible ? 2.4 : 1.4) { DashStyle = new DashStyle(new double[] { 1, 2.2 }, 0), DashCap = PenLineCap.Round };
                 dc.DrawLine(pen, site, to);
             }
+            if (AntennaPattern.IsDirectional(_plan.BeamAngle, _plan.Orientation)) DrawWedge(dc, site, _plan.BeamAngle!.Value, _plan.Orientation!.Value, fg);
             var diamond = new StreamGeometry();
             using (var g = diamond.Open())
             {
@@ -672,10 +724,11 @@ public sealed class ObservatoryMapView : FrameworkElement
 
         var face = new Typeface("Segoe UI");
         double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
-        foreach (var (p, text, strong) in labels.Take(120))
+        foreach (var (anchor, text, strong, left) in labels.Take(120))
         {
             var ft = new FormattedText(text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, face, strong ? 12 : 10.5, new SolidColorBrush(fg), dpi);
             if (strong) ft.SetFontWeight(FontWeights.SemiBold);
+            var p = left ? new Point(anchor.X - ft.Width, anchor.Y) : anchor;
             dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(150, ground.R, ground.G, ground.B)), null, new Rect(p.X - 2, p.Y, ft.Width + 4, ft.Height));
             dc.DrawText(ft, p);
         }
@@ -756,8 +809,8 @@ public sealed class ObservatoryMapView : FrameworkElement
         if (any) dc.DrawRectangle(new SolidColorBrush(Color.FromArgb((byte)(IsDark ? 150 : 110), ground.R, ground.G, ground.B)), null, new Rect(0, 0, w, h));
     }
 
-    /// <summary>Screen position of every node that can be placed: by its own position, or next to a
-    /// placed partner on a small circle (the angle comes from the node number, so it stays put).</summary>
+    /// <summary>Screen position of every node that has a place on the map: the nodes with a known
+    /// position. A node without one, and every link to it, is left out of the drawing.</summary>
     private void Layout()
     {
         _screen.Clear();
@@ -768,30 +821,32 @@ public sealed class ObservatoryMapView : FrameworkElement
                 var (x, y) = _vp.ToScreen(n.Lat!.Value, n.Lon!.Value);
                 _screen[n.Id] = new Point(x, y);
             }
-        if (_screen.Count == 0)
+    }
+
+    /// <summary>The sector a directional antenna points into, as a wedge at its site: the beam width
+    /// around the main direction (compass degrees, north is up).</summary>
+    public static Geometry Wedge(Point at, double beamAngle, double orientation, double radius)
+    {
+        double half = Math.Clamp(beamAngle, 1, 359) / 2;
+        Point On(double compass) => new(at.X + Math.Sin(compass * Math.PI / 180) * radius, at.Y - Math.Cos(compass * Math.PI / 180) * radius);
+        var geo = new StreamGeometry();
+        using (var g = geo.Open())
         {
-            // Nobody has a position (no GPS, no map data): the links are still worth a picture. Our own
-            // node, or the best connected one, goes to the middle of the view and the others around it.
-            var seed = _graph.Nodes.Values.Where(n => n.Partners.Count > 0)
-                .OrderByDescending(n => n.IsOwn).ThenByDescending(n => n.Partners.Count).ThenBy(n => n.Id).FirstOrDefault();
-            if (seed != null) _screen[seed.Id] = new Point(ActualWidth / 2, ActualHeight / 2);
+            g.BeginFigure(at, true, true);
+            g.LineTo(On(orientation - half), true, false);
+            g.ArcTo(On(orientation + half), new Size(radius, radius), 0, beamAngle > 180, SweepDirection.Clockwise, true, false);
         }
-        for (int round = 0; round < 3; round++)
-        {
-            var placed = new List<(uint Id, Point P)>();
-            foreach (var n in _graph.Nodes.Values)
-            {
-                if (_screen.ContainsKey(n.Id) || n.Partners.Count == 0) continue;
-                uint anchor = n.Partners.Where(_screen.ContainsKey).OrderByDescending(id => _graph.Nodes[id].HasPosition)
-                    .ThenByDescending(id => _graph.Nodes[id].Partners.Count).ThenBy(id => id).FirstOrDefault();
-                if (anchor == 0) continue;
-                double angle = (n.Id * 2654435761u % 3600) / 3600.0 * 2 * Math.PI;
-                double radius = 26 + (n.Id % 3) * 9 - round * 4;
-                var a = _screen[anchor];
-                placed.Add((n.Id, new Point(a.X + Math.Cos(angle) * radius, a.Y + Math.Sin(angle) * radius)));
-            }
-            if (placed.Count == 0) break;
-            foreach (var (id, p) in placed) _screen[id] = p;
-        }
+        geo.Freeze();
+        return geo;
+    }
+
+    /// <summary>Radius of the wedge that shows where a directional antenna points, in pixels.</summary>
+    public const double WedgeRadius = 46;
+
+    private void DrawWedge(DrawingContext dc, Point at, double beamAngle, double orientation, Color c)
+    {
+        dc.DrawGeometry(new SolidColorBrush(Color.FromArgb(46, c.R, c.G, c.B)),
+            new Pen(new SolidColorBrush(Color.FromArgb(200, c.R, c.G, c.B)), 1.3) { LineJoin = PenLineJoin.Round },
+            Wedge(at, beamAngle, orientation, WedgeRadius));
     }
 }

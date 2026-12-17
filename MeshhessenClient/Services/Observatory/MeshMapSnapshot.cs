@@ -77,8 +77,11 @@ public sealed class MeshMapSnapshot
     }
 
     /// <summary>Answer of the map's antenna endpoint (<c>/api/nodes/!hex/antenna</c>):
-    /// <c>{"antenna":{"type","gain","height_m","placement","beam_angle","orientation"}}</c>. Null when
-    /// the answer holds no usable antenna. Values out of range are dropped, texts cleaned.</summary>
+    /// <c>{"antenna":{"type","gain","gain_dbi","height_m","placement","beam_angle","orientation"}}</c>.
+    /// The gain is a free text for gateways ("5 dBi") and also a number for nodes their owners entered
+    /// (<c>gain_dbi</c>). The direction of a directional antenna comes as a compass shorthand ("ne"),
+    /// as degrees or as a word; it is stored as degrees. Null when the answer holds no usable antenna.
+    /// Values out of range are dropped, texts cleaned.</summary>
     public static NodeAntenna? ParseAntenna(ReadOnlySpan<byte> json)
     {
         try
@@ -86,14 +89,18 @@ public sealed class MeshMapSnapshot
             using var doc = JsonDocument.Parse(json.ToArray(), new JsonDocumentOptions { MaxDepth = 8 });
             if (doc.RootElement.ValueKind != JsonValueKind.Object
                 || !doc.RootElement.TryGetProperty("antenna", out var a) || a.ValueKind != JsonValueKind.Object) return null;
-            double? gain = Number(a, "gain") ?? LeadingNumber(Text(a, "gain"));
+            double? gain = Number(a, "gain_dbi") ?? Number(a, "gain") ?? LeadingNumber(Text(a, "gain"));
+            double? beam = Number(a, "beam_angle") ?? LeadingNumber(Text(a, "beam_angle"));
+            double? orientation = Number(a, "orientation") is double deg
+                ? (double.IsInfinity(deg) ? (double?)null : ((deg % 360) + 360) % 360)
+                : AntennaPattern.ParseOrientation(Text(a, "orientation"));
             var antenna = new NodeAntenna(
                 Text(a, "type").ToLowerInvariant(),
                 gain is >= -10 and <= 30 ? gain : null,
                 Number(a, "height_m") is double h && h is >= 0 and <= 500 ? h : null,
                 Text(a, "placement"),
-                Number(a, "beam_angle") is double b && b is > 0 and <= 360 ? b : null,
-                Number(a, "orientation") is double o && o is >= 0 and <= 360 ? o : null);
+                beam is > 0 and <= 360 ? beam : null,
+                orientation);
             return antenna.IsEmpty ? null : antenna;
         }
         catch (JsonException) { return null; }

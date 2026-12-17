@@ -126,12 +126,60 @@ public class MeshMapSnapshotTests
         Assert.Equal(9, d!.GainDbi);
         Assert.Null(d.HeightM);                                       // nine kilometres above ground is no mast
         Assert.Equal(60, d.BeamAngle);
-        Assert.Null(d.Orientation);
+        Assert.Equal(5, d.Orientation);                               // degrees are taken once round the circle
 
         Assert.Null(A("{\"antenna\":{\"type\":null,\"gain\":null,\"height_m\":null,\"placement\":null}}"));   // nothing entered
         Assert.Null(A("{\"error\":\"Node nicht gefunden\"}"));
         Assert.Null(A("<html>"));
     }
+
+    [Fact]
+    public void TheDirectionOfADirectionalAntennaIsRead_AndTheGainAsANumberWhereTheMapGivesOne()
+    {
+        static NodeAntenna? A(string json) => MeshMapSnapshot.ParseAntenna(Encoding.UTF8.GetBytes(json));
+        // a gateway, as the map answers: the gain a free text, the direction one of sixteen shorthands
+        var gw = A("{\"node_id\":\"!abcdef12\",\"source\":\"gateway\",\"antenna\":{\"type\":\"richtantenne\",\"beam_angle\":90,\"orientation\":\"ne\",\"gain\":\"5 dBi\",\"height_m\":12,\"placement\":\"outdoor\"}}");
+        Assert.Equal(45, gw!.Orientation);
+        Assert.Equal(90, gw.BeamAngle);
+        Assert.Equal(5, gw.GainDbi);
+        Assert.True(gw.IsDirectional);
+        // a node its owner entered: the gain is there as a number too
+        var mesh = A("{\"source\":\"mesh\",\"antenna\":{\"type\":\"richtantenne\",\"beam_angle\":40,\"orientation\":\"ssw\",\"gain\":\"11.5 dBi\",\"gain_dbi\":11.5,\"height_m\":9,\"placement\":\"outdoor\"}}");
+        Assert.Equal(202.5, mesh!.Orientation);
+        Assert.Equal(11.5, mesh.GainDbi);
+        Assert.True(mesh.IsDirectional);
+        // without a direction it is not directional, whatever the type says
+        var blind = A("{\"antenna\":{\"type\":\"richtantenne\",\"beam_angle\":60,\"orientation\":\"irgendwo\",\"gain\":\"9 dBi\"}}");
+        Assert.Null(blind!.Orientation);
+        Assert.False(blind.IsDirectional);
+        Assert.False(A("{\"antenna\":{\"type\":\"rundstrahler\",\"gain\":\"5 dBi\",\"height_m\":8}}")!.IsDirectional);
+    }
+
+    [Theory]
+    [InlineData("n", 0.0)]
+    [InlineData("NNE", 22.5)]
+    [InlineData("nw", 315.0)]
+    [InlineData("NO", 45.0)]
+    [InlineData("o", 90.0)]
+    [InlineData("SSO", 157.5)]
+    [InlineData("Nord", 0.0)]
+    [InlineData("Süd-Ost", 135.0)]
+    [InlineData("Nord-Nordwest", 337.5)]
+    [InlineData("southwest", 225.0)]
+    [InlineData("90°", 90.0)]
+    [InlineData("ca. 135 Grad", 135.0)]
+    [InlineData("-45", 315.0)]
+    [InlineData("370", 10.0)]
+    [InlineData("22,5", 22.5)]
+    public void ADirectionIsUnderstood_AsShorthandWordOrDegrees(string text, double degrees) =>
+        Assert.Equal(degrees, AntennaPattern.ParseOrientation(text));
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    [InlineData("oben")]
+    [InlineData(null)]
+    public void WhatNamesNoDirection_IsNone(string? text) => Assert.Null(AntennaPattern.ParseOrientation(text));
 
     [Theory]
     [InlineData("")]

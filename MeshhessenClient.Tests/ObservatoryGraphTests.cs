@@ -309,6 +309,123 @@ public class ObservatoryGraphTests
         Assert.Contains(R1, f.Nodes);
     }
 
+    // ── nodes that carry the mesh ──
+
+    /// <summary>Two groups of five behind A and B. The short way between them runs over the hub H
+    /// (A–H–B), a long way round over four nodes (A–D1–D2–D3–D4–B). Nobody hangs on H alone.</summary>
+    private static MeshGraph TwoGroupsAndAHub(string? hubRole = "ROUTER", uint own = 0)
+    {
+        const uint a = 0x100, b = 0x200, h = 0x300;
+        var nodes = new List<GraphNodeInput> { Heard(a, name: "A"), Heard(b, name: "B"), Heard(h, hubRole, "Hub") };
+        var links = new List<GraphLinkInput> { Link(a, h), Link(h, b), Link(a, 0x401), Link(0x401, 0x402), Link(0x402, 0x403), Link(0x403, 0x404), Link(0x404, b) };
+        for (uint i = 1; i <= 4; i++) nodes.Add(Heard(0x400 + i, name: $"D{i}"));
+        for (uint i = 1; i <= 5; i++)
+        {
+            nodes.Add(Heard(0x110 + i, name: $"L{i}")); links.Add(Link(0x110 + i, a));
+            nodes.Add(Heard(0x210 + i, name: $"R{i}")); links.Add(Link(0x210 + i, b));
+        }
+        return MeshGraph.Build(own, nodes, links);
+    }
+
+    [Fact]
+    public void ANodeTheShortPathsRunOver_CarriesTheMesh_ThoughItsFailureCutsNobodyOff()
+    {
+        const uint hub = 0x300;
+        var g = TwoGroupsAndAHub(own: 0x111);                                       // we are L1
+        var s = GraphAnalysis.Analyze(g, hopLimit: 3);
+        Assert.DoesNotContain(s.Critical, c => c.Id == hub);                        // the long way round keeps everyone connected
+        Assert.Empty(GraphAnalysis.SimulateFailure(g, hub).Lost);
+
+        var loads = GraphAnalysis.Loads(g, s.Components, hopLimit: 3);
+        var load = loads.Single(l => l.Id == hub);
+        // without the hub these no longer meet within four links: every L with every R (50 ordered pairs), A with
+        // every R and B with every L (20), A with B (2), D1 with every R and D4 with every L (20)
+        Assert.Equal(92, load.PairsLost);
+        Assert.True(load.LoadBearing && load.Heavy && load.RouterRole);
+        Assert.InRange(load.Share, 0.3, 0.9);
+        Assert.Equal(hub, loads.Where(l => !s.Critical.Any(c => c.Id == l.Id)).First().Id);   // the heaviest node that is not critical anyway
+
+        // seen from our own node: nobody is cut off, but D4, B and the five behind B fall out of the hop limit
+        var fail = GraphAnalysis.SimulateFailure(g, hub, hopLimit: 3);
+        Assert.Empty(fail.Lost);
+        Assert.Equal(new uint[] { 0x200, 0x211, 0x212, 0x213, 0x214, 0x215, 0x404 }, fail.OutOfReach);
+        Assert.Equal(fail.OutOfReach, GraphAnalysis.SimulateFailures(g, new[] { hub }, hopLimit: 3).OutOfReach);
+        Assert.Empty(GraphAnalysis.SimulateFailure(g, hub).OutOfReach);             // no hop limit given: no statement
+
+        // with a hop limit that covers the long way round the hub carries nothing
+        Assert.Equal(0, GraphAnalysis.Loads(g, s.Components, hopLimit: 7).Single(l => l.Id == hub).PairsLost);
+    }
+
+    [Fact]
+    public void TheFailureOfOurOwnNode_IsSeenFromTheBestConnectedNodeThatStays()
+    {
+        var g = TwoGroupsAndAHub(own: 0x100);                                       // we are A, with the five L nodes behind us
+        var fail = GraphAnalysis.SimulateFailure(g, 0x100, hopLimit: 3);
+        Assert.Equal(0x200u, fail.Root);                                            // B: seven links, the most of all that stay
+        Assert.Equal(new uint[] { 0x111, 0x112, 0x113, 0x114, 0x115 }, fail.Lost);
+        // D1 was three links from B over the hub and us; now only the long way round is left, which is four: still within reach
+        Assert.Empty(fail.OutOfReach);
+        var both = GraphAnalysis.SimulateFailures(g, new uint[] { 0x100, 0x300 }, hopLimit: 3);   // we and the hub together
+        Assert.Equal(0x200u, both.Root);
+        Assert.Equal(fail.Lost, both.Lost);
+    }
+
+    [Fact]
+    public void RouterRolesAreAlwaysListed_AndAMutedHubCarriesNothing()
+    {
+        // a hub that does not relay: the short way does not exist, so nothing is lost with it and it is not listed
+        var muted = TwoGroupsAndAHub("CLIENT_MUTE");
+        Assert.DoesNotContain(GraphAnalysis.Loads(muted, GraphAnalysis.Analyze(muted).Components, 3), l => l.Id == 0x300);
+
+        // a router with a single link carries nothing and is listed all the same: its operator calls it infrastructure
+        var nodes = new List<GraphNodeInput> { Heard(Me), Heard(R1, "ROUTER_LATE"), Heard(X, "CLIENT_BASE") };
+        var g = MeshGraph.Build(Me, nodes, new[] { Link(Me, X, LinkSources.OwnReception), Link(X, R1) });
+        var small = GraphAnalysis.Loads(g, GraphAnalysis.Analyze(g).Components, 3);   // a group of three: too small for shares
+        var only = Assert.Single(small);
+        Assert.Equal((R1, 0L, true, false), (only.Id, only.PairsLost, only.RouterRole, only.LoadBearing));
+
+        Assert.All(new[] { "ROUTER", "Router", "ROUTER_LATE", "RouterLate", "REPEATER", "Repeater" }, r => Assert.True(MeshGraph.RoleIsRouter(r)));
+        Assert.All(new[] { "CLIENT", "CLIENT_BASE", "ClientBase", "CLIENT_MUTE", "TRACKER", "", null }, r => Assert.False(MeshGraph.RoleIsRouter(r)));
+        Assert.Equal(new[] { "Router Late", "Router Late", "Client Base", "Client Base", "Client Mute", "Router", "", "Irgendwas" },
+            new[] { "ROUTER_LATE", "RouterLate", "CLIENT_BASE", "ClientBase", "CLIENT_MUTE", "Router", null, "Irgendwas" }.Select(MeshGraph.RoleLabel));
+    }
+
+    [Fact]
+    public void Findings_NameTheNodesThatCarryTheMesh_WithTheirRole()
+    {
+        var g = TwoGroupsAndAHub("ROUTER");
+        var s = GraphAnalysis.Analyze(g, 3);
+        var loads = GraphAnalysis.Loads(g, s.Components, 3);
+        var list = ObservatoryFindings.Build(g, s, null, null, true, loads: loads);
+        var f = Assert.Single(list, f => f.TitleKey == "StrObsFindLoad" && f.Nodes.Contains(0x300u));
+        Assert.Equal(FindingSeverity.Warning, f.Severity);                           // more than a tenth of the connections
+        Assert.Equal("Hub", f.TitleArgs[0]);
+        Assert.Equal("StrObsFindLoadDetailRole", f.DetailKey);
+        Assert.Equal(new object[] { 3, "Router" }, f.DetailArgs);
+        Assert.True(list.Count(x => x.TitleKey == "StrObsFindLoad") <= ObservatoryFindings.MaxLoadListed);
+        Assert.DoesNotContain(ObservatoryFindings.Build(g, s, null, null, true), x => x.TitleKey == "StrObsFindLoad");   // not computed: not claimed
+        // computed with another hop limit: the finding names that one
+        var wide = ObservatoryFindings.Build(g, s, null, null, true, loads: GraphAnalysis.Loads(g, s.Components, 4), loadHopLimit: 4);
+        Assert.All(wide.Where(x => x.TitleKey == "StrObsFindLoad"), x => Assert.Equal(4, x.DetailArgs[0]));
+    }
+
+    [Fact]
+    public void Findings_OurOwnNodeWithoutAPosition_OffersToSetItsSite()
+    {
+        var links = new[] { Link(Me, R1, LinkSources.OwnReception), Link(Me, R2, LinkSources.OwnReception) };
+        var g = MeshGraph.Build(Me, new[] { Heard(R1), Heard(R2) }, links);
+        var f = Assert.Single(ObservatoryFindings.Build(g, GraphAnalysis.Analyze(g), null, null, true), f => f.TitleKey == "StrObsFindOwnNoPosition");
+        Assert.Equal(FindingSeverity.Warning, f.Severity);
+        Assert.Equal((FindingAction.SetSite, Me), (f.Action, f.ActionNode));
+        Assert.Equal(new object[] { 2 }, f.DetailArgs);
+
+        // with a position there is nothing to say; without a single link nothing is missing on the map
+        var placed = MeshGraph.Build(Me, new[] { Heard(R1), Heard(R2), new GraphNodeInput(Me, Lat: 50.1, Lon: 8.6, PrecisionBits: 32) }, links);
+        Assert.DoesNotContain(ObservatoryFindings.Build(placed, GraphAnalysis.Analyze(placed), null, null, true), x => x.TitleKey == "StrObsFindOwnNoPosition");
+        var alone = MeshGraph.Build(Me, new[] { Heard(R1) }, Array.Empty<GraphLinkInput>());
+        Assert.DoesNotContain(ObservatoryFindings.Build(alone, GraphAnalysis.Analyze(alone), null, null, true), x => x.TitleKey == "StrObsFindOwnNoPosition");
+    }
+
     [Fact]
     public void Findings_OurOwnNodeOnASingleNeighbour_IsNamedOnceAndAsAWarning()
     {

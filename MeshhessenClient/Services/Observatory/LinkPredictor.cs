@@ -65,6 +65,12 @@ public static class LinkPredictor
         return (score, d, loss);
     }
 
+    /// <summary>Gain of an antenna towards another point: the entered gain (or the reference where none
+    /// is known), less what a directional antenna loses away from its main direction.</summary>
+    public static double GainTowards(NodeAntenna? antenna, double lat, double lon, double toLat, double toLon) =>
+        (antenna?.GainDbi ?? ReferenceGainDbi)
+        - (antenna is { IsDirectional: true } ? AntennaPattern.LossDb(antenna.BeamAngle, antenna.Orientation, AntennaPattern.Bearing(lat, lon, toLat, toLon)) : 0);
+
     /// <summary>Largest correction in dB a node's own measurements may give its coverage beyond the site height.</summary>
     public const double MaxCalibrationDb = 12;
     /// <summary>Measured links with a usable position a node needs before its coverage is aligned with them.</summary>
@@ -108,7 +114,9 @@ public static class LinkPredictor
         double Median(double height)
         {
             var scores = partners.Select(p => Score(elev, n.Lat!.Value, n.Lon!.Value, height, p.Lat!.Value, p.Lon!.Value,
-                p.Antenna?.HeightM ?? DefaultHeightM, n.Antenna?.GainDbi ?? ReferenceGainDbi, p.Antenna?.GainDbi ?? ReferenceGainDbi).Score).OrderBy(s => s).ToList();
+                p.Antenna?.HeightM ?? DefaultHeightM,
+                GainTowards(n.Antenna, n.Lat.Value, n.Lon.Value, p.Lat.Value, p.Lon.Value),
+                GainTowards(p.Antenna, p.Lat.Value, p.Lon.Value, n.Lat.Value, n.Lon.Value)).Score).OrderBy(s => s).ToList();
             return scores[(scores.Count - 1) / 2];
         }
         double height = baseHeight, median = Median(baseHeight);
@@ -125,9 +133,10 @@ public static class LinkPredictor
     }
 
     /// <summary>Links from a site to every node of the graph that has a position, best first. A node's
-    /// own antenna height and gain are used where the map knows them.</summary>
+    /// own antenna height, gain and direction are used where the map knows them; the site's antenna may
+    /// be directional as well (<paramref name="beamAngle"/>, <paramref name="orientation"/>).</summary>
     public static List<PredictedLink> Predict(MeshGraph g, Func<double, double, double?>? elev,
-        double lat, double lon, double heightM, double gainDbi, uint exclude = 0)
+        double lat, double lon, double heightM, double gainDbi, uint exclude = 0, double? beamAngle = null, double? orientation = null)
     {
         var list = new List<PredictedLink>();
         foreach (var n in g.Nodes.Values)
@@ -135,7 +144,9 @@ public static class LinkPredictor
             if (!n.HasPosition || n.Id == exclude) continue;
             if (TriangulationService.HaversineKm(lat, lon, n.Lat!.Value, n.Lon!.Value) > MaxRangeKm) continue;
             var (score, d, loss) = Score(elev, lat, lon, heightM, n.Lat.Value, n.Lon.Value,
-                n.Antenna?.HeightM ?? DefaultHeightM, gainDbi, n.Antenna?.GainDbi ?? ReferenceGainDbi);
+                n.Antenna?.HeightM ?? DefaultHeightM,
+                gainDbi - AntennaPattern.LossDb(beamAngle, orientation, AntennaPattern.Bearing(lat, lon, n.Lat.Value, n.Lon.Value)),
+                GainTowards(n.Antenna, n.Lat.Value, n.Lon.Value, lat, lon));
             list.Add(new PredictedLink(n.Id, d, loss, score, Classify(score), (n.PositionUncertaintyM ?? 0) > CoarsePositionM));
         }
         return list.OrderBy(l => l.Score).ToList();
@@ -143,8 +154,11 @@ public static class LinkPredictor
 }
 
 /// <summary>A site whose coverage is computed. <paramref name="ScoreOffset"/> = what the node demonstrably
-/// does better than the model assumes (see <see cref="LinkPredictor.CalibrationOffset"/>).</summary>
-public sealed record CoverageSite(double Lat, double Lon, double HeightM, double GainDbi, double ScoreOffset = 0);
+/// does better than the model assumes (see <see cref="LinkPredictor.Calibrate"/>). A directional antenna
+/// is given by its beam width and the compass bearing of its main lobe (see <see cref="AntennaPattern"/>);
+/// <paramref name="GainDbi"/> is then the gain in that direction.</summary>
+public sealed record CoverageSite(double Lat, double Lon, double HeightM, double GainDbi, double ScoreOffset = 0,
+    double? BeamAngle = null, double? Orientation = null);
 
 /// <summary>Computed coverage of one or several sites: a square grid in Web-Mercator world pixels (at
 /// <see cref="Zoom"/>). <see cref="Scores"/> holds the best score of each cell over all sites
@@ -204,7 +218,8 @@ public static class CoverageCalculator
                 foreach (var s in sites)
                 {
                     if (TriangulationService.HaversineKm(s.Lat, s.Lon, clat, clon) > radiusKm) continue;
-                    var (score, _, _) = LinkPredictor.Score(elev, s.Lat, s.Lon, s.HeightM, clat, clon, receiverHeightM, s.GainDbi);
+                    double gain = s.GainDbi - AntennaPattern.LossDb(s.BeamAngle, s.Orientation, AntennaPattern.Bearing(s.Lat, s.Lon, clat, clon));
+                    var (score, _, _) = LinkPredictor.Score(elev, s.Lat, s.Lon, s.HeightM, clat, clon, receiverHeightM, gain);
                     best = Math.Min(best, score - s.ScoreOffset);
                 }
                 scores[j * size + i] = (float)best;
@@ -223,8 +238,10 @@ public static class CoverageCalculator
     }
 }
 
-/// <summary>A node that does not exist yet.</summary>
-public sealed record PlannedNode(double Lat, double Lon, double HeightM, double GainDbi, string Role);
+/// <summary>A node that does not exist yet. With a beam width and a main direction its antenna is
+/// directional, and <paramref name="GainDbi"/> is the gain in that direction.</summary>
+public sealed record PlannedNode(double Lat, double Lon, double HeightM, double GainDbi, string Role,
+    double? BeamAngle = null, double? Orientation = null);
 
 /// <summary>What a planned node would change, by the model. <paramref name="Links"/> = every computed
 /// link; only the plausible ones are added to the graph for the comparison.</summary>
@@ -241,7 +258,8 @@ public static class MeshPlanner
         PlannedNode plan, Func<double, double, double?>? elev, int hopLimit, DateTime nowUtc)
     {
         var before = MeshGraph.Build(ownNodeId, nodes, links);
-        var predicted = LinkPredictor.Predict(before, elev, plan.Lat, plan.Lon, plan.HeightM, plan.GainDbi);
+        var predicted = LinkPredictor.Predict(before, elev, plan.Lat, plan.Lon, plan.HeightM, plan.GainDbi,
+            beamAngle: plan.BeamAngle, orientation: plan.Orientation);
 
         var nodes2 = nodes.Append(new GraphNodeInput(PlannedNodeId, "Planung", "PLAN", plan.Role, plan.Lat, plan.Lon, 32)).ToList();
         var links2 = links.ToList();

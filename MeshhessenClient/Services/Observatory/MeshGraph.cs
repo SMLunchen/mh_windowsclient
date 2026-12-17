@@ -38,10 +38,14 @@ public static class LinkSourcesInfo
 
 /// <summary>Antenna of a node as its operator entered it at the community map (today: MQTT gateways,
 /// where the fields are mandatory). <paramref name="Type"/> is the map's own word, e.g. "rundstrahler"
-/// or "richtantenne".</summary>
+/// or "richtantenne". <paramref name="BeamAngle"/> and <paramref name="Orientation"/> (compass degrees of
+/// the main lobe) are only filled for a directional antenna.</summary>
 public sealed record NodeAntenna(string Type, double? GainDbi, double? HeightM, string Placement, double? BeamAngle, double? Orientation)
 {
     public bool IsEmpty => string.IsNullOrEmpty(Type) && GainDbi == null && HeightM == null && string.IsNullOrEmpty(Placement);
+    /// <summary>A directional antenna whose beam width and main direction are known: only then can its
+    /// pattern be computed. Without them it counts as radiating all around.</summary>
+    public bool IsDirectional => AntennaPattern.IsDirectional(BeamAngle, Orientation);
 }
 
 /// <summary>What is known about a node before the graph is built. Several inputs for one node are merged:
@@ -172,6 +176,24 @@ public sealed class MeshGraph
         string r = role.Replace("_", string.Empty).Trim();
         return !r.Equals("ClientMute", StringComparison.OrdinalIgnoreCase);
     }
+
+    private static string RoleKey(string? role) => (role ?? string.Empty).Replace("_", string.Empty).Trim().ToUpperInvariant();
+
+    /// <summary>The operator set the node up as infrastructure that always relays: ROUTER and ROUTER_LATE
+    /// never cancel a rebroadcast (firmware, FloodingRouter::roleAllowsCancelingDupe), every other role
+    /// drops its own when it hears another station relay the packet first. REPEATER is the same idea in
+    /// older firmware. CLIENT_BASE does it for its favourites only and is not counted here.</summary>
+    public static bool RoleIsRouter(string? role) => RoleKey(role) is "ROUTER" or "ROUTERLATE" or "REPEATER" or "ROUTERCLIENT";
+
+    /// <summary>A role as a readable word, whatever spelling it arrived in ("ROUTER_LATE", "RouterLate").</summary>
+    public static string RoleLabel(string? role) => RoleKey(role) switch
+    {
+        "" => string.Empty,
+        "CLIENT" => "Client", "CLIENTMUTE" => "Client Mute", "CLIENTBASE" => "Client Base", "CLIENTHIDDEN" => "Client Hidden",
+        "ROUTER" => "Router", "ROUTERLATE" => "Router Late", "ROUTERCLIENT" => "Router Client", "REPEATER" => "Repeater",
+        "TRACKER" => "Tracker", "SENSOR" => "Sensor", "TAK" => "TAK", "TAKTRACKER" => "TAK Tracker", "LOSTANDFOUND" => "Lost and Found",
+        _ => role!.Trim(),
+    };
 
     public static MeshGraph Build(uint ownNodeId, IEnumerable<GraphNodeInput> nodes, IEnumerable<GraphLinkInput> links)
     {

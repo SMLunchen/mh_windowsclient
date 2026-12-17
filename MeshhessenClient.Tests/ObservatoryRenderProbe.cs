@@ -121,25 +121,96 @@ public class ObservatoryRenderProbe
     }
 
     [Fact]
-    public void AMeshWithoutAnyPositionIsStillDrawn_AroundTheMiddleOfTheView()
+    public void ANodeWithoutAPositionHasNoPlaceOnTheMap_NotEvenNextToItsPartner()
     {
-        // no GPS on our node, no map data: three links and not one position
-        GraphNodeInput N(uint id) => new(id, $"Node {id}", $"N{id}", HeardOverRf: true, LastHeardUtc: T0);
+        // our own node has a position, the two nodes it hears have none
         GraphLinkInput L(uint o, uint n) => new(o, n, 2f, LinkSources.OwnReception, T0.AddHours(-2), T0.AddHours(-1));
-        var g = MeshGraph.Build(1, new[] { N(1), N(2), N(3), N(4) }, new[] { L(1, 2), L(1, 3), L(3, 4) });
-        Assert.DoesNotContain(g.Nodes.Values, n => n.HasPosition);
-        var (px, w, h) = Render(g);
-        Assert.True(Count(px, 0x20, 0xC9, 0x97) > 20, "our own node, as a ring in the accent colour");
-        Assert.True(Count(px, 0x58, 0xA6, 0xFF) > 30, "the nodes heard over the radio, as rings around it");
-        // our own node sits in the middle
-        bool nearMiddle = false;
-        for (int dy = -12; dy <= 12 && !nearMiddle; dy++)
-            for (int dx = -12; dx <= 12; dx++)
+        var g = MeshGraph.Build(1, new[]
+        {
+            new GraphNodeInput(1, "Mein Node", "ICH", Lat: 50.1, Lon: 8.6, PrecisionBits: 32),
+            new GraphNodeInput(2, "Ohne Position", "OHNE", HeardOverRf: true, LastHeardUtc: T0),
+            new GraphNodeInput(3, "Auch ohne", "AUCH", HeardOverRf: true, LastHeardUtc: T0),
+        }, new[] { L(1, 2), L(1, 3) });
+        var (px, _, _) = Render(g);
+        Assert.True(Count(px, 0x20, 0xC9, 0x97) > 60, "our own node, in the accent colour");
+        Assert.Equal(0, Count(px, 0x58, 0xA6, 0xFF));                              // no dot or ring for the two, and no link to them
+
+        // a mesh in which nobody has a position leaves the map empty
+        GraphNodeInput N(uint id) => new(id, $"Node {id}", $"N{id}", HeardOverRf: true, LastHeardUtc: T0);
+        var none = MeshGraph.Build(1, new[] { N(1), N(2), N(3) }, new[] { L(1, 2), L(1, 3) });
+        Assert.DoesNotContain(none.Nodes.Values, n => n.HasPosition);
+        var (empty, _, _) = Render(none);
+        Assert.Equal(0, Count(empty, 0x20, 0xC9, 0x97) + Count(empty, 0x58, 0xA6, 0xFF));
+    }
+
+    [Fact]
+    public void TheLayerMarksNodesThatCarryTheMesh_AndAFailurePaintsWhoFallsOutOfTheHopLimit()
+    {
+        var g = Sample();
+        int Violet(byte[] px) => Count(px, 0xB1, 0x97, 0xFC);
+        var loads = new[] { new NodeLoad(3, 40, 400, RouterRole: true) };                // node 3 carries a tenth
+        var (plain, _, _) = Render(g, v => v.ShowSpof = true);
+        var (marked, _, _) = Render(g, v => { v.SetLoads(loads); v.ShowSpof = true; });
+        Assert.Equal(0, Violet(plain));
+        Assert.True(Violet(marked) > 60, $"a ring around the node that carries: {Violet(marked)} pixels");
+        var (topology, _, _) = Render(g, v => v.SetLoads(loads));
+        Assert.Equal(0, Violet(topology));                                               // only the layer of the critical infrastructure shows it
+
+        // failure simulation: the node that keeps a path beyond the hop limit turns yellow
+        int Yellow(byte[] px) => Count(px, 0xFF, 0xC1, 0x07);
+        var (before, _, _) = Render(g, v => v.ShowFailure(new uint[] { 2 }, new uint[] { 4, 5 }));
+        var (after, _, _) = Render(g, v => v.ShowFailure(new uint[] { 2 }, new uint[] { 4, 5 }, new uint[] { 3 }));
+        Assert.True(Yellow(after) > Yellow(before) + 40, $"yellow: {Yellow(after)} against {Yellow(before)}");
+    }
+
+    [Fact]
+    public void ADirectionalAntennaShowsWhereItPoints()
+    {
+        MeshGraph G(NodeAntenna? antenna) => MeshGraph.Build(1, new[]
+        {
+            new GraphNodeInput(1, "Mein Node", "ICH", Lat: 50.10, Lon: 8.60, PrecisionBits: 32),
+            new GraphNodeInput(2, "Richtfunk", "RIFU", Lat: 50.20, Lon: 8.80, PrecisionBits: 32, HeardOverRf: true, LastHeardUtc: T0),
+            new GraphNodeInput(2, Lat: 50.20, Lon: 8.80, PrecisionBits: 32, External: true, Antenna: antenna),
+        }, new[] { new GraphLinkInput(1, 2, 2f, LinkSources.OwnReception, T0.AddHours(-2), T0.AddHours(-1)) });
+        var east = new NodeAntenna("richtantenne", 10, 12, "outdoor", 60, 90);
+        var (plain, _, _) = Render(G(new NodeAntenna("rundstrahler", 5, 12, "outdoor", null, null)));
+        var (aimed, _, _) = Render(G(east));
+        Assert.True(Count(aimed, 0x58, 0xA6, 0xFF) > Count(plain, 0x58, 0xA6, 0xFF) + 6, "a stroke out of the dot, in the node's colour");
+
+        // selected: the sector as a faint wedge, east of the node and not west of it
+        var (px, w, h) = Render(G(east), v => v.Select(2));
+        int nx = 0, ny = 0, hits = 0;
+        var (dots, _, _) = Render(G(east));
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
             {
-                int i = ((h / 2 + dy) * w + w / 2 + dx) * 4;
-                if (Math.Abs(px[i + 2] - 0x20) < 14 && Math.Abs(px[i + 1] - 0xC9) < 14 && Math.Abs(px[i] - 0x97) < 14) { nearMiddle = true; break; }
+                int i = (y * w + x) * 4;
+                if (Math.Abs(dots[i + 2] - 0x58) <= 12 && Math.Abs(dots[i + 1] - 0xA6) <= 12 && Math.Abs(dots[i] - 0xFF) <= 12) { nx += x; ny += y; hits++; }
             }
-        Assert.True(nearMiddle, "accent colour around the middle of the view");
+        Assert.True(hits > 0);
+        nx /= hits; ny /= hits;                                                    // about where the node is drawn
+        int Light(int x0, int x1)
+        {
+            int n = 0;
+            for (int y = Math.Max(0, ny - 30); y < Math.Min(h, ny + 30); y++)
+                for (int x = Math.Max(0, x0); x < Math.Min(w, x1); x++)
+                {
+                    int i = (y * w + x) * 4;
+                    if (px[i + 2] is > 40 and < 70 && px[i + 1] is > 44 and < 74 && px[i] is > 50 and < 80) n++;
+                }
+            return n;
+        }
+        int eastSide = Light(nx + 14, nx + 44), westSide = Light(nx - 44, nx - 14);
+        Assert.True(eastSide > 250 && eastSide > 4 * (westSide + 10), $"wedge: {eastSide} pixels east, {westSide} west");
+
+        WpfTestApp.Run(() =>
+        {
+            var b = ObservatoryMapView.Wedge(new Point(100, 100), 60, 90, 40).Bounds;      // 60° wide, towards the east
+            Assert.InRange(b.Left, 99.5, 100.5); Assert.InRange(b.Right, 139.5, 140.5);
+            Assert.InRange(b.Top, 79.5, 80.5);   Assert.InRange(b.Bottom, 119.5, 120.5);
+            var n = ObservatoryMapView.Wedge(new Point(100, 100), 90, 0, 40).Bounds;       // north is up
+            Assert.InRange(n.Top, 59.5, 60.5); Assert.InRange(n.Bottom, 99.5, 100.5);
+        });
     }
 
     [Fact]

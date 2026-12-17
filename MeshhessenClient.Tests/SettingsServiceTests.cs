@@ -232,6 +232,13 @@ public class SettingsServiceTests
         Assert.False(loaded.ObservatoryOnlineSource);
         Assert.Equal(7, loaded.ObservatoryWindowDays);
 
+        // the hop limit of the computation: the firmware's default unless chosen, 3 to 7
+        Assert.Equal(3, new AppSettings().ObservatoryHopLimit);
+        SettingsService.Save(new AppSettings { ObservatoryHopLimit = 5 });
+        Assert.Equal(5, SettingsService.Load().ObservatoryHopLimit);
+        SettingsService.Save(new AppSettings { ObservatoryHopLimit = 9 });           // not a hop limit the window offers
+        Assert.Equal(3, SettingsService.Load().ObservatoryHopLimit);
+
         SettingsService.Save(new AppSettings());
     }
 }

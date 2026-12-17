@@ -86,17 +86,18 @@ public sealed class MeshMapImportService : IDisposable
     public static readonly TimeSpan AntennaMaxAge = TimeSpan.FromDays(7);
     public const int MaxAntennaRequestsPerRun = 40;
 
-    /// <summary>Asks the map for the antenna of each gateway it has none for yet (one small request per
-    /// gateway, there is no list endpoint). 404 = the map has no entry; that is remembered too, so the
-    /// same gateway is not asked again before <see cref="AntennaMaxAge"/>. Any other failure ends the
-    /// run: a server in trouble is left alone.</summary>
+    /// <summary>Asks the map for the antenna of each node it has none for yet: the gateways, where the
+    /// entry is mandatory, and the nodes that take part in a link, whose owners may have entered one
+    /// (one small request per node, there is no list endpoint). 404 = the map has no entry; that is
+    /// remembered too, so the same node is not asked again before <see cref="AntennaMaxAge"/>. Any other
+    /// failure ends the run: a server in trouble is left alone.</summary>
     private async Task FetchAntennasAsync(DateTime now, CancellationToken ct)
     {
         try
         {
             string root = new Uri(_url).GetLeftPart(UriPartial.Authority);
             int found = 0, asked = 0;
-            foreach (uint id in _db.GetGatewaysNeedingAntenna(SourceId, now - AntennaMaxAge, MaxAntennaRequestsPerRun))
+            foreach (uint id in _db.GetNodesNeedingAntenna(SourceId, now - AntennaMaxAge, MaxAntennaRequestsPerRun))
             {
                 using var resp = await _http.GetAsync($"{root}/api/nodes/!{id:x8}/antenna", ct).ConfigureAwait(false);
                 asked++;
@@ -108,7 +109,7 @@ public sealed class MeshMapImportService : IDisposable
                 _db.StoreAntenna(SourceId, id, antenna, now);
                 if (antenna != null) found++;
             }
-            if (asked > 0) Logger.Info($"[Observatory] antennas: asked for {asked} gateways, {found} with an entry");
+            if (asked > 0) Logger.Info($"[Observatory] antennas: asked for {asked} nodes, {found} with an entry");
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

@@ -133,11 +133,12 @@ public class ObservatoryStoreTests : IDisposable
     private sealed class FakeHandler : HttpMessageHandler
     {
         public Func<HttpRequestMessage, HttpResponseMessage> Respond = _ => new HttpResponseMessage(HttpStatusCode.OK);
+        /// <summary>Downloads of the node file; the small antenna requests that follow one are not counted.</summary>
         public int Calls;
         public string? UserAgent;
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
-            Calls++;
+            if (request.RequestUri!.AbsolutePath.EndsWith("/nodes.json")) Calls++;
             UserAgent = request.Headers.UserAgent.ToString();
             return Task.FromResult(Respond(request));
         }
@@ -215,6 +216,67 @@ public class ObservatoryStoreTests : IDisposable
         await svc.FetchAsync(force: true, nowUtc: _now.AddDays(8));   // … until the entries are a week old
         Assert.Equal(4, asked.Count);
         Assert.Equal(14, _db.GetObservatoryInputs(30, true, _now.AddDays(8)).Nodes.Single(n => n.Id == A).Antenna!.HeightM);
+    }
+
+    [Fact]
+    public async Task AntennasAreAlsoAskedForNodesThatTakePartInALink_TheGatewaysFirst()
+    {
+        // A is a gateway that heard B; C is on the map without any link
+        long t = Unix(_now.AddHours(-1));
+        string file = "{" +
+            $"\"{A}\":{{\"longName\":\"Gateway Alpha\",\"latitude\":501000000,\"longitude\":86000000,\"precision\":32,\"lastMapReport\":{t}," +
+                $"\"neighbors\":{{\"{B}\":{{\"snr\":-4,\"src\":\"gw\",\"updated\":{t}}}}}}}," +
+            $"\"{B}\":{{\"longName\":\"Bravo\",\"latitude\":502000000,\"longitude\":87000000}}," +
+            $"\"{C}\":{{\"longName\":\"Abseits\",\"latitude\":503000000,\"longitude\":88000000}}}}";
+        var asked = new List<string>();
+        var handler = new FakeHandler
+        {
+            Respond = req =>
+            {
+                string path = req.RequestUri!.AbsolutePath;
+                if (path.EndsWith("/nodes.json")) return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(file) };
+                asked.Add(path);
+                return path.Contains($"{B:x8}")
+                    ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(
+                        "{\"source\":\"mesh\",\"antenna\":{\"type\":\"richtantenne\",\"beam_angle\":40,\"orientation\":\"sw\",\"gain\":\"11 dBi\",\"gain_dbi\":11,\"height_m\":9,\"placement\":\"outdoor\"}}") }
+                    : new HttpResponseMessage(HttpStatusCode.NotFound) { Content = new StringContent("{\"error\":\"Node nicht gefunden oder nicht aktiv\"}") };
+            },
+        };
+        using var svc = new MeshMapImportService(_db, handler);
+        Assert.True((await svc.FetchAsync(nowUtc: _now)).Ok);
+        Assert.Equal(new[] { $"/api/nodes/!{A:x8}/antenna", $"/api/nodes/!{B:x8}/antenna" }, asked);       // the gateway first; the node without a link not at all
+
+        var bravo = _db.GetObservatoryInputs(7, true, _now).Nodes.Single(n => n.Id == B && n.External);
+        Assert.False(bravo.IsGateway);
+        Assert.Equal(new NodeAntenna("richtantenne", 11, 9, "outdoor", 40, 225), bravo.Antenna);          // the direction as degrees
+        Assert.True(bravo.Antenna!.IsDirectional);
+        Assert.Empty(_db.GetNodesNeedingAntenna(MeshMapImportService.SourceId, _now.AddDays(-7), 40));
+
+        // a directional antenna stored without its direction (an earlier version could not read it) is asked for again at once
+        _db.StoreAntenna(MeshMapImportService.SourceId, B, new NodeAntenna("richtantenne", 11, 9, "outdoor", 40, null), _now);
+        Assert.Equal(new[] { B }, _db.GetNodesNeedingAntenna(MeshMapImportService.SourceId, _now.AddDays(-7), 40));
+    }
+
+    [Fact]
+    public void SwitchingTheSourceOffHidesItsData_OnlyDeletingRemovesIt()
+    {
+        Assert.False(_db.HasExternalData(MeshMapImportService.SourceId));
+        _db.StoreMapSnapshot(MeshMapImportService.SourceId, Snap(File1(_now.AddHours(-1))), _now);
+        Assert.True(_db.HasExternalData(MeshMapImportService.SourceId));
+
+        // off: the query leaves the map's nodes and links out, and still says that something is stored
+        var hidden = _db.GetObservatoryInputs(7, includeExternal: false, _now);
+        Assert.DoesNotContain(hidden.Nodes, n => n.External);
+        Assert.Empty(hidden.Links);
+        Assert.NotNull(hidden.LastImportUtc);
+        // on again: everything is back, nothing was lost in between
+        var shown = _db.GetObservatoryInputs(7, includeExternal: true, _now);
+        Assert.Equal(2, shown.Nodes.Count(n => n.External));
+        Assert.Single(shown.Links);
+
+        _db.ClearExternalData(MeshMapImportService.SourceId);
+        Assert.False(_db.HasExternalData(MeshMapImportService.SourceId));
+        Assert.Null(_db.GetObservatoryInputs(7, true, _now).LastImportUtc);
     }
 
     [Fact]

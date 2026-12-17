@@ -7,7 +7,9 @@ namespace MeshhessenClient;
 /// <summary>
 /// Mesh Observatory: the window behind the Mesh Health block of the header, and the optional online
 /// source. The online source is off until the user switches it on in the window, and the first switch
-/// asks: it covers Hesse only, and the user should know what is loaded from where.
+/// asks: it covers Hesse only, and the user should know what is loaded from where. Switching it off
+/// stops the downloads and leaves the stored data out of the picture; it deletes nothing. Deleting is a
+/// button of its own.
 /// </summary>
 public partial class MainWindow
 {
@@ -34,11 +36,19 @@ public partial class MainWindow
                 () => { try { return CreateRasterTileSource(); } catch { return null; } },
                 _currentSettings.ObservatoryWindowDays, _currentSettings.ObservatoryOnlineSource,
                 openNodeInfo:   id => WithKnownNode(id, ShowNodeInfoDialog),
-                openTraceroute: OpenObservatoryTraceroute) { Owner = this };
+                openTraceroute: OpenObservatoryTraceroute,
+                requestPosition: RequestObservatoryPosition,
+                hopLimit: _currentSettings.ObservatoryHopLimit) { Owner = this };
             win.Closed += (_, _) => { if (ReferenceEquals(_observatoryWindow, win)) _observatoryWindow = null; };
             win.Closing += (_, _) => Activate();          // an owned window that closes must hand the focus back (#53)
             win.OnlineToggleRequested += on => _ = SetObservatoryOnlineAsync(on);
             win.FetchRequested += () => _ = FetchMapFileAsync(force: true);
+            win.ClearStoredRequested += ClearObservatoryMapData;
+            win.HopLimitChanged += hops =>
+            {
+                _currentSettings = _currentSettings with { ObservatoryHopLimit = hops };
+                try { Services.SettingsService.Save(_currentSettings); } catch { /* the choice still holds for this session */ }
+            };
             win.WindowDaysChanged += days =>
             {
                 _currentSettings = _currentSettings with { ObservatoryWindowDays = days };
@@ -76,6 +86,17 @@ public partial class MainWindow
             node = new Models.NodeInfo { NodeId = id, Id = $"!{id:x8}", Name = name, LongName = name, ShortName = shortName };
         }
         OpenTracerouteForNode(node);
+    }
+
+    /// <summary>Asks a node for its position on behalf of the observatory: one packet, on the user's
+    /// click. The node number is enough, so it also works for a node the device no longer lists.
+    /// False = nothing was sent.</summary>
+    private bool RequestObservatoryPosition(uint id)
+    {
+        if (id == 0 || id == _myNodeId || _connectionService?.IsConnected != true) return false;
+        string name = _allNodes.FirstOrDefault(n => n.NodeId == id)?.Name ?? $"!{id:x8}";
+        SendInfoRequest(id, name, "Position", Loc("StrReqPosition"));
+        return true;
     }
 
     private ObservatoryContext BuildObservatoryContext()
@@ -126,11 +147,18 @@ public partial class MainWindow
     private async Task SetObservatoryOnlineAsync(bool on)
     {
         if (_db == null || on == _currentSettings.ObservatoryOnlineSource) return;
+        // Asked the first time only, and again after the stored data was deleted: with data in the store
+        // the user has agreed before, and the switch just shows it again.
+        bool known = false;
         if (on)
         {
-            var answer = MessageBox.Show(_observatoryWindow ?? (Window)this, Loc("StrObsOnlineConfirmText"), Loc("StrObsOnlineConfirmTitle"),
-                MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
-            if (answer != MessageBoxResult.Yes) return;
+            try { known = _db.HasExternalData(MeshMapImportService.SourceId); } catch { /* then ask */ }
+            if (!known)
+            {
+                var answer = MessageBox.Show(_observatoryWindow ?? (Window)this, Loc("StrObsOnlineConfirmText"), Loc("StrObsOnlineConfirmTitle"),
+                    MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
+                if (answer != MessageBoxResult.Yes) return;
+            }
         }
 
         _currentSettings = _currentSettings with { ObservatoryOnlineSource = on };
@@ -141,19 +169,28 @@ public partial class MainWindow
         {
             StartMapImportTimer();
             _observatoryWindow?.SetOnlineState(true, null);
-            await FetchMapFileAsync(force: true);
+            // what is stored is shown at once; a download follows unless one was made a moment ago
+            await FetchMapFileAsync(force: !known);
             return;
         }
 
+        // Off: no more downloads. The stored data stays where it is and is left out of the picture.
         _mapImportTimer?.Stop();
         _mapImportTimer = null;
-        var delete = MessageBox.Show(_observatoryWindow ?? (Window)this, Loc("StrObsOnlineOffText"), Loc("StrObsOnlineOffTitle"),
-            MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
-        if (delete == MessageBoxResult.Yes)
-        {
-            try { _db.ClearExternalData(MeshMapImportService.SourceId); }
-            catch (Exception ex) { Services.Logger.Warn($"[Observatory] stored map data not removed: {ex.Message}"); }
-        }
         _observatoryWindow?.SetOnlineState(false, null);
+    }
+
+    /// <summary>Deletes what the online source delivered, on the user's request and after asking. Only
+    /// offered while the source is off; the client's own records are not touched.</summary>
+    private void ClearObservatoryMapData()
+    {
+        if (_db == null || _currentSettings.ObservatoryOnlineSource) return;
+        var answer = MessageBox.Show(_observatoryWindow ?? (Window)this, Loc("StrObsClearMapText"), Loc("StrObsClearMapTitle"),
+            MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
+        if (answer != MessageBoxResult.Yes) return;
+        try { _db.ClearExternalData(MeshMapImportService.SourceId); }
+        catch (Exception ex) { Services.Logger.Warn($"[Observatory] stored map data not removed: {ex.Message}"); }
+        _mapImport = null;                                  // its last result belongs to the deleted data
+        _observatoryWindow?.MapDataCleared();
     }
 }

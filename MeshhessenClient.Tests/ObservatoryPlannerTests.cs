@@ -87,6 +87,83 @@ public class ObservatoryPlannerTests
     }
 
     [Fact]
+    public void ADirectionalAntennaLosesAwayFromItsMainDirection_UpToTheFrontToBackRatio()
+    {
+        Assert.Equal(0, AntennaPattern.LossDb(60, 90, 90));                       // in the main direction
+        Assert.Equal(3, AntennaPattern.LossDb(60, 90, 120), 6);                   // half the beam width off: 3 dB, by definition
+        Assert.Equal(3, AntennaPattern.LossDb(60, 90, 60), 6);
+        Assert.Equal(12, AntennaPattern.LossDb(60, 90, 150), 6);                  // one beam width off
+        Assert.Equal(AntennaPattern.FrontToBackDb, AntennaPattern.LossDb(60, 90, 270));   // the back
+        Assert.Equal(3, AntennaPattern.LossDb(40, 350, 10), 6);                   // across north
+        Assert.Equal(0, AntennaPattern.LossDb(null, 90, 270));                    // no beam width: all around
+        Assert.Equal(0, AntennaPattern.LossDb(60, null, 270));                    // direction not known: all around
+        Assert.Equal(0, AntennaPattern.LossDb(360, 90, 270));                     // a full circle is no direction
+
+        Assert.Equal(0, AntennaPattern.Bearing(Lat, Lon, Lat + 0.1, Lon), 6);
+        Assert.InRange(AntennaPattern.Bearing(Lat, Lon, Lat, Lon + 0.1), 89.9, 90.1);
+        Assert.Equal(180, AntennaPattern.Bearing(Lat, Lon, Lat - 0.1, Lon), 6);
+        Assert.InRange(AntennaPattern.Bearing(Lat, Lon, Lat, Lon - 0.1), 269.9, 270.1);
+        Assert.Equal(new[] { 0, 1, 8, 15, 0 }, new[] { 0.0, 22.5, 180, 337.5, 350 }.Select(AntennaPattern.CompassPoint));
+
+        // the gain of a node towards another point: what was entered, less the pattern
+        Assert.Equal(LinkPredictor.ReferenceGainDbi, LinkPredictor.GainTowards(null, Lat, Lon, Lat, Lon + 1));
+        var omni = new NodeAntenna("rundstrahler", 6, 12, "outdoor", null, null);
+        Assert.Equal(6, LinkPredictor.GainTowards(omni, Lat, Lon, Lat - 1, Lon));
+        var yagi = new NodeAntenna("richtantenne", 12, 12, "outdoor", 30, 0);     // points north
+        Assert.Equal(12, LinkPredictor.GainTowards(yagi, Lat, Lon, Lat + 1, Lon), 6);
+        Assert.Equal(12 - AntennaPattern.FrontToBackDb, LinkPredictor.GainTowards(yagi, Lat, Lon, Lat - 1, Lon), 6);
+    }
+
+    [Fact]
+    public void TheCoverageOfADirectionalAntennaReachesFurtherWhereItPoints()
+    {
+        // 10 dBi towards the east, 60° wide, no terrain; 2 km per cell, the site in the middle
+        var beam = CoverageCalculator.Compute(null, new[] { new CoverageSite(Lat, Lon, 8, 10, 0, BeamAngle: 60, Orientation: 90) }, radiusKm: 60, size: 60);
+        var omni = CoverageCalculator.Compute(null, new[] { new CoverageSite(Lat, Lon, 8, 10) }, radiusKm: 60, size: 60);
+        int east = 30 * 60 + 45, west = 30 * 60 + 14;
+        Assert.InRange(beam.Scores[east] - omni.Scores[east], -0.1, 0.1);         // where it points: the full gain
+        Assert.InRange(beam.Scores[west] - omni.Scores[west], AntennaPattern.FrontToBackDb - 0.1, AntennaPattern.FrontToBackDb + 0.1);
+        int Half(CoverageRaster r, bool eastHalf) { int n = 0; for (int j = 0; j < 60; j++) for (int i = eastHalf ? 30 : 0; i < (eastHalf ? 60 : 30); i++) if (r.Cells[j * 60 + i] == 2) n++; return n; }
+        Assert.True(Half(beam, true) > 3 * Half(beam, false), $"east {Half(beam, true)} against west {Half(beam, false)}");
+        Assert.True(beam.PlausibleCells < omni.PlausibleCells);                   // the same gain all around would be more
+    }
+
+    [Fact]
+    public void Predict_CountsWhereADirectionalAntennaPoints_AtTheNodeAndAtTheSite()
+    {
+        NodeAntenna West(double gain = 10) => new("richtantenne", gain, 8, "outdoor", 40, 270);
+        var g = MeshGraph.Build(0, new[]
+        {
+            new GraphNodeInput(1, "zeigt her", Lat: Lat, Lon: Lon + East(20), PrecisionBits: 32, External: true, Antenna: West()),
+            new GraphNodeInput(2, "zeigt weg", Lat: Lat, Lon: Lon - East(20), PrecisionBits: 32, External: true, Antenna: West()),
+        }, Array.Empty<GraphLinkInput>());
+        double f = AntennaPattern.FrontToBackDb;
+        var links = LinkPredictor.Predict(g, null, Lat, Lon, 8, 2);
+        Assert.InRange(links.Single(l => l.NodeId == 2).Score - links.Single(l => l.NodeId == 1).Score, f - 0.2, f + 0.2);
+        // the site's own antenna pointing east as well: the node behind it loses twice
+        var aimed = LinkPredictor.Predict(g, null, Lat, Lon, 8, 10, beamAngle: 40, orientation: 90);
+        Assert.InRange(aimed.Single(l => l.NodeId == 2).Score - aimed.Single(l => l.NodeId == 1).Score, 2 * f - 0.3, 2 * f + 0.3);
+        Assert.Equal(1u, aimed[0].NodeId);
+    }
+
+    [Fact]
+    public void APlannedDirectionalAntenna_OnlyLinksWhereItPoints()
+    {
+        // two nodes 25 km east and west of the site: 10 dBi all around reaches both, the same gain aimed east only one
+        var nodes = new[]
+        {
+            new GraphNodeInput(1, "Ost", Lat: Lat, Lon: Lon + East(25), PrecisionBits: 32, HeardOverRf: true),
+            new GraphNodeInput(2, "West", Lat: Lat, Lon: Lon - East(25), PrecisionBits: 32, HeardOverRf: true),
+        };
+        var all = MeshPlanner.Evaluate(0, nodes, Array.Empty<GraphLinkInput>(), new PlannedNode(Lat, Lon, 10, 10, "ROUTER"), null, 3, T0);
+        Assert.Equal(2, all.Links.Count(l => l.Likelihood == LinkLikelihood.Plausible));
+        var aimed = MeshPlanner.Evaluate(0, nodes, Array.Empty<GraphLinkInput>(), new PlannedNode(Lat, Lon, 10, 10, "ROUTER", BeamAngle: 60, Orientation: 90), null, 3, T0);
+        Assert.Equal(new uint[] { 1 }, aimed.Links.Where(l => l.Likelihood == LinkLikelihood.Plausible).Select(l => l.NodeId));
+        Assert.Equal(LinkLikelihood.Possible, aimed.Links.Single(l => l.NodeId == 2).Likelihood);
+        Assert.Single(aimed.After.Nodes[MeshPlanner.PlannedNodeId].Partners);
+    }
+
+    [Fact]
     public void Coverage_IsADiscOnLevelGround_AndARidgeCastsAShadow()
     {
         var open = CoverageCalculator.Compute(Flat(), Lat, Lon, 8, 2, radiusKm: 30, size: 60);

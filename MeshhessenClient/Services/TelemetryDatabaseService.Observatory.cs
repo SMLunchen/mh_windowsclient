@@ -119,14 +119,24 @@ ON CONFLICT(node_id) DO UPDATE SET latitude = excluded.latitude, longitude = exc
         return result;
     }
 
-    /// <summary>Gateways of the online source whose antenna was never asked for, or not since
-    /// <paramref name="olderThanUtc"/>.</summary>
-    public List<uint> GetGatewaysNeedingAntenna(string source, DateTime olderThanUtc, int max)
+    /// <summary>Nodes of the online source whose antenna was never asked for, or not since
+    /// <paramref name="olderThanUtc"/>: the gateways first (the entry is mandatory for them), then every
+    /// node that takes part in a link, in the map's data or in this client's own. A node without any link
+    /// is not asked for: its antenna would change nothing in the picture. A directional antenna stored
+    /// without its direction is asked for again (an earlier version could not read the direction).</summary>
+    public List<uint> GetNodesNeedingAntenna(string source, DateTime olderThanUtc, int max)
     {
         var list = new List<uint>();
         using var con = Open();
         using var cmd = con.CreateCommand();
-        cmd.CommandText = "SELECT node_id FROM ext_nodes WHERE source = $s AND is_gateway = 1 AND (antenna_checked IS NULL OR antenna_checked < $t) ORDER BY antenna_checked LIMIT $max";
+        cmd.CommandText = @"
+SELECT node_id FROM ext_nodes
+WHERE source = $s
+  AND (antenna_checked IS NULL OR antenna_checked < $t OR (antenna_type = 'richtantenne' AND antenna_orientation IS NULL))
+  AND (is_gateway = 1 OR node_id IN (
+        SELECT observer FROM ext_links WHERE source = $s UNION SELECT neighbor FROM ext_links WHERE source = $s
+        UNION SELECT observer FROM rf_links UNION SELECT neighbor FROM rf_links))
+ORDER BY is_gateway DESC, antenna_checked LIMIT $max";
         cmd.Parameters.AddWithValue("$s", source);
         cmd.Parameters.AddWithValue("$t", ToUnix(olderThanUtc));
         cmd.Parameters.AddWithValue("$max", max);
@@ -135,7 +145,7 @@ ON CONFLICT(node_id) DO UPDATE SET latitude = excluded.latitude, longitude = exc
         return list;
     }
 
-    /// <summary>Remembers the antenna of a gateway, or that the map has none for it (null).</summary>
+    /// <summary>Remembers the antenna of a node, or that the map has none for it (null).</summary>
     public void StoreAntenna(string source, uint nodeId, NodeAntenna? antenna, DateTime nowUtc)
     {
         lock (_lock)
@@ -241,7 +251,19 @@ INSERT INTO meta (key, value) VALUES ($key, $now) ON CONFLICT(key) DO UPDATE SET
         }
     }
 
-    /// <summary>Removes everything an online source delivered (the user switched it off and wants it gone).</summary>
+    /// <summary>Whether anything of an online source is in the store: it was downloaded at least once and
+    /// not deleted since. Switching the source off keeps the data and only leaves it out of the picture.</summary>
+    public bool HasExternalData(string source)
+    {
+        using var con = Open();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = "SELECT EXISTS(SELECT 1 FROM meta WHERE key = $key) OR EXISTS(SELECT 1 FROM ext_nodes WHERE source = $s) OR EXISTS(SELECT 1 FROM ext_links WHERE source = $s)";
+        cmd.Parameters.AddWithValue("$s", source);
+        cmd.Parameters.AddWithValue("$key", "ext_import:" + source);
+        return Convert.ToInt64(cmd.ExecuteScalar()) != 0;
+    }
+
+    /// <summary>Removes everything an online source delivered (the user asked for exactly that).</summary>
     public void ClearExternalData(string source)
     {
         lock (_lock)

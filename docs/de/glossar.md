@@ -71,6 +71,9 @@
 **Mesh Observatory**
 : Fenster hinter dem Mesh-Health-Wert der Kopfzeile: die beobachteten Funkstrecken auf der Karte, kritische Nodes, Handlungsbedarf und eine Ausfallsimulation. Es zeigt, was beobachtet wurde; eine fehlende Strecke ist nicht bewiesen abwesend. Einzelheiten unter [Telemetrie](telemetrie.md#mesh-observatory).
 
+**Tragender Node**
+: Ein Node, über den ein größerer Teil der Verbindungen im Mesh läuft: Ohne ihn erreichen sich mindestens 3 % der Node-Paare nicht mehr mit dem gewählten Hop-Limit, voreingestellt 3. Anders als bei einem kritischen Node wird dabei meist niemand ganz abgetrennt, die Wege werden nur zu lang. Typisch für Router auf Bergen. Das Mesh Observatory führt sie in der Ebene „Kritische Infrastruktur“.
+
 **precision_bits (Positions-Genauigkeit)**
 : Meshtastic kann Positionen bewusst vergröbert senden (z. B. 13 Bit ≈ ±2,9 km). Der Client zeigt und verrechnet diese Unschärfe (etwa bei der Standort-Schätzung).
 

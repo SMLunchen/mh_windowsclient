@@ -5,7 +5,7 @@ namespace MeshhessenClient.Services.Observatory;
 public enum FindingSeverity { Info = 0, Warning = 1, Alert = 2 }
 
 /// <summary>What the user can do about a finding with one click.</summary>
-public enum FindingAction { None, Traceroute, EnableOnlineSource }
+public enum FindingAction { None, Traceroute, EnableOnlineSource, SetSite }
 
 /// <summary>One line of "needs attention": a title and a detail, each a text key with its arguments, the
 /// nodes it is about, and optionally an action. Keys instead of texts so the list can be tested and shown
@@ -30,15 +30,17 @@ public static class ObservatoryFindings
     /// <summary>From this many cut-off nodes on a confirmed critical node is an alert.</summary>
     public const int CriticalAlertNodes = 10;
     public const int MaxCriticalListed = 5;
+    public const int MaxLoadListed = 5;
     public const double LowCoverage = 0.5;
 
     /// <summary>A suggested traceroute counts as made when one was asked for within this time.</summary>
     public static readonly TimeSpan TracerouteFresh = TimeSpan.FromHours(24);
 
     public static List<Finding> Build(MeshGraph g, GraphSummary s, MeshHealthScore? health, SignalAnalysisResult? analysis, bool onlineSourceOn,
-        IReadOnlyDictionary<uint, TracerouteAttempt>? traceroutes = null, DateTime? nowUtc = null)
+        IReadOnlyDictionary<uint, TracerouteAttempt>? traceroutes = null, DateTime? nowUtc = null, IReadOnlyList<NodeLoad>? loads = null,
+        int loadHopLimit = GraphAnalysis.DefaultHopLimit)
     {
-        var list = Collect(g, s, health, analysis, onlineSourceOn);
+        var list = Collect(g, s, health, analysis, onlineSourceOn, loads, loadHopLimit);
         if (traceroutes == null || traceroutes.Count == 0) return list;
         // The traceroute a finding offers was made: the button goes at once, the state is named. Whether the
         // finding itself goes is decided by the data: an answered traceroute adds links, and a neighbour
@@ -58,7 +60,8 @@ public static class ObservatoryFindings
         return list;
     }
 
-    private static List<Finding> Collect(MeshGraph g, GraphSummary s, MeshHealthScore? health, SignalAnalysisResult? analysis, bool onlineSourceOn)
+    private static List<Finding> Collect(MeshGraph g, GraphSummary s, MeshHealthScore? health, SignalAnalysisResult? analysis, bool onlineSourceOn,
+        IReadOnlyList<NodeLoad>? loads, int loadHopLimit)
     {
         var list = new List<Finding>();
         string Name(uint id) => g.Nodes.TryGetValue(id, out var n) ? n.Name : $"!{id:x8}";
@@ -83,6 +86,12 @@ public static class ObservatoryFindings
                 list.Add(new Finding(FindingSeverity.Warning, "StrObsFindCommonDrop", new object[] { common * 100f },
                     "StrObsFromStation", Array.Empty<object>(), Array.Empty<uint>()));
         }
+
+        // ── our own station has no place on the map ──
+        // Its links are the ones this client knows best, and without a position none of them is drawn.
+        if (g.OwnNodeId != 0 && g.Nodes.TryGetValue(g.OwnNodeId, out var self) && !self.HasPosition && self.Partners.Count > 0)
+            list.Add(new Finding(FindingSeverity.Warning, "StrObsFindOwnNoPosition", Array.Empty<object>(),
+                "StrObsFindOwnNoPositionDetail", new object[] { self.Partners.Count }, Array.Empty<uint>(), FindingAction.SetSite, g.OwnNodeId));
 
         // ── our own station hangs on a single neighbour ──
         // Who we hear ourselves is known completely, so this one is no guess: everything we reach over
@@ -111,6 +120,19 @@ public static class ObservatoryFindings
                 "StrObsFindCriticalOpenDetail", new object[] { Name(target) },
                 new[] { c.Id }.Concat(c.CutOff).ToList(), FindingAction.Traceroute, target));
         }
+
+        // ── structure: nodes that carry the mesh ──
+        // Nobody is cut off when such a node fails, so the list above does not name it. But a large share
+        // of the connections then needs more relays than the hop limit allows.
+        if (loads != null)
+            foreach (var l in loads.Where(l => l.LoadBearing && g.Nodes.ContainsKey(l.Id)).Take(MaxLoadListed))
+            {
+                string role = MeshGraph.RoleLabel(g.Nodes[l.Id].Role);
+                list.Add(new Finding(l.Heavy ? FindingSeverity.Warning : FindingSeverity.Info,
+                    "StrObsFindLoad", new object[] { Name(l.Id), l.Share * 100 },
+                    role.Length > 0 ? "StrObsFindLoadDetailRole" : "StrObsFindLoadDetail", new object[] { loadHopLimit, role },
+                    new[] { l.Id }));
+            }
 
         // ── groups without a known radio path to us ──
         if (g.OwnNodeId != 0 && g.Nodes.TryGetValue(g.OwnNodeId, out var own) && own.Partners.Count > 0)

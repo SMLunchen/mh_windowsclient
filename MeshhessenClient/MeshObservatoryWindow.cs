@@ -38,6 +38,8 @@ public sealed class MeshObservatoryWindow : Window
     private readonly TelemetryDatabaseService _db;
     private readonly Func<ObservatoryContext> _context;
     private readonly Action<uint>? _openNodeInfo, _openTraceroute;
+    /// <summary>Asks a node for its position over the radio; false = nothing was sent (not connected).</summary>
+    private readonly Func<uint, bool>? _requestPosition;
 
     private readonly bool _isDark;
     private readonly Color _bgCard, _borderCol, _fgMain, _fgSub, _fgMuted;
@@ -53,6 +55,8 @@ public sealed class MeshObservatoryWindow : Window
     private readonly TextBlock _onlineStatus = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly CheckBox _onlineCheck = new() { VerticalAlignment = VerticalAlignment.Center };
     private readonly Button _fetchButton = new() { Margin = new Thickness(8, 0, 0, 0), Padding = new Thickness(10, 3, 10, 3) };
+    private readonly Button _clearButton = new() { Margin = new Thickness(8, 0, 0, 0), Padding = new Thickness(10, 3, 10, 3), Visibility = Visibility.Collapsed };
+    private bool _hasStoredMapData;
     private readonly ComboBox _windowCombo = new() { MinWidth = 110, VerticalAlignment = VerticalAlignment.Center };
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMinutes(2) };
     /// <summary>Runs only while a traceroute a finding offered is waiting for its answer.</summary>
@@ -61,6 +65,15 @@ public sealed class MeshObservatoryWindow : Window
 
     private MeshGraph? _graph;
     private GraphSummary? _summary;
+    /// <summary>What each node carries, the heaviest first (see <see cref="NodeLoad"/>).</summary>
+    private IReadOnlyList<NodeLoad> _loads = Array.Empty<NodeLoad>();
+    /// <summary>The hop limit the user chose for the computation (3 to 7): what a node carries, and who
+    /// falls out of reach in a failure simulation. Not our own node's setting, which says nothing about
+    /// the other senders in the mesh.</summary>
+    private int _hops = GraphAnalysis.DefaultHopLimit;
+    private int HopLimit => _hops;
+    private readonly ComboBox _hopCombo = new() { MinWidth = 62, VerticalAlignment = VerticalAlignment.Center };
+    private static readonly Color Violet = ObservatoryMapView.Violet;
     private ObservatoryContext? _ctx;
     private IReadOnlyList<GraphNodeInput> _inputNodes = Array.Empty<GraphNodeInput>();
     private IReadOnlyList<GraphLinkInput> _inputLinks = Array.Empty<GraphLinkInput>();
@@ -75,6 +88,18 @@ public sealed class MeshObservatoryWindow : Window
     private PlannedNode? _plan;
     private double _planHeight = 10, _planGain = LinkPredictor.ReferenceGainDbi;
     private string _planRole = "ROUTER";
+    private bool _planDirectional;
+    private double _planBeam = 60, _planOrientation;
+
+    // nodes without a position: not on the map, listed here instead
+    private Border? _unlocatedChip;
+    private readonly TextBlock _unlocatedText = new() { FontSize = 11.5 };
+    private bool _showUnlocated;
+    /// <summary>When this window asked a node for its position (one packet per click, nothing by itself).</summary>
+    private readonly Dictionary<uint, DateTime> _positionAsked = new();
+    private uint _positionNotSent;
+    /// <summary>How long an asked node is given before the request counts as unanswered.</summary>
+    public static readonly TimeSpan PositionAnswerTime = TimeSpan.FromMinutes(3);
     private Border? _banner;
     private readonly TextBlock _bannerText = new() { FontSize = 12 };
     private uint _pinNode;                                   // a node whose site the next click on the map sets
@@ -85,19 +110,26 @@ public sealed class MeshObservatoryWindow : Window
     private bool _onlineOn;
     private bool _busy, _again, _settingUi;
     private MapImportResult? _lastImport;
-    private int _storedExternalLinks;
 
     /// <summary>The user switched the online source on or off. The owner decides (it asks first), stores
     /// the setting and answers with <see cref="SetOnlineState"/>.</summary>
     public event Action<bool>? OnlineToggleRequested;
     public event Action? FetchRequested;
+    /// <summary>The user wants the stored data of the online source deleted. Offered only while the source
+    /// is off: switching it off hides the data, it does not delete it.</summary>
+    public event Action? ClearStoredRequested;
     public event Action<int>? WindowDaysChanged;
+    /// <summary>The user chose another hop limit for the computation.</summary>
+    public event Action<int>? HopLimitChanged;
 
     public MeshObservatoryWindow(TelemetryDatabaseService db, Func<ObservatoryContext> context,
         Func<BruTile.ITileSource?> tileSource, int windowDays, bool onlineOn,
         Action<uint>? openNodeInfo = null, Action<uint>? openTraceroute = null,
-        Func<double, double, double, double, Task<Func<double, double, double?>?>>? terrainLoader = null)
+        Func<double, double, double, double, Task<Func<double, double, double?>?>>? terrainLoader = null,
+        Func<uint, bool>? requestPosition = null, int hopLimit = GraphAnalysis.DefaultHopLimit)
     {
+        _requestPosition = requestPosition;
+        _hops = Math.Clamp(hopLimit, GraphAnalysis.MinHopChoice, GraphAnalysis.MaxHopChoice);
         _db = db;
         // terrain heights for a bounding box; the default asks the terrain tiles of the configured map server
         _terrainLoader = terrainLoader ?? (async (minLat, minLon, maxLat, maxLon) =>
@@ -159,6 +191,17 @@ public sealed class MeshObservatoryWindow : Window
         };
         Grid.SetRow(_banner, 1);
         mapArea.Children.Add(_banner);
+        _unlocatedText.Foreground = new SolidColorBrush(_fgMain);
+        _unlocatedChip = new Border
+        {
+            Background = new SolidColorBrush(Color.FromArgb(225, _bgCard.R, _bgCard.G, _bgCard.B)), BorderBrush = new SolidColorBrush(_borderCol), BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(4), Padding = new Thickness(10, 4, 10, 4), Margin = new Thickness(10, 0, 0, 10),
+            HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Cursor = System.Windows.Input.Cursors.Hand,
+            Visibility = Visibility.Collapsed, Child = _unlocatedText, ToolTip = Loc("StrObsUnlocatedTip"),
+        };
+        _unlocatedChip.MouseLeftButtonUp += (_, e) => { e.Handled = true; ShowUnlocated(); };
+        Grid.SetRow(_unlocatedChip, 1);
+        mapArea.Children.Add(_unlocatedChip);
         main.Children.Add(mapArea);
         var side = BuildSidePanel();
         Grid.SetColumn(side, 1);
@@ -225,6 +268,22 @@ public sealed class MeshObservatoryWindow : Window
             Refresh();
         };
         right.Children.Add(_windowCombo);
+        // the hop limit of the computation: what a node carries, and who falls out of reach when one fails
+        var hopLabel = Text(Loc("StrObsHops"), 12, _fgSub, wrap: false);
+        hopLabel.VerticalAlignment = VerticalAlignment.Center;
+        hopLabel.Margin = new Thickness(12, 0, 6, 0);
+        right.Children.Add(hopLabel);
+        for (int h = GraphAnalysis.MinHopChoice; h <= GraphAnalysis.MaxHopChoice; h++)
+            _hopCombo.Items.Add(new ComboBoxItem { Content = h.ToString(), Tag = h, IsSelected = h == _hops });
+        _hopCombo.ToolTip = Fmt("StrObsHopsTip", "?");
+        _hopCombo.SelectionChanged += (_, _) =>
+        {
+            if (_settingUi || _hopCombo.SelectedItem is not ComboBoxItem { Tag: int h } || h == _hops) return;
+            _hops = h;
+            HopLimitChanged?.Invoke(h);
+            Refresh();
+        };
+        right.Children.Add(_hopCombo);
         var fit = new Button { Content = Loc("StrObsFit"), Margin = new Thickness(8, 0, 0, 0), Padding = new Thickness(10, 3, 10, 3) };
         fit.Click += (_, _) => _map.FitToGraph();
         right.Children.Add(fit);
@@ -301,6 +360,10 @@ public sealed class MeshObservatoryWindow : Window
         _fetchButton.Click += (_, _) => FetchRequested?.Invoke();
         DockPanel.SetDock(_fetchButton, Dock.Right);
         online.Children.Add(_fetchButton);
+        _clearButton.Content = Loc("StrObsClearMapData");
+        _clearButton.Click += (_, _) => ClearStoredRequested?.Invoke();
+        DockPanel.SetDock(_clearButton, Dock.Right);
+        online.Children.Add(_clearButton);
         _onlineStatus.Foreground = new SolidColorBrush(_fgSub);
         _onlineStatus.FontSize = 11.5;
         online.Children.Add(_onlineStatus);
@@ -315,16 +378,21 @@ public sealed class MeshObservatoryWindow : Window
             sp.Children.Add(Text(Loc(key), 11, _fgSub, wrap: false));
             legend.Children.Add(sp);
         }
-        Ellipse Dot(Color c, bool hollow = false) => new() { Width = 10, Height = 10, Fill = hollow ? Brushes.Transparent : new SolidColorBrush(c), Stroke = new SolidColorBrush(c), StrokeThickness = 1.6 };
+        Ellipse Dot(Color c) => new() { Width = 10, Height = 10, Fill = new SolidColorBrush(c), Stroke = new SolidColorBrush(c), StrokeThickness = 1.6 };
         Ellipse Ring(Color c, bool dashed) => new() { Width = 13, Height = 13, Stroke = new SolidColorBrush(c), StrokeThickness = 2, StrokeDashArray = dashed ? new DoubleCollection { 1.5, 1.5 } : null };
         Line Dash(bool dashed) => new() { X1 = 0, X2 = 22, Y1 = 0, Y2 = 0, Stroke = new SolidColorBrush(_fgSub), StrokeThickness = 1.8, StrokeDashArray = dashed ? new DoubleCollection { 2.5, 1.8 } : null, Width = 22, Height = 2, Stretch = Stretch.None };
         Item(Dot(Accent), "StrObsLegOwn");
         Item(Dot(Blue), "StrObsLegRf");
         Item(Dot(Orange), "StrObsLegMqtt");
         Item(Dot(_fgSub), "StrObsLegMap");
-        Item(Dot(Blue, hollow: true), "StrObsLegNoPos");
+        Item(new Path
+        {
+            Width = 16, Height = 12, Fill = new SolidColorBrush(Blue), Stroke = new SolidColorBrush(Blue), StrokeThickness = 2, StrokeEndLineCap = PenLineCap.Round,
+            Data = new GeometryGroup { Children = { new EllipseGeometry(new Point(5, 7), 3.5, 3.5), new LineGeometry(new Point(8, 4), new Point(14, 1)) } },
+        }, "StrObsLegDirectional");
         Item(Ring(Red, false), "StrObsLegCritical");
         Item(Ring(Yellow, true), "StrObsLegOpen");
+        Item(Ring(Violet, false), "StrObsLegLoad");
         Item(Dash(false), "StrObsLegLink");
         Item(Dash(true), "StrObsLegMapLink");
         Item(new Rectangle { Width = 12, Height = 12, Fill = new SolidColorBrush(Color.FromArgb(150, Accent.R, Accent.G, Accent.B)) }, "StrObsLegCoverage");
@@ -353,11 +421,36 @@ public sealed class MeshObservatoryWindow : Window
     private void UpdateOnlineStatus()
     {
         _fetchButton.Visibility = _onlineOn ? Visibility.Visible : Visibility.Collapsed;
+        _clearButton.Visibility = !_onlineOn && _hasStoredMapData ? Visibility.Visible : Visibility.Collapsed;
         _onlineStatus.Text = !_onlineOn
-                ? (_storedExternalLinks > 0 ? Fmt("StrObsOnlineStored", _storedExternalLinks) : Loc("StrObsOnlineOff"))
+                ? Loc(_hasStoredMapData ? "StrObsOnlineStored" : "StrObsOnlineOff")
             : _lastImport is { Ok: false } bad ? Fmt("StrObsOnlineError", bad.Error ?? "?")
             : _lastImport is { Ok: true } ok ? Fmt("StrObsOnlineLast", ok.AtUtc.ToLocalTime(), ok.Nodes, ok.Links)
             : Loc("StrObsOnlineWaiting");
+    }
+
+    /// <summary>The owner deleted the stored data of the online source.</summary>
+    public void MapDataCleared()
+    {
+        _lastImport = null;
+        _hasStoredMapData = false;
+        UpdateOnlineStatus();
+        Refresh();
+    }
+
+    /// <summary>Chooses the hop limit of the computation, as the box in the header does.</summary>
+    public Task SetHopLimitAsync(int hops)
+    {
+        hops = Math.Clamp(hops, GraphAnalysis.MinHopChoice, GraphAnalysis.MaxHopChoice);
+        if (hops != _hops)
+        {
+            _hops = hops;
+            _settingUi = true;
+            foreach (var item in _hopCombo.Items.OfType<ComboBoxItem>()) item.IsSelected = item.Tag is int h && h == hops;
+            _settingUi = false;
+            HopLimitChanged?.Invoke(hops);
+        }
+        return RefreshAsync();
     }
 
     public void Refresh() => _ = RefreshAsync();
@@ -370,7 +463,8 @@ public sealed class MeshObservatoryWindow : Window
         ObservatoryContext ctx;
         try { ctx = _context(); }
         catch (Exception ex) { _busy = false; Logger.Error($"[Observatory] context: {ex.Message}"); return Task.CompletedTask; }
-        int days = _days; bool online = _onlineOn;
+        int days = _days; bool online = _onlineOn; int hops = _hops;
+        _hopCombo.ToolTip = Fmt("StrObsHopsTip", ctx.HopLimit);
         _statusText.Text = Loc("StrObsLoading");
 
         return Task.Run(() =>
@@ -384,6 +478,9 @@ public sealed class MeshObservatoryWindow : Window
             var nodes = ctx.LiveNodes.Where(n => ids.Contains(n.Id)).Concat(inputs.Nodes).ToList();
             var graph = MeshGraph.Build(ctx.OwnNodeId, nodes, inputs.Links);
             var summary = GraphAnalysis.Analyze(graph, ctx.HopLimit);
+            // with the chosen hop limit (the firmware's default unless changed), not our own: the load is
+            // about every sender in the mesh
+            var loads = GraphAnalysis.Loads(graph, summary.Components, hops);
             MeshHealthScore? health = null; SignalAnalysisResult? analysis = null;
             try
             {
@@ -393,8 +490,8 @@ public sealed class MeshObservatoryWindow : Window
             catch (Exception ex) { Logger.Warn($"[Observatory] station figures: {ex.Message}"); }
             Dictionary<uint, TracerouteAttempt>? traces = null;
             try { traces = _db.GetRecentTraceroutes(DateTime.UtcNow - ObservatoryFindings.TracerouteFresh); } catch { /* the suggestions then stay as they are */ }
-            var findings = ObservatoryFindings.Build(graph, summary, health, analysis, online, traces);
-            return (graph, summary, health, findings, inputs, nodes);
+            var findings = ObservatoryFindings.Build(graph, summary, health, analysis, online, traces, loads: loads, loadHopLimit: hops);
+            return (graph, summary, health, findings, inputs, nodes, loads);
         }).ContinueWith(t =>
         {
             _busy = false;
@@ -406,13 +503,22 @@ public sealed class MeshObservatoryWindow : Window
             else
             {
                 _lastRefresh = DateTime.UtcNow;
-                var (graph, summary, health, findings, inputs, nodes) = t.Result;
-                _graph = graph; _summary = summary;
+                var (graph, summary, health, findings, inputs, nodes, loads) = t.Result;
+                _graph = graph; _summary = summary; _loads = loads;
                 _ctx = ctx; _inputNodes = nodes; _inputLinks = inputs.Links;
-                _storedExternalLinks = inputs.ExternalLinks;
+                _hasStoredMapData = inputs.LastImportUtc != null || inputs.ExternalLinks > 0;
                 if (_lastImport == null && inputs.LastImportUtc is DateTime at && online)
                     _lastImport = new MapImportResult(true, graph.Nodes.Values.Count(n => n.PositionFromMap || n.KnownOnlyFromMap), inputs.ExternalLinks, 0, null, at);
                 _map.SetGraph(graph, summary);
+                _map.SetLoads(loads);
+                // a node that was asked for its position and has one now: there is nothing left to wait for
+                foreach (uint asked in _positionAsked.Keys.ToList())
+                    if (graph.Nodes.TryGetValue(asked, out var an) && an.HasPosition)
+                    {
+                        _positionAsked.Remove(asked);
+                        if (_map.SelectedNode == asked) _map.Select(asked, center: true);
+                    }
+                UpdateUnlocatedChip();
                 ShowKpis(summary, health);
                 ShowFindings(findings);
                 // A refresh keeps what the user is looking at: the selection, a running simulation, the view.
@@ -425,6 +531,10 @@ public sealed class MeshObservatoryWindow : Window
                 if (_layer == ObservatoryLayer.Critical) { if (!selected) ShowCriticalNodes(fit: false); }
                 else if (_layer == ObservatoryLayer.Coverage) _ = ShowCoverageAsync();
                 else if (_layer == ObservatoryLayer.Planning) { if (_plan != null) _ = EvaluatePlanAsync(); else ShowPlanPanel(); }
+                if (_showUnlocated && !selected)                           // the user is reading that list
+                {
+                    if (Unlocated().Count > 0) RenderUnlocated(); else _showUnlocated = false;
+                }
                 UpdateOnlineStatus();
                 int local = graph.Edges.Count(e => e.Evidence.HasLocal());
                 _statusText.Text = graph.Edges.Count == 0
@@ -468,43 +578,83 @@ public sealed class MeshObservatoryWindow : Window
             s.NodesHeard == 0 ? _fgSub : s.TopologyCoverage >= 0.5 ? Accent : s.TopologyCoverage >= 0.25 ? Yellow : Orange);
         Tile("StrObsKpiLinks", s.Edges.ToString(), Fmt("StrObsKpiLinksSub", s.BidirectionalEdges, s.EdgesOnlyFromMap));
         int confirmed = s.Critical.Count(c => c.Confirmed);
-        Tile("StrObsKpiCritical", confirmed.ToString(), Fmt("StrObsKpiCriticalSub", s.Critical.Count - confirmed),
+        int carrying = _loads.Count(l => l.LoadBearing);
+        Tile("StrObsKpiCritical", confirmed.ToString(),
+            Fmt("StrObsKpiCriticalSub", s.Critical.Count - confirmed) + (carrying > 0 ? Fmt("StrObsKpiCriticalLoad", carrying) : string.Empty),
             confirmed > 0 ? Red : s.Critical.Count > 0 ? Yellow : Accent,
-            s.Critical.Count > 0 ? () => ShowCriticalNodes() : null, "StrObsKpiCriticalTip");
+            s.Critical.Count > 0 || _loads.Count > 0 ? () => { _showUnlocated = false; ShowCriticalNodes(); } : null, "StrObsKpiCriticalTip");
     }
 
     /// <summary>The tile "critical nodes": shows them all on the map and lists them, the confirmed first.</summary>
     public void ShowCriticalNodes(bool fit = true)
     {
-        if (_graph == null || _summary == null || _summary.Critical.Count == 0) return;
+        if (_graph == null || _summary == null) return;
+        var graph = _graph;
+        var carriers = _loads.Where(l => (l.LoadBearing || l.RouterRole) && graph.Nodes.ContainsKey(l.Id)).ToList();
+        if (_summary.Critical.Count == 0 && carriers.Count == 0)
+        {
+            if (_layer == ObservatoryLayer.Critical) Hint("StrObsNoCritical");
+            return;
+        }
         if (_layer != ObservatoryLayer.Critical) { SetLayer(ObservatoryLayer.Critical); return; }
         var areas = GraphAnalysis.DependencyAreas(_graph, _summary);
         var access = areas.Where(a => a.Access).Select(a => a.Node.Id).ToHashSet();
         _map.ShowFailure(0, Array.Empty<uint>());
         _map.Select(0);
         _map.Highlight(Array.Empty<uint>());                 // the layer itself shows them: areas, bridges, counts
-        if (fit) _map.FitTo(areas.Select(a => a.Node.Id).Concat(areas.Where(a => !a.Access).SelectMany(a => a.Members)));
+        if (fit) _map.FitTo(areas.Select(a => a.Node.Id).Concat(areas.Where(a => !a.Access).SelectMany(a => a.Members))
+            .Concat(carriers.Where(l => l.LoadBearing).Select(l => l.Id)));
 
         _selectionPanel.Children.Clear();
-        var sp = new StackPanel();
-        sp.Children.Add(Text(Fmt("StrObsCriticalList", _summary.Critical.Count), 12, bold: true));
-        foreach (var c in _summary.Critical.OrderByDescending(c => c.Confirmed).ThenByDescending(c => c.CutOff.Count))
+        if (_summary.Critical.Count > 0)
         {
-            var row = new StackPanel { Margin = new Thickness(0, 6, 0, 0), Cursor = System.Windows.Input.Cursors.Hand };
-            row.Children.Add(Text(_graph.Nodes[c.Id].Name, 12, c.Confirmed ? Red : Yellow));
-            row.Children.Add(Text(Fmt(c.Confirmed ? "StrObsCriticalRowConfirmed" : "StrObsCriticalRowOpen", c.CutOff.Count, c.ObservedCutOff), 11, _fgSub));
-            if (access.Contains(c.Id)) row.Children.Add(Text(Loc("StrObsCriticalRowAccess"), 11, _fgMuted));
-            uint id = c.Id;
-            row.MouseLeftButtonUp += (_, _) => ShowFailureOf(id);
-            sp.Children.Add(row);
+            var sp = new StackPanel();
+            sp.Children.Add(Text(Fmt("StrObsCriticalList", _summary.Critical.Count), 12, bold: true));
+            foreach (var c in _summary.Critical.OrderByDescending(c => c.Confirmed).ThenByDescending(c => c.CutOff.Count))
+            {
+                var row = new StackPanel { Margin = new Thickness(0, 6, 0, 0), Cursor = System.Windows.Input.Cursors.Hand };
+                row.Children.Add(Text(_graph.Nodes[c.Id].Name, 12, c.Confirmed ? Red : Yellow));
+                row.Children.Add(Text(Fmt(c.Confirmed ? "StrObsCriticalRowConfirmed" : "StrObsCriticalRowOpen", c.CutOff.Count, c.ObservedCutOff), 11, _fgSub));
+                if (access.Contains(c.Id)) row.Children.Add(Text(Loc("StrObsCriticalRowAccess"), 11, _fgMuted));
+                uint id = c.Id;
+                row.MouseLeftButtonUp += (_, _) => ShowFailureOf(id);
+                sp.Children.Add(row);
+            }
+            _selectionPanel.Children.Add(Card(sp));
         }
-        _selectionPanel.Children.Add(Card(sp));
+        if (carriers.Count == 0) return;
+
+        // The nodes that carry the mesh: nobody is cut off when one of them fails, and still a large part
+        // of the connections then needs more relays than the hop limit allows. Nodes in a router role
+        // are listed in any case, with what they carry.
+        var cut = _summary.Critical.ToDictionary(c => c.Id, c => c.CutOff.Count);
+        var lp = new StackPanel();
+        lp.Children.Add(Text(Fmt("StrObsLoadList", carriers.Count(l => l.LoadBearing)), 12, bold: true));
+        lp.Children.Add(Text(Fmt("StrObsLoadListNote", HopLimit), 11, _fgMuted));
+        foreach (var l in carriers.Take(MaxLoadRows))
+        {
+            var node = _graph.Nodes[l.Id];
+            var row = new StackPanel { Margin = new Thickness(0, 6, 0, 0), Cursor = System.Windows.Input.Cursors.Hand };
+            row.Children.Add(Text(node.Name, 12, l.LoadBearing ? Violet : _fgMain));
+            var parts = new List<string>();
+            string role = MeshGraph.RoleLabel(node.Role);
+            if (role.Length > 0) parts.Add(role);
+            parts.Add(l.PairsLost > 0 ? Fmt("StrObsLoadRow", l.Share * 100) : Loc("StrObsLoadRowNone"));
+            if (cut.TryGetValue(l.Id, out int hanging)) parts.Add(Fmt("StrObsLoadRowCut", hanging));
+            row.Children.Add(Text(string.Join(" · ", parts), 11, _fgSub));
+            uint id = l.Id;
+            row.MouseLeftButtonUp += (_, _) => ShowFailureOf(id);
+            lp.Children.Add(row);
+        }
+        _selectionPanel.Children.Add(Card(lp));
     }
+
+    public const int MaxLoadRows = 20;
 
     private void ShowFindings(List<Finding> findings)
     {
         _findingsPanel.Children.Clear();
-        _pendingTimer.IsEnabled = findings.Any(f => f.NoteKey == "StrObsTraceRunning");
+        _pendingTimer.IsEnabled = findings.Any(f => f.NoteKey == "StrObsTraceRunning") || PositionPending;
         if (findings.Count == 0)
         {
             _findingsPanel.Children.Add(Card(Text(Loc("StrObsNoFindings"), 12, _fgSub)));
@@ -525,7 +675,7 @@ public sealed class MeshObservatoryWindow : Window
             {
                 var b = new Button
                 {
-                    Content = Loc(f.Action == FindingAction.Traceroute ? "StrObsActTraceroute" : "StrObsActOnline"),
+                    Content = Loc(f.Action switch { FindingAction.Traceroute => "StrObsActTraceroute", FindingAction.SetSite => "StrObsBtnPin", _ => "StrObsActOnline" }),
                     Margin = new Thickness(0, 6, 0, 0), Padding = new Thickness(10, 2, 10, 2), HorizontalAlignment = HorizontalAlignment.Left, FontSize = 11.5,
                 };
                 var captured = f;
@@ -533,6 +683,7 @@ public sealed class MeshObservatoryWindow : Window
                 {
                     e.Handled = true;
                     if (captured.Action == FindingAction.Traceroute) { _refreshOnReturn = true; _openTraceroute?.Invoke(captured.ActionNode); }
+                    else if (captured.Action == FindingAction.SetSite) { SelectNode(captured.ActionNode, fromMap: true); BeginPin(captured.ActionNode); }
                     else OnlineToggleRequested?.Invoke(true);
                 };
                 sp.Children.Add(b);
@@ -639,6 +790,8 @@ public sealed class MeshObservatoryWindow : Window
 
     private void SelectNode(uint id, bool fromMap, bool keepHighlight = false)
     {
+        _showUnlocated = false;
+        _positionNotSent = 0;
         if (!keepHighlight) _map.Highlight(Array.Empty<uint>());
         if (_map.FailedNodes.Count > 0 && !(_map.FailedNodes.Count == 1 && _map.FailedNode == id)) _map.ShowFailure(0, Array.Empty<uint>());
         _map.Select(id, center: !fromMap && id != 0 && _graph != null && _graph.Nodes.TryGetValue(id, out var n) && n.HasPosition);
@@ -649,10 +802,96 @@ public sealed class MeshObservatoryWindow : Window
         if (_layer == ObservatoryLayer.Coverage) _ = ShowCoverageAsync(fit: !fromMap);        // a click on the map leaves the view alone
     }
 
+    // ── nodes without a position ──
+
+    private bool PositionPending => _positionAsked.Values.Any(t => DateTime.UtcNow - t < PositionAnswerTime);
+
+    /// <summary>The nodes that take part in a link and have no known position. They are not on the map
+    /// (a node set next to a partner looks like a site), but they count in every evaluation.</summary>
+    private List<GraphNode> Unlocated() => _graph == null ? new List<GraphNode>()
+        : _graph.Nodes.Values.Where(n => !n.HasPosition && n.Partners.Count > 0)
+            .OrderByDescending(n => n.IsOwn).ThenByDescending(n => n.Partners.Count).ThenBy(n => n.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+
+    private void UpdateUnlocatedChip()
+    {
+        if (_unlocatedChip == null) return;
+        int count = Unlocated().Count;
+        _unlocatedText.Text = count == 0 ? string.Empty : count == 1 ? Loc("StrObsUnlocatedChipOne") : Fmt("StrObsUnlocatedChip", count);
+        _unlocatedChip.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>Lists the nodes without a position (the note on the map opens it). A click on a row shows
+    /// the node, where its position can be asked for or its site set by hand.</summary>
+    public void ShowUnlocated()
+    {
+        if (_graph == null) return;
+        _map.ShowFailure(0, Array.Empty<uint>());
+        _map.Highlight(Array.Empty<uint>());
+        _map.Select(0);
+        _showUnlocated = true;
+        UpdateBanner();
+        RenderUnlocated();
+    }
+
+    public const int MaxUnlocatedListed = 60;
+
+    private string HeardText(GraphNode n) =>
+        Loc(n.IsOwn ? "StrObsNodeOwn" : n.KnownOnlyFromMap ? "StrObsNodeMapOnly" : n.HeardOverRf ? "StrObsNodeHeardRf" : n.HeardViaMqtt ? "StrObsNodeHeardMqtt" : "StrObsNodeNotHeard");
+
+    private void RenderUnlocated()
+    {
+        var nodes = Unlocated();
+        _selectionPanel.Children.Clear();
+        var sp = new StackPanel();
+        sp.Children.Add(Text(Fmt("StrObsUnlocatedTitle", nodes.Count), 13, bold: true));
+        sp.Children.Add(Text(Loc(_onlineOn ? "StrObsUnlocatedNoteOnline" : "StrObsUnlocatedNote"), 11.5, _fgSub));
+        if (!_onlineOn)
+        {
+            var online = new Button { Content = Loc("StrObsBtnOnline"), Margin = new Thickness(0, 6, 0, 0), Padding = new Thickness(10, 2, 10, 2), FontSize = 11.5, HorizontalAlignment = HorizontalAlignment.Left };
+            online.Click += (_, _) => OnlineToggleRequested?.Invoke(true);
+            sp.Children.Add(online);
+        }
+        foreach (var n in nodes.Take(MaxUnlocatedListed))
+        {
+            var row = new StackPanel { Margin = new Thickness(0, 6, 0, 0), Cursor = System.Windows.Input.Cursors.Hand };
+            row.Children.Add(Text(n.Name, 12));
+            string state = Fmt("StrObsUnlocatedRow", HeardText(n), n.Partners.Count);
+            if (_positionAsked.TryGetValue(n.Id, out var at)) state += " · " + Fmt("StrObsUnlocatedAsked", at.ToLocalTime());
+            row.Children.Add(Text(state, 11, _fgSub));
+            uint id = n.Id;
+            row.MouseLeftButtonUp += (_, _) => SelectNode(id, fromMap: false);
+            sp.Children.Add(row);
+        }
+        if (nodes.Count > MaxUnlocatedListed) sp.Children.Add(Text(Fmt("StrObsUnlocatedMore", nodes.Count - MaxUnlocatedListed), 11, _fgMuted));
+        _selectionPanel.Children.Add(Card(sp));
+    }
+
+    /// <summary>Asks a node for its position: one packet, on the user's click. The answer, if one comes,
+    /// reaches the node list of the main window; the next refresh then puts the node on the map.</summary>
+    public void AskPosition(uint id)
+    {
+        if (_requestPosition == null || _graph == null || !_graph.Nodes.ContainsKey(id)) return;
+        if (_requestPosition(id))
+        {
+            _positionAsked[id] = DateTime.UtcNow;
+            _positionNotSent = 0;
+            _pendingTimer.Start();
+        }
+        else _positionNotSent = id;
+        if (_map.SelectedNode == id) ShowSelection(id);
+    }
+
+    private string Compass(double degrees)
+    {
+        var points = Loc("StrObsCompass").Split(',');
+        return points.Length == 16 ? points[AntennaPattern.CompassPoint(degrees)] : $"{degrees:0}°";
+    }
+
     // ── layers ──
 
     public void SetLayer(ObservatoryLayer layer)
     {
+        _showUnlocated = false;
         _layer = layer;
         foreach (var (l, b) in _layerButtons) b.IsChecked = l == layer;
         _computeVersion++;
@@ -668,7 +907,7 @@ public sealed class MeshObservatoryWindow : Window
         switch (layer)
         {
             case ObservatoryLayer.Critical:
-                if (_summary is { Critical.Count: > 0 }) ShowCriticalNodes(); else Hint("StrObsNoCritical");
+                if (_summary == null) Hint("StrObsNoCritical"); else ShowCriticalNodes();
                 break;
             case ObservatoryLayer.Coverage:
                 // nothing selected yet: start with our own node, or the best connected one, so the layer shows something at once
@@ -733,7 +972,14 @@ public sealed class MeshObservatoryWindow : Window
         if (graph == null || chosen.Count == 0)
         {
             _map.SetCoverage(null);
-            Hint("StrObsCoverageHint");                      // nothing selected, or a node without a position
+            if (graph != null && _map.SelectedNodes.Count > 0)
+            {
+                // a node without a position: its card stays (that is where its position can be asked for), the hint follows
+                ShowSelection(_map.SelectedNode);
+                _selectionPanel.Children.Add(Card(Text(Loc("StrObsCoverageHint"), 12, _fgSub)));
+            }
+            else if (_showUnlocated) RenderUnlocated();
+            else Hint("StrObsCoverageHint");
             UpdateBanner();
             return;
         }
@@ -743,7 +989,8 @@ public sealed class MeshObservatoryWindow : Window
         {
             var cal = chosen.Select(n => LinkPredictor.Calibrate(graph, n, elev)).ToList();
             var sites = chosen.Select((n, i) => new CoverageSite(n.Lat!.Value, n.Lon!.Value,
-                cal[i].HeightM, n.Antenna?.GainDbi ?? LinkPredictor.ReferenceGainDbi, cal[i].OffsetDb)).ToList();
+                cal[i].HeightM, n.Antenna?.GainDbi ?? LinkPredictor.ReferenceGainDbi, cal[i].OffsetDb,
+                n.Antenna is { IsDirectional: true } ? n.Antenna.BeamAngle : null, n.Antenna is { IsDirectional: true } ? n.Antenna.Orientation : null)).ToList();
             // far enough to hold the farthest partner a node is observed with
             double radius = Math.Clamp(cal.Max(c => c.FarthestKm) * 1.15, 30, 110);
             return (CoverageCalculator.Compute(elev, sites, radius, size: 180), cal);
@@ -762,6 +1009,8 @@ public sealed class MeshObservatoryWindow : Window
             sp.Children.Add(Text(n.Antenna?.HeightM != null
                 ? Fmt("StrObsCoverageAssumeKnown", n.Antenna.HeightM.Value, n.Antenna.GainDbi ?? LinkPredictor.ReferenceGainDbi)
                 : Loc("StrObsCoverageAssumeDefault"), 11.5, _fgSub));
+            if (n.Antenna is { IsDirectional: true } beam)
+                sp.Children.Add(Text(Fmt("StrObsCoverageDirectional", Compass(beam.Orientation!.Value), beam.BeamAngle!.Value, AntennaPattern.FrontToBackDb), 11.5, _fgSub));
             var cal = calibration[0];
             if (cal.Links < LinkPredictor.MinCalibrationLinks) sp.Children.Add(Text(Loc("StrObsCoverageUncalibrated"), 11.5, _fgSub));
             else if (cal.HeightRaised)
@@ -782,7 +1031,8 @@ public sealed class MeshObservatoryWindow : Window
     /// <summary>Sets the planned node (a click on the map in the planning layer) and evaluates it.</summary>
     public Task PlaceNodeAsync(double lat, double lon)
     {
-        _plan = new PlannedNode(lat, lon, _planHeight, _planGain, _planRole);
+        _showUnlocated = false;
+        _plan = new PlannedNode(lat, lon, _planHeight, _planGain, _planRole, _planDirectional ? _planBeam : null, _planDirectional ? _planOrientation : null);
         UpdateBanner();
         return EvaluatePlanAsync();
     }
@@ -820,7 +1070,7 @@ public sealed class MeshObservatoryWindow : Window
         var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
         row.Children.Add(Text(Loc("StrObsPlanGain"), 11.5, _fgSub, wrap: false));
         var gain = new ComboBox { Margin = new Thickness(6, 0, 12, 0), MinWidth = 80 };
-        foreach (double g in new[] { 2.0, 5.0, 8.0 }) gain.Items.Add(new ComboBoxItem { Content = $"{g:0} dBi", Tag = g, IsSelected = g == _planGain });
+        foreach (double g in new[] { 2.0, 5.0, 8.0, 10.0, 13.0 }) gain.Items.Add(new ComboBoxItem { Content = $"{g:0} dBi", Tag = g, IsSelected = g == _planGain });
         gain.SelectionChanged += (_, _) => { if (gain.SelectedItem is ComboBoxItem { Tag: double g }) { _planGain = g; Replan(); } };
         row.Children.Add(gain);
         row.Children.Add(Text(Loc("StrObsPlanRole"), 11.5, _fgSub, wrap: false));
@@ -831,6 +1081,41 @@ public sealed class MeshObservatoryWindow : Window
         row.Children.Add(role);
         foreach (var child in row.Children.OfType<TextBlock>()) child.VerticalAlignment = VerticalAlignment.Center;
         sp.Children.Add(row);
+
+        // a directional antenna: beam width and where it points
+        var directional = new CheckBox { Content = Loc("StrObsPlanDirectional"), IsChecked = _planDirectional, Margin = new Thickness(0, 6, 0, 0), FontSize = 11.5 };
+        var aim = new StackPanel { Visibility = _planDirectional ? Visibility.Visible : Visibility.Collapsed };
+        var beamRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0) };
+        var beamLabel = Text(Loc("StrObsPlanBeam"), 11.5, _fgSub, wrap: false);
+        beamLabel.VerticalAlignment = VerticalAlignment.Center;
+        beamRow.Children.Add(beamLabel);
+        var beam = new ComboBox { Margin = new Thickness(6, 0, 0, 0), MinWidth = 80 };
+        foreach (double b in new[] { 30.0, 45.0, 60.0, 90.0, 120.0 }) beam.Items.Add(new ComboBoxItem { Content = $"{b:0}°", Tag = b, IsSelected = b == _planBeam });
+        beam.SelectionChanged += (_, _) => { if (beam.SelectedItem is ComboBoxItem { Tag: double b }) { _planBeam = b; Replan(); } };
+        beamRow.Children.Add(beam);
+        aim.Children.Add(beamRow);
+        var headingLabel = Text(Fmt("StrObsPlanHeading", _planOrientation, Compass(_planOrientation)), 11.5, _fgSub);
+        headingLabel.Margin = new Thickness(0, 6, 0, 0);
+        var heading = new Slider { Minimum = 0, Maximum = 355, Value = _planOrientation, TickFrequency = 5, IsSnapToTickEnabled = true, Margin = new Thickness(0, 2, 0, 0) };
+        heading.ValueChanged += (_, e) =>
+        {
+            _planOrientation = Math.Round(e.NewValue);
+            headingLabel.Text = Fmt("StrObsPlanHeading", _planOrientation, Compass(_planOrientation));
+            Replan();
+        };
+        aim.Children.Add(headingLabel);
+        aim.Children.Add(heading);
+        // Checked and Unchecked, not Click: the box can also be switched by keyboard or by an assistive tool
+        void Aim(object sender, RoutedEventArgs e)
+        {
+            _planDirectional = directional.IsChecked == true;
+            aim.Visibility = _planDirectional ? Visibility.Visible : Visibility.Collapsed;
+            Replan();
+        }
+        directional.Checked += Aim;
+        directional.Unchecked += Aim;
+        sp.Children.Add(directional);
+        sp.Children.Add(aim);
 
         var remove = new Button { Content = Loc("StrObsPlanRemove"), Margin = new Thickness(0, 8, 0, 0), Padding = new Thickness(10, 2, 10, 2), FontSize = 11.5, HorizontalAlignment = HorizontalAlignment.Left };
         remove.Click += (_, _) =>
@@ -846,7 +1131,11 @@ public sealed class MeshObservatoryWindow : Window
     private void Replan()
     {
         if (_plan == null) return;
-        _plan = _plan with { HeightM = _planHeight, GainDbi = _planGain, Role = _planRole };
+        _plan = _plan with
+        {
+            HeightM = _planHeight, GainDbi = _planGain, Role = _planRole,
+            BeamAngle = _planDirectional ? _planBeam : null, Orientation = _planDirectional ? _planOrientation : null,
+        };
         _ = EvaluatePlanAsync();
     }
 
@@ -860,7 +1149,7 @@ public sealed class MeshObservatoryWindow : Window
         var elev = await TerrainAsync();
         var (result, raster) = await Task.Run(() => (
             MeshPlanner.Evaluate(ctx.OwnNodeId, nodes, links, plan, elev, ctx.HopLimit, DateTime.UtcNow),
-            CoverageCalculator.Compute(elev, plan.Lat, plan.Lon, plan.HeightM, plan.GainDbi)));
+            CoverageCalculator.Compute(elev, new[] { new CoverageSite(plan.Lat, plan.Lon, plan.HeightM, plan.GainDbi, 0, plan.BeamAngle, plan.Orientation) })));
         if (version != _computeVersion || _layer != ObservatoryLayer.Planning) return;
         _map.SetPlan(plan, result.Links);
         _map.SetCoverage(raster);
@@ -873,6 +1162,8 @@ public sealed class MeshObservatoryWindow : Window
         if (result.NoLongerCritical.Count > 0)
             _planResults.Children.Add(Text(Fmt("StrObsPlanCritical", string.Join(", ", result.NoLongerCritical.Take(6).Select(id => result.Before.Nodes[id].Name))), 11.5, Accent));
         _planResults.Children.Add(Text(Fmt("StrObsCoverageAreas", raster.PlausibleCells * raster.CellKm2, raster.PossibleCells * raster.CellKm2), 11.5, _fgSub));
+        if (AntennaPattern.IsDirectional(plan.BeamAngle, plan.Orientation))
+            _planResults.Children.Add(Text(Fmt("StrObsCoverageDirectional", Compass(plan.Orientation!.Value), plan.BeamAngle!.Value, AntennaPattern.FrontToBackDb), 11.5, _fgSub));
         if (!MeshGraph.RoleRelays(plan.Role)) _planResults.Children.Add(Text(Loc("StrObsPlanMuteNote"), 11.5, _fgSub));
         int coarse = result.Links.Count(l => l.Likelihood != LinkLikelihood.Unlikely && l.PositionCoarse);
         if (coarse > 0) _planResults.Children.Add(Text(Fmt("StrObsPlanCoarse", coarse), 11.5, _fgSub));
@@ -919,14 +1210,28 @@ public sealed class MeshObservatoryWindow : Window
         var head = new StackPanel();
         head.Children.Add(Text(n.Name, 13, bold: true));
         var facts = new List<string> { $"!{n.Id:x8}" };
-        if (!string.IsNullOrEmpty(n.Role)) facts.Add(n.Role);
-        facts.Add(Loc(n.IsOwn ? "StrObsNodeOwn" : n.KnownOnlyFromMap ? "StrObsNodeMapOnly" : n.HeardOverRf ? "StrObsNodeHeardRf" : n.HeardViaMqtt ? "StrObsNodeHeardMqtt" : "StrObsNodeNotHeard"));
+        if (!string.IsNullOrEmpty(n.Role)) facts.Add(MeshGraph.RoleLabel(n.Role));
+        facts.Add(HeardText(n));
         head.Children.Add(Text(string.Join(" · ", facts), 11.5, _fgSub));
         string pos = !n.HasPosition ? Loc("StrObsNodePosUnknown")
                    : n.PositionUncertaintyM is double m ? (m <= 0 ? Loc("StrObsNodePosExact") : Fmt("StrObsNodePos", m))
                    : Loc("StrObsNodePosNoPrecision");
         head.Children.Add(Text(n.PositionPinned ? Loc("StrObsNodePosPinned") : pos + (n.PositionFromMap ? Loc("StrObsNodePosMap") : string.Empty), 11.5, _fgSub));
+        bool canAsk = !n.HasPosition && _requestPosition != null && !n.IsOwn && !n.KnownOnlyFromMap;
+        bool asking = false;
+        if (!n.HasPosition)
+        {
+            head.Children.Add(Text(Loc(_onlineOn ? "StrObsNodePosHintNone" : "StrObsNodePosHintOnline"), 11.5, _fgSub));
+            if (_positionAsked.TryGetValue(n.Id, out var askedAt))
+            {
+                asking = DateTime.UtcNow - askedAt < PositionAnswerTime;
+                head.Children.Add(Text(Fmt(asking ? "StrObsPosAsked" : "StrObsPosNoAnswer", askedAt.ToLocalTime()), 11.5, _fgMain));
+            }
+            if (_positionNotSent == n.Id) head.Children.Add(Text(Loc("StrObsPosNotSent"), 11.5, Yellow));
+        }
         if (!n.Relays) head.Children.Add(Text(Loc("StrObsNodeNoRelay"), 11.5, _fgSub));
+        if (_loads.FirstOrDefault(l => l.Id == n.Id) is { PairsLost: > 0 } carried)
+            head.Children.Add(Text(Fmt("StrObsNodeLoad", carried.Share * 100, HopLimit), 11.5, carried.LoadBearing ? Violet : _fgSub));
         if (n.IsGateway || n.Antenna != null)
         {
             var parts = new List<string>();
@@ -937,7 +1242,7 @@ public sealed class MeshObservatoryWindow : Window
                 if (ant.GainDbi is double gain) parts.Add($"{gain:0.#} dBi");
                 if (ant.HeightM is double height) parts.Add(Fmt("StrObsAntHeight", height));
                 if (!string.IsNullOrEmpty(ant.Placement)) parts.Add(ant.Placement);
-                if (ant.BeamAngle is double beam && ant.Orientation is double heading) parts.Add(Fmt("StrObsAntBeam", beam, heading));
+                if (ant.BeamAngle is double beam && ant.Orientation is double heading) parts.Add(Fmt("StrObsAntBeam", beam, Compass(heading), heading));
             }
             head.Children.Add(Text((n.IsGateway ? Loc("StrObsNodeGateway") : string.Empty)
                 + (parts.Count > 0 ? (n.IsGateway ? " · " : string.Empty) + Fmt("StrObsNodeAntenna", string.Join(", ", parts)) : string.Empty), 11.5, _fgSub));
@@ -957,10 +1262,13 @@ public sealed class MeshObservatoryWindow : Window
         if (_openNodeInfo != null && !n.KnownOnlyFromMap) buttons.Children.Add(Btn("StrObsBtnNodeInfo", () => _openNodeInfo(n.Id)));
         if (_openTraceroute != null && !n.IsOwn && !n.KnownOnlyFromMap) buttons.Children.Add(Btn("StrObsBtnTraceroute", () => { _refreshOnReturn = true; _openTraceroute(n.Id); }));
         bool simulating = _map.FailedNodes.Count == 1 && _map.FailedNode == n.Id;
-        if (!n.IsOwn && n.Partners.Count > 0)
+        if (n.Partners.Count > 0)                            // also our own node: its failure is seen from the rest of the mesh
             buttons.Children.Add(simulating
                 ? Btn("StrObsBtnEndSim", () => { _map.ShowFailure(0, Array.Empty<uint>()); ShowSelection(n.Id); })
                 : Btn("StrObsBtnSimulate", () => Simulate(new[] { n.Id })));
+        // no position: ask the node for it (one packet), or look it up in the online source
+        if (canAsk && !asking) buttons.Children.Add(Btn("StrObsBtnAskPosition", () => AskPosition(n.Id)));
+        if (!n.HasPosition && !_onlineOn) buttons.Children.Add(Btn("StrObsBtnOnline", () => OnlineToggleRequested?.Invoke(true)));
         // a site set by hand: for a node that sends no position, or only a blurred one. Stored locally only.
         buttons.Children.Add(Btn("StrObsBtnPin", () => BeginPin(n.Id)));
         if (n.PositionPinned) buttons.Children.Add(Btn("StrObsBtnUnpin", () => { try { _db.ClearSitePin(n.Id); } catch { } Refresh(); }));
@@ -994,9 +1302,9 @@ public sealed class MeshObservatoryWindow : Window
     private void Simulate(IReadOnlyCollection<uint> ids)
     {
         if (_graph == null || ids.Count == 0) return;
-        var result = GraphAnalysis.SimulateFailures(_graph, ids);
+        var result = GraphAnalysis.SimulateFailures(_graph, ids, HopLimit);
         _map.Highlight(Array.Empty<uint>());
-        _map.ShowFailure(ids, result.Lost);
+        _map.ShowFailure(ids, result.Lost, result.OutOfReach);
         ShowSelection(_map.SelectedNode);
     }
 
@@ -1035,10 +1343,12 @@ public sealed class MeshObservatoryWindow : Window
 
     private UIElement SimulationText(IReadOnlyCollection<uint> failed)
     {
-        var result = GraphAnalysis.SimulateFailures(_graph!, failed);
+        var result = GraphAnalysis.SimulateFailures(_graph!, failed, HopLimit);
         var n = _graph!.Nodes[failed.First()];
         var sp = new StackPanel();
-        if (result.Lost.Count == 0)
+        if (result.Lost.Count == 0 && result.OutOfReach.Count > 0)
+            sp.Children.Add(Text(failed.Count > 1 ? Fmt("StrObsSimNoCutMulti", failed.Count) : Fmt("StrObsSimNoCut", n.Name), 12, bold: true));
+        else if (result.Lost.Count == 0)
             sp.Children.Add(Text(failed.Count > 1 ? Fmt("StrObsSimNoneMulti", failed.Count) : Fmt("StrObsSimNone", n.Name), 12, bold: true));
         else
         {
@@ -1048,6 +1358,14 @@ public sealed class MeshObservatoryWindow : Window
             sp.Children.Add(Text(observed * 2 >= result.Lost.Count ? Fmt("StrObsSimConfirmed", observed, result.Lost.Count) : Loc("StrObsSimOpen"), 11.5, _fgSub));
             sp.Children.Add(Text(string.Join(", ", result.Lost.Take(14).Select(x => _graph!.Nodes[x].ShortName)) + (result.Lost.Count > 14 ? " …" : string.Empty), 11.5, _fgSub));
         }
+        // still on a path, but a longer one than the hop limit allows: what the failure of a hilltop router does
+        if (result.OutOfReach.Count > 0)
+            sp.Children.Add(Text(result.OutOfReach.Count == 1 ? Fmt("StrObsSimBeyondOne", HopLimit) : Fmt("StrObsSimBeyond", result.OutOfReach.Count, HopLimit), 11.5, Yellow));
+        if (failed.Count == 1 && _loads.FirstOrDefault(l => l.Id == n.Id) is { PairsLost: > 0 } load)
+            sp.Children.Add(Text(Fmt("StrObsSimLoad", load.Share * 100, HopLimit), 11.5, _fgSub));
+        // our own node among the failed ones: the rest of the mesh is then looked at from another node
+        if (_graph!.OwnNodeId != 0 && failed.Contains(_graph.OwnNodeId) && result.Root != 0 && _graph.Nodes.TryGetValue(result.Root, out var seenFrom))
+            sp.Children.Add(Text(Fmt("StrObsSimFromOther", seenFrom.Name), 11.5, _fgSub));
         sp.Children.Add(Text(Loc("StrObsSimNote"), 11, _fgMuted));
         return sp;
     }

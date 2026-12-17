@@ -2697,9 +2697,9 @@ Endgültig fortfahren?</sys:String>
     <sys:String x:Key="StrObsNoData">Noch keine Funkstrecken im Zeitraum. Sie entstehen aus eigenem Direktempfang, Traceroutes und NeighborInfo.</sys:String>
     <sys:String x:Key="StrObsStatus">Zeitraum {0} · {1} Strecken aus eigener Aufzeichnung · {2} nur aus der Hessen-Karte · Stand {3:HH:mm}</sys:String>
     <sys:String x:Key="StrObsOnline">Daten der Hessen-Karte einbeziehen</sys:String>
-    <sys:String x:Key="StrObsOnlineTip">Lädt die Knotendatei von map.meshhessen.de. Sie deckt Hessen ab, genauer alles, was die hessischen MQTT-Systeme erreicht. Der Client lädt nur herunter und sendet nichts. Aus, bis du es einschaltest.</sys:String>
+    <sys:String x:Key="StrObsOnlineTip">Lädt die Knotendatei von map.meshhessen.de. Sie deckt Hessen ab, genauer alles, was die hessischen MQTT-Systeme erreicht. Der Client lädt nur herunter und sendet nichts. Aus, bis du es einschaltest. Ausschalten beendet das Laden und blendet die geladenen Daten aus, gelöscht wird dabei nichts.</sys:String>
     <sys:String x:Key="StrObsOnlineOff">Aus. Das Observatory zeigt nur, was dieser Client selbst aufgezeichnet hat.</sys:String>
-    <sys:String x:Key="StrObsOnlineStored">Aus. {0} Strecken aus früheren Abrufen sind gespeichert und bleiben unberücksichtigt.</sys:String>
+    <sys:String x:Key="StrObsOnlineStored">Aus. Die geladenen Kartendaten bleiben gespeichert und sind ausgeblendet.</sys:String>
     <sys:String x:Key="StrObsOnlineWaiting">Ein. Die Knotendatei wird geladen …</sys:String>
     <sys:String x:Key="StrObsOnlineLast">Ein. Zuletzt geladen {0:HH:mm}: {1} Nodes, {2} Strecken.</sys:String>
     <sys:String x:Key="StrObsOnlineError">Ein. Der Abruf ist fehlgeschlagen: {0}</sys:String>
@@ -2712,10 +2712,6 @@ Endgültig fortfahren?</sys:String>
 • Die Daten erscheinen nur im Observatory. Direktverbindung, Nachbarn und Netz-LEDs bleiben bei deinen eigenen Aufzeichnungen.
 
 Einschalten?</sys:String>
-    <sys:String x:Key="StrObsOnlineOffTitle">Gespeicherte Kartendaten löschen?</sys:String>
-    <sys:String x:Key="StrObsOnlineOffText" xml:space="preserve">Die Online-Quelle ist jetzt aus. Sollen die bisher geladenen Strecken und Positionen aus der lokalen Datenbank gelöscht werden?
-
-Bei „Nein“ bleiben sie gespeichert und werden nicht verwendet, bis du die Quelle wieder einschaltest.</sys:String>
     <sys:String x:Key="StrObsKpiHealth">Mesh Health</sys:String>
     <sys:String x:Key="StrObsKpiHealthSub">Datenabdeckung {0} % · Sicht der eigenen Station</sys:String>
     <sys:String x:Key="StrObsKpiHealthNone">Noch keine Daten der eigenen Station</sys:String>
@@ -2755,7 +2751,7 @@ Bei „Nein“ bleiben sie gespeichert und werden nicht verwendet, bis du die Qu
     <sys:String x:Key="StrObsNodePos">Position auf etwa {0:0} m genau</sys:String>
     <sys:String x:Key="StrObsNodePosExact">Position exakt</sys:String>
     <sys:String x:Key="StrObsNodePosNoPrecision">Position bekannt, Genauigkeit nicht angegeben</sys:String>
-    <sys:String x:Key="StrObsNodePosUnknown">Position unbekannt. Der Node ist neben einem Nachbarn eingezeichnet.</sys:String>
+    <sys:String x:Key="StrObsNodePosUnknown">Position unbekannt. Der Node steht deshalb nicht auf der Karte.</sys:String>
     <sys:String x:Key="StrObsNodePosMap" xml:space="preserve"> · aus der Karte</sys:String>
     <sys:String x:Key="StrObsNodeNoRelay">Leitet nicht weiter: Rolle Client Mute</sys:String>
     <sys:String x:Key="StrObsNodeDirect">Direkter Nachbar deines Nodes</sys:String>
@@ -2787,7 +2783,6 @@ Bei „Nein“ bleiben sie gespeichert und werden nicht verwendet, bis du die Qu
     <sys:String x:Key="StrObsLegRf">über Funk gehört</sys:String>
     <sys:String x:Key="StrObsLegMqtt">nur MQTT</sys:String>
     <sys:String x:Key="StrObsLegMap">nur aus der Karte</sys:String>
-    <sys:String x:Key="StrObsLegNoPos">Position unbekannt</sys:String>
     <sys:String x:Key="StrObsLegCritical">kritisch, belegt</sys:String>
     <sys:String x:Key="StrObsLegOpen">kritisch, offen</sys:String>
     <sys:String x:Key="StrObsLegLink">Strecke, Farbe nach SNR-Reserve</sys:String>
@@ -2805,8 +2800,8 @@ Bei „Nein“ bleiben sie gespeichert und werden nicht verwendet, bis du die Qu
     <sys:String x:Key="StrObsAntOmni">Rundstrahler</sys:String>
     <sys:String x:Key="StrObsAntDirectional">Richtantenne</sys:String>
     <sys:String x:Key="StrObsAntHeight">{0:0.#} m über Grund</sys:String>
-    <sys:String x:Key="StrObsAntBeam">Öffnungswinkel {0:0}°, Richtung {1:0}°</sys:String>
-    <sys:String x:Key="StrObsKpiCriticalTip">Klick zeigt die kritischen Nodes auf der Karte</sys:String>
+    <sys:String x:Key="StrObsAntBeam">Öffnungswinkel {0:0}°, Richtung {1} ({2:0}°)</sys:String>
+    <sys:String x:Key="StrObsKpiCriticalTip">Klick zeigt die kritischen und die tragenden Nodes auf der Karte</sys:String>
     <sys:String x:Key="StrObsCriticalList">Kritische Nodes: {0}</sys:String>
     <sys:String x:Key="StrObsCriticalRowConfirmed">belegt · {0} Nodes hängen daran, {1} davon melden ihre Nachbarn selbst</sys:String>
     <sys:String x:Key="StrObsCriticalRowOpen">offen · {0} Nodes nur über diesen Node beobachtet</sys:String>
@@ -2815,10 +2810,10 @@ Bei „Nein“ bleiben sie gespeichert und werden nicht verwendet, bis du die Qu
     <sys:String x:Key="StrObsLayerCoverage">Funkversorgung</sys:String>
     <sys:String x:Key="StrObsLayerPlanning">Planung</sys:String>
     <sys:String x:Key="StrObsLayerTopologyTip">Beobachtete Funkstrecken mit SNR-Reserve, Richtung und Alter</sys:String>
-    <sys:String x:Key="StrObsLayerCriticalTip">Nodes, an denen andere hängen, und was ihr Ausfall trennen würde</sys:String>
+    <sys:String x:Key="StrObsLayerCriticalTip">Nodes, an denen andere hängen, und was ihr Ausfall trennen würde. Dazu die Nodes, die das Mesh tragen, und jeder Node in einer Router-Rolle</sys:String>
     <sys:String x:Key="StrObsLayerCoverageTip">Berechnete Versorgung eines gewählten Nodes, daneben seine gemessenen Strecken</sys:String>
     <sys:String x:Key="StrObsLayerPlanningTip">Einen Node planen: Klick auf die Karte setzt ihn. Es wird nichts gesendet.</sys:String>
-    <sys:String x:Key="StrObsNoCritical">Kein Node, an dem nach den Beobachtungen mindestens zwei andere hängen.</sys:String>
+    <sys:String x:Key="StrObsNoCritical">Kein Node, an dem nach den Beobachtungen mindestens zwei andere hängen, und keiner, der einen größeren Teil der Verbindungen trägt.</sys:String>
     <sys:String x:Key="StrObsCoverageHint">Wähle einen Node mit bekannter Position. Die Karte zeigt dann, wo eine Gegenstelle auf einem Dach ihn voraussichtlich erreicht, und daneben seine beobachteten Strecken.</sys:String>
     <sys:String x:Key="StrObsCoverageTitle">Berechnete Funkversorgung</sys:String>
     <sys:String x:Key="StrObsCoverageAreas">Fläche plausibel: {0:0} km² · möglich: weitere {1:0} km²</sys:String>
@@ -2869,4 +2864,52 @@ Bei „Nein“ bleiben sie gespeichert und werden nicht verwendet, bis du die Qu
     <sys:String x:Key="StrObsCoverageCalNone">An {0} gemessenen Strecken geprüft: Das Modell passt, nichts korrigiert.</sys:String>
     <sys:String x:Key="StrObsCoverageRadius">Gerechnet bis {0:0} km um jeden gewählten Node, zum Rand hin ausgeblendet.</sys:String>
     <sys:String x:Key="StrObsTraceRunning">Traceroute läuft, gestartet um {0:t}. Die Antwort kann bis zu drei Minuten dauern.</sys:String>
+    <sys:String x:Key="StrObsCompass">N,NNO,NO,ONO,O,OSO,SO,SSO,S,SSW,SW,WSW,W,WNW,NW,NNW</sys:String>
+    <sys:String x:Key="StrObsLegDirectional">Richtantenne und ihre Richtung</sys:String>
+    <sys:String x:Key="StrObsNodePosHintOnline">Kennt die Hessen-Karte den Node, liefert die Online-Quelle seine Position.</sys:String>
+    <sys:String x:Key="StrObsNodePosHintNone">Auch die Online-Quelle kennt keine Position für ihn.</sys:String>
+    <sys:String x:Key="StrObsBtnAskPosition">Position anfragen</sys:String>
+    <sys:String x:Key="StrObsBtnOnline">Online-Quelle einschalten …</sys:String>
+    <sys:String x:Key="StrObsPosAsked">Position angefragt um {0:t}. Kommt eine Antwort, steht der Node kurz darauf auf der Karte.</sys:String>
+    <sys:String x:Key="StrObsPosNoAnswer">Keine Antwort auf die Anfrage von {0:t}. Ein Node antwortet nur, wenn er eine Position hat und sie auf dem Kanal freigibt.</sys:String>
+    <sys:String x:Key="StrObsPosNotSent">Nicht gesendet: Es besteht keine Verbindung zum Gerät.</sys:String>
+    <sys:String x:Key="StrObsUnlocatedChip">{0} Nodes ohne Position · Liste zeigen</sys:String>
+    <sys:String x:Key="StrObsUnlocatedChipOne">1 Node ohne Position · anzeigen</sys:String>
+    <sys:String x:Key="StrObsUnlocatedTip">Nodes ohne bekannte Position stehen nicht auf der Karte. Ihre Strecken zählen in allen Auswertungen weiter mit.</sys:String>
+    <sys:String x:Key="StrObsUnlocatedTitle">Ohne Position: {0}</sys:String>
+    <sys:String x:Key="StrObsUnlocatedNote">Diese Nodes haben Funkstrecken, aber keine bekannte Position. Sie stehen nicht auf der Karte und zählen in den Auswertungen weiter mit. Ein Klick zeigt den Node: Dort kannst du seine Position anfragen oder den Standort von Hand setzen. Die Online-Quelle kennt oft weitere Positionen.</sys:String>
+    <sys:String x:Key="StrObsUnlocatedNoteOnline">Diese Nodes haben Funkstrecken, aber keine bekannte Position, auch nicht in der Online-Quelle. Sie stehen nicht auf der Karte und zählen in den Auswertungen weiter mit. Ein Klick zeigt den Node: Dort kannst du seine Position anfragen oder den Standort von Hand setzen.</sys:String>
+    <sys:String x:Key="StrObsUnlocatedRow">{0} · Strecken: {1}</sys:String>
+    <sys:String x:Key="StrObsUnlocatedAsked">angefragt um {0:t}</sys:String>
+    <sys:String x:Key="StrObsUnlocatedMore">… und {0} weitere</sys:String>
+    <sys:String x:Key="StrObsFindOwnNoPosition">Dein eigener Node hat keine Position</sys:String>
+    <sys:String x:Key="StrObsFindOwnNoPositionDetail">Er steht deshalb nicht auf der Karte, und seine Funkstrecken ({0}) fehlen dort. Setze den Standort von Hand: Er bleibt auf diesem Rechner.</sys:String>
+    <sys:String x:Key="StrObsCoverageDirectional">Richtantenne nach {0}, Öffnungswinkel {1:0}°: Zur Seite und nach hinten rechnet das Modell mit bis zu {2:0} dB weniger.</sys:String>
+    <sys:String x:Key="StrObsPlanDirectional">Richtantenne</sys:String>
+    <sys:String x:Key="StrObsPlanBeam">Öffnungswinkel</sys:String>
+    <sys:String x:Key="StrObsPlanHeading">Ausrichtung: {0:0}° ({1})</sys:String>
+    <sys:String x:Key="StrObsClearMapData">Gespeicherte Kartendaten löschen …</sys:String>
+    <sys:String x:Key="StrObsClearMapTitle">Gespeicherte Kartendaten löschen?</sys:String>
+    <sys:String x:Key="StrObsClearMapText" xml:space="preserve">Sollen die geladenen Strecken, Positionen und Antennendaten der Hessen-Karte aus der lokalen Datenbank gelöscht werden?
+
+Deine eigenen Aufzeichnungen bleiben unberührt. Beim nächsten Einschalten fragt der Client wieder und lädt die Daten neu; die gesammelte Historie der Strecken ist dann weg.</sys:String>
+    <sys:String x:Key="StrObsKpiCriticalLoad" xml:space="preserve"> · {0} tragend</sys:String>
+    <sys:String x:Key="StrObsLegLoad">trägt das Mesh</sys:String>
+    <sys:String x:Key="StrObsLoadList">Tragende Nodes: {0}</sys:String>
+    <sys:String x:Key="StrObsLoadListNote">Anteil der Verbindungen, die mit einem Hop-Limit von {0} zustande kommen und ohne den Node nicht mehr. Abgetrennt wird dabei meist niemand: Der Weg wird länger, als das Hop-Limit erlaubt. Das Hop-Limit wählst du oben im Fenster. 3 ist die Voreinstellung der Firmware; das Hop-Limit der anderen Nodes kennt der Client nicht. Ab 3 % gilt ein Node als tragend. Nodes in einer Router-Rolle stehen immer hier.</sys:String>
+    <sys:String x:Key="StrObsLoadRow">trägt {0:0.#} % der Verbindungen</sys:String>
+    <sys:String x:Key="StrObsLoadRowNone">ohne ihn kommt nach den Beobachtungen jede Verbindung weiter zustande</sys:String>
+    <sys:String x:Key="StrObsLoadRowCut">{0} Nodes hängen ganz an ihm</sys:String>
+    <sys:String x:Key="StrObsNodeLoad">Trägt {0:0.#} % der Verbindungen, gerechnet mit Hop-Limit {1}.</sys:String>
+    <sys:String x:Key="StrObsFindLoad">{0} trägt {1:0} % der Verbindungen im Mesh</sys:String>
+    <sys:String x:Key="StrObsFindLoadDetail">Fällt der Node aus, erreichen sich so viele Node-Paare nicht mehr mit einem Hop-Limit von {0}. Abgetrennt ist dann kaum jemand, aber die Wege werden zu lang. Ein zweiter Standort mit ähnlicher Sicht oder eine sichere Stromversorgung lohnt sich hier.</sys:String>
+    <sys:String x:Key="StrObsFindLoadDetailRole">Rolle {1}. Fällt der Node aus, erreichen sich so viele Node-Paare nicht mehr mit einem Hop-Limit von {0}. Abgetrennt ist dann kaum jemand, aber die Wege werden zu lang. Ein zweiter Standort mit ähnlicher Sicht oder eine sichere Stromversorgung lohnt sich hier.</sys:String>
+    <sys:String x:Key="StrObsSimNoCut">Fällt {0} aus, wird nach den bekannten Strecken niemand abgetrennt.</sys:String>
+    <sys:String x:Key="StrObsSimNoCutMulti">Fallen diese {0} Nodes aus, wird nach den bekannten Strecken niemand abgetrennt.</sys:String>
+    <sys:String x:Key="StrObsSimBeyond">{0} Nodes bleiben verbunden, aber nur noch über mehr Weiterleitungen, als das gewählte Hop-Limit ({1}) erlaubt. Auf der Karte gelb.</sys:String>
+    <sys:String x:Key="StrObsSimBeyondOne">Ein Node bleibt verbunden, aber nur noch über mehr Weiterleitungen, als das gewählte Hop-Limit ({0}) erlaubt. Auf der Karte gelb.</sys:String>
+    <sys:String x:Key="StrObsSimLoad">Im ganzen Mesh trägt der Node {0:0.#} % der Verbindungen, gerechnet mit Hop-Limit {1}.</sys:String>
+    <sys:String x:Key="StrObsHops">Hop-Limit:</sys:String>
+    <sys:String x:Key="StrObsHopsTip">Mit diesem Hop-Limit rechnen die tragenden Nodes und die Ausfallsimulation. 3 ist die Voreinstellung der Firmware. Das Hop-Limit der anderen Nodes kennt der Client nicht. Dein eigener Node steht auf {0}.</sys:String>
+    <sys:String x:Key="StrObsSimFromOther">Dein eigener Node ist dabei ausgefallen. Gesehen wird deshalb von {0} aus, dem bestverbundenen Node, der bleibt.</sys:String>
 </ResourceDictionary>
