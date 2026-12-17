@@ -190,10 +190,45 @@
 <div class="section active" id="de">
 <main>
 
-  <!-- ── v1.7.4.2 ── -->
+  <!-- ── v1.7.4.3 ── -->
   <div class="version-entry current">
     <div class="version-header">
-      <span class="version-tag tag-latest">v1.7.4.2</span>
+      <span class="version-tag tag-latest">v1.7.4.3</span>
+      <span class="version-date">2026-12-17</span>
+      Zweite Durchsicht des Handbuchs: ehrliche Aussagen zu abgebrochenen Firmware-Updates und zum Zustellnachweis, genauere MQTT-Kennzeichnung im Traceroute, neuer Auswertungszeitraum nach einem Wechsel der Funkeinstellungen
+    </div>
+    <p class="version-desc">Zweite fachliche Durchsicht des Handbuchs von außen. Zwei Aussagen waren sachlich falsch und standen auch in Meldungen des Clients.</p>
+
+    <div class="cl-section fixed">
+      <h3>🐛 Behoben</h3>
+      <div class="cl-group">
+        <ul class="cl-list">
+          <li><strong>Firmware-Update: „die alte Firmware bleibt erhalten“ stimmte nicht.</strong> Beim ESP32 löscht der OTA-Loader die bisherige Firmware schon zu Beginn der Übertragung. Bricht sie danach ab, bleibt das Gerät im OTA-Loader und muss per USB neu geflasht werden. Meldungen und Handbuch sagen das jetzt.</li>
+          <li><strong>Ungültiger Zustellnachweis galt als zugestellt:</strong> Eine Bestätigung mit ungültigem Nachweis ist möglicherweise gefälscht. Die Nachricht zeigt jetzt „✓‼“ ohne Doppelhaken, der Tooltip sagt, dass die Zustellung nicht bekannt ist.</li>
+          <li><strong>Traceroute: „MQTT“ galt als belegt, obwohl die Antwort per Funk ankam.</strong> Der Client nimmt jetzt den Transportweg, über den die Antwort beim eigenen Node ankam, statt des Kennzeichens „irgendwo über MQTT gelaufen“.</li>
+          <li><strong>Netz-LEDs verglichen über einen Wechsel der Funkeinstellungen hinweg:</strong> Nach einem Wechsel von Region, Modem-Preset oder Frequenz beginnt ein neuer Auswertungszeitraum. Die LEDs füllen sich neu, Diagramme zeigen weiter den ganzen Verlauf.</li>
+          <li><strong>Telemetrie-Datenbank schloss beim Beenden die Verbindungen aller Datenbanken.</strong> Sie gibt jetzt nur ihre eigenen frei.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="cl-section added">
+      <h3>✨ Neu</h3>
+      <div class="cl-group">
+        <ul class="cl-list">
+          <li><strong>Hinweis auf seltener gehörte Nachbarn:</strong> Der SNR-Trend sieht nur Pakete, die ankommen. Der Tooltip der NB-LED nennt jetzt Nachbarn, die deutlich seltener gehört werden als üblich.</li>
+          <li><strong>Mesh Health nennt die Datenbasis:</strong> über wie viele Tage aufgezeichnet wurde und wie viele direkte Nachbarn im Fenster liegen.</li>
+          <li><strong>Die LED „Wetter/KT“ heißt jetzt „KT-SNR“.</strong> Sie misst kein Wetter, sondern ob der Kurzzeit-SNR mehrerer Nachbarn gleichzeitig fällt.</li>
+          <li><strong>Handbuch:</strong> Neuer Abschnitt zu Datenspeicherung, Datenschutz und Weitergabe mit einer Tabelle aller lokalen Dateien. Wiederherstellung nach einem Firmware-Abbruch als Tabelle je Übertragungsweg. Weitere Korrekturen an Nachrichten, Messwerten und Traceroute.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── v1.7.4.2 ── -->
+  <div class="version-entry">
+    <div class="version-header">
+      <span class="version-tag tag-release">v1.7.4.2</span>
       <span class="version-date">2026-12-17</span>
       Handbuch fachlich durchgesehen: SNR nach Reserve zum Preset, genauere Traceroute-Kennzeichnung, Mesh Health mit Datenabdeckung; dazu ein behobener Fehler bei langen Direktnachrichten
     </div>
@@ -1808,10 +1843,45 @@
 <div class="section" id="en">
 <main>
 
-  <!-- ── v1.7.4.2 (EN) ── -->
+  <!-- ── v1.7.4.3 (EN) ── -->
   <div class="version-entry current">
     <div class="version-header">
-      <span class="version-tag tag-latest">v1.7.4.2</span>
+      <span class="version-tag tag-latest">v1.7.4.3</span>
+      <span class="version-date">2026-12-17</span>
+      Second handbook review: honest statements on interrupted firmware updates and on the delivery proof, more precise MQTT labels in traceroute, a new analysis period after a change of radio settings
+    </div>
+    <p class="version-desc">A second outside review of the handbook. Two statements were factually wrong and were also in messages of the client.</p>
+
+    <div class="cl-section fixed">
+      <h3>🐛 Fixed</h3>
+      <div class="cl-group">
+        <ul class="cl-list">
+          <li><strong>Firmware update: "the old firmware stays in place" was not true.</strong> On the ESP32 the OTA loader erases the previous firmware right at the start of the transfer. If it is interrupted after that, the device stays in the OTA loader and has to be flashed again over USB. Messages and handbook now say so.</li>
+          <li><strong>An invalid delivery proof counted as delivered:</strong> an acknowledgement with an invalid proof may be forged. The message now shows "✓‼" without the double check, and the tooltip says that the delivery is not known.</li>
+          <li><strong>Traceroute: "MQTT" counted as confirmed although the reply arrived by radio.</strong> The client now uses the transport over which the reply reached your own node instead of the mark "passed MQTT somewhere".</li>
+          <li><strong>Net LEDs compared across a change of radio settings:</strong> after a change of region, modem preset or frequency a new analysis period starts. The LEDs fill up again, charts keep showing the whole history.</li>
+          <li><strong>The telemetry database closed the connections of all databases on exit.</strong> It now releases only its own.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="cl-section added">
+      <h3>✨ Added</h3>
+      <div class="cl-group">
+        <ul class="cl-list">
+          <li><strong>Hint on neighbours heard less often:</strong> the SNR trend only sees packets that arrive. The tooltip of the Nbrs LED now names neighbours that are heard far less often than usual.</li>
+          <li><strong>Mesh Health names the data basis:</strong> over how many days it was recorded and how many direct neighbours the window holds.</li>
+          <li><strong>The "Weather/ST" LED is now called "ST-SNR".</strong> It measures no weather but whether the short-term SNR of several neighbours falls at the same time.</li>
+          <li><strong>Handbook:</strong> new section on stored data, privacy and passing the client on, with a table of all local files. Recovery after an interrupted firmware update as a table per transfer method. More corrections to messaging, metrics and traceroute.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── v1.7.4.2 (EN) ── -->
+  <div class="version-entry">
+    <div class="version-header">
+      <span class="version-tag tag-release">v1.7.4.2</span>
       <span class="version-date">2026-12-17</span>
       Handbook reviewed for accuracy: SNR by its reserve for the preset, more precise traceroute labels, Mesh Health with data coverage; plus a fix for long direct messages
     </div>

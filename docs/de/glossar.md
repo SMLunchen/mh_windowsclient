@@ -6,7 +6,7 @@
 : Wie weit das Nutzsignal über dem Rauschen liegt. LoRa dekodiert dank Spreizung auch Signale *unter* dem Rauschen, je nach Spreizfaktor des Modem-Presets bis −7,5 dB (SF7) oder bis −20 dB (SF12). Ein SNR-Wert sagt deshalb erst zusammen mit dem Preset etwas: Bewertet wird die Reserve über der Dekodiergrenze, ab 10 dB gut, unter 5 dB grenzwertig (siehe [Messwerte](messwerte.md#snr-signal-rausch-abstand)).
 
 **RSSI (Received Signal Strength Indicator, dBm)**
-: Empfangspegel, wie ihn der Funkchip misst: die gesamte Leistung im Empfangskanal, also Nutzsignal, Rauschen und Störungen zusammen. Typische LoRa-Werte liegen zwischen ≈ −60 dBm (sehr nah/stark) und ≈ −120 dBm; wo die Empfangsgrenze liegt, hängt von Bandbreite, Spreizfaktor und Empfänger ab. Ein hoher RSSI allein heißt noch nicht guter Empfang, erst RSSI und SNR zusammen ergeben das Bild.
+: Der vom Funkchip gemeldete Empfangspegel eines Pakets. Je nach Funkchip und Messverfahren gehen Rauschen und Störungen in den Wert ein. Typische LoRa-Werte liegen zwischen ≈ −60 dBm (sehr nah/stark) und ≈ −120 dBm; wo die Empfangsgrenze liegt, hängt von Bandbreite, Spreizfaktor und Empfänger ab. Ein hoher RSSI allein heißt noch nicht guter Empfang, erst RSSI und SNR zusammen ergeben das Bild.
 
 **Noise Floor (dBm)**
 : Grundrauschen am Empfänger (Umgebungsstörungen + Empfängerrauschen). Näherung: RSSI ≈ Noise Floor + SNR. Neuere Firmware meldet ihn in den LocalStats.

@@ -18,6 +18,12 @@ Dark Mode passend zur restlichen Galerie.
 |---|---|---|---|---|
 | 8 | `handbuch-hero.png` | Handbuch-Startseite | Neues Handbuch live mit Logo/Favicon und Dark Mode (für README/Website) | README / `docs/index.html` |
 
+## Neu aufzunehmen
+
+| Datei | Was sich geändert hat | Seite |
+|---|---|---|
+| `net-leds.png` | Die erste LED heißt jetzt „ST-SNR“ statt „Weather/ST“; der Mesh-Health-Tooltip hat die Zeile zur Datenbasis | Messwerte DE/EN |
+
 ## Erledigt ✅
 
 | Datei (`img/…`) | Motiv | Eingebaut in |

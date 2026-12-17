@@ -8,7 +8,14 @@ public class TracerouteResult
     public uint RequestId { get; set; }
     public uint DestinationNodeId { get; set; }
     public uint SourceNodeId { get; set; }
+    /// <summary>MeshPacket.via_mqtt of the reply: it passed MQTT SOMEWHERE along its way. It may still
+    /// have reached our node by radio, so this alone proves nothing about the last segment.</summary>
     public bool IsViaMqtt { get; set; }
+    /// <summary>How the reply arrived at our own node (MeshPacket.transport_mechanism, firmware 2.7.5
+    /// and newer; Unknown on older firmware). Only <see cref="RelayBearer.Mqtt"/> proves that the last
+    /// segment of the way back was MQTT.</summary>
+    public RelayBearer ArrivalBearer { get; set; } = RelayBearer.Unknown;
+    public bool ArrivedViaMqtt => ArrivalBearer == RelayBearer.Mqtt;
     public DateTime ReceivedAt { get; set; } = DateTime.Now;
 
     // Outbound route: list of node IDs from us to destination (excluding us, including dest)
@@ -34,7 +41,8 @@ public class TracerouteResult
     /// is not proof of an MQTT bridge: the firmware writes −128 for every hop it knows nothing about
     /// (a relay that did not enter itself, an older firmware), and only a raw 0 looks like a reception
     /// without a radio. Proof needs the firmware's own word, and that exists for one segment only: the
-    /// last one of the way back, into our node (<see cref="IsViaMqtt"/>).</summary>
+    /// last one of the way back, into our node (<see cref="ArrivedViaMqtt"/>, the transport the packet
+    /// arrived over; via_mqtt would also be set when the reply was bridged earlier and came in by radio).</summary>
     public static TraceSegmentKind SegmentKind(int snrScaled, bool reachedUsViaMqtt = false) =>
         reachedUsViaMqtt  ? TraceSegmentKind.MqttConfirmed
         : snrScaled <= -128 ? TraceSegmentKind.Unknown

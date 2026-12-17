@@ -20,7 +20,7 @@ On first launch Windows SmartScreen may warn about an "unknown publisher" — no
 
 ### What the app writes to disk
 
-Everything stays in the EXE directory (portable, USB-stick friendly): `meshhessen-client.ini` (settings), `telemetry.db` (telemetry), `maptiles/` and `vectortiles/` (map cache), `logs/` (message logs), `traceroutes/` (saved traceroutes).
+Everything stays in the EXE directory (portable, USB-stick friendly): `meshhessen-client.ini` (settings), `telemetry.db` (telemetry), `maptiles/` and `vectortiles/` (map cache), `logs/` (message logs), `traceroutes/` (saved traceroutes). What of it is confidential is listed under [Stored data, privacy and passing the client on](#stored-data-privacy-and-passing-the-client-on).
 
 ## Connection types
 
@@ -106,6 +106,31 @@ The client writes its log to `meshhessen-client.log` next to the EXE. Every line
 
 The debug switches on the "Debug" page of the settings:
 <img alt="Meshhessen Client – debug switches in the settings, among them writing keys and passwords to the log" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/settings-debug.png" />
+
+## Stored data, privacy and passing the client on
+
+The client keeps everything in the EXE directory and **encrypts none of it**. Whoever gets hold of the folder or the USB stick can read all of it. So sort things out before you pass a copy on, lend the stick or upload a log:
+
+| File or folder | Content | Sensitivity |
+|---|---|---|
+| `firmware\backups\` | Configuration backups as JSON: channel keys, private key of the node, Wi-Fi password, MQTT credentials | Very high. Whoever has this file can clone the node and read all channels |
+| `messages\` | Message history as a database, decrypted direct messages included | High |
+| `logs\` | Message logs as text, per channel and per conversation partner | High |
+| `meshhessen-client.log` and older log files | Application log. From 1.7.4.1 on without keys and passwords as long as the debug switch for them is off; logs from older versions may contain them | High, depending on content |
+| `telemetry.db` | Telemetry, positions and position history of the nodes, traceroutes, radio links, the "Who's pinging us?" journal | Location and infrastructure data, high depending on the use |
+| `locationlogs\` | Position log per node as CSV, when switched on | Location data |
+| `traceroutes\` | Saved traceroutes with the nodes involved | Infrastructure data |
+| `node_keys.csv` | Public keys of the nodes heard, with their names | The keys are public, but the list shows whom the node knows |
+| `meshhessen-client.ini` | Settings: your own map position, last used addresses and ports, kiosk password as a hash | Medium |
+| `dashboards.json`, `telemetry_polling.json` | Dashboards and polling plans with node numbers | Low |
+| `meshtasticd\` | Files of the MeshStick assistant | Low |
+| `maptiles\`, `vectortiles\`, `webview2-data\`, `firmware\` without `backups` | Map, browser and firmware cache | Low; shows which areas were looked at |
+
+The client holds the keys of the connected node in memory only. They reach the disk solely through a configuration backup, or through the application log when the debug switch "Write keys and passwords to the log" is on.
+
+**A clean copy to pass on** consists of the EXE alone. On first start the client creates everything else anew. If maps are to go along, add `maptiles` and `vectortiles`.
+
+**On a USB stick in the field:** treat the stick like a radio with the key loaded. If it is lost, the channel keys from a backup and the message history are in someone else's hands; change the channel keys then. An encrypted stick, for example with BitLocker To Go, takes the edge off a loss.
 
 ## Known limitations
 

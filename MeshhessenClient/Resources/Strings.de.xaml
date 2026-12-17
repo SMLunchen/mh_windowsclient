@@ -769,9 +769,9 @@
     <sys:String x:Key="StrSecSigPolicyBalanced">Ausgewogen – eigene Broadcasts signieren, unsignierte weiter annehmen</sys:String>
     <sys:String x:Key="StrSecSigPolicyStrict">Strikt – signieren und unsignierte Pakete verwerfen (ältere Nodes werden ignoriert!)</sys:String>
     <sys:String x:Key="StrNcDescSecSignaturePolicy">Legt fest, ob das Gerät seine eigenen Pakete signiert (XEdDSA) und welche empfangenen es annimmt (benötigt Firmware 2.8). Kompatibel signiert nie. Ausgewogen und Strikt signieren Broadcasts sowie Node-Info und Position; die Signatur kostet 64 Byte, eine dafür zu lange Nachricht geht unsigniert raus. Ausgewogen nimmt Unsigniertes weiter an, übernimmt aber von einem Node, der schon signiert hat, keine unsignierte Namens- oder Rollenänderung mehr. Strikt verwirft Unsigniertes – ausgenommen PKI-Direktnachrichten, AEAD-Kanäle, Bestätigungen, Traceroutes und die Schlüsselprüfung. Eine prüfbar falsche Signatur wird in jedem Modus verworfen. Empfehlung: Kompatibel, solange Relais mit Firmware vor 2.8 im Netz sind – die entfernen Signaturen beim Weiterleiten.</sys:String>
-    <sys:String x:Key="StrMsgAckVerified">Empfangsbestätigung kryptografisch verifiziert 🛡</sys:String>
-    <sys:String x:Key="StrMsgAckForged">Empfangsbestätigung mit UNGÜLTIGER Signatur – möglicherweise gefälscht!</sys:String>
-    <sys:String x:Key="StrMsgAckNoKey">Empfangsbestätigung nicht prüfbar (kein Schlüssel)</sys:String>
+    <sys:String x:Key="StrMsgAckVerified">Zustellung kryptografisch belegt 🛡</sys:String>
+    <sys:String x:Key="StrMsgAckForged">Bestätigung mit UNGÜLTIGEM Nachweis, möglicherweise gefälscht. Ob die Nachricht angekommen ist, ist nicht bekannt. Das Funkgerät hat den Vorgang trotzdem abgeschlossen und wiederholt die Sendung nicht mehr.</sys:String>
+    <sys:String x:Key="StrMsgAckNoKey">Nachweis der Bestätigung nicht prüfbar: der Schlüssel des Empfängers fehlt. Gilt wie eine Bestätigung ohne Nachweis.</sys:String>
     <sys:String x:Key="StrMsgSignedTooltip">Signiert – dein Funkgerät hat die Signatur (XEdDSA) gegen den Public Key des Absenders geprüft. Die Nachricht stammt von dem Node, der diesen Schlüssel besitzt.</sys:String>
     <sys:String x:Key="StrMsgAutomatedTooltip">Automatisch gesendet – das Programm des Absenders gibt an, dass ein Bot oder Skript diese Nachricht geschrieben hat, kein Mensch. Die Angabe stammt vom Absender selbst und ist nicht überprüfbar.</sys:String>
     <sys:String x:Key="StrNodeKeyColumnTip">🔑 Public Key bekannt – PKI-Direktnachrichten möglich&#10;🔐 Schlüssel von Hand geprüft&#10;🔏 Node signiert seine Pakete (Firmware 2.8)</sys:String>
@@ -1086,8 +1086,8 @@
     <sys:String x:Key="StrFwErrBleOtaConnect">Das Gerät hat den OTA-Modus bestätigt, der Bluetooth-OTA-Dienst war aber nach {0} Versuchen nicht erreichbar ({1}). Das Gerät bleibt im OTA-Modus, bis es neu gestartet wird (Reset-Taste oder Strom kurz trennen) – dann erneut versuchen. Wurde dabei die Windows-Kopplung entfernt, fragt Windows beim nächsten Verbinden ggf. erneut nach dem PIN.</sys:String>
     <sys:String x:Key="StrFwErrWifiOtaConnect">Der OTA-Loader war nach {0} Versuchen nicht erreichbar ({1}). PC und Gerät müssen im selben Netz sein; Firewall für Port 3232 prüfen.</sys:String>
     <sys:String x:Key="StrFwErrHashRejected">Der Loader lehnt den Hash ab – das Image entspricht nicht dem bei der Anforderung übergebenen. Gerät neu starten und erneut versuchen.</sys:String>
-    <sys:String x:Key="StrFwErrHashMismatch">Hash-Prüfung nach der Übertragung fehlgeschlagen – das Image wurde NICHT aktiviert, die alte Firmware bleibt erhalten. Erneut versuchen.</sys:String>
-    <sys:String x:Key="StrFwErrOtaFailed">OTA fehlgeschlagen: {0}</sys:String>
+    <sys:String x:Key="StrFwErrHashMismatch">Hash-Prüfung nach der Übertragung fehlgeschlagen. Das Image wurde nicht aktiviert. Die bisherige Firmware hat der Loader beim Start der Übertragung gelöscht: Das Gerät bleibt im OTA-Loader und muss per USB neu geflasht werden.</sys:String>
+    <sys:String x:Key="StrFwErrOtaFailed">OTA fehlgeschlagen: {0}. Hatte die Übertragung schon begonnen, ist die bisherige Firmware gelöscht; das Gerät bleibt dann im OTA-Loader und braucht einen neuen Flash per USB.</sys:String>
     <sys:String x:Key="StrFwErrDfuDeviceNotFound">Bootloader nicht gefunden (gesucht: {0} und {1}). Ist das Gerät nicht in den DFU-Modus gestartet, blockiert evtl. eine veraltete Kopplung: Gerät in den Windows-Bluetooth-Einstellungen entfernen, neu koppeln und erneut versuchen.</sys:String>
     <sys:String x:Key="StrFwErrDfuStale">Der Bootloader steckt in einer unterbrochenen DFU-Sitzung und ließ sich nicht zurücksetzen. Gerät aus- und einschalten, dann erneut versuchen.</sys:String>
     <sys:String x:Key="StrFwErrDfuConnect">Verbindung zum Bootloader fehlgeschlagen: {0}</sys:String>
@@ -1649,7 +1649,7 @@ Abhilfe: Abstand verringern oder einen Bluetooth-Adapter mit externer Antenne nu
     <sys:String x:Key="StrTrBackTip">SNR je Zeile: wie dieser Node den vorherigen Hop auf dem Rückweg gehört hat. Letzte Zeile = unser eigenes Funkgerät, also der Wert, der auch in der Node-Liste steht.</sys:String>
     <sys:String x:Key="StrTrNoData">Keine Daten</sys:String>
     <sys:String x:Key="StrTrLegendRemoveTip">Traceroute von Karte entfernen</sys:String>
-    <sys:String x:Key="StrTrViaMqttTip">Die Antwort hat diesen Client über MQTT erreicht. Das sagt nichts über den Hinweg aus — Hops mit Funk-SNR waren echte Funkstrecken.</sys:String>
+    <sys:String x:Key="StrTrViaMqttTip">Die Antwort hat deinen Node über MQTT erreicht, das meldet seine Firmware. Über den Hinweg sagt das nichts: Teilstrecken mit Funk-SNR waren Funkstrecken.</sys:String>
     <sys:String x:Key="StrTrMqttBridgeTip">Für diese Teilstrecke steht der SNR 0 im Ergebnis. So sieht ein Empfang ohne Funk aus, meist über MQTT. Ein Beweis ist das nicht: ein echter Messwert von genau 0 dB sieht gleich aus.</sys:String>
     <sys:String x:Key="StrTrUnknownNode">Unbekannter Node</sys:String>
 
@@ -1990,7 +1990,7 @@ Grün ≤15% | Gelb 15–25% | Rot &gt;25% | Grau = keine Airtime-Daten</sys:Str
     <sys:String x:Key="StrMeshSumChanUtilNodes">– eigener Node und direkte Nachbarn, {0} mit aktuellem Wert</sys:String>
 
     <!-- Status strip column headers -->
-    <sys:String x:Key="StrHdrWeather">Wetter/KT</sys:String>
+    <sys:String x:Key="StrHdrWeather">KT-SNR</sys:String>
     <sys:String x:Key="StrHdrAntenna">LZ-SNR</sys:String>
     <sys:String x:Key="StrHdrNeighbor">NB</sys:String>
     <sys:String x:Key="StrHdrPath">PS</sys:String>
@@ -2643,4 +2643,10 @@ Endgültig fortfahren?</sys:String>
     <sys:String x:Key="StrMeshPartRadio">Funkgerät</sys:String>
     <sys:String x:Key="StrMeshPartDuty">Eigene Sendezeit</sys:String>
     <sys:String x:Key="StrVirtualNodeSecurityHint">Nur in einem Netz nutzen, dem du vertraust. Der Virtual Node spricht das Meshtastic-Protokoll, und das kennt weder Anmeldung noch Verschlüsselung der Verbindung. Wer den Port erreicht, liest Nachrichten samt Direktnachrichten mit, sendet im Namen deines Nodes und erhält dessen Konfiguration mit Kanalschlüsseln und privatem Schlüssel. Den Port nicht ins Internet freigeben; die Firewall-Regel auf das eigene Netz begrenzen.</sys:String>
+    <sys:String x:Key="StrTrViaMqttOnTheWayTip">Die Antwort ist auf ihrem Weg irgendwo über MQTT gelaufen. Bei deinem Node kam sie per Funk an.</sys:String>
+    <sys:String x:Key="StrTrViaMqttUnknownTip">Die Antwort ist auf ihrem Weg irgendwo über MQTT gelaufen. Wo, meldet diese Firmware nicht.</sys:String>
+    <sys:String x:Key="StrMeshSumBasis">Datenbasis: Aufzeichnung über {0:0.#} Tage, {1} direkte Nachbarn im Fenster</sys:String>
+    <sys:String x:Key="StrMeshSumSince">Ausgewertet wird erst ab {0:g}: Da hat der Node andere Funkeinstellungen bekommen, ältere Werte sind nicht vergleichbar.</sys:String>
+    <sys:String x:Key="StrLedNeighborQuietIntro">Seltener gehört als üblich (der SNR-Trend sieht nur Pakete, die ankommen):</sys:String>
+    <sys:String x:Key="StrLedNeighborQuietLine">{0}: {1} Empfänge in 24 h, üblich wären etwa {2:0}</sys:String>
 </ResourceDictionary>

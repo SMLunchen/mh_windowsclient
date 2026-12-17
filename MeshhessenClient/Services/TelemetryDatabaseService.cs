@@ -20,7 +20,82 @@ public class TelemetryDatabaseService : IDisposable
 
     /// <summary>Our own node number once the connection reported it (0 = unknown). The mesh health score
     /// reads the channel utilization of this node and of its direct neighbours.</summary>
-    public uint OwnNodeId { get; set; }
+    public uint OwnNodeId
+    {
+        get => _ownNodeId;
+        set
+        {
+            if (_ownNodeId == value) return;
+            _ownNodeId = value;
+            _analysisEpochTs = LoadAnalysisEpoch(value);
+        }
+    }
+    private uint _ownNodeId;
+    private long _analysisEpochTs;
+
+    /// <summary>
+    /// Start of the current analysis period of the connected node, null when its whole history counts.
+    /// A node that changed its radio settings (region, modem preset or spreading factor, frequency) is
+    /// in a different radio environment afterwards: the SNR of the same link changes with the bandwidth,
+    /// the decoding limit with the spreading factor, and after a preset change it hears another mesh.
+    /// Trends, baselines and link reserves that reach across such a change compare two different things,
+    /// so every analysis behind the "Net:" strip starts at the change (see <see cref="NoteRadioSettings"/>).
+    /// Charts and tables keep showing the whole history.
+    /// </summary>
+    public DateTime? AnalysisEpochUtc =>
+        _analysisEpochTs > 0 ? DateTime.UnixEpoch.AddSeconds(_analysisEpochTs) : null;
+
+    /// <summary>Window start of an analysis: never before the current analysis period.</summary>
+    private long AnalysisSince(long since) => Math.Max(since, _analysisEpochTs);
+
+    private long LoadAnalysisEpoch(uint ownNode)
+    {
+        if (ownNode == 0) return 0;
+        try
+        {
+            using var con = Open();
+            using var cmd = con.CreateCommand();
+            cmd.CommandText = "SELECT timestamp FROM radio_settings_log WHERE own_node=$n ORDER BY rowid DESC LIMIT 1";
+            cmd.Parameters.AddWithValue("$n", (long)ownNode);
+            return cmd.ExecuteScalar() is long ts ? ts : 0;
+        }
+        catch { return 0; }
+    }
+
+    /// <summary>
+    /// Tells the database which radio settings the connected node runs (a compact signature, see
+    /// LoRaAirtime.RadioSettingsSignature). The first sighting of a node is only remembered: nobody knows
+    /// since when it has run them, so its history counts in full. When the signature differs from the
+    /// one remembered last, a new analysis period starts now. Returns true in that case.
+    /// </summary>
+    public bool NoteRadioSettings(string signature, DateTime? nowUtc = null)
+    {
+        if (_ownNodeId == 0 || string.IsNullOrEmpty(signature)) return false;
+        lock (_lock)
+        {
+            using var con = Open();
+            string? last = null;
+            using (var q = con.CreateCommand())
+            {
+                q.CommandText = "SELECT signature FROM radio_settings_log WHERE own_node=$n ORDER BY rowid DESC LIMIT 1";
+                q.Parameters.AddWithValue("$n", (long)_ownNodeId);
+                last = q.ExecuteScalar() as string;
+            }
+            if (last == signature) return false;
+
+            long ts = last == null ? 0 : ToUnix(nowUtc ?? DateTime.UtcNow);
+            using var ins = con.CreateCommand();
+            ins.CommandText = "INSERT INTO radio_settings_log (own_node, timestamp, signature) VALUES ($n, $ts, $sig)";
+            ins.Parameters.AddWithValue("$n", (long)_ownNodeId);
+            ins.Parameters.AddWithValue("$ts", ts);
+            ins.Parameters.AddWithValue("$sig", signature);
+            ins.ExecuteNonQuery();
+            _analysisEpochTs = ts;
+            if (last != null)
+                Logger.Info($"[Analysis] radio settings of !{_ownNodeId:x8} changed ({last} -> {signature}): new analysis period");
+            return last != null;
+        }
+    }
 
     /// <summary>Since when the client has been receiving in the current session (null = not connected).
     /// Lets the reception rate tell "connected and nothing heard" from "not listening".</summary>
@@ -216,6 +291,15 @@ CREATE TABLE IF NOT EXISTS node_renumber (
     new_id    INTEGER NOT NULL,
     key       TEXT    NOT NULL DEFAULT '',   -- public key (Base64) the move was recognised by, '' = own device
     timestamp INTEGER NOT NULL
+);
+
+-- Radio settings an own node was seen with, one row per change (see NoteRadioSettings). timestamp 0 =
+-- first sighting, the settings may be older than the recordings. The latest row of a node starts its
+-- current analysis period.
+CREATE TABLE IF NOT EXISTS radio_settings_log (
+    own_node  INTEGER NOT NULL,
+    timestamp INTEGER NOT NULL,
+    signature TEXT    NOT NULL
 );
 ";
         cmd.ExecuteNonQuery();
@@ -1904,7 +1988,7 @@ ORDER BY bucket";
     public NeighborTrend? GetSingleNodeTrend(
         uint targetNodeId, int shortHours, int longDays, Dictionary<uint, string> nodeNames)
     {
-        long since      = Since(longDays);
+        long since      = AnalysisSince(Since(longDays));
         long shortSince = ToUnix(DateTime.UtcNow.AddHours(-shortHours));
 
         using var con = Open();
@@ -1928,10 +2012,11 @@ ORDER BY bucket";
     /// Nodes with fewer than 5 direct receptions in the window are left out.
     /// </summary>
     public List<NeighborTrend> GetNeighborSnrTrends(
-        uint nodeId, int shortHours, int longDays, Dictionary<uint, string> nodeNames)
+        uint nodeId, int shortHours, int longDays, Dictionary<uint, string> nodeNames, DateTime? nowUtc = null)
     {
-        long since = Since(longDays);
-        long shortSince = ToUnix(DateTime.UtcNow.AddHours(-shortHours));
+        long nowTs = ToUnix(nowUtc ?? DateTime.UtcNow);
+        long since = AnalysisSince(longDays <= 0 ? 0 : nowTs - longDays * 86400L);
+        long shortSince = nowTs - shortHours * 3600L;
 
         var rawData = new Dictionary<uint, List<(long ts, float val)>>();
 
@@ -1957,7 +2042,48 @@ ORDER BY bucket";
             if (pts.Count < 5) continue;  // not enough data for any statement
             result.Add(BuildTrend(nid, pts, shortSince, shortHours, longDays, nodeNames));
         }
+        if (nodeId == 0) MarkQuietNeighbours(result, rawData, nowTs);
         return result;
+    }
+
+    /// <summary>
+    /// The SNR trend only sees packets that arrive. When a link gets worse, the weak packets are lost
+    /// first and the ones that still come through are the strong ones: the median SNR stays level or
+    /// even rises while the link collapses (survivorship bias). So next to the trend, each neighbour's
+    /// receptions of the last 24 hours are held against what its usual SHARE of all direct receptions
+    /// would have given. Shares instead of counts, because the client is not always running: a day with
+    /// the PC switched off thins out every neighbour alike. A neighbour far below its share is marked,
+    /// for the tooltip only: its sending intervals may have changed, so it is a hint, not a verdict.
+    /// </summary>
+    private static void MarkQuietNeighbours(List<NeighborTrend> trends,
+        Dictionary<uint, List<(long ts, float val)>> rawData, long nowTs)
+    {
+        long dayStart = nowTs - 86400L;
+        long recentTotal = 0, earlierTotal = 0, firstTs = long.MaxValue;
+        foreach (var pts in rawData.Values)
+        {
+            foreach (var (ts, _) in pts)
+            {
+                if (ts >= dayStart) recentTotal++; else earlierTotal++;
+                if (ts < firstTs) firstTs = ts;
+            }
+        }
+        // Needs a usual picture (two days of history) and a day that was actually listened to.
+        if (recentTotal < MeshHealthThresholds.NeighborQuietMinRecentTotal
+            || earlierTotal < MeshHealthThresholds.NeighborQuietMinEarlierTotal
+            || dayStart - firstTs < 2 * 86400L) return;
+
+        foreach (var t in trends)
+        {
+            var pts = rawData[t.NeighborId];
+            int recent  = pts.Count(p => p.ts >= dayStart);
+            int earlier = pts.Count - recent;
+            float expected = earlier / (float)earlierTotal * recentTotal;
+            t.RecentRx   = recent;
+            t.ExpectedRx = expected;
+            t.Quiet = expected >= MeshHealthThresholds.NeighborQuietMinExpected
+                      && recent < expected * MeshHealthThresholds.NeighborQuietRatio;
+        }
     }
 
     private static float MedianOf(IEnumerable<float> values) => Median(values) ?? 0f;
@@ -2121,7 +2247,7 @@ ORDER BY bucket";
     /// </summary>
     public int CountTracerouteRows(uint myNodeId, int days)
     {
-        long since = Since(days);
+        long since = AnalysisSince(Since(days));
         using var con = Open();
         using var cmd = con.CreateCommand();
         if (myNodeId == 0)
@@ -2161,7 +2287,7 @@ ORDER BY bucket";
     /// </summary>
     public HopCostResult GetHopCost(uint nodeId, int days)
     {
-        long since = Since(days);
+        long since = AnalysisSince(Since(days));
 
         var byLink = new Dictionary<(long observer, long neighbor), List<float>>();
         using (var con = Open())
@@ -2210,7 +2336,7 @@ ORDER BY bucket";
     /// </summary>
     public (int changes, int comparisons) GetRouteChanges(uint nodeId, int days)
     {
-        long since = Since(days);
+        long since = AnalysisSince(Since(days));
 
         // One traceroute = (source, destination, request) → time and the relays of the way back
         var routes = new Dictionary<(long src, long dst, long req), (long ts, List<uint> relays, bool hasBack)>();
@@ -2283,7 +2409,7 @@ ORDER BY bucket";
         if (OwnNodeId == 0) return radio;
 
         long nowTs    = ToUnix(nowUtc ?? DateTime.UtcNow);
-        long since    = days <= 0 ? 0 : nowTs - days * 86400L;
+        long since    = AnalysisSince(days <= 0 ? 0 : nowTs - days * 86400L);
         long winStart = nowTs - MeshHealthThresholds.RadioWindowHours * 3600L;
 
         var rows = new List<(long ts, int? noise, long rx, long bad, long dupe, long relay, long canceled, long dropped)>();
@@ -2411,7 +2537,7 @@ WHERE node_id = $n AND air_util_tx IS NOT NULL AND timestamp >= $w AND timestamp
     public ReceptionRate GetReceptionRate(int days, int currentWindowHours = 2, DateTime? nowUtc = null)
     {
         long nowTs    = ToUnix(nowUtc ?? DateTime.UtcNow);
-        long since    = days <= 0 ? 0 : nowTs - days * 86400L;
+        long since    = AnalysisSince(days <= 0 ? 0 : nowTs - days * 86400L);
         long winStart = nowTs - Math.Max(1, currentWindowHours) * 3600L;
         bool isDayNow = IsDay(nowTs);
 
@@ -2509,7 +2635,8 @@ WHERE node_id = $n AND air_util_tx IS NOT NULL AND timestamp >= $w AND timestamp
     public MeshHealthScore GetMeshHealthScore(int days, DateTime? nowUtc = null)
     {
         long nowTs = ToUnix(nowUtc ?? DateTime.UtcNow);
-        long since = days <= 0 ? 0 : nowTs - days * 86400L;
+        long windowStart = days <= 0 ? 0 : nowTs - days * 86400L;
+        long since = AnalysisSince(windowStart);
 
         // 1. Reception rate against the day or night baseline. (The ACK rate would be the obvious
         //    measure, but the firmware keeps it to itself.)
@@ -2549,6 +2676,20 @@ GROUP BY node_id";
                 }
             }
         }
+        // What the value stands on: how long this node has been recorded (inside the current analysis
+        // period) and how many direct neighbours the window holds. Two nodes with the same score and the
+        // same coverage can rest on one day with two neighbours or on months with thirty.
+        float observedDays = 0f;
+        using (var con = Open())
+        {
+            using var cmd = con.CreateCommand();
+            cmd.CommandText = $"SELECT MIN(timestamp) FROM packet_rx WHERE timestamp >= $e AND {RadioRxFilter} AND {OwnRx()}";
+            cmd.Parameters.AddWithValue("$e", _analysisEpochTs);
+            if (cmd.ExecuteScalar() is long first && first > 0 && first < nowTs)
+                observedDays = (nowTs - first) / 86400f;
+        }
+        int directNeighbours = relevant.Count - (OwnNodeId != 0 ? 1 : 0);
+
         bool  chanKnown   = chanUtilPerNode.Count > 0;
         float channelUtil = chanKnown ? chanUtilPerNode.Average(x => x.cu) : 0f;
 
@@ -2604,6 +2745,9 @@ GROUP BY node_id";
             Score                = score,
             Coverage             = coverage,
             MissingParts         = missing,
+            ObservedDays         = observedDays,
+            DirectNeighbors      = Math.Max(0, directNeighbours),
+            AnalysisSinceUtc     = _analysisEpochTs > windowStart ? AnalysisEpochUtc : null,
             State                = state,
             AvgPathCost          = hop.Cost,
             PathSamples          = hop.Samples,
@@ -2884,6 +3028,7 @@ AND timestamp >= $s AND battery_percent IS NOT NULL";
                                           "node_positions", "request_echo" })
                 changed += Exec($"UPDATE {table} SET node_id = $new WHERE node_id = $old");
             changed += Exec("UPDATE packet_rx SET rx_node = $new WHERE rx_node = $old");
+            changed += Exec("UPDATE radio_settings_log SET own_node = $new WHERE own_node = $old");
             foreach (var col in new[] { "source_node_id", "dest_node_id", "node_id" })
                 changed += Exec($"UPDATE traceroute_hops SET {col} = $new WHERE {col} = $old");
             foreach (var col in new[] { "observer", "neighbor" })
@@ -3272,6 +3417,13 @@ ORDER BY timestamp ASC";
     {
         if (_disposed) return;
         _disposed = true;
-        SqliteConnection.ClearAllPools();
+        // Only the pool of THIS database. ClearAllPools also closed the pooled handles of every other
+        // SQLite file in the process (the message databases), in the middle of whatever they were doing.
+        try
+        {
+            using var con = new SqliteConnection(_connectionString);
+            SqliteConnection.ClearPool(con);
+        }
+        catch { /* nothing to release */ }
     }
 }

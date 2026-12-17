@@ -114,10 +114,26 @@ public static class MeshHealthText
         if (radio.Count > 0) lines.AddRange(radio);
         else lines.Add(loc("StrRadioNoData"));
 
+        // What the value stands on, and since when when the window was cut short.
+        if (health.State != LedState.NoData)
+            lines.Add(string.Format(loc("StrMeshSumBasis"), health.ObservedDays, health.DirectNeighbors));
+        if (health.AnalysisSinceUtc is DateTime since)
+            lines.Add(string.Format(loc("StrMeshSumSince"), since.ToLocalTime()));
+
         // What the value is about: one node's radio surroundings, not the state of the whole mesh.
         lines.Add(loc("StrMeshSumScope"));
 
         return string.Join("\n", lines);
+    }
+
+    /// <summary>Lines for the neighbour tooltip about neighbours heard far less often than usual, empty
+    /// when there are none. The SNR trend cannot show them: it only sees packets that still arrive.</summary>
+    public static string QuietNeighbours(SignalAnalysisResult analysis, Func<string, string> loc)
+    {
+        var quiet = analysis.Trends.Where(t => t.Quiet).OrderBy(t => t.RecentRx / Math.Max(1f, t.ExpectedRx)).Take(5).ToList();
+        if (quiet.Count == 0) return string.Empty;
+        return "\n" + loc("StrLedNeighborQuietIntro") + "\n"
+             + string.Join("\n", quiet.Select(t => "  " + string.Format(loc("StrLedNeighborQuietLine"), t.NeighborName, t.RecentRx, t.ExpectedRx)));
     }
 
     /// <summary>"Mesh Health: 94% · data coverage 35%". The score comes from the parts that have data;

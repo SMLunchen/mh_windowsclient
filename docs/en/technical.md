@@ -46,7 +46,7 @@ Windows Client → USB/Serial | TCP/WiFi | BLE → Meshtastic Node → LoRa → 
 |----|----|
 | TxWatchdog | Transmit watchdog fired: a LoRa transmission was not completed. The firmware lists it as a software error, which does not settle the cause |
 | NoRadio | No LoRa radio found |
-| TransmitFailed | Radio TX hardware failure |
+| TransmitFailed | The radio chip did not confirm a transmission. The firmware lists it as a hardware failure; a single occurrence does not prove a defect |
 | Brownout | CPU voltage below minimum |
 | SX1262Failure | SX1262 radio self-test failed |
 | FlashCorruptionRecoverable | Flash corruption detected (repaired) |

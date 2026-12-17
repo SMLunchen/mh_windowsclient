@@ -20,7 +20,7 @@ Beim ersten Start kann Windows SmartScreen warnen („Unbekannter Herausgeber") 
 
 ### Was die App auf die Platte legt
 
-Alles bleibt im EXE-Verzeichnis (portabel, per USB-Stick mitnehmbar): `meshhessen-client.ini` (Einstellungen), `telemetry.db` (Telemetrie), `maptiles/` und `vectortiles/` (Kartencache), `logs/` (Nachrichten-Logs), `traceroutes/` (gespeicherte Traceroutes).
+Alles bleibt im EXE-Verzeichnis (portabel, per USB-Stick mitnehmbar): `meshhessen-client.ini` (Einstellungen), `telemetry.db` (Telemetrie), `maptiles/` und `vectortiles/` (Kartencache), `logs/` (Nachrichten-Logs), `traceroutes/` (gespeicherte Traceroutes). Was davon vertraulich ist, steht unter [Datenspeicherung, Datenschutz und Weitergabe](#datenspeicherung-datenschutz-und-weitergabe).
 
 ## Verbindungstypen
 
@@ -106,6 +106,31 @@ Der Client schreibt sein Protokoll nach `meshhessen-client.log` neben der EXE. J
 
 Die Debug-Schalter auf der Seite „Debug“ der Einstellungen:
 <img alt="Meshhessen Client – Debug-Schalter in den Einstellungen, darunter Schlüssel und Passwörter ins Log schreiben" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/settings-debug.png" />
+
+## Datenspeicherung, Datenschutz und Weitergabe
+
+Der Client legt alles im EXE-Verzeichnis ab und **verschlüsselt nichts davon**. Wer den Ordner oder den USB-Stick in die Hand bekommt, liest alles mit. Vor dem Weitergeben einer Kopie, vor dem Verleihen des Sticks und vor dem Hochladen eines Logs deshalb aussortieren:
+
+| Datei oder Ordner | Inhalt | Schutzbedarf |
+|---|---|---|
+| `firmware\backups\` | Konfigurations-Backups als JSON: Kanalschlüssel, privater Schlüssel des Nodes, WLAN-Passwort, MQTT-Zugangsdaten | Sehr hoch. Wer diese Datei hat, kann den Node nachbauen und alle Kanäle mitlesen |
+| `messages\` | Nachrichtenverlauf als Datenbank, auch entschlüsselte Direktnachrichten | Hoch |
+| `logs\` | Nachrichten-Logs als Text, je Kanal und je Gesprächspartner | Hoch |
+| `meshhessen-client.log` und ältere Log-Dateien | Programm-Log. Ab 1.7.4.1 ohne Schlüssel und Passwörter, solange der Debug-Schalter dafür aus ist; Logs aus älteren Versionen können sie enthalten | Je nach Inhalt hoch |
+| `telemetry.db` | Telemetrie, Positionen und Positionsverlauf der Nodes, Traceroutes, Funkstrecken, Funk-Echo-Journal | Standort- und Infrastrukturdaten, je nach Anwendung hoch |
+| `locationlogs\` | Positions-Log je Node als CSV, wenn eingeschaltet | Standortdaten |
+| `traceroutes\` | Gespeicherte Traceroutes mit den beteiligten Nodes | Infrastrukturdaten |
+| `node_keys.csv` | Öffentliche Schlüssel der gehörten Nodes mit ihren Namen | Die Schlüssel sind öffentlich, die Zuordnung zeigt aber, wen der Node kennt |
+| `meshhessen-client.ini` | Einstellungen: eigene Kartenposition, zuletzt genutzte Adressen und Anschlüsse, Kiosk-Passwort als Hash | Mittel |
+| `dashboards.json`, `telemetry_polling.json` | Dashboards und Abfragepläne mit Node-Nummern | Gering |
+| `meshtasticd\` | Dateien des MeshStick-Assistenten | Gering |
+| `maptiles\`, `vectortiles\`, `webview2-data\`, `firmware\` ohne `backups` | Karten-, Browser- und Firmware-Cache | Gering; zeigt, welche Gebiete angesehen wurden |
+
+Die Schlüssel des verbundenen Nodes hält der Client nur im Arbeitsspeicher. Auf die Platte kommen sie allein über ein Konfigurations-Backup, oder über das Programm-Log, wenn der Debug-Schalter „Schlüssel und Passwörter ins Log schreiben“ an ist.
+
+**Eine saubere Kopie zum Weitergeben** besteht aus der EXE allein. Beim ersten Start legt der Client alles andere neu an. Sollen Karten mitgehen, kommen `maptiles` und `vectortiles` dazu.
+
+**Auf einem USB-Stick im Einsatz** gilt: Den Stick wie ein Funkgerät mit eingelegtem Schlüssel behandeln. Geht er verloren, sind die Kanalschlüssel aus einem Backup und der Nachrichtenverlauf in fremder Hand; dann die Kanalschlüssel wechseln. Ein verschlüsselter Stick, zum Beispiel mit BitLocker To Go, nimmt dem Verlust die Schärfe.
 
 ## Bekannte Einschränkungen
 

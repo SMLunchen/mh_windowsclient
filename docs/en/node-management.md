@@ -4,7 +4,7 @@
 
 ## Node overview
 
-* **All nodes in the mesh** with SNR, battery, distance, hop count
+* **All nodes known to the client** with SNR, battery, distance, hop count
   * **Tile view (Fancy View)** – optionally enabled in Settings → Appearance: replaces the table with a responsive tile surface (column count grows/shrinks with the window width)
     * Per tile: ShortName badge in node color, 🔑/🔓 PKI status, full name, "X min ago", ⭐ favorite star, 📡 infrastructure, ☁ MQTT and 🚫 ignored icons; with firmware 2.8 also 📶 ("heard over the radio", any hop count, reported by the device) and 💬 with the node's status text
     * Power (externally powered or battery + voltage), distance + altitude, hops, RSSI/SNR with color gradient, environment telemetry (🌡/💧/🌬), hardware model · device role · node ID

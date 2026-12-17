@@ -174,8 +174,11 @@ public class MessageItem : INotifyPropertyChanged
     }
 
     /// <summary>Outcome of the firmware's Routing.ack_proof check on the ack of this
-    /// message (FW 2.8 authenticated acks): 0 absent, 1 valid, 2 INVALID (forged/damaged),
-    /// 3 no key. Flag-only by decision — the delivery state itself is never blocked.</summary>
+    /// message (FW 2.8.1 authenticated acks): 0 absent, 1 valid, 2 INVALID (forged/damaged),
+    /// 3 no key. The firmware reports the verdict and never enforces it: it settles the packet on
+    /// any ack and stops retrying, so the send state stays "Delivered" internally. What the bubble
+    /// SAYS differs: an invalid proof means the acknowledgement may be forged, so whether the message
+    /// arrived is unknown, and the bubble must not claim a delivery.</summary>
     private int _ackProofStatus;
     public int AckProofStatus
     {
@@ -273,7 +276,7 @@ public class MessageItem : INotifyPropertyChanged
         SendState.Sent      => "✓",       // check mark (handed to radio)
         SendState.Relayed   => "✓✓",      // double check, muted colour: relayed into the mesh, no receipt yet
         SendState.Delivered when AckVerified => "✓✓\U0001F6E1", // double check + shield
-        SendState.Delivered when AckForged   => "✓✓‼",     // double check + ‼
+        SendState.Delivered when AckForged   => "✓‼",      // handed over, receipt disputed: no double check
         SendState.Delivered => "✓✓", // double check (acknowledged)
         SendState.Failed    => "⚠",       // warning sign (failed)
         _ => string.Empty,
@@ -297,7 +300,7 @@ public class MessageItem : INotifyPropertyChanged
         SendState.Relayed when RelayNode != 0 => $"{Loc("StrMsgRelayed")} (…{RelayNode:x2}){RelayBearerSuffix}",
         SendState.Relayed   => Loc("StrMsgRelayed") + RelayBearerSuffix,
         SendState.Delivered when AckVerified         => $"{Loc("StrMsgDelivered")} – {Loc("StrMsgAckVerified")}",
-        SendState.Delivered when AckForged           => $"{Loc("StrMsgDelivered")} – {Loc("StrMsgAckForged")}",
+        SendState.Delivered when AckForged           => Loc("StrMsgAckForged"),
         SendState.Delivered when _ackProofStatus == 3 => $"{Loc("StrMsgDelivered")} – {Loc("StrMsgAckNoKey")}",
         SendState.Delivered => Loc("StrMsgDelivered") + RelayBearerSuffix,
         SendState.Failed when DeliveryError != Meshtastic.Protobufs.Routing.Types.Error.None

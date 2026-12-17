@@ -6,10 +6,10 @@
 * **"RF only" mode** – sends the request with the OK-to-MQTT bit cleared (pre-encrypted packet): MQTT gateways won't uplink it, the route runs over RF exclusively. Note: the *reply* may still come back via MQTT — that's up to the target node.
 * **Labelling per segment:** a missing radio reading is not proof of an MQTT bridge. The client therefore tells four cases apart:
     * **Radio** – there is an SNR, the segment was measured by radio
-    * **MQTT** (confirmed) – the firmware of your own node reports that the reply arrived over MQTT. That can only be said for the last segment of the way back
+    * **MQTT** (confirmed) – the firmware of your own node reports that the reply arrived at it over MQTT (the transport of the packet, from firmware 2.7.5 on). That can only be said for the last segment of the way back. The mark "passed MQTT" alone is not enough: it stays set when the reply passed MQTT earlier on its way and reached your node by radio
     * **MQTT?** (suspected) – the result holds an SNR of 0. That is how a station enters itself when it received the packet without a radio, usually over MQTT. A true reading of exactly 0 dB looks the same
     * **SNR ?** (unknown) – for stations that did not enter themselves the firmware enters "no reading". Whether it was radio or MQTT cannot be told from that
-    * The header badge "via MQTT" only means "the reply arrived via MQTT"
+    * The header badge "via MQTT" means: the reply passed MQTT somewhere along its way. The tooltip says whether it reached your own node by radio or over MQTT
 * **Dedicated window** per target node with:
   * Hop table in two sections like the Android app: **"→ Towards destination (request)"** (me → relays → target) and **"← Back to us (reply)"** (target → relays → me); per row node name, distance, SNR (in dB) and the label of the segment. A row's SNR is the value with which *that* node heard the previous hop – so the last row of the outbound leg is the target, the last row of the return leg is our own radio. That last value is the SNR of the last relay, not of the target: only on a direct path without relays is it also the SNR the node list shows for the target. If the reply came over relays, the node list shows the hop count for the target and no SNR
   * Live status (waiting / received)

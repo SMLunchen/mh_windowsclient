@@ -4,7 +4,7 @@
 
 ## Knoten-Übersicht
 
-* **Alle Nodes im Mesh** mit SNR, Batterie, Entfernung, Hop-Anzahl
+* **Alle dem Client bekannten Nodes** mit SNR, Batterie, Entfernung, Hop-Anzahl
   * **Kachelansicht (Fancy View)** – optional in Einstellungen → Darstellung aktivierbar: tauscht die Tabelle gegen eine responsive Kachel-Oberfläche (Spaltenanzahl wächst/schrumpft mit der Fensterbreite)
     * Pro Kachel: ShortName-Badge in Node-Farbe, 🔑/🔓 PKI-Status, voller Name, „vor X min", ⭐-Favoritenstern, 📡 Infrastruktur-, ☁ MQTT- und 🚫 Ignoriert-Symbol; ab Firmware 2.8 zusätzlich 📶 („per Funk gehört", beliebige Hop-Zahl, vom Gerät gemeldet) und 💬 mit dem Status-Text des Nodes
     * Strom (extern versorgt oder Batterie + Spannung), Entfernung + Höhe, Hops, RSSI/SNR mit Farbverlauf, Umwelt-Telemetrie (🌡/💧/🌬), Hardware-Modell · Geräterolle · Node-ID

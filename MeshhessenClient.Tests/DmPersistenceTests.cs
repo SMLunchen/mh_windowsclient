@@ -165,6 +165,6 @@ INSERT INTO messages (timestamp, from_id, to_id, packet_id, message, partner_id)
         Assert.Equal(1, fresh.HopCount);
         Assert.Equal(3f, fresh.RxSnr);
         Assert.Equal(-70, fresh.RxRssi);
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        TestDb.ReleaseDir(_dir);
     }
 }

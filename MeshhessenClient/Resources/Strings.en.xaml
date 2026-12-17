@@ -769,9 +769,9 @@
     <sys:String x:Key="StrSecSigPolicyBalanced">Balanced – sign own broadcasts, still accept unsigned</sys:String>
     <sys:String x:Key="StrSecSigPolicyStrict">Strict – sign and drop unsigned packets (older nodes are ignored!)</sys:String>
     <sys:String x:Key="StrNcDescSecSignaturePolicy">Decides whether the device signs its own packets (XEdDSA) and which received ones it accepts (requires firmware 2.8). Compatible never signs. Balanced and Strict sign broadcasts as well as node info and position; the signature costs 64 bytes, and a message too long for it goes out unsigned. Balanced still accepts unsigned packets, but no longer takes an unsigned name or role change from a node that has signed before. Strict drops unsigned packets – except PKI direct messages, AEAD channels, acknowledgements, traceroutes and key verification. A verifiably wrong signature is dropped in every mode. Recommendation: Compatible while relays with firmware older than 2.8 are on the mesh – they strip signatures when relaying.</sys:String>
-    <sys:String x:Key="StrMsgAckVerified">Delivery receipt cryptographically verified 🛡</sys:String>
-    <sys:String x:Key="StrMsgAckForged">Delivery receipt has an INVALID signature – possibly forged!</sys:String>
-    <sys:String x:Key="StrMsgAckNoKey">Delivery receipt not verifiable (no key)</sys:String>
+    <sys:String x:Key="StrMsgAckVerified">Delivery cryptographically proven 🛡</sys:String>
+    <sys:String x:Key="StrMsgAckForged">Acknowledgement with an INVALID proof, possibly forged. Whether the message arrived is not known. The radio has closed the exchange all the same and no longer retries.</sys:String>
+    <sys:String x:Key="StrMsgAckNoKey">Proof of the acknowledgement could not be checked: the key of the recipient is missing. Counts like an acknowledgement without a proof.</sys:String>
     <sys:String x:Key="StrMsgSignedTooltip">Signed – your radio verified the signature (XEdDSA) against the sender's public key. The message comes from the node that holds this key.</sys:String>
     <sys:String x:Key="StrMsgAutomatedTooltip">Sent automatically – the sender's program states that a bot or script wrote this message, not a person. The statement comes from the sender itself and cannot be verified.</sys:String>
     <sys:String x:Key="StrNodeKeyColumnTip">🔑 public key known – PKI direct messages possible&#10;🔐 key verified by hand&#10;🔏 node signs its packets (firmware 2.8)</sys:String>
@@ -1086,8 +1086,8 @@
     <sys:String x:Key="StrFwErrBleOtaConnect">The device confirmed OTA mode, but the Bluetooth OTA service was unreachable after {0} attempts ({1}). The device stays in OTA mode until it is restarted (reset button or a short power cycle) – then try again. If the Windows pairing was removed in the process, Windows may ask for the PIN again on the next connect.</sys:String>
     <sys:String x:Key="StrFwErrWifiOtaConnect">The OTA loader was unreachable after {0} attempts ({1}). PC and device must be on the same network; check the firewall for port 3232.</sys:String>
     <sys:String x:Key="StrFwErrHashRejected">The loader rejects the hash – the image differs from the one announced in the request. Reboot the device and try again.</sys:String>
-    <sys:String x:Key="StrFwErrHashMismatch">Hash verification after the transfer failed – the image was NOT activated, the old firmware stays in place. Try again.</sys:String>
-    <sys:String x:Key="StrFwErrOtaFailed">OTA failed: {0}</sys:String>
+    <sys:String x:Key="StrFwErrHashMismatch">Hash verification after the transfer failed. The image was not activated. The loader erased the previous firmware when the transfer started: the device stays in the OTA loader and has to be flashed again over USB.</sys:String>
+    <sys:String x:Key="StrFwErrOtaFailed">OTA failed: {0}. If the transfer had already started, the previous firmware is erased; the device then stays in the OTA loader and needs a new flash over USB.</sys:String>
     <sys:String x:Key="StrFwErrDfuDeviceNotFound">Bootloader not found (looked for {0} and {1}). If the device never entered DFU mode, a stale pairing may block the trigger: remove the device in Windows Bluetooth settings, pair again and retry.</sys:String>
     <sys:String x:Key="StrFwErrDfuStale">The bootloader is stuck in an interrupted DFU session and could not be reset. Power-cycle the device and try again.</sys:String>
     <sys:String x:Key="StrFwErrDfuConnect">Connecting to the bootloader failed: {0}</sys:String>
@@ -1649,7 +1649,7 @@ Remedy: reduce the distance or use a Bluetooth adapter with an external antenna.
     <sys:String x:Key="StrTrBackTip">SNR per row: how this node heard the previous hop on the way back. Last row = our own radio, i.e. the value the node list shows.</sys:String>
     <sys:String x:Key="StrTrNoData">No data</sys:String>
     <sys:String x:Key="StrTrLegendRemoveTip">Remove traceroute from map</sys:String>
-    <sys:String x:Key="StrTrViaMqttTip">The reply reached this client via MQTT. That says nothing about the outbound path — hops with an RF SNR were genuine radio links.</sys:String>
+    <sys:String x:Key="StrTrViaMqttTip">The reply reached your node over MQTT, its firmware reports that. It says nothing about the way out: segments with a radio SNR were radio links.</sys:String>
     <sys:String x:Key="StrTrMqttBridgeTip">The result holds an SNR of 0 for this segment. That is what a reception without a radio looks like, usually over MQTT. It is not proof: a true reading of exactly 0 dB looks the same.</sys:String>
     <sys:String x:Key="StrTrUnknownNode">Unknown node</sys:String>
 
@@ -1990,7 +1990,7 @@ Green ≤15% | Yellow 15–25% | Red &gt;25% | Gray = no airtime data</sys:Strin
     <sys:String x:Key="StrMeshSumChanUtilNodes">– own node and direct neighbours, {0} with a recent reading</sys:String>
 
     <!-- Status strip column headers -->
-    <sys:String x:Key="StrHdrWeather">Weather/ST</sys:String>
+    <sys:String x:Key="StrHdrWeather">ST-SNR</sys:String>
     <sys:String x:Key="StrHdrAntenna">LT-SNR</sys:String>
     <sys:String x:Key="StrHdrNeighbor">Nbrs</sys:String>
     <sys:String x:Key="StrHdrPath">Path</sys:String>
@@ -2643,4 +2643,10 @@ Proceed?</sys:String>
     <sys:String x:Key="StrMeshPartRadio">radio</sys:String>
     <sys:String x:Key="StrMeshPartDuty">own airtime</sys:String>
     <sys:String x:Key="StrVirtualNodeSecurityHint">Use it only in a network you trust. The Virtual Node speaks the Meshtastic protocol, which has neither a login nor an encrypted connection. Whoever reaches the port reads messages including direct messages, sends in the name of your node and receives its configuration with the channel keys and the private key. Do not forward the port to the internet; limit the firewall rule to your own network.</sys:String>
+    <sys:String x:Key="StrTrViaMqttOnTheWayTip">The reply passed MQTT somewhere along its way. It arrived at your node by radio.</sys:String>
+    <sys:String x:Key="StrTrViaMqttUnknownTip">The reply passed MQTT somewhere along its way. This firmware does not report where.</sys:String>
+    <sys:String x:Key="StrMeshSumBasis">Data basis: recorded over {0:0.#} days, {1} direct neighbours in the window</sys:String>
+    <sys:String x:Key="StrMeshSumSince">Evaluated only from {0:g} on: the node got other radio settings then, older readings are not comparable.</sys:String>
+    <sys:String x:Key="StrLedNeighborQuietIntro">Heard less often than usual (the SNR trend only sees packets that arrive):</sys:String>
+    <sys:String x:Key="StrLedNeighborQuietLine">{0}: {1} receptions in 24 h, about {2:0} would be usual</sys:String>
 </ResourceDictionary>

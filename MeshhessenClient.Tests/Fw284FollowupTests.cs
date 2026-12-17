@@ -28,7 +28,7 @@ public class Fw284FollowupTests : IDisposable
 
     public void Dispose()
     {
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        TestDb.Release(_msgPath);
         try { File.Delete(_msgPath); } catch { /* best effort */ }
     }
 

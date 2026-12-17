@@ -96,29 +96,22 @@ public class LinkClassTests
         Assert.Equal(0, NodeSortKeys.SnrGroup(new NodeInfo { HopsToReach = 0, Snr = "7,5" }));
     }
 
-    // The tooltip goes through the WPF string resources. Other tests in this process may have created the
-    // shared Application with the German dictionary, so expect whatever Loc() resolves to: the text before the
-    // first placeholder of the resource, or the bare key when no Application exists.
-    private static string Head(string key)
-    {
-        var text = System.Windows.Application.Current?.TryFindResource(key) as string ?? key;
-        int brace = text.IndexOf('{');
-        return (brace > 0 ? text[..brace] : text).Trim();
-    }
+    // The tooltip goes through the WPF string resources; TestLoc.Has accepts the bare key as well as the
+    // resolved text, because the shared Application can come into being while this test runs.
 
     [Fact]
     public void Tooltip_names_the_evidence_behind_the_classification()
     {
         var n = new NodeInfo { DirectNeighborAt = Ago(1), DirectNeighborSnr = 7.5f, HeardUsDirectAt = Ago(2), IsViaMqtt = true };
         var tip = n.LinkTooltip;
-        Assert.Contains(Head("StrLinkDirectHeard"), tip);
-        Assert.Contains(Head("StrLinkHeardUs"), tip);
-        Assert.Contains(Head("StrLinkLastViaMqtt"), tip);
-        Assert.Contains(Head("StrLinkMemory"), tip);
+        Assert.True(TestLoc.Has(tip, "StrLinkDirectHeard"), tip);
+        Assert.True(TestLoc.Has(tip, "StrLinkHeardUs"), tip);
+        Assert.True(TestLoc.Has(tip, "StrLinkLastViaMqtt"), tip);
+        Assert.True(TestLoc.Has(tip, "StrLinkMemory"), tip);
         Assert.Equal(4, tip.Split('\n').Length);
 
-        Assert.Contains(Head("StrLinkHopsUnknown"), new NodeInfo { HopsToReach = null }.LinkTooltip);
-        Assert.Contains(Head("StrLinkMqttOnlyLastRf"), new NodeInfo { LastRfAt = Ago(70), IsViaMqtt = true }.LinkTooltip);
-        Assert.Contains(Head("StrLinkRf"), new NodeInfo { LastRfAt = Ago(2), LastRfHops = 2 }.LinkTooltip);
+        Assert.True(TestLoc.Has(new NodeInfo { HopsToReach = null }.LinkTooltip, "StrLinkHopsUnknown"));
+        Assert.True(TestLoc.Has(new NodeInfo { LastRfAt = Ago(70), IsViaMqtt = true }.LinkTooltip, "StrLinkMqttOnlyLastRf"));
+        Assert.True(TestLoc.Has(new NodeInfo { LastRfAt = Ago(2), LastRfHops = 2 }.LinkTooltip, "StrLinkRf"));
     }
 }
