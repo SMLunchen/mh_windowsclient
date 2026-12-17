@@ -200,7 +200,7 @@ public partial class MeshStickWizardWindow : Window
         DriverStatusText.Text = Loc("StrMstDriverInstalling");
         try
         {
-            void Log(string l) => Logger.WriteLine("[MeshStick] " + l);
+            void Log(string l) => Logger.Info("[MeshStick] " + l);
             var (res, detail) = file == null
                 ? await Ch341DriverSetup.InstallBundledAsync(Log, _cts!.Token)
                 : await Ch341DriverSetup.InstallAsync(file, Log, _cts!.Token);
@@ -214,7 +214,7 @@ public partial class MeshStickWizardWindow : Window
         catch (OperationCanceledException) { DriverStatusText.Text = Loc("StrMstDriverCancelled"); }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[MeshStick] driver install error: {ex}");
+            Logger.Error($"[MeshStick] driver install error: {ex}");
             DriverStatusText.Text = Loc("StrMstDriverFailed", ex.Message);
         }
         finally { SetBusy(false); }
@@ -281,7 +281,7 @@ public partial class MeshStickWizardWindow : Window
         catch (Exception ex)
         {
             _releases = Array.Empty<MeshtasticdRelease>();
-            Logger.WriteLine($"[MeshStick] release lookup {SelectedRepo} failed: {ex.Message}");
+            Logger.Error($"[MeshStick] release lookup {SelectedRepo} failed: {ex.Message}");
             ReleasesStatusText.Text = Loc("StrMstReleasesError", SelectedRepo, ex.Message);
         }
         UpdateNav();
@@ -337,13 +337,13 @@ public partial class MeshStickWizardWindow : Window
             });
             _msiPath = await MeshtasticdReleases.DownloadAsync(Http, _release, MeshtasticdService.ClientWorkDir, progress, _cts!.Token);
             DownloadStatusText.Text = Loc("StrMstDownloaded", Path.GetFileName(_msiPath));
-            Logger.WriteLine($"[MeshStick] downloaded {_msiPath}");
+            Logger.Info($"[MeshStick] downloaded {_msiPath}");
         }
         catch (OperationCanceledException) { DownloadStatusText.Text = Loc("StrMstDriverCancelled"); }
         catch (Exception ex)
         {
             _msiPath = null;
-            Logger.WriteLine($"[MeshStick] download failed: {ex.Message}");
+            Logger.Error($"[MeshStick] download failed: {ex.Message}");
             DownloadStatusText.Text = Loc("StrMstDownloadError", ex.Message);
         }
         finally
@@ -415,7 +415,7 @@ public partial class MeshStickWizardWindow : Window
         catch (OperationCanceledException) { SetupStatusText.Text = Loc("StrMstSetupCancelled"); }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[MeshStick] setup error: {ex}");
+            Logger.Error($"[MeshStick] setup error: {ex}");
             SetupStatusText.Text = Loc("StrMstSetupFailed", ex.Message);
         }
         finally
@@ -461,12 +461,12 @@ public partial class MeshStickWizardWindow : Window
             foreach (var line in r.Output.Split('\n').Select(l => l.TrimEnd()).Where(l => l.Length > 0).TakeLast(60))
                 AppendLog(SetupLogBox, line);
             SetupStatusText.Text = r.StillRunning ? Loc("StrMstProbeOk") : Loc("StrMstProbeExited", r.ExitCode ?? -1);
-            Logger.WriteLine($"[MeshStick] daemon probe: {(r.StillRunning ? "still running after 12 s" : $"exited with {r.ExitCode}")}");
+            Logger.Info($"[MeshStick] daemon probe: {(r.StillRunning ? "still running after 12 s" : $"exited with {r.ExitCode}")}");
         }
         catch (OperationCanceledException) { SetupStatusText.Text = Loc("StrMstSetupCancelled"); }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[MeshStick] daemon probe error: {ex}");
+            Logger.Error($"[MeshStick] daemon probe error: {ex}");
             SetupStatusText.Text = Loc("StrMstSetupFailed", ex.Message);
         }
         finally
@@ -580,7 +580,7 @@ public partial class MeshStickWizardWindow : Window
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[MeshStick] Mesh-Hessen error: {ex}");
+            Logger.Error($"[MeshStick] Mesh-Hessen error: {ex}");
             LoraStatusText.Text = Loc("StrMstLoraFailed", ex.Message);
         }
         finally
@@ -637,7 +637,7 @@ public partial class MeshStickWizardWindow : Window
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[MeshStick] LoRa write error: {ex}");
+            Logger.Error($"[MeshStick] LoRa write error: {ex}");
             LoraStatusText.Text = Loc("StrMstLoraFailed", ex.Message);
         }
         finally
@@ -663,7 +663,7 @@ public partial class MeshStickWizardWindow : Window
             Directory.CreateDirectory(MeshtasticdService.ClientWorkDir);
             Process.Start(new ProcessStartInfo("explorer.exe", $"\"{MeshtasticdService.ClientWorkDir}\"") { UseShellExecute = true });
         }
-        catch (Exception ex) { Logger.WriteLine($"[MeshStick] open folder: {ex.Message}"); }
+        catch (Exception ex) { Logger.Error($"[MeshStick] open folder: {ex.Message}"); }
     }
 
     // ── Navigation ──────────────────────────────────────────────────────────
@@ -747,6 +747,6 @@ public partial class MeshStickWizardWindow : Window
     private static void OpenUrl(string url)
     {
         try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
-        catch (Exception ex) { Logger.WriteLine($"[MeshStick] open url: {ex.Message}"); }
+        catch (Exception ex) { Logger.Error($"[MeshStick] open url: {ex.Message}"); }
     }
 }

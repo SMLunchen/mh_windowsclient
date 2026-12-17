@@ -97,7 +97,7 @@ public class VectorTileCacheService
 
             if (!response.IsSuccessStatusCode)
             {
-                Logger.WriteLine($"[VectorTile] HTTP {(int)response.StatusCode} for {url}");
+                Logger.Warn($"[VectorTile] HTTP {(int)response.StatusCode} for {url}");
                 var stale = TryReadCache(cachePath, missingMarker);
                 return stale ?? new VectorResponse((int)response.StatusCode, response.ReasonPhrase ?? "Error", CorsHeaders(null), null);
             }
@@ -111,13 +111,13 @@ public class VectorTileCacheService
             }
             catch (Exception ex)
             {
-                Logger.WriteLine($"[VectorTile] Cache write failed {cachePath}: {ex.Message}");
+                Logger.Error($"[VectorTile] Cache write failed {cachePath}: {ex.Message}");
             }
             return new VectorResponse(200, "OK", CorsHeaders(SniffContentType(data)), data);
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[VectorTile] Fetch error {url}: {ex.Message}");
+            Logger.Warn($"[VectorTile] Fetch error {url}: {ex.Message}");
             // Stale-on-error: a cached copy beats a blank map when the network is down
             var stale = TryReadCache(cachePath, missingMarker);
             return stale ?? new VectorResponse(504, "Gateway Timeout", CorsHeaders(null), null);
@@ -138,7 +138,7 @@ public class VectorTileCacheService
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[VectorTile] Cache read failed {cachePath}: {ex.Message}");
+            Logger.Error($"[VectorTile] Cache read failed {cachePath}: {ex.Message}");
         }
         return null;
     }
@@ -215,7 +215,7 @@ public class VectorTileCacheService
             stream.CopyTo(file);
         }
         File.WriteAllText(stampFile, stamp);
-        Logger.WriteLine($"[VectorTile] Map assets extracted to {assetsDir}");
+        Logger.Info($"[VectorTile] Map assets extracted to {assetsDir}");
         return assetsDir;
     }
 }

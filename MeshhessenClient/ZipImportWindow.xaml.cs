@@ -51,7 +51,7 @@ public partial class ZipImportWindow : Window
                 }
 
                 var targetDir = Path.Combine(tileDir, detectedSource);
-                Logger.WriteLine($"[Zip Import] Detected source: {detectedSource}, target: {targetDir}");
+                Logger.Info($"[Zip Import] Detected source: {detectedSource}, target: {targetDir}");
 
                 var total = entries.Count;
                 var done = 0;
@@ -88,7 +88,7 @@ public partial class ZipImportWindow : Window
                     }
                     catch (Exception ex)
                     {
-                        Logger.WriteLine($"[Zip Import] Failed to extract {entry.FullName}: {ex.Message}");
+                        Logger.Error($"[Zip Import] Failed to extract {entry.FullName}: {ex.Message}");
                     }
                 }
 
@@ -98,7 +98,7 @@ public partial class ZipImportWindow : Window
                     StatusText.Text = $"Import abgeschlossen! {done} Tiles importiert.";
                 });
 
-                Logger.WriteLine($"[Zip Import] Completed: {done} tiles imported to {detectedSource}");
+                Logger.Info($"[Zip Import] Completed: {done} tiles imported to {detectedSource}");
             }, cts.Token);
 
             await Task.Delay(1500);  // Kurz anzeigen
@@ -107,7 +107,7 @@ public partial class ZipImportWindow : Window
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[Zip Import] ERROR: {ex.Message}");
+            Logger.Error($"[Zip Import] {ex.Message}");
             MessageBox.Show($"Fehler beim Import: {ex.Message}", "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
             Close();
             return false;

@@ -59,6 +59,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
     private int _packetCount = 0;
     private DateTime _lastPacketTime = DateTime.MinValue;
     private bool _debugSerial = false;
+    private bool _logSecrets = false;
     private bool _debugDevice = false;
     private readonly HashSet<int> _receivedChannelResponses = new(); // Tracks which channel indices we got via GetChannelResponse
     private byte[] _sessionPasskey = Array.Empty<byte>(); // Session key from admin responses (required for write operations)
@@ -134,6 +135,8 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
     public event EventHandler<TracerouteResult>? TracerouteReceived;
     public event EventHandler<(uint ReplyId, string Emoji, uint FromId)>? ReactionReceived;
     public event EventHandler<(uint NodeId, float BatteryPercent, float Voltage)>? DeviceTelemetryReceived;
+    /// <summary>The connected node sent its LocalStats (bad packets, noise floor, counters).</summary>
+    public event EventHandler? OwnLocalStatsReceived;
     /// <summary>Fired when rx_time of a received packet differs from local UTC by more than <see cref="TimeDriftThresholdSeconds"/>.</summary>
     public event EventHandler<int>? TimeDriftDetected;  // arg: observed drift in seconds
     public event EventHandler<TelemetryDatabaseService.WaypointEntry>? WaypointReceived;
@@ -172,7 +175,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[VN inject] ProcessExternalPacket error: {ex.Message}");
+            Logger.Error($"[VN inject] ProcessExternalPacket error: {ex.Message}");
         }
     }
     public int TimeDriftThresholdSeconds { get; set; } = 300; // 5 minutes
@@ -270,7 +273,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             var ids = db.GetNodeIdentities();
             lock (_dataLock) { _identityCache = ids; }
         }
-        catch (Exception ex) { Logger.WriteLine($"Node identity cache load failed: {ex.Message}"); }
+        catch (Exception ex) { Logger.Error($"Node identity cache load failed: {ex.Message}"); }
         LoadRetiredNodes(db);
     }
 
@@ -289,7 +292,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
     /// the value as an ordinary nonce and sends everything, which is harmless). Null = full download.</param>
     public async Task InitializeAsync(ReconnectCarryOver? carry = null)
     {
-        Logger.WriteLine(carry == null
+        Logger.Info(carry == null
             ? "=== Initializing ==="
             : $"=== Initializing (config-only reconnect: expecting node !{carry.NodeNum:x8}, {carry.Nodes.Count} nodes carried over) ===");
 
@@ -314,7 +317,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             _sessionPasskey = Array.Empty<byte>();
             _pkiDecrypt.ClearPrivateKey();
             _myPublicKey = null;
-            Logger.WriteLine("Cleared all data from previous session");
+            Logger.Debug("Cleared all data from previous session");
         }
 
         lock (_pendingPkiLock)
@@ -340,7 +343,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         lock (_receiveBuffer)
         {
             _receiveBuffer.Clear();
-            Logger.WriteLine("Cleared receive buffer");
+            Logger.Debug("Cleared receive buffer");
         }
         System.Threading.Interlocked.Exchange(ref _statBytesReceived, 0);
         System.Threading.Interlocked.Exchange(ref _statFramesParsed, 0);
@@ -364,10 +367,10 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             {
                 wakeup[i] = PACKET_START_BYTE_2; // 0xC3
             }
-            Logger.WriteLine("Sending wakeup sequence...");
+            Logger.Debug("Sending wakeup sequence...");
             if (_debugSerial)
             {
-                Logger.WriteLine($"[SERIAL TX] Wakeup {wakeup.Length} bytes:\n    {ToHexString(wakeup)}");
+                Logger.Info($"[SERIAL TX] Wakeup {wakeup.Length} bytes:\n    {ToHexString(wakeup)}");
             }
             await _connectionService.WriteAsync(wakeup);
             await Task.Delay(500);
@@ -376,50 +379,50 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         }
         else
         {
-            Logger.WriteLine("[BLE] Skipping wakeup sequence (not needed for BLE)");
+            Logger.Debug("[BLE] Skipping wakeup sequence (not needed for BLE)");
         }
 
         // Fordere Config an
-        Logger.WriteLine("Requesting config...");
+        Logger.Info("Requesting config...");
         await RequestConfigAsync(carry != null ? WantConfigOnlyNonce : null);
 
         // Warte auf config_complete (max 15 Sekunden)
-        Logger.WriteLine("Waiting for config_complete (max 15s)...");
+        Logger.Debug("Waiting for config_complete (max 15s)...");
         bool configReceivedInTime = await WaitForConfigCompleteAsync(150);
         if (_isDisconnecting) return;
 
         if (!configReceivedInTime)
         {
-            Logger.WriteLine("WARNING: config_complete NOT received within 15 seconds!");
+            Logger.Warn("config_complete NOT received within 15 seconds!");
 
             long rxBytes  = System.Threading.Interlocked.Read(ref _statBytesReceived);
             int  frames   = _statFramesParsed;
             long txtBytes = System.Threading.Interlocked.Read(ref _statTextBytes);
             long binBytes = System.Threading.Interlocked.Read(ref _statBinaryBytes);
-            Logger.WriteLine($"[DIAG] RX since connect: {rxBytes} bytes total, {frames} protobuf frames, " +
+            Logger.Warn($"[DIAG] RX since connect: {rxBytes} bytes total, {frames} protobuf frames, " +
                              $"{txtBytes} ASCII text bytes, {binBytes} unrecognised binary bytes");
 
             if (rxBytes == 0)
             {
-                Logger.WriteLine("[DIAG] Device sent NOTHING. Likely causes: wrong COM port, another app holding the port, " +
+                Logger.Warn("[DIAG] Device sent NOTHING. Likely causes: wrong COM port, another app holding the port, " +
                                  "device rebooting on connect (DTR/RTS auto-reset), or a driver issue. " +
                                  "Check whether the device screen/LED shows a reboot when clicking Connect.");
             }
             else if (frames == 0)
             {
                 if (binBytes > txtBytes)
-                    Logger.WriteLine("[DIAG] Data received, but it is neither protobuf frames nor readable text. " +
+                    Logger.Warn("[DIAG] Data received, but it is neither protobuf frames nor readable text. " +
                                      "This usually means a BAUD RATE MISMATCH or a non-Meshtastic device on this port.");
                 else
-                    Logger.WriteLine("[DIAG] Data received but ZERO valid protobuf frames — the device is sending text/log " +
+                    Logger.Warn("[DIAG] Data received but ZERO valid protobuf frames — the device is sending text/log " +
                                      "output instead of the protobuf API stream (serial console mode or stuck booting).");
 
                 string[] lines;
                 lock (_recentDeviceLines) { lines = _recentDeviceLines.ToArray(); }
                 if (lines.Length > 0)
                 {
-                    Logger.WriteLine($"[DIAG] Last {lines.Length} device text line(s) received:");
-                    foreach (var l in lines) Logger.WriteLine($"[DIAG]   > {l}");
+                    Logger.Warn($"[DIAG] Last {lines.Length} device text line(s) received:");
+                    foreach (var l in lines) Logger.Warn($"[DIAG]   > {l}");
                 }
 
                 // Raw sample of what actually arrived — the decisive evidence
@@ -428,13 +431,13 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                 {
                     var hex = Convert.ToHexString(sample).ToLowerInvariant();
                     var ascii = new string(sample.Select(b => b >= 0x20 && b <= 0x7E ? (char)b : '.').ToArray());
-                    Logger.WriteLine($"[DIAG] First {sample.Length} unrecognised bytes (hex): {hex}");
-                    Logger.WriteLine($"[DIAG] Same bytes as ASCII: {ascii}");
+                    Logger.Warn($"[DIAG] First {sample.Length} unrecognised bytes (hex): {hex}");
+                    Logger.Warn($"[DIAG] Same bytes as ASCII: {ascii}");
                 }
             }
             else
             {
-                Logger.WriteLine("[DIAG] Protobuf frames received but no config_complete — protocol-level issue. " +
+                Logger.Warn("[DIAG] Protobuf frames received but no config_complete — protocol-level issue. " +
                                  "Please attach the full log with serial debug enabled to the bug report.");
             }
         }
@@ -447,7 +450,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             lock (_dataLock) { myId = _myNodeId; }
             if (myId != carry.NodeNum)
             {
-                Logger.WriteLine($"Node changed on reconnect (expected !{carry.NodeNum:x8}, got !{myId:x8}) — " +
+                Logger.Warn($"Node changed on reconnect (expected !{carry.NodeNum:x8}, got !{myId:x8}) — " +
                                  "discarding the carried-over node list, requesting the full config");
                 lock (_dataLock)
                 {
@@ -458,7 +461,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                 carry = null;
                 await RequestConfigAsync();
                 if (!await WaitForConfigCompleteAsync(150))
-                    Logger.WriteLine("WARNING: config_complete NOT received within 15 seconds (full download after node change)!");
+                    Logger.Warn("config_complete NOT received within 15 seconds (full download after node change)!");
                 if (_isDisconnecting) return;
             }
         }
@@ -467,7 +470,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         {
             // Dynamisch warten: Warte bis 3 Sekunden lang keine neuen Nodes mehr kommen
             // (T-Deck sendet 250+ Nodes, das kann dauern)
-            Logger.WriteLine("Waiting for data stream to finish...");
+            Logger.Debug("Waiting for data stream to finish...");
             int lastNodeCount = 0;
             int stableCount = 0;
             for (int i = 0; i < 60; i++) // max 30 Sekunden
@@ -486,7 +489,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                     stableCount++;
                     if (stableCount >= 6) // 3 Sekunden keine neuen Daten
                     {
-                        Logger.WriteLine($"Data stream stable for 3s ({currentNodeCount} nodes)");
+                        Logger.Info($"Data stream stable for 3s ({currentNodeCount} nodes)");
                         break;
                     }
                 }
@@ -499,7 +502,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         }
         else
         {
-            Logger.WriteLine("Config-only reconnect: node list kept from the previous session, no node stream to wait for");
+            Logger.Info("Config-only reconnect: node list kept from the previous session, no node stream to wait for");
         }
 
         if (_isDisconnecting) return;
@@ -512,16 +515,16 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                 await Task.Delay(500); // kurz warten bis Gerät bereit
                 var secReq = new AdminMessage { GetConfigRequest = (global::Meshtastic.Protobufs.AdminMessage.Types.ConfigType)(uint)AdminMessage.Types.ConfigType.SecurityConfig };
                 await SendAdminMessageAsync(secReq);
-                Logger.WriteLine("SecurityConfig requested for PKI decryption");
+                Logger.Debug("SecurityConfig requested for PKI decryption");
 
                 await Task.Delay(200);
                 var metaReq = new AdminMessage { GetDeviceMetadataRequest = true };
                 await SendAdminMessageAsync(metaReq);
-                Logger.WriteLine("DeviceMetadata requested for firmware version");
+                Logger.Debug("DeviceMetadata requested for firmware version");
             }
             catch (Exception ex)
             {
-                Logger.WriteLine($"Post-init admin request failed: {ex.Message}");
+                Logger.Error($"Post-init admin request failed: {ex.Message}");
             }
         });
 
@@ -545,21 +548,21 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             channelCount = _tempChannels.Count;
         }
 
-        Logger.WriteLine($"Init complete: {nodeCount} nodes, {channelCount} channels" +
+        Logger.Info($"Init complete: {nodeCount} nodes, {channelCount} channels" +
                          (carry != null ? $" (config-only reconnect, {nodesToFire.Count} node events to fire)" : ""));
         StartHeartbeat();
 
         if (_debugSerial)
         {
-            Logger.WriteLine($"[DEBUG] About to fire {nodesToFire.Count} node events");
+            Logger.Info($"About to fire {nodesToFire.Count} node events");
         }
         if (channelCount > 0)
         {
-            Logger.WriteLine($"  Received channels during init: {string.Join(", ", channelsToFire.Select(c => $"[{c.Index}]{c.Role}"))}");
+            Logger.Info($"  Received channels during init: {string.Join(", ", channelsToFire.Select(c => $"[{c.Index}]{c.Role}"))}");
         }
         else
         {
-            Logger.WriteLine("  WARNING: NO channels received during init!");
+            Logger.Warn("  NO channels received during init!");
         }
 
         // Backfill positions from our local history: the device's NodeDB forgets
@@ -584,7 +587,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                     }
                 }
                 if (filled > 0)
-                    Logger.WriteLine($"Backfilled {filled} node positions from local DB (device NodeDB had none)");
+                    Logger.Info($"Backfilled {filled} node positions from local DB (device NodeDB had none)");
 
                 // Same idea for broadcast statuses: port-36 messages only arrive live
                 // (rebroadcast every 12 h), the local DB remembers the last one.
@@ -601,10 +604,10 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                     }
                 }
                 if (statusFilled > 0)
-                    Logger.WriteLine($"Backfilled {statusFilled} node statuses from local DB");
+                    Logger.Info($"Backfilled {statusFilled} node statuses from local DB");
             }
         }
-        catch (Exception ex) { Logger.WriteLine($"Position backfill failed: {ex.Message}"); }
+        catch (Exception ex) { Logger.Error($"Position backfill failed: {ex.Message}"); }
 
         // Identities: name the nodes the device only knows by id from what an earlier session stored, then
         // remember every node that has real names now — one transaction instead of one write per NodeDB
@@ -634,12 +637,12 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                     }
                 }
                 if (namesFilled > 0)
-                    Logger.WriteLine($"Backfilled {namesFilled} node names from local DB (device NodeDB had no user)");
+                    Logger.Info($"Backfilled {namesFilled} node names from local DB (device NodeDB had no user)");
                 if (toStore.Count > 0)
                     _db.UpsertNodeIdentities(toStore);
             }
         }
-        catch (Exception ex) { Logger.WriteLine($"Node identity backfill failed: {ex.Message}"); }
+        catch (Exception ex) { Logger.Error($"Node identity backfill failed: {ex.Message}"); }
 
         // Events erlauben
         lock (_dataLock)
@@ -665,7 +668,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         if (deviceInfoToFire != null)
         {
             DeviceInfoReceived?.Invoke(this, deviceInfoToFire);
-            Logger.WriteLine($"DeviceInfo event fired for NodeId={deviceInfoToFire.NodeIdHex}");
+            Logger.Debug($"DeviceInfo event fired for NodeId={deviceInfoToFire.NodeIdHex}");
         }
 
         foreach (var channel in channelsToFire)
@@ -720,11 +723,11 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
 
                 if (missingChannels.Count == 0)
                 {
-                    Logger.WriteLine($"All 8 channels received after {round - 1} round(s)");
+                    Logger.Info($"All 8 channels received after {round - 1} round(s)");
                     break;
                 }
 
-                Logger.WriteLine($"Channel request round {round}/{maxRetries}: requesting {missingChannels.Count} missing channels [{string.Join(",", missingChannels)}]...");
+                Logger.Info($"Channel request round {round}/{maxRetries}: requesting {missingChannels.Count} missing channels [{string.Join(",", missingChannels)}]...");
 
                 foreach (int ch in missingChannels)
                 {
@@ -734,7 +737,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                 }
 
                 // Warte auf Antworten (5s pro Runde)
-                Logger.WriteLine($"Waiting for channel responses (5s)...");
+                Logger.Debug($"Waiting for channel responses (5s)...");
                 await Task.Delay(5000);
 
                 // Status loggen
@@ -743,7 +746,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                 {
                     receivedCount = _receivedChannelResponses.Count;
                     var received = string.Join(",", _receivedChannelResponses.OrderBy(x => x));
-                    Logger.WriteLine($"  After round {round}: received channels [{received}] ({receivedCount}/8)");
+                    Logger.Info($"  After round {round}: received channels [{received}] ({receivedCount}/8)");
                 }
             }
 
@@ -756,16 +759,16 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
 
             if (finalChannelCount > 0)
             {
-                Logger.WriteLine($"Channel loading complete: {finalChannelCount}/8 channels received");
+                Logger.Info($"Channel loading complete: {finalChannelCount}/8 channels received");
             }
             else
             {
-                Logger.WriteLine($"WARNING: No channels received after {maxRetries} retry rounds!");
+                Logger.Warn($"No channels received after {maxRetries} retry rounds!");
             }
         }
         else if (channelCount >= 8)
         {
-            Logger.WriteLine($"All {channelCount} channels received during init.");
+            Logger.Info($"All {channelCount} channels received during init.");
         }
     }
 
@@ -777,7 +780,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             if (_isDisconnecting)
             {
                 if (_debugSerial)
-                    Logger.WriteLine($"[DEBUG RX] Ignoring {data.Length} bytes (disconnecting)");
+                    Logger.Info($"[DEBUG RX] Ignoring {data.Length} bytes (disconnecting)");
                 return;
             }
 
@@ -785,7 +788,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
 
             if (_debugSerial && data.Length > 0)
             {
-                Logger.WriteLine($"[SERIAL RX] {data.Length} bytes:\n    {ToHexString(data)}");
+                Logger.Info($"[SERIAL RX] {data.Length} bytes:\n    {ToHexString(data)}");
             }
 
             // BLE sends raw protobuf without framing - parse directly
@@ -820,8 +823,8 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"FATAL: OnDataReceived crashed: {ex.Message}");
-            Logger.WriteLine($"  Stack trace: {ex.StackTrace}");
+            Logger.Error($"OnDataReceived crashed: {ex.Message}");
+            Logger.Error($"  Stack trace: {ex.StackTrace}");
             // Try to recover by clearing the buffer
             try
             {
@@ -844,7 +847,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             // Safety: If buffer grows too large, clear it to prevent memory issues
             if (_receiveBuffer.Count > 100000) // 100KB limit
             {
-                Logger.WriteLine($"WARNING: Receive buffer exceeded 100KB, clearing buffer");
+                Logger.Warn($"Receive buffer exceeded 100KB, clearing buffer");
                 _receiveBuffer.Clear();
                 _bufferWaitingSince = DateTime.MinValue;
                 return;
@@ -890,7 +893,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                 // Per Meshtastic spec: length > 512 = corrupted packet, skip this false start
                 if (packetLength > MAX_PACKET_LENGTH)
                 {
-                    Logger.WriteLine($"WARNING: Packet length {packetLength} exceeds max {MAX_PACKET_LENGTH}, skipping false start");
+                    Logger.Warn($"Packet length {packetLength} exceeds max {MAX_PACKET_LENGTH}, skipping false start");
                     // Nur die 2 Start-Bytes überspringen, danach weiter suchen
                     _receiveBuffer.RemoveRange(0, 2);
                     _bufferWaitingSince = DateTime.MinValue;
@@ -915,7 +918,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                     else if ((DateTime.Now - _bufferWaitingSince).TotalSeconds > 5)
                     {
                         // 5 Sekunden gewartet - Paket wird nie komplett, ist wohl ein falscher Start
-                        Logger.WriteLine($"WARNING: Incomplete packet (need {4 + packetLength}, have {_receiveBuffer.Count}) timed out after 5s, skipping false start");
+                        Logger.Warn($"Incomplete packet (need {4 + packetLength}, have {_receiveBuffer.Count}) timed out after 5s, skipping false start");
                         _receiveBuffer.RemoveRange(0, 2); // Skip false start bytes
                         _bufferWaitingSince = DateTime.MinValue;
                         continue;
@@ -953,15 +956,15 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                 }
                 catch (Exception ex)
                 {
-                    Logger.WriteLine($"ERROR: Packet processing failed: {ex.Message}");
-                    Logger.WriteLine($"  Stack trace: {ex.StackTrace}");
+                    Logger.Error($"Packet processing failed: {ex.Message}");
+                    Logger.Error($"  Stack trace: {ex.StackTrace}");
                 }
             }
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"FATAL: ProcessBuffer crashed: {ex.Message}");
-            Logger.WriteLine($"  Stack trace: {ex.StackTrace}");
+            Logger.Error($"ProcessBuffer crashed: {ex.Message}");
+            Logger.Error($"  Stack trace: {ex.StackTrace}");
             _receiveBuffer.Clear();
             _bufferWaitingSince = DateTime.MinValue;
         }
@@ -1001,7 +1004,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             System.Threading.Interlocked.Add(ref _statBinaryBytes, count);
             if (_debugSerial)
             {
-                Logger.WriteLine($"[SERIAL] Discarding {count} non-protobuf bytes");
+                Logger.Info($"[SERIAL] Discarding {count} non-protobuf bytes");
             }
             return;
         }
@@ -1048,7 +1051,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
 
                         if (_debugDevice)
                         {
-                            Logger.WriteLine($"[DEVICE] {clean}");
+                            Logger.Info($"[DEVICE] {clean}");
                         }
                     }
                 }
@@ -1062,7 +1065,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             && _lastValidPacketTime != DateTime.MinValue  // Mindestens 1 Paket empfangen
             && (DateTime.Now - _lastValidPacketTime).TotalSeconds > 60) // 60s ohne Protobuf
         {
-            Logger.WriteLine($"WARNING: No protobuf packets for {(DateTime.Now - _lastValidPacketTime).TotalSeconds:F0}s while receiving text. Attempting recovery...");
+            Logger.Warn($"No protobuf packets for {(DateTime.Now - _lastValidPacketTime).TotalSeconds:F0}s while receiving text. Attempting recovery...");
             _recoveryInProgress = true;
             Task.Run(async () => await RecoverProtobufModeAsync());
         }
@@ -1075,7 +1078,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
     {
         try
         {
-            Logger.WriteLine("[RECOVERY] Sending wakeup sequence...");
+            Logger.Info("[RECOVERY] Sending wakeup sequence...");
 
             // Wakeup-Sequenz senden
             byte[] wakeup = new byte[32];
@@ -1089,7 +1092,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             if (_isDisconnecting) return;
 
             // WantConfigId senden um Protobuf-Modus zu erzwingen
-            Logger.WriteLine("[RECOVERY] Sending WantConfigId to force protobuf mode...");
+            Logger.Info("[RECOVERY] Sending WantConfigId to force protobuf mode...");
             var toRadio = new ToRadio
             {
                 WantConfigId = (uint)Random.Shared.Next()
@@ -1101,16 +1104,16 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
 
             if (_consecutiveTextChunks == 0)
             {
-                Logger.WriteLine("[RECOVERY] Success - protobuf mode restored");
+                Logger.Info("[RECOVERY] Success - protobuf mode restored");
             }
             else
             {
-                Logger.WriteLine("[RECOVERY] WARNING - still receiving text after recovery attempt");
+                Logger.Warn("[RECOVERY] WARNING - still receiving text after recovery attempt");
             }
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[RECOVERY] ERROR: {ex.Message}");
+            Logger.Error($"[RECOVERY] {ex.Message}");
         }
         finally
         {
@@ -1138,7 +1141,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
 
             if (_debugSerial)
             {
-                Logger.WriteLine($"[DEBUG] Received FromRadio packet, type: {fromRadio.PayloadVariantCase}, isInit={_isInitializing}, isDisc={_isDisconnecting}");
+                Logger.Info($"Received FromRadio packet, type: {fromRadio.PayloadVariantCase}, isInit={_isInitializing}, isDisc={_isDisconnecting}");
             }
 
             // Update packet counter
@@ -1154,7 +1157,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"Error parsing FromRadio: {ex.Message}");
+            Logger.Error($"Error parsing FromRadio: {ex.Message}");
         }
     }
 
@@ -1288,7 +1291,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[VN] Could not synthesize own-node frame: {ex.Message}");
+            Logger.Error($"[VN] Could not synthesize own-node frame: {ex.Message}");
             return null;
         }
     }
@@ -1314,7 +1317,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                 // number follows the public key, so a first region set or a new key renumbers the node.
                 uint numBeforeMyInfo = _myNodeId;
                 _myNodeId = fromRadio.MyInfo.MyNodeNum;
-                Logger.WriteLine($"My Node ID: {_myNodeId:X8}");
+                Logger.Info($"My Node ID: {_myNodeId:X8}");
                 NoteOwnIdentity(numBeforeMyInfo, _myNodeId, fromRadio.MyInfo.DeviceId?.ToByteArray());
 
                 // DeviceInfo speichern, aber Event erst nach Init feuern
@@ -1356,7 +1359,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                 break;
 
             case FromRadio.PayloadVariantOneofCase.Channel:
-                Logger.WriteLine($"Channel packet received: Index={fromRadio.Channel.Index}, Role={fromRadio.Channel.Role}");
+                Logger.Debug($"Channel packet received: Index={fromRadio.Channel.Index}, Role={fromRadio.Channel.Role}");
                 HandleChannel(fromRadio.Channel);
                 break;
 
@@ -1369,7 +1372,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                 {
                     _configComplete = true;
                 }
-                Logger.WriteLine("Config complete");
+                Logger.Info("Config complete");
                 break;
 
             case FromRadio.PayloadVariantOneofCase.ModuleConfig:
@@ -1391,7 +1394,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
 
             case FromRadio.PayloadVariantOneofCase.ClientNotification:
                 var cn = fromRadio.ClientNotification;
-                Logger.WriteLine($"[ClientNotification] {cn.Level} {cn.Type}: {cn.Message}");
+                Logger.Info($"[ClientNotification] {cn.Level} {cn.Type}: {cn.Message}");
                 if (!string.IsNullOrEmpty(cn.Message))
                     ClientNotificationReceived?.Invoke(this, cn.Message);
                 // The key-verification dialog owns its handshake steps; everything else is a device notice.
@@ -1414,7 +1417,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             if (Math.Abs(drift) > TimeDriftThresholdSeconds && (DateTime.UtcNow - _lastDriftCheck).TotalMinutes > 30)
             {
                 _lastDriftCheck = DateTime.UtcNow;
-                Logger.WriteLine($"Time drift detected: {drift}s (local={localUnix}, rx_time={packet.RxTime})");
+                Logger.Info($"Time drift detected: {drift}s (local={localUnix}, rx_time={packet.RxTime})");
                 TimeDriftDetected?.Invoke(this, drift);
             }
         }
@@ -1460,11 +1463,12 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                             rssi:      packet.RxRssi,
                             hopCount:  hops,
                             wantAck:   packet.WantAck,
-                            viaMqtt:   packet.ViaMqtt);
+                            viaMqtt:   packet.ViaMqtt,
+                            rxNode:    _myNodeId);
                     }
                     catch (Exception ex)
                     {
-                        Logger.WriteLine($"TelemetryDB packet_rx insert failed: {ex.Message}");
+                        Logger.Error($"TelemetryDB packet_rx insert failed: {ex.Message}");
                     }
                 }
 
@@ -1527,7 +1531,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                         if (obs != null)
                         {
                             try { observers.Invoke(this, obs); }
-                            catch (Exception ex) { Logger.WriteLine($"[Scope] observer failed: {ex.Message}"); }
+                            catch (Exception ex) { Logger.Error($"[Scope] observer failed: {ex.Message}"); }
                         }
                     }
                     // RF-link evidence: we heard this node directly (0 hops, not MQTT)
@@ -1583,7 +1587,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                         try
                         {
                             var data = Data.Parser.ParseFrom(plaintext);
-                            Logger.WriteLine($"PKI decrypt OK: portnum={data.Portnum} from=!{packet.From:x8}");
+                            Logger.Debug($"PKI decrypt OK: portnum={data.Portnum} from=!{packet.From:x8}");
                             // Record packet_rx for telemetry (same as firmware-decoded path)
                             try
                             {
@@ -1592,7 +1596,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                                 // Heard time and the MQTT flag as in the firmware-decoded path: a PKI DM that
                                 // reached us through the broker is no radio contact.
                                 _db?.InsertPacketRx(packet.From, packet.Id, PacketHeardAt(packet).ToUniversalTime(),
-                                    packet.RxSnr, packet.RxRssi, hops, packet.WantAck, packet.ViaMqtt);
+                                    packet.RxSnr, packet.RxRssi, hops, packet.WantAck, packet.ViaMqtt, _myNodeId);
                             }
                             catch { /* non-critical */ }
                             RouteDecodedData(packet, data);
@@ -1600,7 +1604,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                         }
                         catch (Exception ex)
                         {
-                            Logger.WriteLine($"PKI decrypt: proto parse failed: {ex.Message}");
+                            Logger.Error($"PKI decrypt: proto parse failed: {ex.Message}");
                         }
                     }
                 }
@@ -1619,7 +1623,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                     var cdata = Data.Parser.ParseFrom(chPlain);
                     if ((int)cdata.Portnum != 0) // not UNKNOWN_APP
                     {
-                        Logger.WriteLine($"[ChanDec] decrypted channel-PSK packet from !{packet.From:x8} (hash={packet.Channel} → channel {matchedChannel}, portnum={cdata.Portnum})");
+                        Logger.Debug($"[ChanDec] decrypted channel-PSK packet from !{packet.From:x8} (hash={packet.Channel} → channel {matchedChannel}, portnum={cdata.Portnum})");
                         // From here on the packet looks like one the device decoded itself: channel = INDEX.
                         // (Bug report: primary-channel messages relayed over MQTT showed up under a secondary
                         // channel and vice versa — they carried the hash, not the index.)
@@ -1673,7 +1677,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             if (!toUs && !toBroadcast)
             {
                 if (_debugDevice)
-                    Logger.WriteLine($"[PKI] Ignoring overheard encrypted packet !{packet.From:x8} → !{packet.To:x8} (not addressed to us)");
+                    Logger.Info($"[PKI] Ignoring overheard encrypted packet !{packet.From:x8} → !{packet.To:x8} (not addressed to us)");
                 return;
             }
 
@@ -1683,7 +1687,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             // ciphertext simply never parses on retry.
             if (toUs)
             {
-                Logger.WriteLine($"[PKI] Encrypted DM to us from !{packet.From:x8}: pki={packet.PkiEncrypted} " +
+                Logger.Info($"[PKI] Encrypted DM to us from !{packet.From:x8}: pki={packet.PkiEncrypted} " +
                     $"viaMqtt={packet.ViaMqtt} — capturing ciphertext ({packet.Encrypted.Length} bytes) for retry");
                 messageItem.PkiCipher = packet.Encrypted.ToByteArray();
                 messageItem.ChannelIndex = packet.Channel;
@@ -1696,7 +1700,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                 // off another NodeInfo request.
                 if (HasRecentInfoRequest(packet.From))
                 {
-                    Logger.WriteLine($"[PKI] Encrypted packet from !{packet.From:x8} matches a recent info-request — buffered as reply, not shown as chat");
+                    Logger.Debug($"[PKI] Encrypted packet from !{packet.From:x8} matches a recent info-request — buffered as reply, not shown as chat");
                     return;
                 }
 
@@ -1706,7 +1710,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                 // actually hold? If pki=false and the hash isn't one of ours, the device
                 // couldn't decrypt it and neither can we — it's a channel we don't have.
                 if (!packet.PkiEncrypted)
-                    Logger.WriteLine($"[ChanDec] undecryptable DM from !{packet.From:x8}: cipher={packet.Encrypted.Length}B, " +
+                    Logger.Info($"[ChanDec] undecryptable DM from !{packet.From:x8}: cipher={packet.Encrypted.Length}B, " +
                         $"packet channel-hash={packet.Channel}; our channels (idx(name)=hash): [{DescribeOurChannelHashes()}]");
             }
 
@@ -1736,7 +1740,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             if (list.Count >= MaxPendingPerNode) list.RemoveAt(0);
             list.Add(new PendingPkiDm { Item = item, AddedAt = DateTime.UtcNow });
         }
-        Logger.WriteLine($"[PKI] Buffered undecryptable DM from !{item.FromId:x8} (pktId={item.Id:x8})");
+        Logger.Info($"[PKI] Buffered undecryptable DM from !{item.FromId:x8} (pktId={item.Id:x8})");
     }
 
     /// <summary>
@@ -1749,11 +1753,11 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
     {
         if (item?.PkiCipher is not { Length: > 0 } || item.FromId == 0)
         {
-            Logger.WriteLine($"[PKI] Retry skipped: from=!{item?.FromId:x8} hasCipher={item?.PkiCipher is { Length: > 0 }} — " +
+            Logger.Debug($"[PKI] Retry skipped: from=!{item?.FromId:x8} hasCipher={item?.PkiCipher is { Length: > 0 }} — " +
                 "not a PKI DM with stored ciphertext (channel-encrypted, or received before ciphertext persistence)");
             return;
         }
-        Logger.WriteLine($"[PKI] Retry/request for DM from !{item.FromId:x8} (pkt=!{item.Id:x8}, force={force})");
+        Logger.Info($"[PKI] Retry/request for DM from !{item.FromId:x8} (pkt=!{item.Id:x8}, force={force})");
 
         if (_pkiDecrypt.HasPrivateKey && _nodeKeyService?.GetPublicKey(item.FromId) is { } b64)
         {
@@ -1808,14 +1812,14 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         try { data = Data.Parser.ParseFrom(plaintext); }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[PKI] Late-decrypt parse failed for !{item.FromId:x8}: {ex.Message}");
+            Logger.Error($"[PKI] Late-decrypt parse failed for !{item.FromId:x8}: {ex.Message}");
             return false;
         }
 
         if ((int)data.Portnum == 1) // TEXT_MESSAGE_APP → a real DM
         {
             var text = data.Payload.ToStringUtf8();
-            Logger.WriteLine($"[PKI] Late-decrypted DM ({via}) from !{item.FromId:x8} (pktId={item.Id:x8})");
+            Logger.Info($"[PKI] Late-decrypted DM ({via}) from !{item.FromId:x8} (pktId={item.Id:x8})");
             item.Message = text;
             item.IsEncrypted = false;
             item.IsPki = 1;   // decrypted with the sender's public key → it was a PKI DM
@@ -1831,7 +1835,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         }
 
         // want_response reply captured as an opaque DM — feed it into the normal handler.
-        Logger.WriteLine($"[PKI] Late-decrypted portnum {(int)data.Portnum} ({via}) from !{item.FromId:x8} — routing to handler (not chat)");
+        Logger.Info($"[PKI] Late-decrypted portnum {(int)data.Portnum} ({via}) from !{item.FromId:x8} — routing to handler (not chat)");
         var reconstructed = new MeshPacket
         {
             From = item.FromId,
@@ -1843,7 +1847,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         try { RouteDecodedData(reconstructed, data); }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[PKI] Routing late-decrypted portnum {(int)data.Portnum} failed: {ex.Message}");
+            Logger.Error($"[PKI] Routing late-decrypted portnum {(int)data.Portnum} failed: {ex.Message}");
         }
         return true;
     }
@@ -1887,7 +1891,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                 DateTime.UtcNow - last < NodeInfoRequestInterval)
             {
                 if (_debugDevice)
-                    Logger.WriteLine($"[NodeInfoReq] skip !{destNodeId:x8} — rate-limited ({(int)(DateTime.UtcNow - last).TotalSeconds}s ago, reason: {reason})");
+                    Logger.Info($"[NodeInfoReq] skip !{destNodeId:x8} — rate-limited ({(int)(DateTime.UtcNow - last).TotalSeconds}s ago, reason: {reason})");
                 return;
             }
             _lastNodeInfoRequest[destNodeId] = DateTime.UtcNow;
@@ -1909,11 +1913,11 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                 Id = (uint)Random.Shared.Next()
             };
             await SendToRadioAsync(new ToRadio { Packet = meshPacket });
-            Logger.WriteLine($"[NodeInfoReq] sent → !{destNodeId:x8} (want_response, ch={channel}, force={force}, reason: {reason})");
+            Logger.Debug($"[NodeInfoReq] sent → !{destNodeId:x8} (want_response, ch={channel}, force={force}, reason: {reason})");
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[NodeInfoReq] FAILED → !{destNodeId:x8}: {ex.Message}");
+            Logger.Error($"[NodeInfoReq] FAILED → !{destNodeId:x8}: {ex.Message}");
         }
     }
 
@@ -1928,13 +1932,13 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                 DateTime.UtcNow - last < NodeInfoRequestInterval)
             {
                 if (_debugDevice)
-                    Logger.WriteLine($"[NodeInfoReq] skip !{from:x8} — rate-limited (channel auto)");
+                    Logger.Info($"[NodeInfoReq] skip !{from:x8} — rate-limited (channel auto)");
                 return; // this node was requested recently
             }
             if (DateTime.UtcNow - _lastAutoNodeInfoAt < MinAutoRequestGap)
             {
                 if (_debugDevice)
-                    Logger.WriteLine($"[NodeInfoReq] defer !{from:x8} — burst-guard (channel auto)");
+                    Logger.Info($"[NodeInfoReq] defer !{from:x8} — burst-guard (channel auto)");
                 return; // global burst-guard
             }
             _lastAutoNodeInfoAt = DateTime.UtcNow;
@@ -2043,7 +2047,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             if (key == null) continue;
             var pt = CryptFor(ch, key);
             if (pt == null || !LooksLikeData(pt)) continue;
-            Logger.WriteLine($"[ChanDec] brute-force matched channel {ch.Index} ({ch.Settings?.Name})");
+            Logger.Info($"[ChanDec] brute-force matched channel {ch.Index} ({ch.Settings?.Name})");
             matchedIndex = (int)ch.Index;
             return pt;
         }
@@ -2191,10 +2195,10 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                     PacketId:     packet.Id,
                     RouteTowards: MeshhessenClient.Models.RequestEchoClassifier.ExtractRoute(packet),
                     Detail:       MeshhessenClient.Models.RequestEchoClassifier.ExtractTelemetryVariant(packet));
-                Logger.WriteLine($"[FunkEcho] {echoType}{(evt.Detail != null ? $"/{evt.Detail}" : "")} request from !{packet.From:x8} " +
+                Logger.Info($"[FunkEcho] {echoType}{(evt.Detail != null ? $"/{evt.Detail}" : "")} request from !{packet.From:x8} " +
                     $"(hops={evt.Hops?.ToString() ?? "?"}, mqtt={evt.ViaMqtt})");
                 try { RequestEchoReceived?.Invoke(this, evt); }
-                catch (Exception ex) { Logger.WriteLine($"[FunkEcho] handler error: {ex.Message}"); }
+                catch (Exception ex) { Logger.Error($"[FunkEcho] handler error: {ex.Message}"); }
             }
         }
 
@@ -2214,10 +2218,10 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                     {
                         bool ok = routing.ErrorReason == Routing.Types.Error.None;
                         if (ok)
-                            Logger.WriteLine($"[Routing] ACK from !{packet.From:x8} for request {data.RequestId:x8}" +
+                            Logger.Debug($"[Routing] ACK from !{packet.From:x8} for request {data.RequestId:x8}" +
                                 (packet.RelayNode != 0 ? $" (relay …{packet.RelayNode:x2})" : ""));
                         else
-                            Logger.WriteLine($"[Routing] *** NAK from !{packet.From:x8} for request {data.RequestId:x8}: {routing.ErrorReason} ***");
+                            Logger.Warn($"[Routing] *** NAK from !{packet.From:x8} for request {data.RequestId:x8}: {routing.ErrorReason} ***");
 
                         // Fail a pending remote-admin request immediately on NAK (PKI_FAILED from our
                         // own node, ADMIN_PUBLIC_KEY_UNAUTHORIZED from the target, MAX_RETRANSMIT from
@@ -2245,7 +2249,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                         // instead of dropping it silently; NO_CHANNEL / NO_RESPONSE come from the mesh.
                         if (!ok && data.RequestId != 0 && TakeTrackedRequest(data.RequestId) is { } refused)
                         {
-                            Logger.WriteLine($"[Request] {refused.Kind} to !{refused.Dest:x8} refused: {routing.ErrorReason}");
+                            Logger.Warn($"[Request] {refused.Kind} to !{refused.Dest:x8} refused: {routing.ErrorReason}");
                             RequestRefused?.Invoke(this, (refused.Dest, refused.Kind, routing.ErrorReason));
                         }
 
@@ -2261,7 +2265,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                 }
                 catch (Exception ex)
                 {
-                    Logger.WriteLine($"[Routing] Failed to parse routing payload: {ex.Message}");
+                    Logger.Error($"[Routing] Failed to parse routing payload: {ex.Message}");
                 }
                 break;
 
@@ -2317,13 +2321,13 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                     node.Status = status;
                 shouldFireEvent = !_isInitializing;
             }
-            Logger.WriteLine($"[NodeStatus] !{packet.From:x8}: '{status}'");
+            Logger.Debug($"[NodeStatus] !{packet.From:x8}: '{status}'");
             if (shouldFireEvent)
                 NodeStatusReceived?.Invoke(this, (packet.From, status));
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[NodeStatus] Failed to parse status payload: {ex.Message}");
+            Logger.Error($"[NodeStatus] Failed to parse status payload: {ex.Message}");
         }
     }
 
@@ -2356,17 +2360,17 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         try { sf = StoreAndForward.Parser.ParseFrom(data.Payload); }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[S&F] undecodable packet from !{packet.From:x8}: {ex.Message}");
+            Logger.Error($"[S&F] undecodable packet from !{packet.From:x8}: {ex.Message}");
             return;
         }
 
         var replay = ToReplayedText(packet, data, sf);
         if (replay == null)
         {
-            Logger.WriteLine($"[S&F] {sf.Rr} from !{packet.From:x8}");
+            Logger.Debug($"[S&F] {sf.Rr} from !{packet.From:x8}");
             return;
         }
-        Logger.WriteLine($"[S&F] replayed text of !{replay.From:x8}, id {replay.Id:x8} (header id {packet.Id:x8})");
+        Logger.Debug($"[S&F] replayed text of !{replay.From:x8}, id {replay.Id:x8} (header id {packet.Id:x8})");
         HandleTextMessage(replay, replay.Decoded, storeForwardReplay: true);
     }
 
@@ -2418,7 +2422,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         {
             if (!NoteTextFirstSeen(packet.From, packet.Id))
             {
-                Logger.WriteLine($"[MSG] dropped: !{packet.From:x8} id {packet.Id:x8} was already delivered" +
+                Logger.Debug($"[MSG] dropped: !{packet.From:x8} id {packet.Id:x8} was already delivered" +
                     (storeForwardReplay ? " (Store & Forward replay)" : ""));
                 return;
             }
@@ -2429,7 +2433,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             {
                 if (_knownNodes.TryGetValue(packet.From, out var ignoredNode) && ignoredNode.IsIgnored)
                 {
-                    Logger.WriteLine($"[MSG] dropped: !{packet.From:x8} is ignored");
+                    Logger.Debug($"[MSG] dropped: !{packet.From:x8} is ignored");
                     return;
                 }
             }
@@ -2439,7 +2443,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             if (data.Emoji != 0 && data.ReplyId != 0)
             {
                 string emoji = Encoding.UTF8.GetString(data.Payload.ToByteArray());
-                Logger.WriteLine($"Reaction received: '{emoji}' from !{packet.From:x8} for msg {data.ReplyId}");
+                Logger.Debug($"Reaction received: '{emoji}' from !{packet.From:x8} for msg {data.ReplyId}");
                 ReactionReceived?.Invoke(this, (data.ReplyId, emoji, packet.From));
                 return;
             }
@@ -2451,7 +2455,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             if (payloadBytes.Length > 0 && payloadBytes[0] == 0x07)
             {
                 var hexDump = string.Join(" ", payloadBytes.Take(Math.Min(20, payloadBytes.Length)).Select(b => $"{b:X2}"));
-                Logger.WriteLine($"[MSG DEBUG] Alert Bell detected! First {Math.Min(20, payloadBytes.Length)} bytes from !{packet.From:x8}: {hexDump}");
+                Logger.Info($"[MSG DEBUG] Alert Bell detected! First {Math.Min(20, payloadBytes.Length)} bytes from !{packet.From:x8}: {hexDump}");
             }
 
             string fromName = ModelNodeInfo.DefaultName(packet.From);
@@ -2516,7 +2520,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"ERROR: Text message handling failed: {ex.Message}");
+            Logger.Error($"Text message handling failed: {ex.Message}");
         }
     }
 
@@ -2533,7 +2537,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             if (isDelete)
             {
                 _db?.DeleteWaypoint(wp.Id);
-                Logger.WriteLine($"Waypoint deleted: id={wp.Id}");
+                Logger.Info($"Waypoint deleted: id={wp.Id}");
                 WaypointDeleted?.Invoke(this, wp.Id);
                 return;
             }
@@ -2551,12 +2555,12 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                 ReceivedAt:  PacketHeardAt(packet));
 
             _db?.UpsertWaypoint(entry);
-            Logger.WriteLine($"Waypoint received: id={wp.Id}, name={entry.Name}, lat={entry.Latitude:F6}, lon={entry.Longitude:F6}");
+            Logger.Info($"Waypoint received: id={wp.Id}, name={entry.Name}, lat={entry.Latitude:F6}, lon={entry.Longitude:F6}");
             WaypointReceived?.Invoke(this, entry);
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"HandleWaypointPacket error: {ex.Message}");
+            Logger.Error($"HandleWaypointPacket error: {ex.Message}");
         }
     }
 
@@ -2571,7 +2575,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         {
             var ni = NeighborInfo.Parser.ParseFrom(data.Payload);
             if (ni.NodeId == 0) return;
-            Logger.WriteLine($"NeighborInfo from !{ni.NodeId:x8}: {ni.Neighbors.Count} direct neighbors");
+            Logger.Debug($"NeighborInfo from !{ni.NodeId:x8}: {ni.Neighbors.Count} direct neighbors");
             var heardAt = PacketHeardAt(packet);   // when our node heard the report, not when we process it
             foreach (var n in ni.Neighbors)
             {
@@ -2588,7 +2592,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"NeighborInfo parse failed: {ex.Message}");
+            Logger.Error($"NeighborInfo parse failed: {ex.Message}");
         }
     }
 
@@ -2614,7 +2618,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         }
         if (changed != null)
         {
-            Logger.WriteLine($"[Links] !{reporter:x8} reports hearing us directly (snr {snr?.ToString("F1") ?? "?"})");
+            Logger.Debug($"[Links] !{reporter:x8} reports hearing us directly (snr {snr?.ToString("F1") ?? "?"})");
             NodeInfoReceived?.Invoke(this, changed);
         }
     }
@@ -2644,7 +2648,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         try
         {
             var routeDiscovery = RouteDiscovery.Parser.ParseFrom(data.Payload);
-            Logger.WriteLine($"Traceroute received: {routeDiscovery.Route.Count} forward hops, {routeDiscovery.RouteBack.Count} return hops, from !{packet.From:x8}");
+            Logger.Info($"Traceroute received: {routeDiscovery.Route.Count} forward hops, {routeDiscovery.RouteBack.Count} return hops, from !{packet.From:x8}");
 
             var heardAt = PacketHeardAt(packet);   // when our node heard the reply — a backlog keeps its time
             var result = new TracerouteResult
@@ -2664,7 +2668,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
 
             // Persist hops for telemetry analysis
             try { _db?.InsertTracerouteHops(result); }
-            catch (Exception ex) { Logger.WriteLine($"TelemetryDB traceroute insert failed: {ex.Message}"); }
+            catch (Exception ex) { Logger.Error($"TelemetryDB traceroute insert failed: {ex.Message}"); }
 
             // RF-link evidence: adjacent nodes in a traceroute path heard each other by
             // definition. SNR values are proto-scaled by 4; links are only recorded when a
@@ -2697,11 +2701,11 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                 back.Add(result.SourceNodeId);
                 RecordPath(back, result.SnrBack);
             }
-            catch (Exception ex) { Logger.WriteLine($"TelemetryDB rf_link insert failed: {ex.Message}"); }
+            catch (Exception ex) { Logger.Error($"TelemetryDB rf_link insert failed: {ex.Message}"); }
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"ERROR: Traceroute handling failed: {ex.Message}");
+            Logger.Error($"Traceroute handling failed: {ex.Message}");
         }
     }
 
@@ -2733,11 +2737,11 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             var toRadio = new ToRadio { Packet = meshPacket };
             TrackRequest(meshPacket.Id, destinationId, "Traceroute");
             await SendToRadioAsync(toRadio);
-            Logger.WriteLine($"Traceroute request sent to !{destinationId:x8}{(hfOnly ? " (HF-only fallback to normal path!)" : "")}");
+            Logger.Info($"Traceroute request sent to !{destinationId:x8}{(hfOnly ? " (HF-only fallback to normal path!)" : "")}");
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"Error sending traceroute: {ex.Message}");
+            Logger.Error($"Error sending traceroute: {ex.Message}");
             throw;
         }
     }
@@ -2802,7 +2806,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             HopStart  = 7,
         };
         await SendToRadioAsync(new ToRadio { Packet = meshPacket });
-        Logger.WriteLine($"Traceroute request (HF only, ok_to_mqtt=0) sent to !{destinationId:x8} " +
+        Logger.Info($"Traceroute request (HF only, ok_to_mqtt=0) sent to !{destinationId:x8} " +
             $"pktId={id:x8} chanHash=0x{hash:x2}");
         return true;
     }
@@ -2832,11 +2836,11 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             var toRadio = new ToRadio { Packet = meshPacket };
             await SendToRadioAsync(toRadio);
             RaiseLocalPacketSent(meshPacket);
-            Logger.WriteLine($"Reaction '{emoji}' sent for msg {replyId} to !{destinationId:x8}");
+            Logger.Info($"Reaction '{emoji}' sent for msg {replyId} to !{destinationId:x8}");
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"Error sending reaction: {ex.Message}");
+            Logger.Error($"Error sending reaction: {ex.Message}");
             throw;
         }
     }
@@ -2875,7 +2879,10 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             return _recentInfoRequests.TryGetValue(nodeId, out var t) && (DateTime.UtcNow - t) < InfoReplyWindow;
     }
 
-    public async Task RequestNodeInfoAsync(uint destinationId, InfoRequestType type)
+    /// <summary>Asks a node for one kind of information. <paramref name="channelOverride"/> sends the request on
+    /// that channel index (issue #114, "request over channel"); without it the channel we last decoded a packet
+    /// from this node on is used, else the primary.</summary>
+    public async Task RequestNodeInfoAsync(uint destinationId, InfoRequestType type, uint? channelOverride = null)
     {
         try
         {
@@ -2955,8 +2962,12 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             // never answered — its public key stayed missing on both sides. Use the channel we last decoded a
             // packet from this node on, like the automatic requests do.
             uint channel;
+            bool knownChannel;
             lock (_pendingPkiLock)
-                channel = _lastGoodChannel.TryGetValue(destinationId, out var good) ? good : 0;
+            {
+                knownChannel = _lastGoodChannel.TryGetValue(destinationId, out var good);
+                channel = channelOverride ?? (knownChannel ? good : 0);
+            }
 
             var meshPacket = new MeshPacket
             {
@@ -2979,13 +2990,50 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             TrackRequest(meshPacket.Id, destinationId, type.ToString());
             await SendToRadioAsync(new ToRadio { Packet = meshPacket });
             NoteInfoRequestSent(destinationId);
-            Logger.WriteLine($"Info request ({type}) sent to !{destinationId:x8} on channel {channel}" +
-                             (channel == 0 && !_lastGoodChannel.ContainsKey(destinationId) ? " (no packet decoded from this node yet — primary channel)" : ""));
+            Logger.Info($"Info request ({type}) sent to !{destinationId:x8} on channel {channel}" +
+                             (channelOverride.HasValue ? " (channel picked by the user)"
+                              : !knownChannel ? " (no packet decoded from this node yet — primary channel)" : ""));
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"Error sending info request ({type}): {ex.Message}");
+            Logger.Error($"Error sending info request ({type}): {ex.Message}");
             throw;
+        }
+    }
+
+    /// <summary>
+    /// Asks our own node for its LocalStats now (bad packets, noise floor, relay counters).
+    /// The firmware sends them on its own only every 15 minutes; the "Funk" LED would have nothing to
+    /// show for that long after connecting, and its shares need two reports. The request is addressed
+    /// to the node itself, so it never goes on air: the firmware answers it locally
+    /// (DeviceTelemetryModule::allocReply, local_stats). The answer arrives like every other
+    /// telemetry packet and raises <see cref="OwnLocalStatsReceived"/>.
+    /// </summary>
+    public async Task RequestOwnLocalStatsAsync()
+    {
+        if (_myNodeId == 0 || _isDisconnecting) return;
+        try
+        {
+            var packet = new MeshPacket
+            {
+                From = _myNodeId,
+                To = _myNodeId,
+                Decoded = new Data
+                {
+                    Portnum = (PortNum)67,   // TELEMETRY_APP
+                    Payload = new Telemetry { LocalStats = new LocalStats() }.ToByteString(),
+                    WantResponse = true,
+                    Dest = _myNodeId,
+                },
+                Id = NewPacketId(),
+                WantAck = false,
+            };
+            await SendToRadioAsync(new ToRadio { Packet = packet });
+            Logger.Debug("[LocalStats] asked our own node for its radio counters");
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn($"[LocalStats] request to our own node failed: {ex.Message}");
         }
     }
 
@@ -3045,16 +3093,16 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                     nodeInfo.Altitude = protoNodeInfo.Position.Altitude;
                     if (protoNodeInfo.Position.PrecisionBits > 0)
                         nodeInfo.PositionPrecisionBits = (int)protoNodeInfo.Position.PrecisionBits;
-                    Logger.WriteLine($"  Node {nodeInfo.Id}: GPS lat={nodeInfo.Latitude:F6}, lon={nodeInfo.Longitude:F6}, alt={nodeInfo.Altitude}m");
+                    Logger.Debug($"  Node {nodeInfo.Id}: GPS lat={nodeInfo.Latitude:F6}, lon={nodeInfo.Longitude:F6}, alt={nodeInfo.Altitude}m");
                 }
                 else
                 {
-                    Logger.WriteLine($"  Node {nodeInfo.Id}: Position present but LatI=LonI=0 (no GPS fix)");
+                    Logger.Debug($"  Node {nodeInfo.Id}: Position present but LatI=LonI=0 (no GPS fix)");
                 }
             }
             else
             {
-                Logger.WriteLine($"  Node {nodeInfo.Id}: No position data");
+                Logger.Debug($"  Node {nodeInfo.Id}: No position data");
             }
 
             // Only what the row really carries: battery_level and voltage are optional, and a row whose metrics
@@ -3144,7 +3192,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
 
             if (_debugSerial)
             {
-                Logger.WriteLine($"[DEBUG] HandleNodeInfo: Node {nodeInfo.Id} stored, total nodes={_knownNodes.Count}, shouldFireEvent={shouldFireEvent}");
+                Logger.Info($"HandleNodeInfo: Node {nodeInfo.Id} stored, total nodes={_knownNodes.Count}, shouldFireEvent={shouldFireEvent}");
             }
 
             // Nur Events feuern wenn NICHT initialisierend (außerhalb des Locks!)
@@ -3155,7 +3203,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"Error handling node info: {ex.Message}");
+            Logger.Error($"Error handling node info: {ex.Message}");
         }
     }
 
@@ -3217,7 +3265,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                     }
                     _myDeviceInfo.ShortName = user.ShortName ?? "";
                     _myDeviceInfo.LongName = user.LongName ?? "";
-                    Logger.WriteLine($"Updated own DeviceInfo: HW={_myDeviceInfo.HardwareModel}, Name={_myDeviceInfo.LongName}");
+                    Logger.Info($"Updated own DeviceInfo: HW={_myDeviceInfo.HardwareModel}, Name={_myDeviceInfo.LongName}");
                 }
             }
 
@@ -3243,7 +3291,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
 
             if (_debugSerial)
             {
-                Logger.WriteLine($"[DEBUG] HandleNodeInfoPacket: Node {nodeInfo.Id} stored, total nodes={_knownNodes.Count}, shouldFireEvent={shouldFireEvent}");
+                Logger.Info($"HandleNodeInfoPacket: Node {nodeInfo.Id} stored, total nodes={_knownNodes.Count}, shouldFireEvent={shouldFireEvent}");
             }
 
             // Nur Events feuern wenn NICHT initialisierend (außerhalb des Locks!)
@@ -3254,7 +3302,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"Error handling node info packet: {ex.Message}");
+            Logger.Error($"Error handling node info packet: {ex.Message}");
         }
     }
 
@@ -3348,7 +3396,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         var id = IdentityOf(n);
         lock (_dataLock) { _identityCache[n.NodeId] = id; }
         try { _db?.UpsertNodeIdentity(id); }
-        catch (Exception ex) { Logger.WriteLine($"Node identity store failed for !{n.NodeId:x8}: {ex.Message}"); }
+        catch (Exception ex) { Logger.Error($"Node identity store failed for !{n.NodeId:x8}: {ex.Message}"); }
     }
 
     // Apply a buffered position to a node that just became known. Must be called
@@ -3372,7 +3420,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             node.Snr = p.Snr.ToString("F1");
             if (p.Direct) node.SnrValue = p.Snr; // colors/indicators: direct RX only
         }
-        Logger.WriteLine($"  Applied buffered position to now-known node !{node.NodeId:x8}: lat={p.Latitude:F6}, lon={p.Longitude:F6}");
+        Logger.Debug($"  Applied buffered position to now-known node !{node.NodeId:x8}: lat={p.Latitude:F6}, lon={p.Longitude:F6}");
     }
 
     private void HandlePositionPacket(MeshPacket packet, Data data)
@@ -3390,7 +3438,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             float? groundTrack = position.GroundTrack > 0 ? position.GroundTrack / 100000f : null;
             float? groundSpeed = position.GroundSpeed > 0 ? (float)position.GroundSpeed : null;
 
-            Logger.WriteLine($"Position packet from !{packet.From:x8}: LatI={position.LatitudeI}, LonI={position.LongitudeI}, Alt={position.Altitude}, Speed={groundSpeed}, Track={groundTrack}");
+            Logger.Debug($"Position packet from !{packet.From:x8}: LatI={position.LatitudeI}, LonI={position.LongitudeI}, Alt={position.Altitude}, Speed={groundSpeed}, Track={groundTrack}");
 
             lock (_dataLock)
             {
@@ -3405,11 +3453,11 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                         nodeInfo.GroundTrack = groundTrack;
                         if (position.PrecisionBits > 0)
                             nodeInfo.PositionPrecisionBits = (int)position.PrecisionBits;
-                        Logger.WriteLine($"  Position updated: lat={nodeInfo.Latitude:F6}, lon={nodeInfo.Longitude:F6}");
+                        Logger.Debug($"  Position updated: lat={nodeInfo.Latitude:F6}, lon={nodeInfo.Longitude:F6}");
                     }
                     else
                     {
-                        Logger.WriteLine($"  Position ignored (LatI=LonI=0, no GPS fix)");
+                        Logger.Debug($"  Position ignored (LatI=LonI=0, no GPS fix)");
                     }
                     nodeInfo.LastSeen = FormatLastSeen(PacketHeardAt(packet));
                     nodeInfo.LastSeenDateTime = PacketHeardAt(packet);
@@ -3446,11 +3494,11 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                             AddedAt       = DateTime.Now
                         };
                         bufferedUnknownPos = true;
-                        Logger.WriteLine($"  Node !{packet.From:x8} unknown — position buffered until NodeInfo arrives ({_pendingPositions.Count} pending)");
+                        Logger.Debug($"  Node !{packet.From:x8} unknown — position buffered until NodeInfo arrives ({_pendingPositions.Count} pending)");
                     }
                     else
                     {
-                        Logger.WriteLine($"  Node !{packet.From:x8} unknown, position ignored (no GPS fix)");
+                        Logger.Debug($"  Node !{packet.From:x8} unknown, position ignored (no GPS fix)");
                     }
                     shouldFireEvent = false;
                 }
@@ -3491,7 +3539,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"Error handling position packet: {ex.Message}");
+            Logger.Error($"Error handling position packet: {ex.Message}");
         }
     }
 
@@ -3552,7 +3600,10 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             if (telemetry?.LocalStats is { } ls)
             {
                 _db?.InsertLocalStats(packet.From, heardUtc, ls);
-                Logger.WriteLine($"LocalStats from !{packet.From:x8}: noise={ls.NoiseFloor} dBm, " +
+                // Our own radio reported: the "Funk" LED has new numbers (every 15 minutes).
+                if (_myNodeId != 0 && packet.From == _myNodeId)
+                    OwnLocalStatsReceived?.Invoke(this, EventArgs.Empty);
+                Logger.Debug($"LocalStats from !{packet.From:x8}: noise={ls.NoiseFloor} dBm, " +
                     $"rx={ls.NumPacketsRx} (bad {ls.NumPacketsRxBad}, dupe {ls.NumRxDupe}), " +
                     $"tx={ls.NumPacketsTx} (relay {ls.NumTxRelay})");
             }
@@ -3603,7 +3654,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"Error handling telemetry packet: {ex.Message}");
+            Logger.Error($"Error handling telemetry packet: {ex.Message}");
         }
     }
 
@@ -3617,15 +3668,15 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                 var rawName = channel.Settings.Name;
                 var nameBytes = System.Text.Encoding.UTF8.GetBytes(rawName);
                 string hexDump = BitConverter.ToString(nameBytes).Replace("-", " ");
-                Logger.WriteLine($"Channel auto-received: Index={channel.Index}, Role={channel.Role}");
-                Logger.WriteLine($"  DEBUG: Name length={rawName.Length}, Bytes=[{hexDump}]");
+                Logger.Debug($"Channel auto-received: Index={channel.Index}, Role={channel.Role}");
+                Logger.Debug($"  Name length={rawName.Length}, Bytes=[{hexDump}]");
 
                 var charInfo = string.Join(" ", rawName.Select((c, i) => $"[{i}]={((int)c):X2}"));
-                Logger.WriteLine($"  DEBUG: Chars={charInfo}");
+                Logger.Debug($"  Chars={charInfo}");
             }
             else
             {
-                Logger.WriteLine($"Channel auto-received: Index={channel.Index}, Role={channel.Role}, Name=empty");
+                Logger.Debug($"Channel auto-received: Index={channel.Index}, Role={channel.Role}, Name=empty");
             }
 
             bool shouldFireEvent;
@@ -3644,7 +3695,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             {
                 if (channel.Role == ChannelRole.Disabled)
                 {
-                    Logger.WriteLine($"  Channel {channel.Index} is DISABLED, not firing event");
+                    Logger.Debug($"  Channel {channel.Index} is DISABLED, not firing event");
                 }
                 else
                 {
@@ -3654,14 +3705,14 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                     if (string.IsNullOrWhiteSpace(channelName) && channel.Role == ChannelRole.Primary && _currentLoRaConfig != null)
                     {
                         channelName = _currentLoRaConfig.ModemPreset.ToString().Replace("_", " ");
-                        Logger.WriteLine($"  Using preset name for primary channel: '{channelName}'");
+                        Logger.Debug($"  Using preset name for primary channel: '{channelName}'");
                     }
                     else if (string.IsNullOrWhiteSpace(channelName))
                     {
                         channelName = $"Channel {channel.Index}";
                     }
 
-                    Logger.WriteLine($"  Firing ChannelInfoReceived event: Index={channel.Index}, Name='{channelName}', Role={channel.Role}");
+                    Logger.Debug($"  Firing ChannelInfoReceived event: Index={channel.Index}, Name='{channelName}', Role={channel.Role}");
 
                     var channelInfo = new ChannelInfo
                     {
@@ -3680,12 +3731,12 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             }
             else
             {
-                Logger.WriteLine($"  Channel {channel.Index} stored during init, event will fire later");
+                Logger.Debug($"  Channel {channel.Index} stored during init, event will fire later");
             }
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"ERROR: Channel handling failed: {ex.Message}");
+            Logger.Error($"Channel handling failed: {ex.Message}");
         }
     }
 
@@ -3728,7 +3779,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"Error sending text message: {ex.Message}");
+            Logger.Error($"Error sending text message: {ex.Message}");
             throw;
         }
     }
@@ -3752,7 +3803,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         bool dm = sent.To != 0 && sent.To != 0xFFFFFFFF;
         bool pki = dm && _nodeKeyService?.GetPublicKey(sent.To) != null;
         try { handlers.Invoke(this, LocalEcho(sent, _myNodeId, pki, DateTime.Now)); }
-        catch (Exception ex) { Logger.WriteLine($"LocalPacketSent handler failed: {ex.Message}"); }
+        catch (Exception ex) { Logger.Error($"LocalPacketSent handler failed: {ex.Message}"); }
     }
 
     private async Task EnsureSessionKeyAsync()
@@ -3760,7 +3811,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         if (_sessionPasskey.Length > 0) return;
 
         // Request session key via SESSIONKEY_CONFIG (value 8)
-        Logger.WriteLine("Requesting session key...");
+        Logger.Debug("Requesting session key...");
         var adminMsg = new AdminMessage { GetConfigRequest = (global::Meshtastic.Protobufs.AdminMessage.Types.ConfigType)8 };
         await SendAdminMessageAsync(adminMsg);
 
@@ -3770,11 +3821,11 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             await Task.Delay(200);
             if (_sessionPasskey.Length > 0)
             {
-                Logger.WriteLine("Session key received");
+                Logger.Debug("Session key received");
                 return;
             }
         }
-        Logger.WriteLine("Warning: No session key received after timeout, proceeding anyway");
+        Logger.Warn("No session key received after timeout, proceeding anyway");
     }
 
     public async Task SetChannelAsync(int channelIndex, string name, byte[] psk, bool secondary = true, bool uplinkEnabled = false, bool downlinkEnabled = false)
@@ -3786,7 +3837,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             // reject the whole write (nanopb decode failure), it does not truncate itself.
             var clampedName = ChannelEdit.ClampName(name);
             if (clampedName != name)
-                Logger.WriteLine($"Channel name '{name}' exceeds {ChannelEdit.MaxNameBytes} UTF-8 bytes, truncated to '{clampedName}'");
+                Logger.Warn($"Channel name '{name}' exceeds {ChannelEdit.MaxNameBytes} UTF-8 bytes, truncated to '{clampedName}'");
             var channel = new Channel
             {
                 Index = channelIndex,
@@ -3802,11 +3853,11 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             var setChannel = new AdminMessage { SetChannel = channel };
             await SendAdminMessageAsync(setChannel);
 
-            Logger.WriteLine($"Channel {channelIndex} ('{clampedName}') set successfully");
+            Logger.Info($"Channel {channelIndex} ('{clampedName}') set successfully");
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"Error setting channel: {ex.Message}");
+            Logger.Error($"Error setting channel: {ex.Message}");
             throw;
         }
     }
@@ -3845,7 +3896,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                     var msg = new AdminMessage { SetChannel = shifted };
                     await SendAdminMessageAsync(msg);
                     await Task.Delay(300);
-                    Logger.WriteLine($"  Shifted channel {i + 1} -> {i} ('{shifted.Settings.Name}')");
+                    Logger.Info($"  Shifted channel {i + 1} -> {i} ('{shifted.Settings.Name}')");
                 }
             }
 
@@ -3858,13 +3909,13 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             };
             var disableMsg = new AdminMessage { SetChannel = disabledChannel };
             await SendAdminMessageAsync(disableMsg);
-            Logger.WriteLine($"  Disabled channel slot {maxUsedIndex}");
+            Logger.Info($"  Disabled channel slot {maxUsedIndex}");
 
-            Logger.WriteLine($"Channel {channelIndex} deleted successfully (shifted {maxUsedIndex - channelIndex} channels)");
+            Logger.Info($"Channel {channelIndex} deleted successfully (shifted {maxUsedIndex - channelIndex} channels)");
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"Error deleting channel: {ex.Message}");
+            Logger.Error($"Error deleting channel: {ex.Message}");
             throw;
         }
     }
@@ -3912,11 +3963,69 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
 
         var toRadio = new ToRadio { Packet = meshPacket };
         await SendToRadioAsync(toRadio);
-        Logger.WriteLine($"[Admin] Sent {adminMsg.PayloadVariantCase} (local) " +
+        // Reading the configuration takes dozens of requests per connection: detail. A write, a commit, a
+        // reboot is something the user did and stays in the normal log.
+        Logger.Write(IsAdminRead(adminMsg.PayloadVariantCase) ? LogLevel.Debug : LogLevel.Info,
+            $"[Admin] Sent {adminMsg.PayloadVariantCase} (local) " +
             $"pktId={meshPacket.Id:x8} passkey={(_sessionPasskey.Length > 0 ? "yes" : "NONE")} " +
-            $"payload[{adminPayload.Length}]={Convert.ToHexString(adminPayload.ToByteArray()).ToLowerInvariant()}");
+            AdminPayloadForLog(adminMsg, _logSecrets));
+        if (RestartDelaySeconds(adminMsg) is { } restartIn)
+            LocalRestartExpected?.Invoke(this, restartIn);
         return meshPacket.Id;
     }
+
+    /// <summary>How an admin message appears in the log. Configuration writes carry the Wi-Fi password, the
+    /// MQTT password, channel keys and the node's private key, and logs get attached to bug reports. So the
+    /// bytes of such a message are only logged when the user asked for it (debug setting "write keys and
+    /// passwords to the log", <see cref="SetLogSecrets"/>); otherwise the log names the verb and the size.</summary>
+    public static string AdminPayloadForLog(AdminMessage message, bool includeSecrets)
+    {
+        int length = message.CalculateSize();
+        return !includeSecrets && AdminVerbCarriesSecrets(message.PayloadVariantCase)
+            ? $"payload[{length}]=<not logged: may hold keys or passwords>"
+            : $"payload[{length}]={Convert.ToHexString(message.ToByteArray()).ToLowerInvariant()}";
+    }
+
+    /// <summary>The firmware restarts this long after a settings commit, a NodeDB reset or a factory reset
+    /// (DEFAULT_REBOOT_SECONDS in configuration.h).</summary>
+    public const int FirmwareRebootSeconds = 7;
+
+    /// <summary>We just told our own node to do something it follows with a restart. Argument: seconds until
+    /// it goes down. A network connection does not notice the restart by itself (the socket stays half open),
+    /// so the window drops and re-establishes the link when the time has come.</summary>
+    public event EventHandler<int>? LocalRestartExpected;
+
+    /// <summary>Seconds until our own node restarts after this admin message, or null when the message does
+    /// not restart it. A negative reboot delay cancels a pending reboot.</summary>
+    public static int? RestartDelaySeconds(AdminMessage message) => message.PayloadVariantCase switch
+    {
+        AdminMessage.PayloadVariantOneofCase.CommitEditSettings when message.CommitEditSettings => FirmwareRebootSeconds,
+        AdminMessage.PayloadVariantOneofCase.RebootSeconds when message.RebootSeconds >= 0 => message.RebootSeconds,
+        AdminMessage.PayloadVariantOneofCase.RebootOtaSeconds when message.RebootOtaSeconds >= 0 => message.RebootOtaSeconds,
+        AdminMessage.PayloadVariantOneofCase.NodedbReset or
+        AdminMessage.PayloadVariantOneofCase.FactoryResetDevice or
+        AdminMessage.PayloadVariantOneofCase.FactoryResetConfig => FirmwareRebootSeconds,
+        _ => null,
+    };
+
+    /// <summary>Admin verbs that only ask the device for something ("Get…Request").</summary>
+    public static bool IsAdminRead(AdminMessage.PayloadVariantOneofCase verb)
+    {
+        string name = verb.ToString();
+        return name.StartsWith("Get", StringComparison.Ordinal) && name.EndsWith("Request", StringComparison.Ordinal);
+    }
+
+    /// <summary>Admin verbs whose payload can hold a password, a channel key, a private key or the security
+    /// number of a key verification.</summary>
+    public static bool AdminVerbCarriesSecrets(AdminMessage.PayloadVariantOneofCase verb) => verb is
+        AdminMessage.PayloadVariantOneofCase.SetConfig or
+        AdminMessage.PayloadVariantOneofCase.SetModuleConfig or
+        AdminMessage.PayloadVariantOneofCase.SetChannel or
+        AdminMessage.PayloadVariantOneofCase.KeyVerification or
+        // the device's answers hold the same values
+        AdminMessage.PayloadVariantOneofCase.GetConfigResponse or
+        AdminMessage.PayloadVariantOneofCase.GetModuleConfigResponse or
+        AdminMessage.PayloadVariantOneofCase.GetChannelResponse;
 
     /// <summary>Data.bitfield bit 2 (is_automation): self-reported by the sending client, so advisory only.</summary>
     public const uint DataBitfieldAutomation = 1u << 2;
@@ -3973,7 +4082,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             dataToSend = protoData;
             if (_debugSerial)
             {
-                Logger.WriteLine($"[BLE TX] ToRadio {dataToSend.Length} bytes (raw protobuf):\n    {ToHexString(dataToSend)}");
+                Logger.Info($"[BLE TX] ToRadio {dataToSend.Length} bytes (raw protobuf):\n    {ToHexString(dataToSend)}");
             }
         }
         else
@@ -3989,7 +4098,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
 
             if (_debugSerial)
             {
-                Logger.WriteLine($"[SERIAL TX] ToRadio {frame.Length} bytes (payload {protoData.Length}):\n    {ToHexString(frame)}");
+                Logger.Info($"[SERIAL TX] ToRadio {frame.Length} bytes (payload {protoData.Length}):\n    {ToHexString(frame)}");
             }
         }
 
@@ -4003,7 +4112,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
     private async Task RequestConfigAsync(uint? nonce = null)
     {
         var configId = nonce ?? (uint)Random.Shared.Next();
-        Logger.WriteLine(nonce == WantConfigOnlyNonce
+        Logger.Info(nonce == WantConfigOnlyNonce
             ? $"Sending WantConfigId request (ID={configId}, config only — node list kept)..."
             : $"Sending WantConfigId request (ID={configId})...");
 
@@ -4013,7 +4122,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         };
 
         await SendToRadioAsync(toRadio);
-        Logger.WriteLine("WantConfigId sent successfully");
+        Logger.Debug("WantConfigId sent successfully");
     }
 
     /// <summary>Polls for config_complete every 100 ms, up to <paramref name="ticks"/> times. False on timeout
@@ -4024,7 +4133,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         {
             if (_isDisconnecting)
             {
-                Logger.WriteLine("Config wait aborted — disconnecting");
+                Logger.Info("Config wait aborted — disconnecting");
                 return false;
             }
 
@@ -4032,7 +4141,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             lock (_dataLock) { isComplete = _configComplete; }
             if (isComplete)
             {
-                Logger.WriteLine($"Config_complete received after {i * 100}ms");
+                Logger.Debug($"Config_complete received after {i * 100}ms");
                 return true;
             }
             await Task.Delay(100);
@@ -4065,7 +4174,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             Packet = meshPacket
         };
 
-        Logger.WriteLine($"  Requesting channel {channelIndex}...");
+        Logger.Debug($"  Requesting channel {channelIndex}...");
         await SendToRadioAsync(toRadio);
     }
 
@@ -4399,7 +4508,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         _linkWatchdog.OnFrameReceived(DateTime.UtcNow, false); // init traffic just arrived
         _heartbeatTimer = new System.Threading.Timer(async _ => await HeartbeatTickAsync(), null,
             LinkWatchdog.HeartbeatInterval, LinkWatchdog.HeartbeatInterval);
-        Logger.WriteLine($"[Heartbeat] started (every {LinkWatchdog.HeartbeatInterval.TotalMinutes:0} min)");
+        Logger.Info($"[Heartbeat] started (every {LinkWatchdog.HeartbeatInterval.TotalMinutes:0} min)");
     }
 
     private void StopHeartbeat()
@@ -4415,7 +4524,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         if (_linkWatchdog.CheckStale(now))
         {
             var why = _linkWatchdog.Describe(now);
-            Logger.WriteLine($"[Heartbeat] Link stale: {why}");
+            Logger.Warn($"[Heartbeat] Link stale: {why}");
             LinkStale?.Invoke(this, why);
             return;
         }
@@ -4425,7 +4534,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[Heartbeat] send failed: {ex.Message}");
+            Logger.Error($"[Heartbeat] send failed: {ex.Message}");
         }
     }
 
@@ -4434,7 +4543,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
     {
         await SendToRadioAsync(new ToRadio { Heartbeat = new Heartbeat() });
         _linkWatchdog.OnHeartbeatSent(DateTime.UtcNow);
-        if (_debugDevice) Logger.WriteLine($"[Heartbeat] sent ({_linkWatchdog.Describe(DateTime.UtcNow)})");
+        if (_debugDevice) Logger.Info($"[Heartbeat] sent ({_linkWatchdog.Describe(DateTime.UtcNow)})");
     }
 
     private Meshtastic.Protobufs.DisplayInfo? _myDisplayInfo;
@@ -4454,7 +4563,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
     /// here if my_info has not been seen yet (it is completed by my_info later).</summary>
     private void ApplyDeviceMetadata(DeviceMetadata meta, bool fireEvent)
     {
-        Logger.WriteLine($"DeviceMetadata: FW={meta.FirmwareVersion}, HW={meta.HwModel}, wifi={meta.HasWifi}, bt={meta.HasBluetooth}" +
+        Logger.Info($"DeviceMetadata: FW={meta.FirmwareVersion}, HW={meta.HwModel}, wifi={meta.HasWifi}, bt={meta.HasBluetooth}" +
             (meta.Display != null ? $", Display={meta.Display.Width}x{meta.Display.Height} {meta.Display.Format}" : "") +
             (meta.BootloaderVersion != 0 ? $", bootloader=0x{meta.BootloaderVersion:X6}" : "") +
             (string.IsNullOrEmpty(meta.BleAddress) ? "" : $", ble={meta.BleAddress}"));
@@ -4512,7 +4621,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             }
         };
         await SendAdminMessageAsync(adminMsg);
-        Logger.WriteLine($"[OTA] ota_request sent (mode={(OTAMode)mode}, hash={Convert.ToHexString(sha256).ToLowerInvariant()})");
+        Logger.Info($"[OTA] ota_request sent (mode={(OTAMode)mode}, hash={Convert.ToHexString(sha256).ToLowerInvariant()})");
     }
 
     /// <summary>nRF52/RP2040: reboot into the USB (UF2 mass-storage / serial) bootloader. Not for BLE DFU —
@@ -4521,7 +4630,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
     {
         await EnsureSessionKeyAsync();
         await SendAdminMessageAsync(new AdminMessage { EnterDfuModeRequest = true });
-        Logger.WriteLine("[DFU] enter_dfu_mode_request sent");
+        Logger.Info("[DFU] enter_dfu_mode_request sent");
     }
 
     /// <summary>Config section as received during the initial handshake (or null). Decoded from the
@@ -4597,7 +4706,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             if (cfg.PayloadVariantCase == Config.PayloadVariantOneofCase.Sessionkey) continue; // device-local
             if (cfg.PayloadVariantCase == Config.PayloadVariantOneofCase.Security && !includeSecurity)
             {
-                Logger.WriteLine("[Restore] Security config skipped (keys stay on the device)");
+                Logger.Info("[Restore] Security config skipped (keys stay on the device)");
                 continue;
             }
             Step(cfg.PayloadVariantCase.ToString());
@@ -4620,7 +4729,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         }
 
         await SendAdminMessageAsync(new AdminMessage { CommitEditSettings = true });
-        Logger.WriteLine($"[Restore] {done} sections written from backup of !{backup.NodeIdHex} ({backup.FirmwareVersion}); device commits (may reboot)");
+        Logger.Info($"[Restore] {done} sections written from backup of !{backup.NodeIdHex} ({backup.FirmwareVersion}); device commits (may reboot)");
     }
 
     private static FromRadio? DecodeSnapshotFrame(byte[] frame)
@@ -4632,7 +4741,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[FW] Snapshot frame decode failed: {ex.Message}");
+            Logger.Warn($"[FW] Snapshot frame decode failed: {ex.Message}");
             return null;
         }
     }
@@ -4648,7 +4757,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         await EnsureSessionKeyAsync();
         var adminMsg = new AdminMessage { SetDisplayMirror = enabled };
         var outcome = await SendLocalAdminConfirmedAsync(adminMsg, ackTimeout ?? TimeSpan.FromSeconds(4));
-        Logger.WriteLine($"[DisplayMirror] set_display_mirror({enabled}) → {outcome}");
+        Logger.Info($"[DisplayMirror] set_display_mirror({enabled}) → {outcome}");
         return outcome;
     }
 
@@ -4788,7 +4897,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
     public void ClearKnownNodes()
     {
         lock (_dataLock) { _knownNodes.Clear(); }
-        Logger.WriteLine("[NodeDB] Internal known-node cache cleared");
+        Logger.Info("[NodeDB] Internal known-node cache cleared");
         NodeDbCleared?.Invoke(this, EventArgs.Empty);
     }
 
@@ -4797,7 +4906,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         await EnsureSessionKeyAsync();
         var adminMsg = new AdminMessage { SetFavoriteNode = nodeId }; // field 39
         await SendAdminMessageAsync(adminMsg);
-        Logger.WriteLine($"SetFavoriteNode sent for node !{nodeId:x8}");
+        Logger.Info($"SetFavoriteNode sent for node !{nodeId:x8}");
     }
 
     public async Task RemoveFavoriteNodeAsync(uint nodeId)
@@ -4805,7 +4914,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         await EnsureSessionKeyAsync();
         var adminMsg = new AdminMessage { RemoveFavoriteNode = nodeId }; // field 40
         await SendAdminMessageAsync(adminMsg);
-        Logger.WriteLine($"RemoveFavoriteNode sent for node !{nodeId:x8}");
+        Logger.Info($"RemoveFavoriteNode sent for node !{nodeId:x8}");
     }
 
     /// <summary>Deletes a node from the DEVICE's NodeDB (admin remove_by_nodenum, the Android app's "Remove
@@ -4818,7 +4927,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         await SendAdminMessageAsync(adminMsg);
         lock (_dataLock) { _knownNodes.Remove(nodeId); }
         try { _db?.DeleteNodeIdentity(nodeId); } catch { /* non-critical */ }
-        Logger.WriteLine($"RemoveByNodenum sent for node !{nodeId:x8}");
+        Logger.Info($"RemoveByNodenum sent for node !{nodeId:x8}");
     }
 
     /// <summary>Marks a node ignored on the device (admin set_ignored_node / remove_ignored_node, the Android
@@ -4837,7 +4946,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             if (_knownNodes.TryGetValue(nodeId, out var n)) { n.IsIgnored = ignored; changed = n; }
         }
         if (changed != null) NodeInfoReceived?.Invoke(this, changed);
-        Logger.WriteLine($"{(ignored ? "SetIgnoredNode" : "RemoveIgnoredNode")} sent for node !{nodeId:x8}");
+        Logger.Info($"{(ignored ? "SetIgnoredNode" : "RemoveIgnoredNode")} sent for node !{nodeId:x8}");
     }
 
     // ===== Remote Admin =====
@@ -4873,10 +4982,10 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         };
         ApplyRemoteAdminPki(meshPacket, destNodeId);
         await SendToRadioAsync(new ToRadio { Packet = meshPacket });
-        Logger.WriteLine($"[RemoteAdmin] Request {adminMsg.PayloadVariantCase} → !{destNodeId:x8} " +
+        Logger.Debug($"[RemoteAdmin] Request {adminMsg.PayloadVariantCase} → !{destNodeId:x8} " +
             $"pktId={meshPacket.Id:x8} pki={(meshPacket.PkiEncrypted ? "yes" : "no")} " +
             $"passkey={(adminMsg.SessionPasskey is { Length: > 0 } ? "yes" : "NONE")} " +
-            $"payload[{reqPayload.Length}]={Convert.ToHexString(reqPayload.ToByteArray()).ToLowerInvariant()} (timeout {timeoutMs}ms)");
+            $"{AdminPayloadForLog(adminMsg, _logSecrets)} (timeout {timeoutMs}ms)");
 
         var completed = await Task.WhenAny(tcs.Task, Task.Delay(timeoutMs));
         lock (_dataLock)
@@ -4887,12 +4996,12 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
 
         if (completed != tcs.Task)
         {
-            Logger.WriteLine($"[RemoteAdmin] Timeout waiting for response from !{destNodeId:x8}");
+            Logger.Warn($"[RemoteAdmin] Timeout waiting for response from !{destNodeId:x8}");
             return null;
         }
         var result = tcs.Task.Result;
         if (result == null)
-            Logger.WriteLine($"[RemoteAdmin] Request {reqId:x8} rejected: {LastRemoteAdminError}");
+            Logger.Warn($"[RemoteAdmin] Request {reqId:x8} rejected: {LastRemoteAdminError}");
         return result;
     }
 
@@ -4931,11 +5040,11 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         var contact = BuildSharedContact(contactNodeId);
         if (contact == null)
         {
-            Logger.WriteLine($"[RemoteAdmin] add_contact !{contactNodeId:x8} → !{destNodeId:x8} NOT sent: no public key known");
+            Logger.Warn($"[RemoteAdmin] add_contact !{contactNodeId:x8} → !{destNodeId:x8} NOT sent: no public key known");
             return null;
         }
         uint pktId = await SendRemoteAdminWriteAsync(destNodeId, new AdminMessage { AddContact = contact });
-        Logger.WriteLine($"[RemoteAdmin] add_contact !{contactNodeId:x8} ({contact.User.ShortName}) → !{destNodeId:x8} pktId={pktId:x8}");
+        Logger.Info($"[RemoteAdmin] add_contact !{contactNodeId:x8} ({contact.User.ShortName}) → !{destNodeId:x8} pktId={pktId:x8}");
         return pktId;
     }
 
@@ -5002,11 +5111,11 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                 var contact = BuildSharedContact(destinationId);
                 if (contact == null)
                 {
-                    Logger.WriteLine($"[DM] no public key known for !{destinationId:x8} — nothing to push to our node (it decides: PKI if it holds the key, else channel)");
+                    Logger.Info($"[DM] no public key known for !{destinationId:x8} — nothing to push to our node (it decides: PKI if it holds the key, else channel)");
                     return;
                 }
                 await SendAdminMessageAsync(new AdminMessage { AddContact = contact });
-                Logger.WriteLine($"[DM] add_contact !{destinationId:x8} ({contact.User.ShortName}) pushed to our node before the DM");
+                Logger.Info($"[DM] add_contact !{destinationId:x8} ({contact.User.ShortName}) pushed to our node before the DM");
                 await Task.Delay(100);   // ToRadio is handled in order; a breath for the NodeDB write before the DM is encrypted
             }
             else
@@ -5016,13 +5125,13 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                 if (!favorite)
                 {
                     await AddFavoriteNodeAsync(destinationId);
-                    Logger.WriteLine($"[DM] firmware < 2.7.12: favourited !{destinationId:x8} on our node (legacy eviction guard, as Android does)");
+                    Logger.Info($"[DM] firmware < 2.7.12: favourited !{destinationId:x8} on our node (legacy eviction guard, as Android does)");
                 }
             }
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[DM] local contact push for !{destinationId:x8} failed: {ex.Message}");
+            Logger.Error($"[DM] local contact push for !{destinationId:x8} failed: {ex.Message}");
         }
     }
 
@@ -5051,10 +5160,10 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         };
         ApplyRemoteAdminPki(meshPacket, destNodeId);
         await SendToRadioAsync(new ToRadio { Packet = meshPacket });
-        Logger.WriteLine($"[RemoteAdmin] Write {adminMsg.PayloadVariantCase} → !{destNodeId:x8} " +
+        Logger.Debug($"[RemoteAdmin] Write {adminMsg.PayloadVariantCase} → !{destNodeId:x8} " +
             $"pktId={meshPacket.Id:x8} pki={(meshPacket.PkiEncrypted ? "yes" : "no")} " +
             $"passkey={(key is { Length: > 0 } ? "yes" : "NONE")} " +
-            $"payload[{payload.Length}]={Convert.ToHexString(payload.ToByteArray()).ToLowerInvariant()}");
+            AdminPayloadForLog(adminMsg, _logSecrets));
         return meshPacket.Id;
     }
 
@@ -5128,7 +5237,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
 
     public void Disconnect()
     {
-        Logger.WriteLine("MeshtasticProtocolService: Disconnecting...");
+        Logger.Info("MeshtasticProtocolService: Disconnecting...");
         StopHeartbeat();
 
         bool alreadyDisconnecting;
@@ -5143,7 +5252,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             SendDisconnectBestEffort();
 
         // Event-Handler bleibt registriert - _isDisconnecting verhindert Verarbeitung
-        Logger.WriteLine("MeshtasticProtocolService: Disconnect complete");
+        Logger.Info("MeshtasticProtocolService: Disconnect complete");
     }
 
     /// <summary>Tells the firmware that this API session is over (<c>ToRadio.disconnect</c>, as the Python CLI
@@ -5164,13 +5273,13 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             var send = Task.Factory.StartNew(() => SendToRadioAsync(new ToRadio { Disconnect = true }),
                 CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default).Unwrap();
             if (send.Wait(TimeSpan.FromMilliseconds(1500)))
-                Logger.WriteLine("Sent ToRadio.disconnect (session closed on the device)");
+                Logger.Info("Sent ToRadio.disconnect (session closed on the device)");
             else
-                Logger.WriteLine("ToRadio.disconnect not confirmed within 1.5 s — continuing teardown");
+                Logger.Warn("ToRadio.disconnect not confirmed within 1.5 s — continuing teardown");
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"ToRadio.disconnect failed: {(ex as AggregateException)?.InnerException?.Message ?? ex.Message}");
+            Logger.Error($"ToRadio.disconnect failed: {(ex as AggregateException)?.InnerException?.Message ?? ex.Message}");
         }
     }
 
@@ -5179,7 +5288,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         switch (config.PayloadVariantCase)
         {
             case Config.PayloadVariantOneofCase.Lora:
-                Logger.WriteLine($"LoRa: {config.Lora.Region}, {config.Lora.ModemPreset}");
+                Logger.Info($"LoRa: {config.Lora.Region}, {config.Lora.ModemPreset}");
 
                 bool shouldFireEvent;
                 lock (_dataLock)
@@ -5200,13 +5309,21 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
     {
         try
         {
-            // DEBUG: Log RAW payload bytes
-            var payloadBytes = data.Payload.ToByteArray();
-            string payloadHex = BitConverter.ToString(payloadBytes).Replace("-", " ");
-            Logger.WriteLine($"Admin message RAW payload ({payloadBytes.Length} bytes): [{payloadHex}]");
-
-            var adminMsg = AdminMessage.Parser.ParseFrom(data.Payload);
-            Logger.WriteLine($"Admin message: {adminMsg.PayloadVariantCase} (from=!{packet.From:x8})");
+            AdminMessage adminMsg;
+            try
+            {
+                adminMsg = AdminMessage.Parser.ParseFrom(data.Payload);
+            }
+            catch (InvalidProtocolBufferException)
+            {
+                // Unreadable: the bytes are the only clue, but they may be a damaged configuration answer.
+                Logger.Warn($"Admin message from !{packet.From:x8} could not be parsed ({data.Payload.Length} bytes" +
+                                 (_logSecrets ? $": {Convert.ToHexString(data.Payload.ToByteArray()).ToLowerInvariant()})" : ", content not logged)"));
+                throw;
+            }
+            // Answers to configuration requests carry the same secrets as the writes: the Wi-Fi password, channel
+            // keys, the private key. Every answer used to be dumped here as hex, always.
+            Logger.Debug($"Admin message: {adminMsg.PayloadVariantCase} (from=!{packet.From:x8}) {AdminPayloadForLog(adminMsg, _logSecrets)}");
 
             // Remote admin response — route to waiting TCS and return
             if (packet.From != _myNodeId && packet.From != 0)
@@ -5225,7 +5342,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             if (adminMsg.SessionPasskey != null && adminMsg.SessionPasskey.Length > 0)
             {
                 _sessionPasskey = adminMsg.SessionPasskey.ToByteArray();
-                Logger.WriteLine($"  Session passkey updated ({_sessionPasskey.Length} bytes)");
+                Logger.Debug($"  Session passkey updated ({_sessionPasskey.Length} bytes)");
             }
 
             switch (adminMsg.PayloadVariantCase)
@@ -5233,7 +5350,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                 case AdminMessage.PayloadVariantOneofCase.GetChannelResponse:
                     var channel = adminMsg.GetChannelResponse;
                     var channelName = ExtractChannelName(channel);
-                    Logger.WriteLine($"  Channel response: Index={channel.Index}, Role={channel.Role}, Name='{channelName}'");
+                    Logger.Debug($"  Channel response: Index={channel.Index}, Role={channel.Role}, Name='{channelName}'");
 
                     bool shouldFireChannelEvent;
                     lock (_dataLock)
@@ -5267,13 +5384,13 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                     break;
 
                 case AdminMessage.PayloadVariantOneofCase.GetOwnerResponse:
-                    Logger.WriteLine($"  Owner response received");
+                    Logger.Debug($"  Owner response received");
                     OwnerReceived?.Invoke(this, adminMsg.GetOwnerResponse);
                     break;
 
                 case AdminMessage.PayloadVariantOneofCase.GetConfigResponse:
                     var config = adminMsg.GetConfigResponse;
-                    Logger.WriteLine($"  Config response type: {config.PayloadVariantCase}");
+                    Logger.Debug($"  Config response type: {config.PayloadVariantCase}");
 
                     switch (config.PayloadVariantCase)
                     {
@@ -5317,18 +5434,18 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                             if (sec.PrivateKey != null && sec.PrivateKey.Length == 32)
                             {
                                 _pkiDecrypt.SetPrivateKey(sec.PrivateKey.ToByteArray());
-                                Logger.WriteLine("PKI private key loaded — client-side decryption active");
+                                Logger.Info("PKI private key loaded — client-side decryption active");
                                 RetryAllPendingWithKnownKeys();
                             }
                             else
                             {
-                                Logger.WriteLine("SecurityConfig received but private key missing/invalid");
+                                Logger.Warn("SecurityConfig received but private key missing/invalid");
                             }
                             if (sec.PublicKey != null && sec.PublicKey.Length == 32)
                                 _myPublicKey = sec.PublicKey.ToByteArray();
                             else
                                 _myPublicKey = _pkiDecrypt.GetOwnPublicKey(); // derive if device didn't send it
-                            Logger.WriteLine($"[PKI] Own public key {(_myPublicKey is { Length: 32 } ? "available" : "MISSING")} for NodeInfo advertisement");
+                            Logger.Info($"[PKI] Own public key {(_myPublicKey is { Length: 32 } ? "available" : "MISSING")} for NodeInfo advertisement");
                             SecurityConfigReceived?.Invoke(this, sec);
                             break;
                     }
@@ -5340,7 +5457,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
 
                 case AdminMessage.PayloadVariantOneofCase.GetModuleConfigResponse:
                     var moduleConfig = adminMsg.GetModuleConfigResponse;
-                    Logger.WriteLine($"  ModuleConfig response type: {moduleConfig.PayloadVariantCase}");
+                    Logger.Debug($"  ModuleConfig response type: {moduleConfig.PayloadVariantCase}");
 
                     switch (moduleConfig.PayloadVariantCase)
                     {
@@ -5413,20 +5530,37 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"ERROR: Admin message failed: {ex.Message}");
+            Logger.Error($"Admin message failed: {ex.Message}");
         }
     }
 
     public void SetDebugSerial(bool enabled)
     {
+        bool changed = _debugSerial != enabled;
         _debugSerial = enabled;
-        Logger.WriteLine($"Serial debug {(enabled ? "enabled" : "disabled")}");
+        if (enabled || changed) Logger.Info($"Serial debug {(enabled ? "enabled" : "disabled")}");
+        // A raw dump holds whatever crosses the link, the configuration download included. Say so in the
+        // file itself: whoever receives this log later should know what is in it.
+        if (enabled && changed)
+            Logger.Info("[LOG] Raw frame dump is ON: from here on this log contains keys and passwords of the device configuration.");
+    }
+
+    /// <summary>Debug setting "write keys and passwords to the log": admin messages are logged in full.</summary>
+    public void SetLogSecrets(bool enabled)
+    {
+        bool changed = _logSecrets != enabled;
+        _logSecrets = enabled;
+        if (enabled && changed)
+            Logger.Info("[LOG] Logging of keys and passwords is ON: admin messages are written in full. Do not pass this log on.");
+        else if (changed)
+            Logger.Info("[LOG] Logging of keys and passwords is off: configuration writes are logged by kind and size only.");
     }
 
     public void SetDebugDevice(bool enabled)
     {
+        bool deviceChanged = _debugDevice != enabled;
         _debugDevice = enabled;
-        Logger.WriteLine($"Device debug logging {(enabled ? "enabled" : "disabled")}");
+        if (enabled || deviceChanged) Logger.Info($"Device debug logging {(enabled ? "enabled" : "disabled")}");
     }
 
     // Meshtastic Critical Error Codes (from protobufs CriticalErrorCode enum)
@@ -5461,14 +5595,14 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
 
         if (isCritical)
         {
-            Logger.WriteLine($"[DEVICE CRITICAL] {line}");
+            Logger.Error($"[DEVICE CRITICAL] {line}");
 
             // Bekannte Error Codes prüfen
             foreach (var kvp in CriticalErrors)
             {
                 if (line.Contains(kvp.Key, StringComparison.OrdinalIgnoreCase))
                 {
-                    Logger.WriteLine($"  >> Meshtastic Error: {kvp.Value}");
+                    Logger.Error($"  >> Meshtastic Error: {kvp.Value}");
                     break;
                 }
             }
@@ -5509,7 +5643,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"  ERROR parsing channel name: {ex.Message}");
+            Logger.Error($"  ERROR parsing channel name: {ex.Message}");
         }
 
         // Fallback: Verwende Preset-Name für PRIMARY Channel ohne Namen
@@ -5640,12 +5774,12 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                 Channel  = 0,
             };
             await SendToRadioAsync(new ToRadio { Packet = meshPacket });
-            Logger.WriteLine($"Waypoint sent: id={wp.Id}, name={wp.Name}");
+            Logger.Info($"Waypoint sent: id={wp.Id}, name={wp.Name}");
             return true;
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"SendWaypointAsync failed: {ex.Message}");
+            Logger.Error($"SendWaypointAsync failed: {ex.Message}");
             return false;
         }
     }
@@ -5674,12 +5808,12 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                 Id = (uint)Random.Shared.Next(),
             };
             await SendToRadioAsync(new ToRadio { Packet = meshPacket });
-            Logger.WriteLine($"Time sync sent: {nowUnix} ({DateTimeOffset.UtcNow:yyyy-MM-dd HH:mm:ss} UTC)");
+            Logger.Info($"Time sync sent: {nowUnix} ({DateTimeOffset.UtcNow:yyyy-MM-dd HH:mm:ss} UTC)");
             return true;
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"Time sync failed: {ex.Message}");
+            Logger.Error($"Time sync failed: {ex.Message}");
             return false;
         }
     }

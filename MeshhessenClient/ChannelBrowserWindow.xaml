@@ -4,11 +4,14 @@
         xmlns:ui="http://schemas.modernwpf.com/2019"
         ui:WindowHelper.UseModernWindowStyle="True"
         Title="{DynamicResource StrCbWindowTitle}"
-        Width="750"
-        Height="500"
-        MinWidth="550"
-        MinHeight="350"
+        Width="980"
+        Height="600"
+        MinWidth="640"
+        MinHeight="380"
         WindowStartupLocation="CenterOwner">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+    </Window.Resources>
     <Grid Margin="15">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -16,31 +19,196 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- Filter -->
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
-            <TextBlock Text="{DynamicResource StrCbState}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-            <ComboBox x:Name="BundeslandFilterComboBox" Width="180" Margin="0,0,15,0"
+        <!-- Filter line: search, region, key visibility -->
+        <Grid Grid.Row="0" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="SearchTextBox" Grid.Column="0"
+                     ui:ControlHelper.PlaceholderText="{DynamicResource StrCbSearchHint}"
+                     AutomationProperties.Name="{DynamicResource StrCbSearch}"
+                     TextChanged="SearchText_Changed"/>
+            <ComboBox x:Name="BundeslandFilterComboBox" Grid.Column="1" MinWidth="210" Margin="10,0,0,0"
+                      AutomationProperties.Name="{DynamicResource StrCbState}"
                       SelectionChanged="BundeslandFilter_Changed"/>
-            <TextBlock Text="{DynamicResource StrCbSearch}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-            <TextBox x:Name="SearchTextBox" Width="200" TextChanged="SearchText_Changed"/>
-        </StackPanel>
+            <CheckBox x:Name="ShowKeysCheckBox" Grid.Column="2" Margin="18,0,0,0" VerticalAlignment="Center"
+                      Content="{DynamicResource StrChShowKeys}"
+                      ToolTip="{DynamicResource StrCbShowKeysTip}"/>
+        </Grid>
 
-        <!-- Channel List -->
-        <ListView x:Name="ChannelListView" Grid.Row="1">
+        <!-- Channel list, same row look as the Channels tab (MhGridRowStyle, chips from App.xaml) -->
+        <ListView x:Name="ChannelListView" Grid.Row="1"
+                  AlternationCount="2"
+                  ItemContainerStyle="{StaticResource MhGridRowStyle}"
+                  SelectionChanged="ChannelListView_SelectionChanged"
+                  MouseDoubleClick="ChannelListView_MouseDoubleClick">
             <ListView.View>
-                <GridView>
-                    <GridViewColumn Header="{DynamicResource StrCbColState}" Width="100"
-                                    DisplayMemberBinding="{Binding Bundesland}"/>
-                    <GridViewColumn Header="Name" Width="130"
-                                    DisplayMemberBinding="{Binding Name}"/>
-                    <GridViewColumn Header="PSK" Width="200"
-                                    DisplayMemberBinding="{Binding Psk}"/>
-                    <GridViewColumn Header="MQTT" Width="60"
-                                    DisplayMemberBinding="{Binding MqttEnabled}"/>
-                    <GridViewColumn Header="{DynamicResource StrCbColNotes}" Width="180">
+                <GridView AllowsColumnReorder="False">
+
+                    <!-- Accent stripe: green = already on the device -->
+                    <GridViewColumn Width="8">
                         <GridViewColumn.CellTemplate>
                             <DataTemplate>
-                                <TextBlock Text="{Binding Bemerkung}" TextWrapping="Wrap"/>
+                                <Rectangle Width="4" MinHeight="38" HorizontalAlignment="Left" Margin="-6,-3,2,-3">
+                                    <Rectangle.Style>
+                                        <Style TargetType="Rectangle">
+                                            <Setter Property="Fill" Value="#546E7A"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding OnDevice}" Value="True">
+                                                    <Setter Property="Fill" Value="#20C997"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Rectangle.Style>
+                                </Rectangle>
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+
+                    <!-- Name, with a chip when the device already has the channel -->
+                    <GridViewColumn Header="{DynamicResource StrNcChannelName}" Width="230">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14"
+                                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                    <Border CornerRadius="10" Padding="8,1,8,2" Margin="8,0,0,0" VerticalAlignment="Center"
+                                            Background="{DynamicResource ChipGreenBg}"
+                                            ToolTip="{DynamicResource StrCbOnDeviceTip}"
+                                            Visibility="{Binding OnDevice, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Text="{DynamicResource StrCbOnDevice}" FontSize="11"
+                                                   Foreground="{DynamicResource ChipGreenFg}"/>
+                                    </Border>
+                                </StackPanel>
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+
+                    <!-- Region -->
+                    <GridViewColumn Header="{DynamicResource StrCbColState}" Width="150">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Bundesland}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+
+                    <!-- Kind of key -->
+                    <GridViewColumn Header="{DynamicResource StrChColEncryption}" Width="120">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <Border CornerRadius="10" Padding="10,2,10,3" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="{DynamicResource ChipNeutralBg}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding KeyKind}" Value="Aes256">
+                                                    <Setter Property="Background" Value="{DynamicResource ChipGreenBg}"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding KeyKind}" Value="Aes128">
+                                                    <Setter Property="Background" Value="{DynamicResource ChipGreenBg}"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding KeyKind}" Value="Default">
+                                                    <Setter Property="Background" Value="{DynamicResource ChipWarnBg}"/>
+                                                    <Setter Property="ToolTip" Value="{DynamicResource StrChKeyDefaultTip}"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding KeyKind}" Value="None">
+                                                    <Setter Property="Background" Value="{DynamicResource ChipAlertBg}"/>
+                                                    <Setter Property="ToolTip" Value="{DynamicResource StrChKeyNoneTip}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock FontSize="12">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Text" Value="{DynamicResource StrChKeyOther}"/>
+                                                <Setter Property="Foreground" Value="{DynamicResource ChipNeutralFg}"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding KeyKind}" Value="Aes256">
+                                                        <Setter Property="Text" Value="{DynamicResource StrChKeyAes256}"/>
+                                                        <Setter Property="Foreground" Value="{DynamicResource ChipGreenFg}"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding KeyKind}" Value="Aes128">
+                                                        <Setter Property="Text" Value="{DynamicResource StrChKeyAes128}"/>
+                                                        <Setter Property="Foreground" Value="{DynamicResource ChipGreenFg}"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding KeyKind}" Value="Default">
+                                                        <Setter Property="Text" Value="{DynamicResource StrChKeyDefault}"/>
+                                                        <Setter Property="Foreground" Value="{DynamicResource ChipWarnFg}"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding KeyKind}" Value="None">
+                                                        <Setter Property="Text" Value="{DynamicResource StrChKeyNone}"/>
+                                                        <Setter Property="Foreground" Value="{DynamicResource ChipAlertFg}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </Border>
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+
+                    <!-- MQTT: whether the list recommends uplink and downlink for this channel -->
+                    <GridViewColumn Header="MQTT" Width="90">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <Border CornerRadius="10" Padding="9,2,9,3" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                        ToolTip="{DynamicResource StrCbMqttTip}">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="{DynamicResource ChipNeutralBg}"/>
+                                            <Setter Property="Opacity" Value="0.45"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding MqttOn}" Value="True">
+                                                    <Setter Property="Background" Value="{DynamicResource ChipGreenBg}"/>
+                                                    <Setter Property="Opacity" Value="1"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock FontSize="12">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Text" Value="{DynamicResource StrCbMqttOff}"/>
+                                                <Setter Property="Foreground" Value="{DynamicResource ChipNeutralFg}"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding MqttOn}" Value="True">
+                                                        <Setter Property="Text" Value="{DynamicResource StrCbMqttOn}"/>
+                                                        <Setter Property="Foreground" Value="{DynamicResource ChipGreenFg}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </Border>
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+
+                    <!-- Notes of the list maintainers -->
+                    <GridViewColumn Header="{DynamicResource StrCbColNotes}" Width="320">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Bemerkung}" TextWrapping="Wrap" Opacity="0.85">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Bemerkung}" Value="">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <TextBlock Text="{Binding Psk}" FontFamily="Consolas" FontSize="12" Opacity="0.7"
+                                               TextTrimming="CharacterEllipsis" ToolTip="{Binding Psk}" Margin="0,2,0,0"
+                                               Visibility="{Binding IsChecked, ElementName=ShowKeysCheckBox, Converter={StaticResource BoolToVis}}"/>
+                                </StackPanel>
                             </DataTemplate>
                         </GridViewColumn.CellTemplate>
                     </GridViewColumn>
@@ -48,12 +216,21 @@
             </ListView.View>
         </ListView>
 
-        <!-- Buttons -->
-        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
-            <TextBlock x:Name="StatusText" VerticalAlignment="Center" Margin="0,0,15,0"
-                       FontStyle="Italic" Opacity="0.7"/>
-            <Button Content="{DynamicResource StrCbAdd}" Margin="0,0,10,0" Click="AddSelected_Click"/>
-            <Button Content="{DynamicResource StrClose}" IsCancel="True" Click="Close_Click"/>
-        </StackPanel>
+        <!-- Nothing matches the filter -->
+        <TextBlock x:Name="EmptyText" Grid.Row="1" Text="{DynamicResource StrCbNoMatch}" Visibility="Collapsed"
+                   HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
+                   Foreground="{DynamicResource MsgSubtleFg}"/>
+
+        <!-- Status on the left, actions on the right -->
+        <DockPanel Grid.Row="2" Margin="0,10,0,0" LastChildFill="True">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button x:Name="AddButton" Content="{DynamicResource StrCbAdd}" Margin="0,0,10,0" MinWidth="110"
+                        IsDefault="True" IsEnabled="False" Click="AddSelected_Click"
+                        Style="{DynamicResource AccentButtonStyle}"/>
+                <Button Content="{DynamicResource StrClose}" IsCancel="True" MinWidth="90" Click="Close_Click"/>
+            </StackPanel>
+            <TextBlock x:Name="StatusText" VerticalAlignment="Center" Margin="2,0,15,0"
+                       TextTrimming="CharacterEllipsis" Foreground="{DynamicResource MsgSubtleFg}"/>
+        </DockPanel>
     </Grid>
 </Window>

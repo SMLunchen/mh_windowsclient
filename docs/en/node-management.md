@@ -19,11 +19,19 @@
   * **Names survive reconnects** – the client remembers short/long name, hardware and role of every identified node locally (`telemetry.db`); a device NodeDB row without user (the node was only heard by id, e.g. PKI packets only the client could decrypt) is named from that store instead of falling back to "Meshtastic abcd"
   * **Advanced filters** – by "last seen" (5 min to 60 days), **hide MQTT** (hides nodes that arrived *only* via MQTT in the last 48 h – a node with a radio contact in that time stays, even if its SNR column currently says "x / MQTT"), favorites only, **direct links only** (direct radio contact within the last 48 h, see above), **show ignored** (🚫 nodes are hidden otherwise), SNR coloring on/off (tile/avatar colour only with a direct radio contact in the last 48 h); sort dropdown in tile mode
   * **Ignore and delete** (right-click in list and tile, not for your own node) – "🚫 Ignore node" sets the ignored flag on the device like the Android app: the firmware then drops every packet from the node right in the router (no messages, no updates, to no connected app), the node stays in the NodeDB marked 🚫 and disappears from the list until "Show ignored" is ticked; "Stop ignoring" lifts it. "🗑 Delete from node DB" removes the node from the device's NodeDB (`remove_by_nodenum`) and from list, map and the local name store – telemetry history and messages are kept, and the node comes back as soon as it is heard again
-  * **Sorting follows the display** – SNR/RSSI sort by what the column shows: direct links by value first, then relays by hop count (fewer hops = better), then MQTT, then unknown. With a column sort active only your own node and pinned nodes stay on top
+  * **Sorting follows the display** – SNR/RSSI sort by what the column shows: direct links by value first, then relays by hop count (fewer hops = better), then MQTT, then unknown. With a column sort active only your own node and pinned nodes stay on top. The header of the sorted column shows the direction: **▲** ascending, **▼** descending
 * **Request information** – right-click submenu (list, tile, map) requests data from a node like the Android app: user info, position, device/environment/air-quality/power/host metrics, signal quality/mesh stats, PAX counter, **neighbor info** (the node's neighbour table – who it hears directly over the radio, with SNR; it only answers with the neighbor-info module running and at most every 3 minutes, the reply shows under right-click → neighbours and in the map's RF links)
+  * **On which channel?** The client sends the request on the channel it last heard the node on, otherwise on the primary. **"📥 Request over channel"** right below sends the same requests over a channel of your choice: pick the channel first, then the kind of information. Every configured channel of the connected node is offered, so up to eight (0 to 7). Only nodes that have this channel answer. For a position request, the position precision the node has set for that channel applies. User info and position always travel with the channel key; current firmware encrypts telemetry requests to a node with a known key directly for the recipient anyway
+
+<img alt="Meshhessen Client – requesting information over a chosen channel: channel first, then the kind of request; sort arrow in the node list header" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/request-over-channel.png" />
+
 * **Node info window** – right-click a node (list, tile, map or message) → "ℹ️ Node Info": hardware model, role, PKI status, battery, signal, first/last seen and position. Below the position you find **distance** and **direction** from your own position to the node, for example "12.4 km" and "47° NE"; if one of the two positions is missing, it says so. **"Request position"** asks the node for its current position, and the display updates as soon as the answer arrives. Which position counts as your own is set under [Map](map.md#on-the-map). Your own device's firmware version lives under Settings → Device info; a remote node's is shown in the remote admin window:
 
 <img alt="Meshhessen Client – node info window with role, battery, signal, first/last seen" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/node-info-window.png" />
+
+With distance, direction and "Request position" (dark theme):
+<img alt="Meshhessen Client – node info window with coordinates, distance, direction and the Request position button" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/node-info-window-distance.png" />
+
 * **Node status (💬)** – nodes with firmware ≥ 2.7.20 can broadcast a free-text status ("On vacation until Nov 20", "Solar, battery low"). Received statuses appear in the node list (💬 icon with tooltip), as a line on the tile and as a banner in the node info window; the last status per node survives client restarts. **Set your own status:** status button in the header bar (next to the Funk-Echo radar) → enter text (max. 79 bytes, umlauts count twice) → OK. The device applies it without rebooting and broadcasts it on change plus roughly every 12 hours; an empty field clears it
 * **PKI key indicator** – 🔑 column shows whether a node's public key is known; **🔐** instead of 🔑 means the key was verified by hand (see [Verify a key](#verify-a-key)); **🔏** next to it means the node signs its packets (firmware 2.8, signature policy "Balanced" or "Strict" on its side) – reported by the device or seen on a packet whose signature was verified
 * **Node colors** – color-code nodes individually (map + lists)
@@ -33,6 +41,9 @@
 
 Node overview as a table – with avatar, signal LEDs, filters and sorting:
 <img alt="Meshhessen Client – node overview as a table with avatar, SNR, RSSI, battery and signal LEDs" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/nodelist_new.png" />
+
+Sorted by SNR descending, the header shows **▼**:
+<img alt="Meshhessen Client – node list sorted by SNR, sort arrow in the column header" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/nodelist-sorted.png" />
 
 Node overview as tile view (Fancy View) – with telemetry, power and signal quality per tile:
 <img alt="Meshhessen Client – node tile view (Fancy View) with telemetry, battery and signal quality per node" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/nodelist_new_tiles.png" />
@@ -78,6 +89,9 @@ Full device configuration directly from the client, all modules in one window:
 * **Channels:** all 8 channels – role, name, uplink, downlink, position precision (bits 10–19, ~23 km to ~45 m). Channels with AEAD encryption enabled (firmware 2.8, experimental) carry a 🛡 icon in the channel list
 * **Additional modules (full Android parity):** neighbor info, store & forward, external notification, canned messages, range test, serial (all modes incl. WS85, VE.Direct, MODBUS), audio (Codec2 voice), remote hardware, ambient lighting, detection sensor, paxcounter, TAK/ATAK (FW 2.8) and **Mesh Beacon** (FW 2.8: receive/broadcast beacons, message, channel/preset offer — careful: broadcasting on a foreign preset switches the radio over, with no reception on the primary preset meanwhile; unsuitable for routers). Mesh Beacon is also a dedicated tab in remote admin
 
+The "LoRa" page of the node configuration:
+<img alt="Meshhessen Client – node configuration, LoRa page: region, modem preset, hop limit, transmit active and TX power" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/node-config-lora.png" />
+
 !!! note "Name lengths are byte limits"
     The radio protocol limits names in **bytes**, not characters — umlauts and special characters count twice. Channel names: max. 11 bytes. Node long name: max. 24 bytes from firmware 2.8 (older firmware: 39), short name: 4 bytes. The client validates this on save and warns before the device would silently reject an oversized name.
 
@@ -106,6 +120,10 @@ A public key only says that *someone* holds it. Whether it belongs to the person
 * The device drops a wrong number without a word. The client reports that after a few seconds and lets you enter it again.
 * For a verification you started, the client computes the verification code from the keys it knows, because the device does not deliver it in that role. That way a node without a display can be verified too. If your node did not know the other node's key before, the code is only shown on your device's display.
 * There is no key verification in licensed (ham) mode.
+* **Both nodes need the same firmware generation.** Firmware 2.8.0 changed the handshake. Two nodes on 2.8 or newer can verify each other, and so can two nodes on 2.7. With a mixed pair the responding side shows a security number, but the requesting side is never asked for it, and the verification expires after 60 seconds. The client names this cause in its message.
+
+The three steps: enter the number, pass the number on, compare the check code. Captured between two Heltec V3 on firmware 2.7.21; the requesting side's check code was computed by the client and matches the one from the device:
+<img alt="Meshhessen Client – key verification in three steps: enter the security number, show the security number, compare the check code" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/key-verification-steps.png" />
 
 ## Notices from the connected device
 
@@ -118,8 +136,24 @@ The firmware tells the app when it refuses or corrects something: duty cycle lim
 
 ## Mirror and remote-control the device display (firmware 2.8.3)
 
-If the connected device reports a display in its metadata, the header shows a **🖥** button next to the dashboard button (and the **Tools tab** a "📺 Mirror Device Display" section): one click opens a window with a live image of the node's screen — handy for devices that are built in or mounted out of reach. Mono OLEDs (including color zones when the device supplies a palette) and color TFT displays (partial updates) are supported; the image is scaled pixel-perfectly. Mirroring only works over the local connection (USB/BLE/Wi-Fi, not across the mesh) and stops when the window is closed.
+The client shows the display of the connected node live in a window and, if you want, operates it from there. That helps with devices that are built in or mounted out of reach.
+
+<img alt="Meshhessen Client – mirrored E-Ink display of a RAK node showing the message list, remote control switched on" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/screen_mirror_rak_eink.png" />
+
+**Open it:** the **🖥** button in the header next to the dashboard button, or the "📺 Mirror Device Display" section in the **Tools tab**. Both only appear when the connected device reports a display.
+
+**Requirements:**
+
+* **Firmware 2.8.3 or newer** on the connected node. Older firmware reports no display, so the button is missing
+* **A display with the classic UI:** mono OLED, E-Ink or TFT. On devices with the MUI touch interface (for example the T-Deck) mirroring is not switched on in the stock firmware builds, so the button is missing there
+* **A direct connection** to exactly this node over USB, Bluetooth or network. It does not work across the mesh or through remote admin
+* **The device is not locked** and has a mirror slot free. A refusal is shown in the window
+
+The image is scaled pixel-perfectly; when a mono display supplies a palette, its colour zones appear. Mirroring stops when the window is closed. It has been checked on a RAK node with an E-Ink display (250 × 122 pixels).
 
 * **🎮 Remote control** (switch it on in the window, otherwise it stays view-only): arrow keys navigate, **Enter** selects, **Esc** goes back, typed text arrives as keyboard input on the device (backspace and tab included). On touch devices and the colour UI a **click** into the image taps at that spot, a **right-click** stands for a long press. The same commands exist as buttons ◀ ▲ ▼ ▶ OK Back. Key combinations with Ctrl/Alt stay with Windows
 * **⟳ Request frame** fetches a single image even when nothing changes on the display
 * **Feedback:** the device answers the mirror request. If it refuses (locked device, all mirror slots taken) or does not answer at all (firmware older than 2.8.3), the window says so
+
+The same mirror on the device's "LoRa Info" page:
+<img alt="Meshhessen Client – mirrored E-Ink display on the LoRa Info page: role, region, frequency and channel utilization" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/screen_mirror_rak_eink_2.png" />

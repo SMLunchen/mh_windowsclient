@@ -19,16 +19,16 @@ public partial class MainWindow
         // the message databases before "Ready" loads the history from them.
         int messageRows = 0;
         try { messageRows = _messageDbManager?.RemapNode(e.OldId, e.NewId) ?? 0; }
-        catch (Exception ex) { Logger.WriteLine($"[Identity] message DB re-filing failed: {ex.Message}"); }
+        catch (Exception ex) { Logger.Error($"[Identity] message DB re-filing failed: {ex.Message}"); }
         try { _pollingService?.RemapNode(e.OldId, e.NewId); }
-        catch (Exception ex) { Logger.WriteLine($"[Identity] polling plan re-filing failed: {ex.Message}"); }
+        catch (Exception ex) { Logger.Error($"[Identity] polling plan re-filing failed: {ex.Message}"); }
         RemapDashboardsFile(e.OldId, e.NewId);
-        Logger.WriteLine($"[Identity] !{e.OldId:x8} → !{e.NewId:x8}: {messageRows} message rows re-filed");
+        Logger.Info($"[Identity] !{e.OldId:x8} → !{e.NewId:x8}: {messageRows} message rows re-filed");
 
         Dispatcher.BeginInvoke(() =>
         {
             try { ApplyNodeRenumberToUi(e); }
-            catch (Exception ex) { Logger.WriteLine($"[Identity] UI update failed: {ex.Message}"); }
+            catch (Exception ex) { Logger.Error($"[Identity] UI update failed: {ex.Message}"); }
         });
     }
 
@@ -41,7 +41,7 @@ public partial class MainWindow
             var updated = DashboardStore.RemapNodeInJson(File.ReadAllText(path), oldId, newId);
             if (updated != null) File.WriteAllText(path, updated, new System.Text.UTF8Encoding(false));
         }
-        catch (Exception ex) { Logger.WriteLine($"[Identity] dashboards re-filing failed: {ex.Message}"); }
+        catch (Exception ex) { Logger.Error($"[Identity] dashboards re-filing failed: {ex.Message}"); }
     }
 
     private void ApplyNodeRenumberToUi(NodeRenumbered e)
@@ -58,7 +58,7 @@ public partial class MainWindow
         if (settingsChanged)
         {
             try { SettingsService.Save(_currentSettings); }
-            catch (Exception ex) { Logger.WriteLine($"[Identity] settings save failed: {ex.Message}"); }
+            catch (Exception ex) { Logger.Error($"[Identity] settings save failed: {ex.Message}"); }
         }
 
         // 2. Messages already on screen

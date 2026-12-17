@@ -511,7 +511,7 @@ public partial class TelemetryDashboardWindow : Window
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"[Dashboard] SaveStore failed: {ex.Message}");
+            Services.Logger.Error($"[Dashboard] SaveStore failed: {ex.Message}");
         }
     }
 
@@ -2941,13 +2941,15 @@ public partial class TelemetryDashboardWindow : Window
             CornerRadius    = new CornerRadius(5),
             Margin          = new Thickness(0, 0, 0, 6),
             Padding         = new Thickness(10, 7, 10, 7),
-            ToolTip         = global.Summary,
+            ToolTip         = Services.MeshHealthText.Summary(global, Loc),
         };
         var gRow = new StackPanel { Orientation = Orientation.Horizontal };
         gRow.Children.Add(MeshLed(global.State, 12));
         gRow.Children.Add(new TextBlock
         {
-            Text       = $" {Loc("StrMeshHealthScore")}: {global.Score:0}%",
+            Text       = global.State == LedState.NoData
+                ? $" {Loc("StrMeshHealthScore")}: –"
+                : $" {Loc("StrMeshHealthScore")}: {global.Score:0}%",
             FontSize   = 12,
             FontWeight = System.Windows.FontWeights.SemiBold,
             Foreground = new SolidColorBrush(_fgMain),
@@ -2956,7 +2958,7 @@ public partial class TelemetryDashboardWindow : Window
         var gDetails = new TextBlock
         {
             Text       = $"   {Loc("StrMeshHealthAvgPath")}: {global.AvgPathCost:F2}  |  " +
-                         $"{Loc("StrMeshHealthRoutes")}: {global.RouteChangeRate:F1}/h  |  " +
+                         $"{Loc("StrMeshHealthRoutes")}: {global.RouteChangeShare * 100:0}%  |  " +
                          $"{Loc("StrMeshHealthRx")}: {global.RxScore * 100:0}%  |  " +
                          $"{Loc("StrMeshHealthChannel")}: {global.ChannelUtilization:F1}%",
             FontSize   = 10,
@@ -3015,8 +3017,9 @@ public partial class TelemetryDashboardWindow : Window
             var factors = new List<string>();
             if (analysis.Trends.Count > 0)
             {
-                string arrow = analysis.AvgLongSlope < -0.1f ? "▼" : analysis.AvgLongSlope > 0.1f ? "▲" : "→";
-                factors.Add($"SNR {arrow} {analysis.AvgLongSlope:+0.0;-0.0} dB/d");
+                string arrow = analysis.MedianLongSlope < -0.1f ? "▼" : analysis.MedianLongSlope > 0.1f ? "▲" : "→";
+                if (analysis.LongValidNeighbors > 0)
+                    factors.Add($"SNR {arrow} {analysis.MedianLongSlope:+0.0;-0.0} dB/d");
             }
             if (analysis.TotalNeighbors > 0)
                 factors.Add($"{analysis.TotalNeighbors} {Loc("StrMeshHealthNeighborCount")}");

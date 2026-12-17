@@ -117,7 +117,7 @@ public partial class TileDownloaderWindow : Window
         StartButton.IsEnabled = false;
         CancelButton.IsEnabled = true;
         _cts = new CancellationTokenSource();
-        Services.Logger.WriteLine($"Tile-Download gestartet [{sourceTag}]: N={n:F4} S={s:F4} E={east:F4} W={w:F4} Zoom {minZ}-{maxZ}");
+        Services.Logger.Info($"Tile-Download gestartet [{sourceTag}]: N={n:F4} S={s:F4} E={east:F4} W={w:F4} Zoom {minZ}-{maxZ}");
 
         var total = TileDownloaderService.EstimateTileCount(n, s, east, w, minZ, maxZ);
         DownloadProgress.Maximum = total;
@@ -133,16 +133,16 @@ public partial class TileDownloaderWindow : Window
             await TileDownloaderService.DownloadTilesAsync(mapSource, n, s, east, w, minZ, maxZ, TileDir, progress, _cts.Token);
             var msg = _cts.Token.IsCancellationRequested ? "Abgebrochen." : "Download abgeschlossen!";
             StatusText.Text = msg;
-            Services.Logger.WriteLine($"Tile-Download: {msg}");
+            Services.Logger.Info($"Tile-Download: {msg}");
         }
         catch (OperationCanceledException)
         {
             StatusText.Text = "Abgebrochen.";
-            Services.Logger.WriteLine("Tile-Download: Abgebrochen.");
+            Services.Logger.Info("Tile-Download: Abgebrochen.");
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"Tile-Download FEHLER: {ex.Message}");
+            Services.Logger.Error($"Tile-Download FEHLER: {ex.Message}");
             MessageBox.Show($"Fehler: {ex.Message}", "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally

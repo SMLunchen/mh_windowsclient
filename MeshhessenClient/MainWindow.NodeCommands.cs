@@ -73,11 +73,11 @@ public partial class MainWindow
             ApplyNodeSortAndFilterCore();
             UpdateNodePin(node);
 
-            Services.Logger.WriteLine($"Set color {color} for node {node.Name} ({node.Id})");
+            Services.Logger.Info($"Set color {color} for node {node.Name} ({node.Id})");
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"Error setting node color: {ex.Message}");
+            Services.Logger.Error($"Error setting node color: {ex.Message}");
         }
     }
 
@@ -100,11 +100,11 @@ public partial class MainWindow
             ApplyNodeSortAndFilterCore();
             UpdateNodePin(node);
 
-            Services.Logger.WriteLine($"Removed color from node {node.Name} ({node.Id})");
+            Services.Logger.Info($"Removed color from node {node.Name} ({node.Id})");
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"Error removing node color: {ex.Message}");
+            Services.Logger.Error($"Error removing node color: {ex.Message}");
         }
     }
 
@@ -176,12 +176,12 @@ public partial class MainWindow
                 ApplyNodeSortAndFilterCore();
                 UpdateNodePin(node);
 
-                Services.Logger.WriteLine($"Updated note for node {node.Name} ({node.Id}): {newNote}");
+                Services.Logger.Info($"Updated note for node {node.Name} ({node.Id}): {newNote}");
             }
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"Error editing node note: {ex.Message}");
+            Services.Logger.Error($"Error editing node note: {ex.Message}");
         }
     }
 
@@ -201,11 +201,11 @@ public partial class MainWindow
                         var player = new System.Media.SoundPlayer(ms);
                         player.PlaySync();
                     }
-                    Services.Logger.WriteLine("Alert sound played successfully");
+                    Services.Logger.Debug("Alert sound played successfully");
                 }
                 catch (Exception ex)
                 {
-                    Services.Logger.WriteLine($"WAV playback failed: {ex.Message}, trying Console.Beep");
+                    Services.Logger.Warn($"WAV playback failed: {ex.Message}, trying Console.Beep");
                     try
                     {
                         // Fallback to Console.Beep
@@ -229,7 +229,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"Error playing alert sound: {ex.Message}");
+            Services.Logger.Error($"Error playing alert sound: {ex.Message}");
         }
     }
 
@@ -322,7 +322,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"Error showing alert bell animation: {ex.Message}");
+            Services.Logger.Error($"Error showing alert bell animation: {ex.Message}");
         }
     }
 

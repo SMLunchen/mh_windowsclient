@@ -23,6 +23,9 @@ The assistant on the **Tools tab** ("🔌 Set up MeshStick …") walks through e
 | **5 · LoRa settings** | Region, modem preset, hop limit, TX power – or, with one click, the **Meshhessen profile** (EU868, ShortSlow, hop 7, MQTT allowed, channel "Mesh Hessen"), identical to the Meshhessen button on the Channels tab. After saving, the node restarts, the client reconnects automatically and reads the values back for verification. |
 | **6 · Done** | Summary and folder link. From now on: PC on → service runs → connect the client. |
 
+Step 1 of the assistant checks internet, stick and driver:
+<img alt="Meshhessen Client – MeshStick assistant step 1: requirements, USB stick and CH341PAR driver" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/meshstick-assistant-step1.png" />
+
 ## What the assistant changes on the system
 
 * **Driver:** WCH CH341PAR, installed with `pnputil /add-driver CH341WDM.INF /install` (device class "WCH", service `CH341_A64`). The INF places `CH341DLLA64.DLL` in `System32` and `CH341DLL.DLL` in `SysWOW64` – meshtasticd loads the 64-bit DLL at runtime, without it the node does not start. The bundled package is the unchanged `WIN 1X` folder from WCH's `CH341PAR.EXE` (see `Resources/drivers/README.md` in the source tree).

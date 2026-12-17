@@ -54,9 +54,9 @@ public partial class MainWindow : IMeshStickHost
         if (parameters is not TcpConnectionParameters tcp) return;
         if (!MeshtasticdService.IsLoopback(tcp.Hostname) || !MeshtasticdService.IsInstalled) return;
         if (await MeshtasticdService.IsApiReachableAsync(tcp.Port)) return;
-        Services.Logger.WriteLine($"[MeshStick] nothing answers on 127.0.0.1:{tcp.Port} — starting the meshtasticd service");
+        Services.Logger.Warn($"[MeshStick] nothing answers on 127.0.0.1:{tcp.Port} — starting the meshtasticd service");
         _ = Dispatcher.BeginInvoke(() => UpdateStatusBar(Loc("StrMstStartingDaemon")));
         bool up = await MeshtasticdService.EnsureRunningAsync(tcp.Port, TimeSpan.FromSeconds(25), CancellationToken.None);
-        Services.Logger.WriteLine(up ? "[MeshStick] daemon answers" : "[MeshStick] daemon did not come up in time");
+        Services.Logger.Info(up ? "[MeshStick] daemon answers" : "[MeshStick] daemon did not come up in time");
     }
 }

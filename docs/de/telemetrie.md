@@ -29,7 +29,7 @@
 **Ziel:** Ein Dashboard, das die Batterie deines Solar-Routers überwacht und dich warnt, bevor er nachts leerläuft.
 
 1. **Öffnen:** 📊-Button in der Toolbar des Hauptfensters → beim ersten Öffnen ist das Fenster leer; mit „+ Neu“ legst du dein erstes Dashboard an (Namensvorschlag „Dashboard 1“ — nenn es z. B. „Solar-Monitoring“)
-2. **Widget hinzufügen:** „+ Widget hinzufügen“ → Typ wählen (für Batterie: **Zeitverlauf/Linie**), Node(s) anhaken, Metrik **Batterie (%)**, Zeitraum **7 Tage** (voreingestellt) → Speichern. Auf der fertigen Karte schaltest du per 1d/7d/14d/30d-Buttons um, sortierst per ⠿-Griff um und skalierst am Griff unten rechts
+2. **Widget hinzufügen:** „+ Widget hinzufügen“ → Typ wählen (für Batterie: **Zeitverlauf/Linie**), Node(s) anhaken, Metrik **Batterie (%)**, Zeitraum **7 Tage** (voreingestellt) → OK. Auf der fertigen Karte schaltest du per 1d/7d/14d/30d-Buttons um, sortierst per ⠿-Griff um und skalierst am Griff unten rechts
 3. **Alarm einrichten:** Im Widget-Editor unter **„Schwellwerte & Alarme“** die Grenzen setzen — für die Batterie z. B. ⚠ Warnung tief `30` und 🚨 Alarm tief `15`. Die Linien erscheinen im Chart (orange/rot), Gauge und Stat-Wert färben sich nach Zone; **wechselt** der Wert bei einer Aktualisierung die Zone, kommt ein **Windows-Toast** mit Schweregrad (nur beim Übergang — kein Dauer-Gepiepe, Rückkehr in den Normalbereich meldet ✅)
 4. **Aktuell halten:** Auto-Refresh oben rechts (z. B. 30 s); sendet der Node selbst zu selten, nimm ihn über den **📥 Abfragen**-Button in den Abfrageplan (max. 4 Nodes, mesh-schonend)
 5. **Erfolgskontrolle & Alarm-Test:** Das Widget zeigt eine Kurve mit Tag/Nacht-Schattierung; unten steht die letzte Aktualisierungszeit. Den Alarm testest du in zwei Schritten: Grenzen erst so setzen, dass der aktuelle Wert im Normalbereich liegt, und eine Aktualisierung abwarten — dieser erste Check merkt sich still die Ausgangslage. Dann eine Grenze über/unter den aktuellen Wert schieben und „↺ Aktualisieren“ drücken (oder den Auto-Refresh abwarten): jetzt kommt der Toast
@@ -41,8 +41,14 @@
 * *Kein Toast trotz Alarm-Grenze* → geprüft wird nur bei einer **Aktualisierung** (Auto-Refresh, „↺“ oder Editor-Speichern), nicht schon beim Eintippen — und der allererste Check nach dem Öffnen setzt stumm die Ausgangslage, gemeldet wird erst der nächste **Zonen-Wechsel**. Außerdem prüfen: Sind Windows-Benachrichtigungen für Apps erlaubt?
 * *Zoom springt zurück* → Zoom/Pan bleibt beim Auto-Refresh erhalten; der manuelle „Aktualisieren“-Knopf setzt die Ansicht bewusst zurück
 
-<!-- SCREENSHOT-WUNSCH: Widget-Editor offen (Typ/Node/Metrik/Threshold sichtbar) -->
-<!-- SCREENSHOT-WUNSCH: Windows-Toast einer Schwellwert-Warnung -->
+Der Widget-Editor mit dem Beispiel aus dem How-to, Warnung ab 30 % und Alarm ab 15 %:
+<img alt="Meshhessen Client – Widget-Editor des Telemetrie-Dashboards: Typ, Metrik Batterie, Zeitraum, Node-Auswahl und Schwellwerte für Warnung und Alarm" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/dashboard-widget-editor.png" />
+
+Warn- und Alarmzone im Diagramm. Ein Klick auf die Kurve zeigt Node, Zeit und Wert:
+<img alt="Meshhessen Client – Dashboard-Diagramm mit Warn- und Alarmzone und Wert-Tooltip an der Kurve" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/dashboard-zones-tooltip.png" />
+
+Die Windows-Benachrichtigung beim Wechsel in die Warnzone:
+<img alt="Meshhessen Client – Windows-Benachrichtigung einer Schwellwert-Warnung: Metrik, Node, Wert und Grenze" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/dashboard-threshold-toast.png" />
 
 ## 📡 Funk-Echo: „Wer funkt mich an?“
 
@@ -59,8 +65,26 @@ Andere Stationen interagieren ständig mit deinem Node, ohne dass du es merkst �
 * **Ehrlichkeit:** Erkannt wird die *Anfrage* — ob dein Node antwortet, leitet der Client nur aus der lokalen Konfiguration ab und sagt es dazu: „✓ Antwort erwartet“, bei Positionsanfragen inklusive der konfigurierten Kanal-Genauigkeit („±2,9 km“), „✕ keine Antwort (keine Position)“, „? je nach Sensorik“ oder „🔐 nur mit Admin-Berechtigung“. Die tatsächliche Aussendung ist im Client nicht sichtbar; Antworten auf deine eigenen Anfragen und mitgehörte Pakete an Dritte tauchen bewusst nicht auf
 * **Dashboard-Anbindung:** die Metrik „📡 Funk-Echo (Anfragen an uns/h)“ steht im Telemetrie-Dashboard als Zeitreihe zur Verfügung — inklusive Warn-/Alarm-Zonen
 
-<!-- SCREENSHOT-WUNSCH: Funk-Echo-Journal mit verschiedenen Anfragetypen (funk-echo-journal.png) -->
-<!-- SCREENSHOT-WUNSCH: Statusleiste mit Funkmast + Flyout (funk-echo-pulse.png) -->
+Das Radar in der Statusleiste mit dem Zähler für ungelesene Anfragen:
+<img alt="Meshhessen Client – Funk-Echo in der Statusleiste: Funkmast mit Zähler für ungelesene Anfragen" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/funk-echo-header.png" />
+
+Das Journal mit vier Anfragearten derselben Station, alle direkt empfangen:
+<img alt="Meshhessen Client – Funk-Echo-Journal: Traceroute, Telemetrie-, Positions- und NodeInfo-Anfrage einer Station mit Quelle und erwarteter Antwort" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/funk-echo-journal.png" />
+
+Das Neugier-Radar, die anfragende Station neben dem eigenen Node:
+<img alt="Meshhessen Client – Funk-Echo-Radar im Stil eines Sonarschirms mit der anfragenden Station" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/funk-echo-radar.png" />
+
+Das Lagebild: der eigene Standort in der Mitte, Ringe bei 25, 50 und 75 km. Jede Station leuchtet auf, sobald ein Paket von ihr gehört wird, mit ihrer Hop-Zahl daneben; was außerhalb liegt, steht mit Entfernung am Rand:
+<img alt="Meshhessen Client – Funk-Echo-Lagebild: phosphorgrüne Karte mit dem eigenen Standort in der Mitte, Entfernungsringen und den zuletzt gehörten Stationen" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/funk-echo-lagebild.png" />
+
+Dieselbe Ansicht mit hellerer Karte, der Regler „Karte“ steht hier auf 70 %:
+<img alt="Meshhessen Client – Funk-Echo-Lagebild mit hellerer Karte: Straßen und Flüsse treten deutlicher hervor" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/funk-echo-lagebild-hell.png" />
+
+Ein Traceroute auf dem Lagebild. Der Hinweg zeichnet sich als durchgezogene Linie von Station zu Station, danach der Rückweg gestrichelt:
+<img alt="Meshhessen Client – Funk-Echo-Lagebild, Animation: ein Traceroute zeichnet seinen Weg über fünf Stationen auf die Karte" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/funk-echo-lagebild-traceroute.gif" />
+
+Die Einblendung beim Eintreffen einer Anfrage:
+<img alt="Meshhessen Client – Funk-Echo-Einblendung in der Statusleiste beim Eintreffen einer Anfrage" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/funk-echo-pulse.png" />
 
 ## Node-Statistik & echte HF-Nachbarn
 
@@ -69,12 +93,13 @@ Andere Stationen interagieren ständig mit deinem Node, ohne dass du es merkst �
   * Zeitreihen-Graphen für SNR, RSSI, Paketrate und Gerätedaten (Batterie, Spannung)
   * **Echte HF-Nachbarn** – belegt durch Direktempfang, Traceroute-Teilstrecken und NeighborInfo-Pakete, mit SNR in beide Richtungen (füllt sich mit der Zeit; bis dahin automatisch die klassische „gehört"-Liste)
   * **LocalStats** (neuere Firmware): Noise Floor, RX fehlerhaft/Duplikate, TX Relay u. v. m. (Routing-Tab)
-* **LED-Ampel „Netz:“** im Hauptfenster — der Zustand des gesamten sichtbaren Meshes auf einen Blick:
-  * **Wetter/KT** – „Signal-Wetter“: Kurzzeit-SNR/RSSI-Trend aller Nodes (letzte 6 h)
-  * **LZ-SNR** – Antennen-Gesundheit: Langzeit-SNR-Trend aller Nodes (letzte 7 Tage)
-  * **NB** – Nachbar-Qualität: durchschnittliche Verbindungsqualität zu den Nachbar-Nodes
-  * **PS** – Routen-Stabilität: Häufigkeit von Routenänderungen im Mesh
-  * **Mesh Health** – Gesamt-Score 0–100 % aus Pfadkosten, Routenwechseln, Empfangsrate und Kanalauslastung
+* **LED-Ampel „Netz:“** im Hauptfenster — der Zustand der eigenen Funkumgebung auf einen Blick. Die drei Signal-LEDs werten nur Pakete aus, die das eigene Funkgerät direkt empfangen hat; Einzelheiten und Schwellen stehen unter [Messwerte](messwerte.md):
+  * **Wetter/KT** – „Signal-Wetter“: fällt der Kurzzeit-SNR mehrerer direkter Nachbarn gleichzeitig (letzte 6 h)?
+  * **LZ-SNR** – Antennen-Gesundheit: fällt der Langzeit-SNR der meisten direkten Nachbarn gemeinsam (letzte 7 Tage)?
+  * **NB** – einzelne Nachbarn, deren SNR deutlich stärker fällt als das der anderen
+  * **PS** – Pfade: wie viel Reserve die Funkstrecken aus den eigenen Traceroutes über der Dekodiergrenze des Modem-Presets haben, und wie oft sich der Weg zum selben Ziel geändert hat
+  * **Funk** – das eigene Funkgerät, wie es die Firmware meldet: Anteil fehlerhafter Pakete, Grundrauschen und eigene Sendezeit gegen die Duty-Cycle-Grenze
+  * **Mesh Health** – Gesamt-Score 0–100 % aus sechs Teilen: Funkstrecken, Wegwechsel, Empfangsrate, Kanalauslastung, Funkgerät und eigene Sendezeit. Ein Teil ohne Daten zählt nicht mit; ganz ohne Daten steht dort „–“
 
 ## ⛰ Höhenprofil pro Funkstrecke
 

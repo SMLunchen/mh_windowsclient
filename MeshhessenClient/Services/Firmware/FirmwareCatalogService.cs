@@ -75,7 +75,7 @@ public sealed class FirmwareCatalogService
             }
             catch (Exception ex)
             {
-                Logger.WriteLine($"[FW] Catalog cache write failed: {ex.Message}");
+                Logger.Error($"[FW] Catalog cache write failed: {ex.Message}");
             }
 
             string? bootloaderTag = null;
@@ -88,11 +88,11 @@ public sealed class FirmwareCatalogService
             }
             catch (Exception ex)
             {
-                Logger.WriteLine($"[FW] Bootloader release lookup failed: {ex.Message}");
+                Logger.Error($"[FW] Bootloader release lookup failed: {ex.Message}");
             }
             bootloaderTag ??= ReadCachedBootloaderTag();
 
-            Logger.WriteLine($"[FW] Catalog online: {hardware.Count} devices, {releases.Count} releases, bootloader {bootloaderTag ?? "?"}");
+            Logger.Info($"[FW] Catalog online: {hardware.Count} devices, {releases.Count} releases, bootloader {bootloaderTag ?? "?"}");
             return new FirmwareCatalog(hardware, releases, false, DateTime.UtcNow, null, bootloaderTag);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -102,7 +102,7 @@ public sealed class FirmwareCatalogService
         catch (Exception ex)
         {
             error = ex.Message;
-            Logger.WriteLine($"[FW] Catalog online fetch failed: {ex.Message} — trying cache");
+            Logger.Warn($"[FW] Catalog online fetch failed: {ex.Message} — trying cache");
         }
 
         return LoadFromCache(error);
@@ -122,12 +122,12 @@ public sealed class FirmwareCatalogService
             var hardware = File.Exists(hwPath) ? ParseDeviceHardware(File.ReadAllText(hwPath)) : Array.Empty<DeviceHardware>();
             var releases = File.Exists(relPath) ? ParseReleases(File.ReadAllText(relPath)) : Array.Empty<FirmwareRelease>();
             var stamp = File.Exists(hwPath) ? File.GetLastWriteTimeUtc(hwPath) : File.GetLastWriteTimeUtc(relPath);
-            Logger.WriteLine($"[FW] Catalog from cache ({stamp:u}): {hardware.Count} devices, {releases.Count} releases");
+            Logger.Info($"[FW] Catalog from cache ({stamp:u}): {hardware.Count} devices, {releases.Count} releases");
             return new FirmwareCatalog(hardware, releases, true, stamp, onlineError, ReadCachedBootloaderTag());
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[FW] Catalog cache read failed: {ex.Message}");
+            Logger.Error($"[FW] Catalog cache read failed: {ex.Message}");
             return new FirmwareCatalog(Array.Empty<DeviceHardware>(), Array.Empty<FirmwareRelease>(), true, null,
                 onlineError ?? ex.Message);
         }
@@ -142,7 +142,7 @@ public sealed class FirmwareCatalogService
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[FW] Bootloader release cache read failed: {ex.Message}");
+            Logger.Error($"[FW] Bootloader release cache read failed: {ex.Message}");
             return null;
         }
     }

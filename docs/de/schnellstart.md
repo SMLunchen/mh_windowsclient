@@ -32,6 +32,9 @@ Alles bleibt im EXE-Verzeichnis (portabel, per USB-Stick mitnehmbar): `meshhesse
 
 * **Letzte Verbindung merken** – Verbindungsart (Serial / BT / WiFi) und zuletzt genutztes BT-Gerät werden gespeichert und beim nächsten Start automatisch vorausgewählt
 * **Netzwerk-Nodes (WiFi/LAN)** – das Feld „Host“ ist eine Liste: **★** gespeicherte Nodes mit eigenem Namen, **🕘** die zuletzt verbundenen Adressen (mit dem Namen des Nodes dahinter), **🔍** im lokalen Netz gefundene Nodes. Der Knopf ★ speichert die eingetragene Adresse unter einem Namen, benennt sie um oder entfernt sie. Der Knopf 🔍 sucht Meshtastic-Nodes im lokalen Netz, wie es die Handy-Apps tun (mDNS). Die Suche erreicht nur Nodes im selben Netz; manche Router und Gast-WLANs sperren sie
+
+<img alt="Meshhessen Client – Verbindungsleiste: Host-Liste für Netzwerk-Nodes mit Favoriten-Knopf und Suche im lokalen Netz" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/connection-network-bar.png" />
+
 * **Fensterposition** – Größe, Position und „maximiert“ des Hauptfensters werden gemerkt, ebenso für das Funk-Echo-Fenster und die [Karte im eigenen Fenster](karte.md#auf-der-karte). War eines der beiden beim Beenden offen, öffnet es sich beim nächsten Start wieder. Liegt die gemerkte Position auf einem nicht mehr angeschlossenen Bildschirm, startet das Fenster in der Standardgröße
 * **Auto-Reconnect** – nach Einstellungsänderungen, die einen Geräte-Neustart erfordern
 * **Per-Node-Stationsname** – pro verbundenem Node ein eigener Stationsname (✏-Button neben dem Verbinden-Button)
@@ -69,10 +72,13 @@ Zweite Ursache bei **nRF52-Geräten (RAK4631, T-Echo, ThinkNode M1/M6, T114, T10
 
 * **Update-Check** – beim Start wird automatisch nach neuen Versionen gesucht; bei verfügbarem Update erscheint ein klickbarer Hinweis in der Statusleiste (offline-fähig: kein Fehler ohne Internet)
 * **Multi-Sprache** – Deutsch und Englisch (umschaltbar in Einstellungen)
+* **Einstellungen in sieben Seiten** – links die Navigation, in der Mitte die gewählte Seite: Allgemein (Sprache, Darstellung, Verbindung, Bluetooth, Zeitabgleich, Remote-Administration), Benachrichtigungen (mit Funk-Echo), Karte, Nachrichten, Daten und Analyse, Kiosk und Debug. „Einstellungen speichern“ gilt für alle Seiten zusammen; der Hinweis „Ungespeicherte Änderungen“ erscheint auch, wenn die geänderte Seite gerade nicht zu sehen ist. Rechts bleiben Node-Konfiguration und Geräteinfo stehen
 * **Dark Mode** & ModernWPF Fluent-Design
 * **Automatisches Logging** aller Nachrichten (`logs/`)
 * **Debug-Tab** mit Live-Log fürs Troubleshooting
 * **Meshhessen-Schnellkonfiguration** – One-Click für Short Slow + EU868 + Meshhessen-Kanal
+
+<img alt="Meshhessen Client – Einstellungen mit Navigation links: Allgemein, Benachrichtigungen, Karte, Nachrichten, Daten und Analyse, Kiosk, Debug" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/settings-pages.png" />
 
 ## Nachrichten-Logs
 
@@ -80,6 +86,26 @@ Alle Nachrichten werden automatisch geloggt unter `[EXE-Verzeichnis]/logs/`:
 
 * `Channel_0_Primary.log` – Kanalverläufe
 * `DM_DEADBEEF_Alice.log` – Direktnachrichten
+
+## Programm-Log
+
+Der Client schreibt sein Protokoll nach `meshhessen-client.log` neben der EXE. Jede Zeile trägt Uhrzeit und Stufe: `INF` für das, was passiert ist, `WRN` für Warnungen, `ERR` für Fehler und `DBG` für Detailzeilen.
+
+* **Schlanke Datei:** Standardmäßig stehen in der Datei Ereignisse, Warnungen und Fehler. Die Detailzeilen zu jedem Paket, Node und Schritt bleiben draußen, ein Verbindungsaufbau braucht so rund 50 statt 900 Zeilen
+* **Nichts geht verloren:** Die letzten 300 Detailzeilen hält der Client im Speicher. Tritt eine Warnung oder ein Fehler auf, schreibt er sie davor ins Log, mit dem Kennzeichen `CTX` und ihrer eigenen Uhrzeit. Ein Problem kommt also weiter mit seiner Vorgeschichte an
+* **„Ausführliches Log“** (Einstellungen → Debug) schreibt jede Detailzeile sofort in die Datei, wie früher
+* **Der Debug-Tab** zeigt immer alle Zeilen live, unabhängig von diesem Schalter
+
+* **Größe:** Eine Datei wird höchstens 5 MB groß. Dann wird sie zu `meshhessen-client.1.log`, ältere rücken auf `.2` und `.3`, die älteste entfällt. Zusammen sind das höchstens rund 20 MB, und auch eine lange Sitzung behält ihre Vorgeschichte
+* **Schlüssel und Passwörter stehen nicht im Log.** Schreibt der Client Einstellungen ans Gerät, nennt das Log nur Art und Größe der Nachricht
+* **Drei Debug-Schalter ändern das** (Einstellungen → Debug, alle standardmäßig aus):
+    * **„Schlüssel und Passwörter ins Log schreiben“** – Admin-Nachrichten stehen vollständig im Log, mit WLAN-Passwort, MQTT-Passwort, Kanal-Schlüsseln, privatem Schlüssel und der Sicherheitsnummer einer Schlüsselprüfung
+    * **„Serielle Daten-Debug (Hex-Dump)“** und **„Bluetooth-Debug“** – alles, was über die Verbindung geht, als Hex. Dazu gehört die Gerätekonfiguration und damit ebenfalls Schlüssel und Passwörter
+* **Vor dem Weitergeben eines Logs:** Das Log vermerkt selbst, ab wann einer dieser Schalter an war, die Zeilen beginnen mit `[LOG]`. Logs aus Versionen bis 1.7.4 enthalten Konfigurations-Schreibvorgänge immer vollständig; dort die Zeilen mit `payload[` entfernen
+* **Zweite Instanz:** Läuft der Client zweimal aus demselben Ordner, schreibt die zweite Instanz nach `meshhessen-client.pid<Nummer>.log`
+
+Die Debug-Schalter auf der Seite „Debug“ der Einstellungen:
+<img alt="Meshhessen Client – Debug-Schalter in den Einstellungen, darunter Schlüssel und Passwörter ins Log schreiben" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/settings-debug.png" />
 
 ## Bekannte Einschränkungen
 

@@ -51,7 +51,7 @@ public partial class LinkProfileWindow : Window
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[LinkProfile] terrain load failed: {ex.Message}");
+            Logger.Error($"[LinkProfile] terrain load failed: {ex.Message}");
         }
         if (grid == null || grid.ElevationAt(_latA, _lonA) == null || grid.ElevationAt(_latB, _lonB) == null)
         {

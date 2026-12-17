@@ -60,7 +60,7 @@ public sealed class NordicDfuUpdater
             throw new FirmwareUpdateException("StrFwErrDfuDeviceNotFound", BleAddress.Format(_meshAddress), BleAddress.Format(BleAddress.PlusOne(_meshAddress)));
 
         var protocol = await DetectProtocolAsync(hit, ct);
-        Logger.WriteLine($"[DFU] Bootloader at {BleAddress.Format(hit.Address)} speaks {protocol}");
+        Logger.Info($"[DFU] Bootloader at {BleAddress.Format(hit.Address)} speaks {protocol}");
 
         // Legacy: whole-session retries; Secure: one session (it resumes internally, object retries inside).
         int attempts = protocol == Protocol.Legacy ? LegacySessionAttempts : 1;
@@ -108,20 +108,20 @@ public sealed class NordicDfuUpdater
                 attempt--; // a cleanup cycle never tried to upload
                 if (staleResets > MaxStaleResets)
                     throw new FirmwareUpdateException("StrFwErrDfuStale", ex);
-                Logger.WriteLine($"[DFU] Stale session — reset-priming the bootloader ({staleResets}/{MaxStaleResets})");
+                Logger.Warn($"[DFU] Stale session — reset-priming the bootloader ({staleResets}/{MaxStaleResets})");
             }
             catch (DfuMidStreamDisconnectException ex)
             {
                 failure = ex;
                 last = ex;
                 midStreamSeen = true;
-                Logger.WriteLine($"[DFU] Mid-stream disconnect at {ex.BytesSent}/{ex.TotalBytes}; next attempt uses the recovery profile");
+                Logger.Warn($"[DFU] Mid-stream disconnect at {ex.BytesSent}/{ex.TotalBytes}; next attempt uses the recovery profile");
             }
             catch (Exception ex)
             {
                 failure = ex;
                 last = ex;
-                Logger.WriteLine($"[DFU] Upload attempt {attempt}/{attempts} failed: {ex.GetType().Name}: {ex.Message}");
+                Logger.Warn($"[DFU] Upload attempt {attempt}/{attempts} failed: {ex.GetType().Name}: {ex.Message}");
             }
             finally
             {
@@ -166,10 +166,10 @@ public sealed class NordicDfuUpdater
                     var ch = await link.GetCharacteristicAsync(secure, SecureDfuUuids.ButtonlessNoBonds, ct);
                     var q = await link.SubscribeAsync(ch, indicate: true, ct);
                     await Task.Delay(500, ct);
-                    Logger.WriteLine("[DFU] Writing Secure buttonless trigger (0x01)");
+                    Logger.Info("[DFU] Writing Secure buttonless trigger (0x01)");
                     await WriteIgnoringRebootAsync(link, ch, new byte[] { 0x01 }, ct);
                     var resp = await q.ReceiveAsync(TimeSpan.FromSeconds(3), ct);
-                    if (resp != null) Logger.WriteLine($"[DFU] Buttonless indication {Convert.ToHexString(resp)}");
+                    if (resp != null) Logger.Info($"[DFU] Buttonless indication {Convert.ToHexString(resp)}");
                     return;
                 }
                 var legacy = await link.TryGetServiceAsync(LegacyDfuUuids.Service, TimeSpan.FromSeconds(15), ct);
@@ -178,7 +178,7 @@ public sealed class NordicDfuUpdater
                     var ch = await link.GetCharacteristicAsync(legacy, LegacyDfuUuids.ControlPoint, ct);
                     await link.SubscribeAsync(ch, indicate: false, ct);
                     await Task.Delay(500, ct);
-                    Logger.WriteLine("[DFU] Writing Legacy buttonless trigger (0x01 0x04)");
+                    Logger.Info("[DFU] Writing Legacy buttonless trigger (0x01 0x04)");
                     await WriteIgnoringRebootAsync(link, ch, new byte[] { 0x01, 0x04 }, ct);
                     await Task.Delay(500, ct);
                     return;
@@ -201,7 +201,7 @@ public sealed class NordicDfuUpdater
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[DFU] Buttonless write did not ACK ({ex.GetType().Name}: {ex.Message}) — expected when the device reboots");
+            Logger.Warn($"[DFU] Buttonless write did not ACK ({ex.GetType().Name}: {ex.Message}) — expected when the device reboots");
         }
     }
 
@@ -211,18 +211,18 @@ public sealed class NordicDfuUpdater
         if (hit.ServiceUuids.Contains(SecureDfuUuids.Service)) return Protocol.Secure;
 
         // Advertisement did not carry a DFU UUID (or we missed the scan response) — ask the GATT table.
-        Logger.WriteLine("[DFU] No DFU UUID in advertisement — enumerating GATT services");
+        Logger.Warn("[DFU] No DFU UUID in advertisement — enumerating GATT services");
         try
         {
             await using var link = await BleGattLink.OpenAsync(hit.Address, ct, hit.AddressType);
             var uuids = await link.ListServiceUuidsAsync(TimeSpan.FromSeconds(15), ct);
-            Logger.WriteLine($"[DFU] Services: {string.Join(", ", uuids)}");
+            Logger.Info($"[DFU] Services: {string.Join(", ", uuids)}");
             if (uuids.Contains(LegacyDfuUuids.Service)) return Protocol.Legacy;
             if (uuids.Contains(SecureDfuUuids.Service)) return Protocol.Secure;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            Logger.WriteLine($"[DFU] Service enumeration failed: {ex.Message} — assuming Legacy");
+            Logger.Warn($"[DFU] Service enumeration failed: {ex.Message} — assuming Legacy");
             return Protocol.Legacy;
         }
         throw new FirmwareUpdateException("StrFwErrNoDfuService");
@@ -244,7 +244,7 @@ public sealed class NordicDfuUpdater
             catch (Exception ex)
             {
                 last = ex;
-                Logger.WriteLine($"[DFU] Connect attempt {i}/{ConnectAttempts} failed: {BleDiag.Describe(ex)}");
+                Logger.Warn($"[DFU] Connect attempt {i}/{ConnectAttempts} failed: {BleDiag.Describe(ex)}");
                 if (i < ConnectAttempts) await Task.Delay(SessionRetryDelay, ct);
             }
         }
@@ -263,7 +263,7 @@ public sealed class NordicDfuUpdater
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            Logger.WriteLine($"[DFU] Reset-prime connect failed: {ex.Message}");
+            Logger.Error($"[DFU] Reset-prime connect failed: {ex.Message}");
         }
         finally
         {

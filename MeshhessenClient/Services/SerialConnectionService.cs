@@ -60,7 +60,7 @@ public class SerialConnectionService : IConnectionService
         {
             try
             {
-                Logger.WriteLine($"[SERIAL] Connecting to {serialParams.PortName}...");
+                Logger.Info($"[SERIAL] Connecting to {serialParams.PortName}...");
                 _serialPort = new SerialPort(serialParams.PortName, serialParams.BaudRate)
                 {
                     DataBits = 8,
@@ -85,7 +85,7 @@ public class SerialConnectionService : IConnectionService
                 _serialPort.DiscardOutBuffer();
 
                 IsConnected = true;
-                Logger.WriteLine($"[SERIAL] Connected to {serialParams.PortName} " +
+                Logger.Info($"[SERIAL] Connected to {serialParams.PortName} " +
                     $"(baud={serialParams.BaudRate}, 8N1, DTR=on, RTS=on, handshake=none)");
 
                 // Starte Reader-Thread
@@ -103,7 +103,7 @@ public class SerialConnectionService : IConnectionService
             }
             catch (Exception ex)
             {
-                Logger.WriteLine($"[SERIAL] ERROR: Connection failed: {ex.Message}");
+                Logger.Error($"[SERIAL] Connection failed: {ex.Message}");
                 _serialPort?.Dispose();
                 _serialPort = null;
                 throw;
@@ -120,7 +120,7 @@ public class SerialConnectionService : IConnectionService
 
         try
         {
-            Logger.WriteLine("[SERIAL] Disconnecting...");
+            Logger.Info("[SERIAL] Disconnecting...");
 
             // Stop watchdog timer
             _watchdogTimer?.Dispose();
@@ -134,7 +134,7 @@ public class SerialConnectionService : IConnectionService
             {
                 if (!_readerThread.Join(3000))
                 {
-                    Logger.WriteLine("[SERIAL] WARNING: Reader thread did not stop, forcing");
+                    Logger.Warn("[SERIAL] Reader thread did not stop, forcing");
                     // Thread läuft noch - aber wir können nichts tun außer weiter zu machen
                 }
             }
@@ -160,7 +160,7 @@ public class SerialConnectionService : IConnectionService
                     }
                     catch (Exception ex)
                     {
-                        Logger.WriteLine($"[SERIAL] ERROR closing serial port: {ex.Message}");
+                        Logger.Error($"[SERIAL] ERROR closing serial port: {ex.Message}");
                     }
                     finally
                     {
@@ -171,11 +171,11 @@ public class SerialConnectionService : IConnectionService
                 closeThread.Start();
 
                 if (!closeThread.Join(3000))
-                    Logger.WriteLine("[SERIAL] WARNING: serial port close did not finish in 3s — abandoning port object (leaked) to avoid a hang");
+                    Logger.Warn("[SERIAL] serial port close did not finish in 3s — abandoning port object (leaked) to avoid a hang");
             }
 
             _readerThread = null;
-            Logger.WriteLine("[SERIAL] Disconnected");
+            Logger.Info("[SERIAL] Disconnected");
         }
         finally
         {
@@ -243,7 +243,7 @@ public class SerialConnectionService : IConnectionService
                         }
                         catch (Exception ex)
                         {
-                            Logger.WriteLine($"[SERIAL] ERROR: DataReceived event failed: {ex.Message}");
+                            Logger.Error($"[SERIAL] DataReceived event failed: {ex.Message}");
                         }
                     }
                 }
@@ -255,39 +255,39 @@ public class SerialConnectionService : IConnectionService
                 catch (InvalidOperationException ioe)
                 {
                     // Port geschlossen
-                    Logger.WriteLine($"[SERIAL] Reader thread: Port closed ({ioe.Message})");
+                    Logger.Info($"[SERIAL] Reader thread: Port closed ({ioe.Message})");
                     break;
                 }
                 catch (IOException ioe)
                 {
                     // I/O error - USB disconnect, cable unplugged, etc.
-                    Logger.WriteLine($"[SERIAL] CRITICAL: Reader thread I/O error: {ioe.Message}");
-                    Logger.WriteLine($"[SERIAL]   This usually indicates hardware disconnection");
+                    Logger.Error($"[SERIAL] Reader thread I/O error: {ioe.Message}");
+                    Logger.Info($"[SERIAL]   This usually indicates hardware disconnection");
                     break;
                 }
                 catch (Exception ex)
                 {
                     if (!_wantExit)
                     {
-                        Logger.WriteLine($"[SERIAL] CRITICAL: Reader thread unexpected exception: {ex.GetType().Name}: {ex.Message}");
-                        Logger.WriteLine($"[SERIAL]   Stack trace: {ex.StackTrace}");
+                        Logger.Error($"[SERIAL] Reader thread unexpected exception: {ex.GetType().Name}: {ex.Message}");
+                        Logger.Error($"[SERIAL]   Stack trace: {ex.StackTrace}");
                     }
                     break;
                 }
             }
 
-            Logger.WriteLine($"[SERIAL] Reader thread stopped (wantExit={_wantExit}, port={((_serialPort?.IsOpen ?? false) ? "open" : "closed")})");
+            Logger.Info($"[SERIAL] Reader thread stopped (wantExit={_wantExit}, port={((_serialPort?.IsOpen ?? false) ? "open" : "closed")})");
 
             // If thread is stopping unexpectedly, trigger disconnect to clean up state
             if (!_wantExit && IsConnected)
             {
-                Logger.WriteLine("[SERIAL] WARNING: Reader thread stopped unexpectedly, forcing disconnect");
+                Logger.Warn("[SERIAL] Reader thread stopped unexpectedly, forcing disconnect");
                 Task.Run(() => Disconnect());
             }
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[SERIAL] FATAL: Reader thread crashed: {ex.GetType().Name}: {ex.Message}");
+            Logger.Error($"[SERIAL] Reader thread crashed: {ex.GetType().Name}: {ex.Message}");
         }
     }
 
@@ -303,21 +303,21 @@ public class SerialConnectionService : IConnectionService
                 // If no heartbeat for more than 30 seconds, something is wrong
                 if (timeSinceHeartbeat.TotalSeconds > 30)
                 {
-                    Logger.WriteLine($"[SERIAL] CRITICAL: Reader thread appears to be dead (no heartbeat for {timeSinceHeartbeat.TotalSeconds:F0}s)!");
-                    Logger.WriteLine($"[SERIAL]   Thread state: {(_readerThread.IsAlive ? "Alive" : "Dead")}");
+                    Logger.Error($"[SERIAL] Reader thread appears to be dead (no heartbeat for {timeSinceHeartbeat.TotalSeconds:F0}s)!");
+                    Logger.Info($"[SERIAL]   Thread state: {(_readerThread.IsAlive ? "Alive" : "Dead")}");
 
                     // Force disconnect to clean up state
                     Task.Run(() => Disconnect());
                 }
                 else if (timeSinceHeartbeat.TotalSeconds > 10)
                 {
-                    Logger.WriteLine($"[SERIAL] WARNING: Reader thread heartbeat delayed ({timeSinceHeartbeat.TotalSeconds:F0}s)");
+                    Logger.Warn($"[SERIAL] Reader thread heartbeat delayed ({timeSinceHeartbeat.TotalSeconds:F0}s)");
                 }
             }
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[SERIAL] ERROR in watchdog: {ex.Message}");
+            Logger.Error($"[SERIAL] ERROR in watchdog: {ex.Message}");
         }
     }
 

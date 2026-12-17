@@ -267,7 +267,8 @@ SELECT * FROM (
 
     // ── Clear ─────────────────────────────────────────────────────────────────
 
-    public void ClearAll(uint? partnerId = null)
+    /// <summary>Deletes all messages (of one DM partner, if given). Returns the rows deleted.</summary>
+    public int ClearAll(uint? partnerId = null)
     {
         lock (_lock)
         {
@@ -282,13 +283,14 @@ SELECT * FROM (
             {
                 cmd.CommandText = "DELETE FROM messages";
             }
-            cmd.ExecuteNonQuery();
+            return cmd.ExecuteNonQuery();
         }
     }
 
-    public void ClearOlderThan(int days, uint? partnerId = null)
+    /// <summary>Deletes messages older than N days. Returns the rows deleted.</summary>
+    public int ClearOlderThan(int days, uint? partnerId = null)
     {
-        if (days <= 0) return;
+        if (days <= 0) return 0;
         var cutoff = DateTimeOffset.UtcNow.AddDays(-days).ToUnixTimeSeconds();
         lock (_lock)
         {
@@ -304,7 +306,7 @@ SELECT * FROM (
                 cmd.CommandText = "DELETE FROM messages WHERE timestamp < $ts";
             }
             cmd.Parameters.AddWithValue("$ts", cutoff);
-            cmd.ExecuteNonQuery();
+            return cmd.ExecuteNonQuery();
         }
     }
 

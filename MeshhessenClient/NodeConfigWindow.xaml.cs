@@ -332,7 +332,7 @@ public partial class NodeConfigWindow : Window
         }
         catch (Exception ex)
         {
-            Dispatcher.BeginInvoke(() => UpdateStatus($"Fehler beim Laden: {ex.Message}"));
+            Dispatcher.BeginInvoke(() => UpdateStatus(Loc("StrNcLoadError", ex.Message)));
         }
     }
 
@@ -1140,7 +1140,7 @@ public partial class NodeConfigWindow : Window
                 _protocolService.ClearKnownNodes();
 
             UpdateStatus(Loc("StrNcNodeDbResetSent"));
-            Logger.WriteLine($"NodeDB reset sent (wipeFavorites={dlg.WipeFavorites}, resetInternal={dlg.ResetInternalDb})");
+            Logger.Info($"NodeDB reset sent (wipeFavorites={dlg.WipeFavorites}, resetInternal={dlg.ResetInternalDb})");
         }
         catch (Exception ex)
         {
@@ -1193,7 +1193,7 @@ public partial class NodeConfigWindow : Window
         try
         {
             SaveButton.IsEnabled = false;
-            UpdateStatus("Speichern...");
+            UpdateStatus(Loc("StrNcSaving"));
 
             // Begin batch edit so device applies all at once and reboots once
             await _protocolService.BeginEditSettingsAsync();
@@ -1635,7 +1635,7 @@ public partial class NodeConfigWindow : Window
                 var raw = _protocolService.GetRawChannel(i);
                 if (raw == null)
                 {
-                    Logger.WriteLine($"NodeConfigWindow: no raw proto for channel {i}, skipping write to avoid data loss");
+                    Logger.Warn($"NodeConfigWindow: no raw proto for channel {i}, skipping write to avoid data loss");
                     continue;
                 }
 
@@ -1651,13 +1651,13 @@ public partial class NodeConfigWindow : Window
             // Commit — device applies all changes and reboots
             await _protocolService.CommitEditSettingsAsync();
 
-            UpdateStatus("Gespeichert! Gerät wendet Änderungen an und startet neu...");
-            Logger.WriteLine("NodeConfigWindow: All configs saved (commit sent)");
+            UpdateStatus(Loc("StrNcSavedRestarting"));
+            Logger.Info("NodeConfigWindow: All configs saved (commit sent)");
         }
         catch (Exception ex)
         {
-            UpdateStatus($"Fehler beim Speichern: {ex.Message}");
-            Logger.WriteLine($"NodeConfigWindow save error: {ex.Message}");
+            UpdateStatus(Loc("StrNcSaveError", ex.Message));
+            Logger.Error($"NodeConfigWindow save error: {ex.Message}");
             MessageBox.Show($"Fehler beim Speichern: {ex.Message}", "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally

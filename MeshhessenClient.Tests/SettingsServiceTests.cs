@@ -190,4 +190,27 @@ public class SettingsServiceTests
         Assert.Empty(fresh.TcpRecentHosts);
         Assert.Empty(fresh.TcpFavoriteHosts);
     }
+
+    /// <summary>Writing keys and passwords to the log is the user's explicit choice: off unless saved as on.</summary>
+    [Fact]
+    public void RoundTrip_LoggingOfSecretsIsOffUnlessChosen()
+    {
+        Assert.False(new AppSettings().DebugLogSecrets);
+
+        SettingsService.Save(new AppSettings { DebugLogSecrets = true, DebugSerial = false });
+        var loaded = SettingsService.Load();
+        Assert.True(loaded.DebugLogSecrets);
+        Assert.False(loaded.DebugSerial);            // the two debug switches are independent
+
+        SettingsService.Save(new AppSettings { DebugSerial = true });
+        loaded = SettingsService.Load();
+        Assert.False(loaded.DebugLogSecrets);
+        Assert.True(loaded.DebugSerial);
+
+        Assert.False(new AppSettings().LogVerbose);         // the slim log is the default
+        SettingsService.Save(new AppSettings { LogVerbose = true });
+        Assert.True(SettingsService.Load().LogVerbose);
+
+        SettingsService.Save(new AppSettings());
+    }
 }

@@ -75,4 +75,9 @@ public static class NodeSortKeys
 
     public static int DistanceGroup(NodeInfo n) => DistanceKm(n.Distance).HasValue ? 0 : 1;
     public static double DistanceKey(NodeInfo n) => DistanceKm(n.Distance) ?? 0;
+
+    /// <summary>Issue #118: the column header of the active sort shows an arrow, ▲ ascending and ▼ descending;
+    /// empty for every other column and while the default order is active.</summary>
+    public static string HeaderArrow(string? columnTag, string? sortColumn, bool ascending) =>
+        string.IsNullOrEmpty(sortColumn) || columnTag != sortColumn ? "" : ascending ? "▲" : "▼";
 }

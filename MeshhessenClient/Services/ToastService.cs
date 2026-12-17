@@ -47,7 +47,7 @@ public static class ToastService
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"Toast activation hook failed: {ex.Message}");
+            Logger.Error($"Toast activation hook failed: {ex.Message}");
         }
     }
 
@@ -107,7 +107,7 @@ public static class ToastService
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"Toast failed: {ex.Message}");
+            Logger.Error($"Toast failed: {ex.Message}");
         }
     }
 }

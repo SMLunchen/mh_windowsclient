@@ -52,6 +52,46 @@ public class TelemetryStorageTests : IDisposable
 
     private static uint Unix(DateTime local) => (uint)new DateTimeOffset(local).ToUnixTimeSeconds();
 
+    [Fact]
+    public async Task OwnLocalStats_AreRequestedFromTheNodeItself_AndTheAnswerIsAnnounced()
+    {
+        using var db = new TelemetryDatabaseService(_dbPath);
+        var (svc, fake) = Setup(db);
+        int announced = 0;
+        svc.OwnLocalStatsReceived += (_, _) => announced++;
+
+        await svc.RequestOwnLocalStatsAsync();
+
+        // To the node itself: the firmware answers such a packet locally, it never goes on air.
+        var sent = ToRadio.Parser.ParseFrom(fake.Written[^1].AsSpan(4).ToArray()).Packet;
+        Assert.Equal(Me, sent.From);
+        Assert.Equal(Me, sent.To);
+        Assert.Equal(PortNum.TelemetryApp, sent.Decoded.Portnum);
+        Assert.True(sent.Decoded.WantResponse);
+        Assert.Equal(Telemetry.VariantOneofCase.LocalStats, Telemetry.Parser.ParseFrom(sent.Decoded.Payload).VariantCase);
+
+        // The answer of our node, and for comparison the LocalStats of somebody else.
+        FromRadio Stats(uint from) => new()
+        {
+            Packet = new MeshPacket
+            {
+                From = from, To = Me, Id = 900 + from,
+                Decoded = new Data
+                {
+                    Portnum = PortNum.TelemetryApp,
+                    Payload = new Telemetry { LocalStats = new LocalStats { NumPacketsRx = 500, NumPacketsRxBad = 60, NoiseFloor = -101 } }.ToByteString(),
+                },
+            },
+        };
+        fake.Receive(Frame(Stats(A)));
+        Assert.Equal(0, announced);
+        fake.Receive(Frame(Stats(Me)));
+        Assert.Equal(1, announced);
+
+        db.OwnNodeId = Me;
+        Assert.Equal(-101f, db.GetRadioHealth(7).NoiseFloorNow);
+    }
+
     /// <summary>A packet heard directly over the radio at <paramref name="heard"/>.</summary>
     private static FromRadio Heard(uint from, DateTime heard, PortNum port, ByteString payload, uint id) => new()
     {

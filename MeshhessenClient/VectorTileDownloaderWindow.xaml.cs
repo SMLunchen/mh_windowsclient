@@ -123,7 +123,7 @@ public partial class VectorTileDownloaderWindow : Window
         StartButton.IsEnabled = false;
         CancelButton.IsEnabled = true;
         _cts = new CancellationTokenSource();
-        Services.Logger.WriteLine(
+        Services.Logger.Info(
             $"Vector package download: N={n:F4} S={s:F4} E={east:F4} W={w:F4} maxZ={maxZ} sources=[{string.Join(",", plans.Select(p => p.TileSource))}] ~{total} tiles");
 
         DownloadProgress.Maximum = total;
@@ -144,16 +144,16 @@ public partial class VectorTileDownloaderWindow : Window
                 ? Loc("StrVdCancelled")
                 : string.Format(Loc("StrVdDone"), downloaded, skipped, errors);
             StatusText.Text = msg;
-            Services.Logger.WriteLine($"Vector package download: {msg}");
+            Services.Logger.Info($"Vector package download: {msg}");
         }
         catch (OperationCanceledException)
         {
             StatusText.Text = Loc("StrVdCancelled");
-            Services.Logger.WriteLine("Vector package download cancelled.");
+            Services.Logger.Info("Vector package download cancelled.");
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"Vector package download ERROR: {ex.Message}");
+            Services.Logger.Error($"Vector package download ERROR: {ex.Message}");
             MessageBox.Show(ex.Message, Loc("StrVdTitle"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally

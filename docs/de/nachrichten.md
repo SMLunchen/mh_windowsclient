@@ -33,7 +33,8 @@
   * **DM-History:** Alle Konversationen der letzten 24 h erscheinen beim Öffnen des DM-Fensters automatisch – und im Inline-Modus (DMs in der Seitenleiste) beim Verbinden in der Seitenleiste, die *alle* Unterhaltungen listet (neueste zuerst, je mit den letzten 20 Nachrichten); dort werden gesendete und empfangene DMs genauso gespeichert, beim Trennen leert sich die Seitenleiste mit dem Chat und wird beim Neuverbinden aus der Datenbank neu aufgebaut. Hochscrollen in einer offenen DM lädt ältere Nachrichten dieser Unterhaltung nach
   * **Chat ausblenden oder löschen (Inline-Modus):** Rechtsklick auf einen Namen in der Seitenleiste. **„Chat ausblenden“** nimmt den Chat nur aus der Seitenleiste, Verlauf und Log bleiben; das übersteht Neustart und erneutes Verbinden. Eine neue Nachricht holt den Chat zurück, die Nachrichten, die ihn zurückgeholt haben, tragen beim Öffnen kurz einen grünen Ring. **„Chat löschen“** entfernt den Verlauf im Client (Seitenleiste, Sitzung, Datenbank, lokale Logdatei); auf dem Node bleibt er. Eine spätere neue Nachricht beginnt den Chat neu
   * Jeder Kanal startet mit seinen neuesten 20 Nachrichten plus allem aus den letzten 24 h; älteres lädt nur echtes Hochscrollen nach
-  * **Pro-Kanal-Löschung** direkt im Kanäle-Tab: „Nachrichten-DB leeren"-Spalte mit Zeitraum-Dialog (Alle / 30 / 90 / 365 Tage)
+  * **Pro-Kanal-Löschung** direkt im Kanäle-Tab: „Leeren …“ in der Spalte „Nachrichten“, mit Zeitraum-Dialog (Alle / 30 / 90 / 365 Tage). Gelöscht wird alles, was zu diesem Kanal gespeichert ist, auch Nachrichten aus der Zeit vor einer Umbenennung, und die Nachrichten verschwinden sofort aus der Ansicht. Die Statuszeile nennt die Anzahl
+  * **Alles löschen** in den Einstellungen unter Nachrichten: „Kanal-DBs leeren“ und „Alle DM-Nachrichten leeren“ fragen vorher nach, räumen auch die Ansicht auf und nennen die Anzahl
   * Bestätigung vor dem Löschen einer DM-Konversation (kein versehentliches Wischen)
   * Aufbewahrungsdauer konfigurierbar (30 / 90 / 365 Tage / unbegrenzt — Standard: 90 Tage)
 
@@ -53,15 +54,45 @@
 * *Kein ACK* → Ziel gerade nicht erreichbar (mit [Traceroute](traceroute.md) testen) oder die Funkstrecke ist ausgelastet — kurz warten statt mehrfach senden (Airtime!)
 * *Alte Konversation fehlt* → die Nachrichten-Datenbank ist standardmäßig aktiv; prüfen, ob sie in den Einstellungen („Nachrichten-Datenbank“) abgeschaltet wurde — ohne sie beginnt der Verlauf erst mit dem Verbinden
 
-<!-- SCREENSHOT-WUNSCH: DM-Fenster mit laufender Konversation + sichtbarem 🔑-Status in der Node-Liste -->
+Eine Unterhaltung im DM-Fenster. Das Schloss an jeder Nachricht steht für die Verschlüsselung von Node zu Node, die beiden grünen Haken für die Bestätigung des Empfängers:
+<img alt="Meshhessen Client – Direktnachrichten-Fenster mit verschlüsselter Unterhaltung, Schloss-Symbol und Zustell-Haken" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/dm-window-pki.png" />
+
+## Kanäle verwalten
+
+Der Tab **📡 Kanäle** listet alle belegten Kanal-Slots des verbundenen Geräts. Die Kopfzeile nennt, wie viele der 8 Slots belegt sind.
+
+<img alt="Meshhessen Client – Kanäle-Tab: Slot, Name, Rolle, Art der Verschlüsselung, verdeckter Schlüssel mit Kopieren-Knopf, MQTT-Richtung und Positionsgenauigkeit je Kanal" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/channels-tab.png" />
+
+| Spalte | Bedeutung |
+|---|---|
+| **Slot** | Platz des Kanals im Gerät, 0 bis 7. Der primäre Kanal ist grün. |
+| **Name** | Kanalname. 🛡 markiert einen Kanal mit AEAD-Verschlüsselung. |
+| **Rolle** | Primär oder Sekundär. |
+| **Verschlüsselung** | Art des Schlüssels, siehe unten. |
+| **Schlüssel (PSK)** | Standardmäßig verdeckt. Der Knopf daneben kopiert den Schlüssel in die Zwischenablage. |
+| **MQTT** | Uplink leitet Empfangenes an den MQTT-Broker weiter, Downlink sendet Nachrichten vom Broker ins Mesh. Aktive Richtungen sind grün. |
+| **Position** | Wie genau das Gerät seine Position auf diesem Kanal teilt: „Aus“, „Genau“ oder der Radius, auf den die Position verwischt wird. |
+| **Nachrichten** | „Leeren …“ löscht die gespeicherten Nachrichten dieses Kanals, mit Zeitraum-Dialog. |
+
+Die Spalte „Verschlüsselung“ unterscheidet:
+
+* **🔒 AES-256 / AES-128** – eigener Schlüssel mit 32 oder 16 Byte.
+* **🔑 Öffentlicher Standardschlüssel** – der Schlüssel `AQ==`, den jedes Meshtastic-Gerät kennt. Jeder in Reichweite kann mitlesen.
+* **🔗 Schlüssel des Primärkanals** – ein sekundärer Kanal ohne eigenen Schlüssel. Das Gerät verschlüsselt ihn mit dem Schlüssel des primären Kanals.
+* **🔓 Unverschlüsselt** – die Verschlüsselung ist abgeschaltet.
+
+**Schlüssel anzeigen** rechts oben blendet die Schlüssel im Klartext ein. Der Haken ist nach jedem Start aus, damit ein Screenshot oder ein Blick über die Schulter keinen Schlüssel verrät. Kopieren geht in beiden Fällen, auch per Rechtsklick → „PSK kopieren“.
+
+**Aus Liste…** öffnet die Liste bekannter Community-Kanäle, nach Region filterbar und mit Suche über Name, Region und Bemerkung. Jede Zeile zeigt Art der Verschlüsselung und ob die Liste MQTT für den Kanal empfiehlt. Kanäle, die das Gerät schon hat, sind grün markiert und lassen sich nicht doppelt hinzufügen. Ein Doppelklick fügt den Kanal hinzu. Die Liste kommt aktuell von GitHub; ohne Internet nimmt der Client die mitgelieferte.
+
+<img alt="Meshhessen Client – Kanäle aus Liste: Community-Kanäle mit Region, Art der Verschlüsselung, MQTT-Empfehlung und Markierung der Kanäle, die das Gerät schon hat" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/channels-from-list.png" />
+
+Unter der Liste stehen **Kanal hinzufügen** (Name und Schlüssel selbst eingeben), **Kanal löschen**, **Aus Liste…** (Kanal-Browser mit bekannten Community-Kanälen) und **Mesh-Hessen Kanal hinzufügen** (schreibt das Mesh-Hessen-Profil in einem Schritt). Rolle, MQTT-Richtung und Positionsgenauigkeit eines Kanals ändert die [Node-Konfiguration](node-verwaltung.md) unter „Kanäle“.
 
 ## Screenshots
 
 Nachrichtenansicht mit Kanal-Chat und Direktnachrichten:
 <img width="1443" height="813" alt="Meshhessen Client – Meshtastic Nachrichten, Kanal-Chat und Direktnachrichten (DM) unter Windows" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/new-chat-layout.png" />
-
-Kanal-Liste mit allen Meshtastic-Kanälen:
-<img width="1443" height="814" alt="Meshhessen Client – Meshtastic Kanal-Liste (Multi-Channel) unter Windows" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/channel_list.png" />
 
 Alert Bell / SOS-Notruf Anzeige:
 <img width="1446" height="816" alt="Meshhessen Client – Alert Bell SOS-Notruf Signalisierung für Meshtastic-Geräte unter Windows" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/alert_bell.png" />

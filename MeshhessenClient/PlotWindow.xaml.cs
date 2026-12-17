@@ -178,8 +178,8 @@ public partial class PlotWindow : Window
                 {
                     "snr"          => "SNR",
                     "rssi"         => "RSSI",
-                    "battery"      => "Batterie",
-                    "voltage"      => "Spannung",
+                    "battery"      => Application.Current?.Resources["StrPlotMetricBattery"] as string ?? "Battery",
+                    "voltage"      => Application.Current?.Resources["StrPlotMetricVoltage"] as string ?? "Voltage",
                     "channel_util" => "Ch-Util",
                     "air_tx_util"  => "Air-TX",
                     "hop_count"    => "Hops",

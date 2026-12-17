@@ -53,7 +53,7 @@ public static class Ch341DriverSetup
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[MeshStick] scanning {folder} failed: {ex.Message}");
+            Logger.Error($"[MeshStick] scanning {folder} failed: {ex.Message}");
             return Array.Empty<string>();
         }
     }

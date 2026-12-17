@@ -34,6 +34,31 @@ public static class LoRaAirtime
         _ => null,
     };
 
+    /// <summary>SNR below which a LoRa signal of this spreading factor cannot be decoded (Semtech
+    /// SX126x data sheet): -7.5 dB at SF7, 2.5 dB lower with every step, -20 dB at SF12.</summary>
+    public static float SnrLimitDb(int sf) => -2.5f * (Math.Clamp(sf, 5, 12) - 4);
+
+    /// <summary>The decoding limit of the modem settings a node runs: from the preset, or from the
+    /// spreading factor of a custom setting. Unknown values fall back to LongFast (SF11).</summary>
+    public static float SnrLimitDb(LoRaConfig config)
+    {
+        int sf = config.UsePreset ? ForPreset(config.ModemPreset)?.Sf ?? 11 : (int)config.SpreadFactor;
+        return SnrLimitDb(sf is >= 5 and <= 12 ? sf : 11);
+    }
+
+    /// <summary>Transmit airtime per hour the region allows, in percent, as the firmware has it
+    /// (RadioInterface.cpp, region table). 100 = no limit, also when the node overrides the limit.</summary>
+    public static float DutyCyclePercent(LoRaConfig config)
+    {
+        if (config.OverrideDutyCycle) return 100f;
+        return config.Region switch
+        {
+            Region.Eu433 or Region.Eu868 or Region.EuN868 or Region.Th or Region.Ua433 => 10f,
+            Region.Eu866 => 2.5f,
+            _ => 100f,
+        };
+    }
+
     /// <summary>Airtime of one LoRa packet in milliseconds (explicit header, CRC on).
     /// Low-data-rate optimization switches on automatically above 16 ms symbol time,
     /// matching common radio drivers.</summary>

@@ -12,23 +12,29 @@ The client updates your node's firmware directly – no web flasher, no command 
 | Method | Devices | Connection to the client | How it works |
 |---|---|---|---|
 | **📶 Wi-Fi OTA** | ESP32 (Heltec V3/V4, T-Beam, T-Deck, Station G2 …) | any; Wi-Fi must be configured on the node | The node reboots into its OTA loader and receives the firmware on TCP port 3232. The loader's IP is found via UDP beacon (PC on the same network). The loader verifies the SHA-256 hash and activates the image only on a match. Fastest method. |
-| **🔵 Bluetooth OTA** | ESP32 | Bluetooth; from firmware 2.8.4 also USB or network | Same loader, but over Bluetooth LE: one packet → one acknowledgement. Takes a few minutes, needs no network – ideal with an external dongle and a directional antenna. |
+| **🔵 Bluetooth OTA** | ESP32 | Bluetooth; from firmware 2.8.3 also USB or network | Same loader, but over Bluetooth LE: one packet → one acknowledgement. Takes a few minutes, needs no network – ideal with an external dongle and a directional antenna. |
 | **🔵 Bluetooth DFU** | nRF52 (RAK4631, T-Echo, Heltec T114, Nano G2 …) | Bluetooth | Nordic DFU through the Adafruit bootloader. The client detects automatically whether the bootloader speaks **Legacy DFU** (the default on RAK & co.) or **Secure DFU**, resumes/retries after a link drop and clears a stuck DFU session. If interrupted the device stays in the bootloader – nothing is broken, just start again. |
 | **💾 USB drive (UF2)** | nRF52, RP2040 | any + USB cable | The node reboots as a USB drive (bootloader); the client copies the `.uf2` automatically, the bootloader checks the chip family and reboots. The safest method. |
 
-**Not supported:** flashing ESP32 over serial. Enable Wi-Fi on the device instead (then Wi-Fi OTA) or use the official [web flasher](https://flasher.meshtastic.org) – the assistant links to it. From firmware 2.8.4 Bluetooth OTA also works on a USB cable: the device reports its Bluetooth address, so the assistant finds it after the reboot into update mode. The PC needs a Bluetooth LE adapter for that.
+**Not supported:** flashing ESP32 over serial. Enable Wi-Fi on the device instead (then Wi-Fi OTA) or use the official [web flasher](https://flasher.meshtastic.org) – the assistant links to it. From firmware 2.8.3 Bluetooth OTA also works on a USB cable or over the network: the device reports its Bluetooth address, so the assistant finds it after the reboot into update mode. The PC needs a Bluetooth LE adapter for that.
 
 !!! note "Requirement for ESP32 OTA"
     The OTA loader protocol (`ota_request`) exists since firmware **2.7.17**. Update older ESP32 nodes once via the web flasher; after that everything works from the client.
 
 ## The six steps
 
-1. **Device & catalog** – shows hardware model, architecture, current firmware, build identifier (`pio_env`) and connection. The **device catalog** (api.meshtastic.org) is loaded and cached locally; offline the assistant works from the cache and says so when no validation is possible. Warnings: device no longer actively supported, bootloader upgrade required before the first BLE update (with a link to the guide). **Bootloader version (nRF52, firmware 2.8.4):** when the device reports it, it is shown next to the latest Meshtastic bootloader release, for example "2.6.1 · latest release 2.6.3". A reading of 0.9.2 appears as "older than 2.6.0", because every earlier bootloader reports the same value. A newer bootloader is offered as a hint with a link to the guide; the reading never blocks an update. Once the device reports a bootloader from 2.6.0 on, the blanket warning before the first BLE update is dropped. Below that the **active Bluetooth adapter** – see the box below.
+1. **Device & catalog** – shows hardware model, architecture, current firmware, build identifier (`pio_env`) and connection. The **device catalog** (api.meshtastic.org) is loaded and cached locally; offline the assistant works from the cache and says so when no validation is possible. Warnings: device no longer actively supported, bootloader upgrade required before the first BLE update (with a link to the guide). **Bootloader version (nRF52, from firmware 2.8.3):** when the device reports it, it is shown next to the latest Meshtastic bootloader release, for example "2.6.1 · latest release 2.6.3". A reading of 0.9.2 appears as "older than 2.6.0", because every earlier bootloader reports the same value. A newer bootloader is offered as a hint with a link to the guide; the reading never blocks an update. Once the device reports a bootloader from 2.6.0 on, the blanket warning before the first BLE update is dropped. Below that the **active Bluetooth adapter** – see the box below.
 2. **Transfer method** – only the methods possible for device and connection are selectable; all others show the reason.
 3. **Choose firmware** – **Stable** (recommended), **Alpha** (pre-releases, with a warning) or a **local file**. Release notes, version comparison (update / same version / ⚠ downgrade) and a check whether the release contains a build for your device at all. Local files: `.bin` (ESP32), `-ota.zip` (nRF52 DFU), `.uf2` (USB).
 4. **Pre-flight & start** – the firmware is downloaded (or read) and checked: manifest MD5/size, ESP image header with chip id against the device architecture, app descriptor (no factory image), UF2 family id, DFU manifest, file name against build identifier, battery level, transport hints. Optionally the **device configuration is backed up as JSON** first (`firmware\backups\` – contains channel keys, treat accordingly). Red items block the start.
 5. **Transfer** – progress, phase and log. The client releases the mesh connection on purpose (no auto-reconnect) and connects to the loader or bootloader.
 6. **Done** – result; "Reconnect" restores the connection and shows the new firmware version the device reports. After a **Bluetooth OTA (ESP32)** the client removes the device's Windows pairing automatically (see below) and pairs again on reconnect – Windows may ask for the node's PIN.
+
+Step 1 on a RAK3312 with firmware 2.8.3, connected over the network. The "Connection" line also names the Bluetooth address reported by the device:
+<img alt="Meshhessen Client – firmware assistant step 1: device, architecture, firmware version, connection with Bluetooth address and device catalog" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/firmware-update-device.png" />
+
+Step 2 with the four transfer methods. What is not possible for this device is greyed out and gives the reason:
+<img alt="Meshhessen Client – firmware assistant step 2: choosing the transfer method, Wi-Fi OTA and Bluetooth OTA for ESP32" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/firmware-update-transfer.png" />
 
 ## Bluetooth adapter & directional antenna
 
@@ -43,6 +49,8 @@ Everything lives in the `firmware\` folder next to the EXE: `deviceHardware.json
 For field work without internet: **"📥 Prefetch firmware …"** (Tools tab, or the button next to the release picker in step 3) downloads a release for **any device types** – including nodes that are not connected right now. Pick the release (stable/alpha), tick the device types (filter box, the connected device is pre-selected), "Download". Per device everything the assistant may need is fetched: ESP32 → OTA image (`.bin`), nRF52 → DFU package (`-ota.zip`) **and** `.uf2`, RP2040 → `.uf2`. Files go to `firmware\<version>\firmware-<target>-<version>.<ext>`.
 
 Offline, step 3 lists the cached releases; entries whose file for the connected device is already present are marked **💾 available offline** and pre-selected. Anything else would fail to load.
+
+<img alt="Meshhessen Client – prefetching firmware: pick a release, tick the device types, download" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/firmware-prefetch.png" />
 
 ## Your own or manually downloaded firmware
 

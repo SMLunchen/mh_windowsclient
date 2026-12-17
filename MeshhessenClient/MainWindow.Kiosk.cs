@@ -366,8 +366,10 @@ public partial class MainWindow
 
     private void ClearLog_Click(object sender, RoutedEventArgs e)
     {
+        while (_pendingLogLines.TryDequeue(out _)) { }
         DebugLogTextBox.Clear();
-        UpdateStatusBar("Debug-Log gelöscht");
+        _debugLogLineCount = 0;
+        UpdateStatusBar(Loc("StrDebugLogCleared"));
     }
 
     private async void CopyLog_Click(object sender, RoutedEventArgs e)
@@ -398,7 +400,7 @@ public partial class MainWindow
                         }
                         catch (Exception ex)
                         {
-                            Services.Logger.WriteLine($"Clipboard error: {ex.Message}");
+                            Services.Logger.Error($"Clipboard error: {ex.Message}");
                         }
                     });
                     thread.SetApartmentState(ApartmentState.STA);
@@ -407,7 +409,7 @@ public partial class MainWindow
                 }
                 catch (Exception ex)
                 {
-                    Services.Logger.WriteLine($"Clipboard error: {ex.Message}");
+                    Services.Logger.Error($"Clipboard error: {ex.Message}");
                 }
             });
 
@@ -446,6 +448,13 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>One round of the "Net:" LEDs: ask our own node for its radio counters, then compute.</summary>
+    private void AnalysisTick()
+    {
+        _ = _protocolService?.RequestOwnLocalStatsAsync();
+        RefreshSignalAnalysis();
+    }
+
     private void SetConnectionStatus(ConnectionStatus status)
     {
         _connectionStatus = status;   // read by the MeshStick wizard (IMeshStickHost.IsReady)
@@ -454,6 +463,7 @@ public partial class MainWindow
             case ConnectionStatus.Disconnected:
                 StatusIndicator.Fill = new SolidColorBrush(Colors.Gray);
                 StatusText.Text = Loc("StrDisconnected");
+                if (_db != null) _db.ListeningSinceUtc = null;
                 break;
             case ConnectionStatus.Connecting:
                 StatusIndicator.Fill = new SolidColorBrush(Colors.Yellow);
@@ -466,13 +476,26 @@ public partial class MainWindow
             case ConnectionStatus.Ready:
                 StatusIndicator.Fill = new SolidColorBrush(Colors.LimeGreen);
                 StatusText.Text = Loc("StrConnected");
-                // Start signal analysis background timer (5s initial delay after connect, then every 10 min)
+                // From here on packets reach telemetry.db: the reception rate may count silence as silence.
+                if (_db != null) _db.ListeningSinceUtc = DateTime.UtcNow;
+                // Signal analysis: 5 s after connecting, then every 5 minutes. Each tick also asks our own
+                // node for its radio counters (answered inside the node, no airtime); the answer triggers
+                // another run with the fresh numbers (OnOwnLocalStatsReceived).
                 _analysisTimer?.Dispose();
                 _analysisTimer = new System.Threading.Timer(
-                    _ => RefreshSignalAnalysis(),
+                    _ => AnalysisTick(),
                     null,
                     TimeSpan.FromSeconds(5),
-                    TimeSpan.FromMinutes(10));
+                    TimeSpan.FromMinutes(5));
+                // Once more after a minute: by then the node has sent its own device metrics (channel
+                // utilization, transmit airtime), which come once a minute and are usually not there yet
+                // at the first run.
+                var timerOfThisSession = _analysisTimer;
+                _ = Task.Run(async () =>
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(60));
+                    if (ReferenceEquals(_analysisTimer, timerOfThisSession)) AnalysisTick();
+                });
                 // Load last 24h from message DB (once per connection)
                 if (_messageDbManager != null)
                     _ = Task.Run(LoadMessagesFromDbAsync);
@@ -551,7 +574,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"[MsgDB] LoadMessagesFromDbAsync: {ex.Message}");
+            Services.Logger.Error($"[MsgDB] LoadMessagesFromDbAsync: {ex.Message}");
         }
     }
 
@@ -716,7 +739,7 @@ public partial class MainWindow
         if (msg.IsEncrypted && msg.PkiCipher is { Length: > 0 } && !msg.IsOwnMessage)
         {
             try { _protocolService.RetryOrRequestPendingDm(msg); }
-            catch (Exception ex) { Services.Logger.WriteLine($"[MsgDB] DM retry failed: {ex.Message}"); }
+            catch (Exception ex) { Services.Logger.Error($"[MsgDB] DM retry failed: {ex.Message}"); }
         }
     }
 
@@ -817,39 +840,97 @@ public partial class MainWindow
         return null;
     }
 
+    /// <summary>The three "clear" buttons need the message database. Says so instead of doing nothing.</summary>
+    private bool MessageDbAvailableOrTell()
+    {
+        if (_messageDbManager != null) return true;
+        MessageBox.Show(Loc("StrMsgDbNotEnabled"), Loc("StrMsgDbClearSelectedChannel"),
+            MessageBoxButton.OK, MessageBoxImage.Warning);
+        return false;
+    }
+
+    /// <summary>
+    /// Takes cleared channel messages out of the running view as well. The database was only half of
+    /// it: the messages stayed on screen until the next start, which read as "the button does nothing".
+    /// </summary>
+    /// <param name="channelIndex">One channel, or null for all channels.</param>
+    /// <param name="olderThanDays">0 = everything, otherwise only messages older than that.</param>
+    private void RemoveChannelMessagesFromView(int? channelIndex, int olderThanDays)
+    {
+        DateTime? cutoff = olderThanDays > 0 ? DateTime.Now.AddDays(-olderThanDays) : null;
+        for (int i = _allMessages.Count - 1; i >= 0; i--)
+        {
+            var m = _allMessages[i];
+            if (IsDmMessage(m)) continue;
+            if (channelIndex.HasValue && !(uint.TryParse(m.Channel, out var idx) && idx == (uint)channelIndex.Value)) continue;
+            if (cutoff.HasValue && m.SortTime >= cutoff.Value) continue;
+            _allMessages.RemoveAt(i);
+            if (m.Id != 0) _messageById.Remove(m.Id);
+        }
+        RebuildVisibleMessages();
+    }
+
     private void ClearChannelMessages_Click(object sender, RoutedEventArgs e)
     {
-        if (_messageDbManager == null) return;
+        if (!MessageDbAvailableOrTell()) return;
         int days = 0;
         if (ClearChannelAgeComboBox.SelectedItem is System.Windows.Controls.ComboBoxItem item &&
             item.Tag is string tag && int.TryParse(tag, out var d))
             days = d;
-        _messageDbManager.ClearAllChannelDbs(days);
-        Services.Logger.WriteLine($"[MsgDB] Channel DBs cleared (olderThanDays={days})");
+
+        // Not reversible and one click away: ask first.
+        string what = days > 0 ? string.Format(Loc("StrMsgDbConfirmChannelsOlder"), days) : Loc("StrMsgDbConfirmChannelsAll");
+        if (MessageBox.Show(what, Loc("StrMsgDbClearChannels"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            return;
+
+        int deleted = _messageDbManager!.ClearAllChannelDbs(days);
+        RemoveChannelMessagesFromView(null, days);
+        Services.Logger.Info($"[MsgDB] Channel DBs cleared (olderThanDays={days}, rows={deleted})");
+        UpdateStatusBar(string.Format(Loc("StrMsgDbClearedChannels"), deleted));
     }
 
     private void ClearDmMessages_Click(object sender, RoutedEventArgs e)
     {
-        if (_messageDbManager == null) return;
-        _messageDbManager.ClearAllDms();
-        Services.Logger.WriteLine("[MsgDB] All DM messages cleared");
+        if (!MessageDbAvailableOrTell()) return;
+        if (MessageBox.Show(Loc("StrMsgDbConfirmDms"), Loc("StrMsgDbClearDms"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            return;
+
+        int deleted = _messageDbManager!.ClearAllDms();
+
+        // Out of the running view too: the inline conversations with their sidebar rows, and what the
+        // separate DM window shows.
+        for (int i = _allMessages.Count - 1; i >= 0; i--)
+        {
+            var m = _allMessages[i];
+            if (!IsDmMessage(m)) continue;
+            _allMessages.RemoveAt(i);
+            if (m.Id != 0) _messageById.Remove(m.Id);
+        }
+        foreach (var fade in _dmHighlightFade.Values) { fade.Cancel(); fade.Dispose(); }
+        _dmHighlightFade.Clear();
+        _dmSidebarItems.Clear();
+        _dmByPartner.Clear();
+        _dmNewSince.Clear();
+        _dmWindow?.ClearAllConversationMessages();
+        if (_currentDmPartner != 0) CloseDmIfCurrent();
+        else RebuildVisibleMessages();
+
+        Services.Logger.Info($"[MsgDB] All DM messages cleared (rows={deleted})");
+        UpdateStatusBar(string.Format(Loc("StrMsgDbClearedDms"), deleted));
     }
 
     private void ClearSelectedChannelDb_Click(object sender, RoutedEventArgs e)
     {
-        if (_messageDbManager == null)
-        {
-            MessageBox.Show(Loc("StrMsgDbNotEnabled"), Loc("StrMsgDbClearSelectedChannel"),
-                MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
+        if (!MessageDbAvailableOrTell()) return;
         if (((System.Windows.Controls.Button)sender).Tag is not ChannelInfo channel) return;
 
         int? days = ShowClearDbDialog(channel.Name);
         if (days == null) return;
 
-        _messageDbManager.ClearChannelDb(channel.Index, channel.Name, days.Value);
-        Services.Logger.WriteLine($"[MsgDB] Channel DB cleared: {channel.Name} (olderThanDays={days})");
+        int deleted = _messageDbManager!.ClearChannelDb(channel.Index, channel.Name, days.Value);
+        RemoveChannelMessagesFromView(channel.Index, days.Value);
+        Services.Logger.Info($"[MsgDB] Channel DB cleared: {channel.Name} (olderThanDays={days}, rows={deleted})");
+        UpdateStatusBar(string.Format(Loc("StrMsgDbClearedChannel"), deleted, channel.Name));
     }
 
     private int? ShowClearDbDialog(string channelName)
@@ -863,6 +944,8 @@ public partial class MainWindow
             ResizeMode = ResizeMode.NoResize,
             ShowInTaskbar = false
         };
+        // Without this the dialog is a white Windows box in the dark theme.
+        ModernWpf.Controls.Primitives.WindowHelper.SetUseModernWindowStyle(dlg, true);
 
         var sp = new System.Windows.Controls.StackPanel { Margin = new Thickness(16) };
         sp.Children.Add(new System.Windows.Controls.TextBlock
@@ -959,11 +1042,11 @@ public partial class MainWindow
                 ? ModernWpf.ApplicationTheme.Dark
                 : ModernWpf.ApplicationTheme.Light;
 
-            Services.Logger.WriteLine($"Theme changed to: {(isDarkMode ? "Dark" : "Light")}");
+            Services.Logger.Info($"Theme changed to: {(isDarkMode ? "Dark" : "Light")}");
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"Error changing theme: {ex.Message}");
+            Services.Logger.Error($"Error changing theme: {ex.Message}");
         }
     }
 
@@ -988,7 +1071,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"ERROR opening DM window: {ex.Message}");
+            Services.Logger.Error($"ERROR opening DM window: {ex.Message}");
             MessageBox.Show($"Fehler beim Öffnen des DM-Fensters: {ex.Message}", "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -1030,11 +1113,11 @@ public partial class MainWindow
             if (_messageChannelFilter != null && _messageChannelFilter.Index != 999)
                 _activeChannelIndex = (int)_messageChannelFilter.Index;
 
-            Services.Logger.WriteLine($"Message filter changed to: {_messageChannelFilter?.Name ?? "Alle"} ({_messages.Count}/{_allMessages.Count} messages)");
+            Services.Logger.Info($"Message filter changed to: {_messageChannelFilter?.Name ?? "Alle"} ({_messages.Count}/{_allMessages.Count} messages)");
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"Error changing message filter: {ex.Message}");
+            Services.Logger.Error($"Error changing message filter: {ex.Message}");
         }
     }
 
@@ -1062,11 +1145,11 @@ public partial class MainWindow
             // Fenster: öffnet das DM-Fenster und den passenden Chat).
             OpenDmToNode(selectedNode);
 
-            Services.Logger.WriteLine($"Opening DM chat with node: {selectedNode.Name} ({selectedNode.Id})");
+            Services.Logger.Info($"Opening DM chat with node: {selectedNode.Name} ({selectedNode.Id})");
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"ERROR in SendDmToNode_Click: {ex.Message}");
+            Services.Logger.Error($"ERROR in SendDmToNode_Click: {ex.Message}");
             MessageBox.Show($"Fehler beim Öffnen des Chats: {ex.Message}", "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -1097,7 +1180,7 @@ public partial class MainWindow
                 // "[BLE] Disconnecting..."). Hide the window at once, disconnect on a worker with a hard
                 // time limit, then shut down — the same pattern the Disconnect button uses.
                 e.Cancel = true;
-                Services.Logger.WriteLine("Application closing...");
+                Services.Logger.Info("Application closing...");
                 _intentionalDisconnect = true;   // no auto-reconnect while we are leaving
                 _isReconnecting = false;
                 try { Hide(); } catch { }
@@ -1109,15 +1192,15 @@ public partial class MainWindow
                     var teardown = Task.Run(() =>
                     {
                         try { protocol?.Disconnect(); }
-                        catch (Exception ex) { Services.Logger.WriteLine($"Close: protocol disconnect failed: {ex.Message}"); }
+                        catch (Exception ex) { Services.Logger.Error($"Close: protocol disconnect failed: {ex.Message}"); }
                         System.Threading.Thread.Sleep(100);
                         try { connection?.Disconnect(); }
-                        catch (Exception ex) { Services.Logger.WriteLine($"Close: connection disconnect failed: {ex.Message}"); }
+                        catch (Exception ex) { Services.Logger.Error($"Close: connection disconnect failed: {ex.Message}"); }
                     });
                     if (await Task.WhenAny(teardown, Task.Delay(5000)) == teardown)
-                        Services.Logger.WriteLine("Disconnected");
+                        Services.Logger.Info("Disconnected");
                     else
-                        Services.Logger.WriteLine("Disconnect on close took longer than 5 s — exiting anyway");
+                        Services.Logger.Warn("Disconnect on close took longer than 5 s — exiting anyway");
                     Services.Logger.Close();
                     try { await Dispatcher.InvokeAsync(() => Application.Current.Shutdown()); }
                     catch { Environment.Exit(0); }
@@ -1128,7 +1211,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"Error during close: {ex.Message}");
+            Services.Logger.Error($"Error during close: {ex.Message}");
             Services.Logger.Close();
         }
 

@@ -8,7 +8,7 @@
 
 - [ ] Mesh-Visualisierung (Graph)
 - [ ] Waypoints
-- [ ] Telemetrie-Dashboard
+- [x] Telemetrie-Dashboard
 
 ## Ideen / Backlog
 

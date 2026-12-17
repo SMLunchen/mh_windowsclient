@@ -38,7 +38,7 @@ public partial class MainWindow
         Dispatcher.BeginInvoke(() =>
         {
             try { _funkEchoWindow?.NotifyPacket(obs, _myNodeId); }
-            catch (Exception ex) { Services.Logger.WriteLine($"[Scope] packet handling failed: {ex.Message}"); }
+            catch (Exception ex) { Services.Logger.Error($"[Scope] packet handling failed: {ex.Message}"); }
         });
     }
 
@@ -56,7 +56,7 @@ public partial class MainWindow
                 _db.UpsertRequestEcho(evt.FromId, evt.Type.ToString(), evt.TimestampUtc,
                     evt.Hops, evt.ViaMqtt, route, evt.Detail, expected);
             }
-            catch (Exception ex) { Services.Logger.WriteLine($"[FunkEcho] DB upsert failed: {ex.Message}"); }
+            catch (Exception ex) { Services.Logger.Error($"[FunkEcho] DB upsert failed: {ex.Message}"); }
         });
 
         Dispatcher.BeginInvoke(() =>
@@ -180,7 +180,7 @@ public partial class MainWindow
         FunkEchoFlyout.IsOpen = false;
 
         try { ShowFunkEchoWindow(); }
-        catch (Exception ex) { Services.Logger.WriteLine($"[FunkEcho] open failed: {ex.Message}"); }
+        catch (Exception ex) { Services.Logger.Error($"[FunkEcho] open failed: {ex.Message}"); }
     }
 
     /// <summary>Open the journal, or bring the existing one forward.
@@ -212,7 +212,7 @@ public partial class MainWindow
         }
         catch (InvalidOperationException ex) when (allowRecreate)
         {
-            Services.Logger.WriteLine($"[FunkEcho] closed window could not be shown again ({ex.Message}); opening a new one.");
+            Services.Logger.Error($"[FunkEcho] closed window could not be shown again ({ex.Message}); opening a new one.");
             if (ReferenceEquals(_funkEchoWindow, win))
                 _funkEchoWindow = null;
             ShowFunkEchoWindow(allowRecreate: false);
@@ -267,7 +267,7 @@ public partial class MainWindow
         if (_currentSettings.EchoWindowOpen) return;
         _currentSettings = _currentSettings with { EchoWindowOpen = true };
         try { SettingsService.Save(_currentSettings); }
-        catch (Exception ex) { Services.Logger.WriteLine($"Window placement save failed: {ex.Message}"); }
+        catch (Exception ex) { Services.Logger.Error($"Window placement save failed: {ex.Message}"); }
     }
 
     private void RememberEchoPlacement(Window window) =>

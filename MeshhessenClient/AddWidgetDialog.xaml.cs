@@ -37,36 +37,40 @@ public class AddWidgetDialog : Window
     private readonly HashSet<uint> _selectedNodeIds = new();
     private bool _suppressSelectionTracking;
 
+    // Second value: a resource key ("Str…") or, for names that are the same in every language, the label itself.
+    // Hard-coded German labels stood here before and showed up in the English interface.
     private static readonly (string key, string label)[] Metrics =
     {
-        ("snr",          "SNR (dB)"),
-        ("rssi",         "RSSI (dBm)"),
-        ("battery",      "Batterie (%)"),
-        ("voltage",      "Spannung (V)"),
-        ("channel_util", "Kanal-Auslastung (%)"),
-        ("air_tx_util",  "TX-Auslastung (%)"),
-        ("temperature",  "Temperatur (°C)"),
-        ("humidity",     "Luftfeuchtigkeit (%)"),
-        ("pressure",     "Luftdruck (hPa)"),
-        ("radiation",    "Strahlung (µR/h bzw. µSv/h)"),
-        ("lightning_1h", "⚡ Blitze (letzte Stunde)"),
-        ("lightning_km", "⚡ Gewitter-Distanz (km)"),
-        ("soil_moisture","Bodenfeuchte (%)"),
-        ("soil_ph",      "Boden-pH"),
-        ("packet_count", "Pakete pro Stunde"),
+        ("snr",               "SNR (dB)"),
+        ("rssi",              "RSSI (dBm)"),
+        ("battery",           "StrDwMetricBattery"),
+        ("voltage",           "StrDwMetricVoltage"),
+        ("channel_util",      "StrDwMetricChannelUtil"),
+        ("air_tx_util",       "StrDwMetricAirTxUtil"),
+        ("temperature",       "StrDwMetricTemperature"),
+        ("humidity",          "StrDwMetricHumidity"),
+        ("pressure",          "StrDwMetricPressure"),
+        ("radiation",         "StrDwMetricRadiation"),
+        ("lightning_1h",      "StrDwMetricLightning1h"),
+        ("lightning_km",      "StrDwMetricLightningKm"),
+        ("soil_moisture",     "StrDwMetricSoilMoisture"),
+        ("soil_ph",           "StrDwMetricSoilPh"),
+        ("packet_count",      "StrDwMetricPacketCount"),
         ("noise_floor",       "Noise Floor (dBm)"),
-        ("rx_pph",            "RX-Rate (Pakete/h)"),
-        ("tx_pph",            "TX-Rate (Pakete/h)"),
-        ("rx_bad_pph",        "RX fehlerhaft (Pakete/h)"),
-        ("rx_dupe_pph",       "RX Duplikate (Pakete/h)"),
-        ("tx_relay_pph",      "TX Relay (Pakete/h)"),
-        ("rx_bad",            "RX fehlerhaft (gesamt)"),
-        ("rx_dupe",           "RX Duplikate (gesamt)"),
-        ("tx_relay",          "TX Relay (gesamt)"),
-        ("tx_relay_canceled", "TX Relay abgebrochen (gesamt)"),
-        ("tx_dropped",        "TX verworfen (gesamt)"),
-        ("funk_echo",         "📡 Funk-Echo (Anfragen an uns/h)"),
+        ("rx_pph",            "StrDwMetricRxPph"),
+        ("tx_pph",            "StrDwMetricTxPph"),
+        ("rx_bad_pph",        "StrDwMetricRxBadPph"),
+        ("rx_dupe_pph",       "StrDwMetricRxDupePph"),
+        ("tx_relay_pph",      "StrDwMetricTxRelayPph"),
+        ("rx_bad",            "StrDwMetricRxBad"),
+        ("rx_dupe",           "StrDwMetricRxDupe"),
+        ("tx_relay",          "StrDwMetricTxRelay"),
+        ("tx_relay_canceled", "StrDwMetricTxRelayCanceled"),
+        ("tx_dropped",        "StrDwMetricTxDropped"),
+        ("funk_echo",         "StrDwMetricFunkEcho"),
     };
+
+    private static string MetricLabel(string label) => label.StartsWith("Str", StringComparison.Ordinal) ? Loc(label) : label;
 
     private static readonly (string key, string labelKey, bool multiNode)[] WidgetTypes =
     {
@@ -127,7 +131,7 @@ public class AddWidgetDialog : Window
         _metricSection.Children.Add(MakeLabel(Loc("StrAddWidgetMetric"), fgSubColor));
         _metricCombo = new ComboBox { Margin = new Thickness(0, 0, 0, 12) };
         foreach (var (key, label) in Metrics)
-            _metricCombo.Items.Add(new ComboBoxItem { Tag = key, Content = label });
+            _metricCombo.Items.Add(new ComboBoxItem { Tag = key, Content = MetricLabel(label) });
         // Every stored sensor metric without a hand-written entry above — wind, rain, light, the remaining
         // soil/water values, air quality, power channels, health and host metrics — labelled from the same
         // resources as the map overlay. A metric added to the registry is chartable without touching this list.

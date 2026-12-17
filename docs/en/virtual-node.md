@@ -25,4 +25,5 @@
 * *Connected but no data* → the client itself is not connected to the node right now; the order is client ↔ node, then phone ↔ client
 * *Admin changes from the app don't apply* → "Block admin commands from clients" is active (a locked [kiosk mode](kiosk.md) blocks them additionally)
 
-<!-- SCREENSHOT REQUEST: Tools tab with Virtual Node active + a connected client IP -->
+The section in the Tools tab with the Virtual Node running and one client connected:
+<img alt="Meshhessen Client – Tools tab: Virtual Node active on port 4404, status running, one connected client with its address" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/tools-virtual-node-connected.png" />

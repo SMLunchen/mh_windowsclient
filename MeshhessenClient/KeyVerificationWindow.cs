@@ -137,7 +137,7 @@ public class KeyVerificationWindow : Window
             {
                 // The cancel path is valid at any point; without it the device stays busy for a minute.
                 try { await _svc.FinishKeyVerificationAsync(_nonce, accept: false); }
-                catch (Exception ex) { Logger.WriteLine($"[KeyVerify] cancel failed: {ex.Message}"); }
+                catch (Exception ex) { Logger.Error($"[KeyVerify] cancel failed: {ex.Message}"); }
             }
         };
         Render();

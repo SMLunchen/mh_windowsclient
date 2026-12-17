@@ -161,7 +161,7 @@ public static class VectorPackageDownloaderService
 
         if (!response.IsSuccessStatusCode)
         {
-            Logger.WriteLine($"[VectorDl] HTTP {(int)response.StatusCode} for {url}");
+            Logger.Warn($"[VectorDl] HTTP {(int)response.StatusCode} for {url}");
             return FetchResult.Error;
         }
 

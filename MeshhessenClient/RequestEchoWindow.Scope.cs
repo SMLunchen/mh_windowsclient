@@ -243,7 +243,7 @@ public partial class RequestEchoWindow
     {
         if (_scopeRaw is not { } raw) return;
         try { _scopeMap.Source = MapToPhosphor(raw.Px, raw.W, raw.H, raw.Cx, raw.Cy, raw.R, _scopeBrightness); }
-        catch (Exception ex) { Services.Logger.WriteLine($"[Scope] map remap failed: {ex.Message}"); }
+        catch (Exception ex) { Services.Logger.Error($"[Scope] map remap failed: {ex.Message}"); }
     }
 
     private void RaiseScopeSettings() =>
@@ -263,7 +263,7 @@ public partial class RequestEchoWindow
         if (_scope == null || !_scopeShowRouters || _routerNodes == null) return;
         IReadOnlyList<(uint Id, string Role, double Lat, double Lon)> routers;
         try { routers = _routerNodes(); }
-        catch (Exception ex) { Services.Logger.WriteLine($"[Scope] router list failed: {ex.Message}"); return; }
+        catch (Exception ex) { Services.Logger.Error($"[Scope] router list failed: {ex.Message}"); return; }
 
         var stroke = new SolidColorBrush(PhosMid);
         var fill   = new SolidColorBrush(Color.FromArgb(70, PhosMid.R, PhosMid.G, PhosMid.B));
@@ -377,7 +377,7 @@ public partial class RequestEchoWindow
         _scopeMapCts = cts;
 
         ITileSource? source = null;
-        try { source = _tileSource?.Invoke(); } catch (Exception ex) { Services.Logger.WriteLine($"[Scope] tile source: {ex.Message}"); }
+        try { source = _tileSource?.Invoke(); } catch (Exception ex) { Services.Logger.Error($"[Scope] tile source: {ex.Message}"); }
         if (source == null)
         {
             _scopeMap.Source = null;
@@ -425,7 +425,7 @@ public partial class RequestEchoWindow
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"[Scope] map render failed: {ex.Message}");
+            Services.Logger.Error($"[Scope] map render failed: {ex.Message}");
             _scopeMap.Source = null;
         }
     }

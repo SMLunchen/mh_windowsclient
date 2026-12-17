@@ -25,4 +25,5 @@
 * *Verbindung steht, aber keine Daten* → der Client selbst ist gerade nicht mit dem Node verbunden; die Reihenfolge ist Client ↔ Node, dann Handy ↔ Client
 * *Admin-Änderungen aus der App wirken nicht* → „Admin-Befehle von Clients blockieren“ ist aktiv (auch der gesperrte [Kiosk-Modus](kiosk.md) blockiert sie zusätzlich)
 
-<!-- SCREENSHOT-WUNSCH: Tools-Tab mit aktivem Virtual Node + verbundener Client-IP -->
+Der Abschnitt im Tools-Tab mit laufendem Virtual Node und einem verbundenen Client:
+<img alt="Meshhessen Client – Tools-Tab: Virtual Node aktiv auf Port 4404, Status läuft, ein verbundener Client mit Adresse" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/tools-virtual-node-connected.png" />

@@ -49,9 +49,9 @@ public partial class FirmwareUpdateWindow : Window
     private string _hwModelName = "";
     private ConnectionType? _connType;
     private ulong? _bleAddress;
-    /// <summary>The device's own BLE address from DeviceMetadata.ble_address (FW 2.8.4), known on any transport.</summary>
+    /// <summary>The device's own BLE address from DeviceMetadata.ble_address (FW 2.8.3 and newer), known on any transport.</summary>
     private ulong? _reportedBleAddress;
-    /// <summary>DeviceMetadata.bootloader_version as reported (nRF52, FW 2.8.4); 0 = not reported.</summary>
+    /// <summary>DeviceMetadata.bootloader_version as reported (nRF52, FW 2.8.3 and newer); 0 = not reported.</summary>
     private uint _bootloaderPacked;
     private string? _tcpHost;
     private bool _connected;
@@ -222,7 +222,7 @@ public partial class FirmwareUpdateWindow : Window
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"[FW] Catalog load crashed: {ex.Message}");
+            Services.Logger.Error($"[FW] Catalog load crashed: {ex.Message}");
             _catalog = _catalogSvc.LoadFromCache(ex.Message);
         }
         RefreshCatalogBtn.IsEnabled = true;
@@ -423,7 +423,7 @@ public partial class FirmwareUpdateWindow : Window
         catch (Exception ex)
         {
             TargetLineText.Text = Loc("StrFwTargetUnknown");
-            Services.Logger.WriteLine($"[FW] Target check failed: {ex.Message}");
+            Services.Logger.Error($"[FW] Target check failed: {ex.Message}");
         }
     }
 
@@ -489,7 +489,7 @@ public partial class FirmwareUpdateWindow : Window
             Directory.CreateDirectory(_catalogSvc.CacheDir);
             Process.Start(new ProcessStartInfo("explorer.exe", _catalogSvc.CacheDir) { UseShellExecute = true });
         }
-        catch (Exception ex) { Services.Logger.WriteLine($"[FW] Open cache dir failed: {ex.Message}"); }
+        catch (Exception ex) { Services.Logger.Error($"[FW] Open cache dir failed: {ex.Message}"); }
     }
 
     // ── Step 4: pre-flight ─────────────────────────────────────────────────
@@ -539,7 +539,7 @@ public partial class FirmwareUpdateWindow : Window
             }
             catch (Exception ex)
             {
-                Services.Logger.WriteLine($"[FW] Download failed: {ex.Message}");
+                Services.Logger.Error($"[FW] Download failed: {ex.Message}");
                 _artifact = null;
             }
             PreflightProgress.Visibility = Visibility.Collapsed;
@@ -684,14 +684,14 @@ public partial class FirmwareUpdateWindow : Window
         }
         catch (FirmwareUpdateException ex)
         {
-            Services.Logger.WriteLine($"[FW] Update failed: {ex.Key} {ex.InnerException?.Message}");
+            Services.Logger.Error($"[FW] Update failed: {ex.Key} {ex.InnerException?.Message}");
             var text = Loc(ex.Key, ex.Args);
             Log("✗ " + text);
             ShowDone(Loc("StrFwDoneFail", text), backupPath);
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"[FW] Update crashed: {ex}");
+            Services.Logger.Error($"[FW] Update crashed: {ex}");
             Log("✗ " + ex.Message);
             ShowDone(Loc("StrFwDoneFail", ex.Message), backupPath);
         }
@@ -885,6 +885,6 @@ public partial class FirmwareUpdateWindow : Window
     private static void OpenUrl(string url)
     {
         try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
-        catch (Exception ex) { Services.Logger.WriteLine($"[FW] Open URL failed: {ex.Message}"); }
+        catch (Exception ex) { Services.Logger.Error($"[FW] Open URL failed: {ex.Message}"); }
     }
 }

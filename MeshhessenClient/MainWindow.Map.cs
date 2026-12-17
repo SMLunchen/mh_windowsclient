@@ -84,6 +84,13 @@ public partial class MainWindow
             MapLayersBtn.Visibility = Visibility.Collapsed;
             PlaceMapLegendsForRenderMode();
 
+            // A reload (other map source, other mode) builds a new Mapsui map, and a new map starts at its
+            // home position. Without this the view jumped to the whole world when the map style was changed.
+            (double X, double Y, double Resolution)? keepView = null;
+            if (_map?.Navigator.Viewport is { } old && old.Width > 0 && old.Resolution > 0
+                && !double.IsNaN(old.CenterX) && !double.IsNaN(old.CenterY))
+                keepView = (old.CenterX, old.CenterY, old.Resolution);
+
             _map = new Mapsui.Map();
 
             var tileDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "maptiles");
@@ -114,6 +121,12 @@ public partial class MainWindow
             _map.Layers.Add(_envLayer);
 
             MapControl.Map = _map;
+            // This method runs again on every reload: take the handlers off first, or each reload adds
+            // another copy and one right-click opens the context menu several times.
+            MapControl.MouseRightButtonUp -= MapControl_RightClick;
+            MapControl.PreviewMouseLeftButtonDown -= MapControl_LeftClick_Preview;
+            MapControl.MouseMove -= MapControl_MouseMoveSegmentHover;
+            MapControl.MouseMove -= MapControl_EnvHover;
             MapControl.MouseRightButtonUp += MapControl_RightClick;
             // PreviewMouseLeftButtonDown fires before Mapsui starts pan tracking.
             // Mark handled on segment hit ? Mapsui never starts pan, map stays put.
@@ -123,10 +136,24 @@ public partial class MainWindow
             // MouseMove: show env value box for the hovered node (box mode "hover")
             MapControl.MouseMove += MapControl_EnvHover;
 
-            // Karte auf eigenen Standort zentrieren
-            var center = SphericalMercator.FromLonLat(OwnLon, OwnLat);
-            // Resolution ~611 entspricht Zoom-Level 8 in Web-Mercator
-            _map.Home = n => n.CenterOnAndZoomTo(new MPoint(center.x, center.y), 611.0);
+            if (keepView is { } view)
+            {
+                var viewCenter = new MPoint(view.X, view.Y);
+                _map.Home = n => n.CenterOnAndZoomTo(viewCenter, view.Resolution);
+                // The control does not apply Home to a map it gets while it is already on screen.
+                var reloaded = _map;
+                Dispatcher.BeginInvoke(() =>
+                {
+                    if (ReferenceEquals(reloaded, _map)) reloaded.Navigator.CenterOnAndZoomTo(viewCenter, view.Resolution);
+                }, System.Windows.Threading.DispatcherPriority.Loaded);
+            }
+            else
+            {
+                // Karte auf eigenen Standort zentrieren
+                var center = SphericalMercator.FromLonLat(OwnLon, OwnLat);
+                // Resolution ~611 entspricht Zoom-Level 8 in Web-Mercator
+                _map.Home = n => n.CenterOnAndZoomTo(new MPoint(center.x, center.y), 611.0);
+            }
 
             UpdateMyPositionPin();
 
@@ -149,7 +176,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"ERROR initializing map: {ex.Message}");
+            Services.Logger.Error($"ERROR initializing map: {ex.Message}");
         }
     }
 
@@ -296,12 +323,12 @@ public partial class MainWindow
         }
         catch (Microsoft.Web.WebView2.Core.WebView2RuntimeNotFoundException)
         {
-            Services.Logger.WriteLine("WebView2 runtime not found - falling back to raster map");
+            Services.Logger.Warn("WebView2 runtime not found - falling back to raster map");
             FallbackToRasterMap(showMessage: true);
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"ERROR initializing vector map: {ex.Message}");
+            Services.Logger.Error($"ERROR initializing vector map: {ex.Message}");
             FallbackToRasterMap(showMessage: false);
         }
     }
@@ -325,7 +352,7 @@ public partial class MainWindow
     {
         if (!e.IsSuccess)
         {
-            Services.Logger.WriteLine($"[VectorMap] Navigation failed: {e.WebErrorStatus}");
+            Services.Logger.Error($"[VectorMap] Navigation failed: {e.WebErrorStatus}");
             return;
         }
         _vectorMapReady = true;
@@ -356,7 +383,7 @@ public partial class MainWindow
             {
                 var probe = await VectorMapView.CoreWebView2.ExecuteScriptAsync(
                     "(typeof setEnvSurface)+'/'+(typeof setEnvBoxes)");
-                Services.Logger.WriteLine($"[Env] js functions present: {probe}");
+                Services.Logger.Debug($"[Env] js functions present: {probe}");
             }
             catch { }
 
@@ -369,7 +396,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"[VectorMap] init script error: {ex.Message}");
+            Services.Logger.Error($"[VectorMap] init script error: {ex.Message}");
         }
     }
 
@@ -380,13 +407,13 @@ public partial class MainWindow
         {
             var ci = System.Globalization.CultureInfo.InvariantCulture;
             var label = JsonSerializer.Serialize(
-                string.IsNullOrEmpty(_activeStationName) ? "Ich" : _activeStationName);
+                string.IsNullOrEmpty(_activeStationName) ? Loc("StrMapOwnMarker") : _activeStationName);
             await VectorMapView.CoreWebView2.ExecuteScriptAsync(
                 $"setMyPosition({OwnLon.ToString(ci)}, {OwnLat.ToString(ci)}, {label})");
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"[VectorMap] setMyPosition error: {ex.Message}");
+            Services.Logger.Error($"[VectorMap] setMyPosition error: {ex.Message}");
         }
     }
 
@@ -404,7 +431,7 @@ public partial class MainWindow
 
         _currentSettings = _currentSettings with { MapOverlays = csv };
         Services.SettingsService.Save(_currentSettings);
-        Services.Logger.WriteLine($"Map overlays changed: [{csv}]");
+        Services.Logger.Info($"Map overlays changed: [{csv}]");
         PushOverlaysToVectorMap();
         SyncOverlayCheckboxes();
     }
@@ -452,7 +479,7 @@ public partial class MainWindow
         if (on == _currentSettings.Terrain3D) return;
         _currentSettings = _currentSettings with { Terrain3D = on };
         Services.SettingsService.Save(_currentSettings);
-        Services.Logger.WriteLine($"[VectorMap] 3D terrain {(on ? "enabled" : "disabled")}");
+        Services.Logger.Info($"[VectorMap] 3D terrain {(on ? "enabled" : "disabled")}");
         PushTerrainToVectorMap();
     }
 
@@ -471,7 +498,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"[VectorMap] setTerrainMode error: {ex.Message}");
+            Services.Logger.Error($"[VectorMap] setTerrainMode error: {ex.Message}");
         }
     }
 
@@ -558,7 +585,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"[VectorMap] setOverlay error: {ex.Message}");
+            Services.Logger.Error($"[VectorMap] setOverlay error: {ex.Message}");
         }
     }
 
@@ -576,7 +603,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"[VectorMap] Request handler error: {ex.Message}");
+            Services.Logger.Error($"[VectorMap] Request handler error: {ex.Message}");
         }
     }
 
@@ -593,7 +620,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"[VectorMap] Serve error {e.Request.Uri}: {ex.Message}");
+            Services.Logger.Error($"[VectorMap] Serve error {e.Request.Uri}: {ex.Message}");
             try
             {
                 e.Response = VectorMapView.CoreWebView2.Environment.CreateWebResourceResponse(
@@ -618,25 +645,25 @@ public partial class MainWindow
             switch (type)
             {
                 case "ready":
-                    Services.Logger.WriteLine("[VectorMap] Style loaded");
+                    Services.Logger.Info("[VectorMap] Style loaded");
                     MapStatusText.Text = "";
                     break;
 
                 case "maperror":
                     var msg = root.TryGetProperty("message", out var m) ? m.GetString() : "unknown";
-                    Services.Logger.WriteLine($"[VectorMap] Map error: {msg}");
+                    Services.Logger.Error($"[VectorMap] Map error: {msg}");
                     break;
 
                 case "envheat":
                 {
                     int pts = root.TryGetProperty("points", out var pEl) && pEl.TryGetInt32(out var pv) ? pv : -1;
                     bool added = root.TryGetProperty("added", out var aEl) && aEl.ValueKind == JsonValueKind.True;
-                    Services.Logger.WriteLine($"[Env] heatmap layer applied: points={pts} added={added}");
+                    Services.Logger.Debug($"[Env] heatmap layer applied: points={pts} added={added}");
                     break;
                 }
 
                 case "enverror":
-                    Services.Logger.WriteLine($"[Env] JS error ({(root.TryGetProperty("where", out var wEl) ? wEl.GetString() : "?")}): " +
+                    Services.Logger.Error($"[Env] JS error ({(root.TryGetProperty("where", out var wEl) ? wEl.GetString() : "?")}): " +
                                               $"{(root.TryGetProperty("msg", out var meEl) ? meEl.GetString() : "?")}");
                     break;
 
@@ -694,7 +721,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"[VectorMap] WebMessage error: {ex.Message}");
+            Services.Logger.Error($"[VectorMap] WebMessage error: {ex.Message}");
         }
     }
 
@@ -714,7 +741,7 @@ public partial class MainWindow
     {
         if (!_vectorMapReady) return;
         try { await VectorMapView.CoreWebView2.ExecuteScriptAsync(script); }
-        catch (Exception ex) { Services.Logger.WriteLine($"[VectorMap] script error: {ex.Message}"); }
+        catch (Exception ex) { Services.Logger.Error($"[VectorMap] script error: {ex.Message}"); }
     }
 
     /// <summary>
@@ -781,6 +808,8 @@ public partial class MainWindow
     private void OpenMapWindow(bool activate = true)
     {
         if (MapTabRoot == null || TabItemMap == null) return;
+        // The map tree changes windows: no tooltip may stay open across that (ToolTipGuard).
+        Services.ToolTipGuard.DismissOpenToolTips();
         try { MapLayersPopup.IsOpen = false; } catch { }
         try { MapLegendPopup.IsOpen = false; } catch { }
         try { EnvPopup.IsOpen = false; } catch { }
@@ -861,13 +890,16 @@ public partial class MainWindow
             RememberMapPlacement(win);
             if (!ReferenceEquals(win.Content, MapTabRoot))
                 return;
+            // An open tooltip of a map control would keep pointing at this window after it is gone and
+            // throw on every mouse move (ToolTipGuard). Close it before the tree moves back.
+            Services.ToolTipGuard.DismissOpenToolTips();
             win.Content = null;
             TabItemMap.Content = MapTabRoot;
             Dispatcher.BeginInvoke(NudgeMapAfterReparent, System.Windows.Threading.DispatcherPriority.Loaded);
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"Map window return failed: {ex.Message}");
+            Services.Logger.Error($"Map window return failed: {ex.Message}");
             if (MapTabRoot.Parent == null)
                 TabItemMap.Content = MapTabRoot;
         }
@@ -882,7 +914,7 @@ public partial class MainWindow
         if (_currentSettings.MapWindowOpen) return;
         _currentSettings = _currentSettings with { MapWindowOpen = true };
         try { SettingsService.Save(_currentSettings); }
-        catch (Exception ex) { Services.Logger.WriteLine($"Window placement save failed: {ex.Message}"); }
+        catch (Exception ex) { Services.Logger.Error($"Window placement save failed: {ex.Message}"); }
     }
 
     private void RememberMapPlacement(Window window) =>
@@ -1100,8 +1132,8 @@ public partial class MainWindow
         PushMyPositionToVectorMap();
         _myPosFeatures.Clear();
         var pos = SphericalMercator.FromLonLat(OwnLon, OwnLat);
-        var label = string.IsNullOrEmpty(_activeStationName) ? "Ich" : _activeStationName;
-        Services.Logger.WriteLine($"UpdateMyPositionPin: label='{label}' lat={OwnLat:F6}, lon={OwnLon:F6}");
+        var label = string.IsNullOrEmpty(_activeStationName) ? Loc("StrMapOwnMarker") : _activeStationName;
+        Services.Logger.Debug($"UpdateMyPositionPin: label='{label}' lat={OwnLat:F6}, lon={OwnLon:F6}");
         var feature = new PointFeature(new MPoint(pos.x, pos.y));
         feature.Styles.Add(new SymbolStyle
         {
@@ -1129,10 +1161,10 @@ public partial class MainWindow
     {
         if (!node.Latitude.HasValue || !node.Longitude.HasValue)
         {
-            Services.Logger.WriteLine($"UpdateNodePin: {node.Id} ({node.ShortName}) – kein GPS, wird übersprungen");
+            Services.Logger.Debug($"UpdateNodePin: {node.Id} ({node.ShortName}) – kein GPS, wird übersprungen");
             return;
         }
-        Services.Logger.WriteLine($"UpdateNodePin: {node.Id} ({node.ShortName}) lat={node.Latitude:F6}, lon={node.Longitude:F6}");
+        Services.Logger.Debug($"UpdateNodePin: {node.Id} ({node.ShortName}) lat={node.Latitude:F6}, lon={node.Longitude:F6}");
 
         var pos = SphericalMercator.FromLonLat(node.Longitude.Value, node.Latitude.Value);
         var mPoint = new MPoint(pos.x, pos.y);
@@ -1243,7 +1275,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"ERROR map right-click: {ex.Message}");
+            Services.Logger.Error($"ERROR map right-click: {ex.Message}");
         }
     }
 
@@ -1385,6 +1417,7 @@ public partial class MainWindow
                     reqMenu.Items.Add(reqItem);
                 }
                 menu.Items.Add(reqMenu);
+                menu.Items.Add(BuildRequestInfoChannelMenu("map"));
             }
             else if (hitWaypoint != null)
             {
@@ -1424,7 +1457,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"ERROR map context menu: {ex.Message}");
+            Services.Logger.Error($"ERROR map context menu: {ex.Message}");
         }
     }
 
@@ -1457,7 +1490,7 @@ public partial class MainWindow
                 ShowTracerouteSegmentPopup(hitSeg);
             }
         }
-        catch (Exception ex) { Services.Logger.WriteLine($"ERROR map preview click: {ex.Message}"); }
+        catch (Exception ex) { Services.Logger.Error($"ERROR map preview click: {ex.Message}"); }
     }
 
     // MouseMove: change cursor and show status info when hovering near a segment
@@ -1553,7 +1586,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"ERROR map left-click: {ex.Message}");
+            Services.Logger.Error($"ERROR map left-click: {ex.Message}");
         }
     }
 
@@ -1609,7 +1642,7 @@ public partial class MainWindow
         _currentSettings = _currentSettings with { MyLatitude = lat, MyLongitude = lon };
         SettingsService.Save(_currentSettings);
         RefreshOwnPositionDependents(force: true);
-        Services.Logger.WriteLine($"Eigener Standort gesetzt: {lat:F6}, {lon:F6}");
+        Services.Logger.Info($"Eigener Standort gesetzt: {lat:F6}, {lon:F6}");
     }
 
     private void OpenDmToNode(NodeInfo node)
@@ -1718,7 +1751,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"Own position refresh failed: {ex.Message}");
+            Services.Logger.Error($"Own position refresh failed: {ex.Message}");
         }
     }
 
@@ -1820,7 +1853,7 @@ public partial class MainWindow
         // Settings aktualisieren
         _currentSettings = _currentSettings with { MapSource = newSource };
         Services.SettingsService.Save(_currentSettings);
-        Services.Logger.WriteLine($"Map source changed to: {newSource}");
+        Services.Logger.Info($"Map source changed to: {newSource}");
 
         // Karte neu laden mit neuer Quelle
         InitializeMap();
@@ -1871,7 +1904,7 @@ public partial class MainWindow
 
         _currentSettings = _currentSettings with { MapMode = mode, MapSource = newSource };
         Services.SettingsService.Save(_currentSettings);
-        Services.Logger.WriteLine($"Map mode changed to: {mode}");
+        Services.Logger.Info($"Map mode changed to: {mode}");
 
         ApplyMapModeUi(mode);
         InitializeMap();
@@ -1911,7 +1944,7 @@ public partial class MainWindow
 
         _currentSettings = _currentSettings with { MapRenderMode = mode };
         Services.SettingsService.Save(_currentSettings);
-        Services.Logger.WriteLine($"Map render mode changed to: {mode}");
+        Services.Logger.Info($"Map render mode changed to: {mode}");
 
         ApplyMapModeUi(_currentSettings.MapMode);
         InitializeMap();

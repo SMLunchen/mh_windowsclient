@@ -12,6 +12,9 @@
 | **OSM Dark Mode** | Dieselbe Karte in dunkler Darstellung | Nachtbetrieb, Funkraum/Wandmonitor, passend zum Dark Mode des Clients |
 | **OpenTopoMap** | Topografische Karte mit Höhenlinien und Geländeschattierung | Standort- und Reichweitenplanung: Gelände zwischen den Nodes auf einen Blick |
 
+Derselbe Ausschnitt in den drei Stilen: oben in der Übersicht, unten nah herangezoomt mit Bebauung, Wald und Feld. Beim Umschalten in den Einstellungen bleibt der Kartenausschnitt stehen:
+<img alt="Meshhessen Client – Kartenstile im Vergleich in zwei Zoomstufen: OpenStreetMap Standard, OpenTopoMap und OpenStreetMap Dark, jeweils Übersicht und Nahansicht mit Ortsrand, Wald und Feldern" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/map-style-comparison.png" />
+
 Alle drei Stile gibt es auf der Raster- wie auf der Vektorkarte. Die **Vektorkarte** (MapLibre GL) rendert sie gestochen scharf und bringt zusätzlich die zuschaltbaren Fach-Layer und das 3D-Gelände mit:
 * **Vektorkarten** (umschaltbar in den Einstellungen, Raster bleibt Standard):
   * Gestochen scharf in jeder Zoomstufe (MapLibre GL), deutlich kleinere Offline-Daten, Kartenstil-Updates ohne Client-Update
@@ -69,6 +72,9 @@ Die Vektorkarte (MapLibre GL) – gestochen scharf in jeder Zoomstufe, mit Node-
 ## Auf der Karte
 
 * **Karte im eigenen Fenster** – Rechtsklick auf den Reiter „Karte“ → „Eigenes Fenster“. Die Karte zieht mit Werkzeugleiste, Ebenen und Markierungen in ein eigenes Fenster um, praktisch für einen zweiten Bildschirm. Im Reiter steht dann „Zurückholen“; Schließen des Fensters legt die Karte ebenfalls zurück. Position und Größe werden gemerkt
+
+<img alt="Meshhessen Client – Karte in einem eigenen Fenster mit Werkzeugleiste, Node-Positionen und Legende" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/map-own-window.png" />
+
 * **Eigener Standort** – Rechtsklick in die Karte → „Eigenen Standort hier setzen“. Unter Einstellungen → Karte lässt sich stattdessen wählen: **„Standort des verbundenen Nodes als eigenen Standort verwenden“**. Dann richten sich Pin, Entfernungen, Richtungen und Tag/Nacht nach der Position, die der verbundene Node meldet (GPS oder feste Position). Meldet er keine, gilt weiter der im Client gesetzte Standort
 * **Node-Positionen** als farbige Pins; Rechtsklick auf Node → Node-Info, DM senden, Farbe setzen, Notiz bearbeiten, anpinnen, Traceroute starten, Telemetrie/Positionsverlauf öffnen, Informationen anfordern
 * **Node-Pfade** – GPS-Positionsverläufe aufzeichnen und anzeigen

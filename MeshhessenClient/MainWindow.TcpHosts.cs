@@ -120,7 +120,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[mDNS] search failed: {ex.Message}");
+            Logger.Error($"[mDNS] search failed: {ex.Message}");
             UpdateStatusBar(Loc("StrTcpDiscoverNone"));
         }
         finally

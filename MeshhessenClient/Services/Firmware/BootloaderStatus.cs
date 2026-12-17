@@ -5,7 +5,7 @@ namespace MeshhessenClient.Services.Firmware;
 
 /// <summary>
 /// The nRF52 bootloader a running device reports in <c>DeviceMetadata.bootloader_version</c> (firmware
-/// 2.8.4), set against the latest Meshtastic nRF52 Bootloader release. Rules follow meshtastic/design#172:
+/// 2.8.3 and newer), set against the latest Meshtastic nRF52 Bootloader release. Rules follow meshtastic/design#172:
 /// the field is informative only and never gates an update.
 /// </summary>
 /// <param name="Installed">Decoded version; for <see cref="OlderThanFirstNumbered"/> it is the shared 0.9.2.</param>

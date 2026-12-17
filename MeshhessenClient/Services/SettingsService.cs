@@ -34,8 +34,10 @@ public record AppSettings
     public string OSMDarkTileUrl { get; init; } = "https://tile.meshhessenclient.de/dark/{z}/{x}/{y}.png";
     public Dictionary<uint, string> NodeColors { get; init; } = new();   // NodeId -> Color (hex)
     public Dictionary<uint, string> NodeNotes { get; init; } = new();    // NodeId -> Note text
+    public bool LogVerbose { get; init; } = false;             // Debug: write detail lines (per packet, node, step) at once
     public bool DebugMessages { get; init; } = false;
     public bool DebugSerial { get; init; } = false;
+    public bool DebugLogSecrets { get; init; } = false;        // Debug: write admin messages in full (keys, passwords) to the log
     public bool DebugDevice { get; init; } = false;
     public bool DebugBluetooth { get; init; } = false;
     public bool DebugBleNodeLog { get; init; } = false;        // Debug: mirror the node's own log via the BLE LOGRADIO characteristic
@@ -278,8 +280,10 @@ public static class SettingsService
                 OSMDarkTileUrl = osmDarkUrl,
                 NodeColors = nodeColors,
                 NodeNotes = nodeNotes,
+                LogVerbose = values.TryGetValue("LogVerbose", out var lvb) && bool.TryParse(lvb, out var lvbBool) && lvbBool,
                 DebugMessages = values.TryGetValue("DebugMessages", out var dbg) && bool.TryParse(dbg, out var dbgBool) && dbgBool,
                 DebugSerial = values.TryGetValue("DebugSerial", out var dbs) && bool.TryParse(dbs, out var dbsBool) && dbsBool,
+                DebugLogSecrets = values.TryGetValue("DebugLogSecrets", out var dls) && bool.TryParse(dls, out var dlsBool) && dlsBool,
                 DebugDevice = values.TryGetValue("DebugDevice", out var dbd) && bool.TryParse(dbd, out var dbdBool) && dbdBool,
                 DebugBluetooth = values.TryGetValue("DebugBluetooth", out var dbb) && bool.TryParse(dbb, out var dbbBool) && dbbBool,
                 DebugBleNodeLog = values.TryGetValue("DebugBleNodeLog", out var dbn) && bool.TryParse(dbn, out var dbnBool) && dbnBool,
@@ -362,7 +366,7 @@ public static class SettingsService
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"ERROR loading settings: {ex.Message}");
+            Logger.Error($"ERROR loading settings: {ex.Message}");
             return defaults;
         }
     }
@@ -415,8 +419,10 @@ public static class SettingsService
                 $"OSMTileUrl={settings.OSMTileUrl}",
                 $"OSMTopoTileUrl={settings.OSMTopoTileUrl}",
                 $"OSMDarkTileUrl={settings.OSMDarkTileUrl}",
+                $"LogVerbose={settings.LogVerbose}",
                 $"DebugMessages={settings.DebugMessages}",
                 $"DebugSerial={settings.DebugSerial}",
+                $"DebugLogSecrets={settings.DebugLogSecrets}",
                 $"DebugDevice={settings.DebugDevice}",
                 $"DebugBluetooth={settings.DebugBluetooth}",
                 $"DebugBleNodeLog={settings.DebugBleNodeLog}",
@@ -529,11 +535,11 @@ public static class SettingsService
                 lines.Add($"NodeStationName_{kvp.Key:X8}={kvp.Value}");
 
             File.WriteAllLines(IniFilePath, lines);
-            Logger.WriteLine($"Settings saved to {IniFilePath}");
+            Logger.Info($"Settings saved to {IniFilePath}");
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"ERROR saving settings: {ex.Message}");
+            Logger.Error($"ERROR saving settings: {ex.Message}");
         }
     }
 }

@@ -59,7 +59,7 @@ public static class MeshtasticdService
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[MeshStick] service query failed: {ex.Message}");
+            Logger.Error($"[MeshStick] service query failed: {ex.Message}");
             return DaemonServiceState.Unknown;
         }
     }
@@ -85,7 +85,7 @@ public static class MeshtasticdService
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[MeshStick] --version failed: {ex.Message}");
+            Logger.Error($"[MeshStick] --version failed: {ex.Message}");
             return null;
         }
     }
@@ -129,18 +129,18 @@ public static class MeshtasticdService
     {
         if (await IsApiReachableAsync(port)) return true;
         var state = QueryState();
-        Logger.WriteLine($"[MeshStick] API port {port} closed, service state {state}");
+        Logger.Info($"[MeshStick] API port {port} closed, service state {state}");
         if (state == DaemonServiceState.Stopped)
         {
             try
             {
                 using var sc = new ServiceController(ServiceName);
                 sc.Start();
-                Logger.WriteLine("[MeshStick] service start requested");
+                Logger.Info("[MeshStick] service start requested");
             }
             catch (Exception ex)
             {
-                Logger.WriteLine($"[MeshStick] could not start the service: {ex.Message}");
+                Logger.Error($"[MeshStick] could not start the service: {ex.Message}");
                 return false;
             }
         }
@@ -254,7 +254,7 @@ public static class MeshtasticdService
         await p.WaitForExitAsync(ct);
         if (p.ExitCode != 0)
         {
-            Logger.WriteLine($"[MeshStick] msiexec /a failed with {p.ExitCode}");
+            Logger.Error($"[MeshStick] msiexec /a failed with {p.ExitCode}");
             return null;
         }
         return Directory.EnumerateFiles(ExtractDir, "meshtasticd.exe", SearchOption.AllDirectories).FirstOrDefault();
@@ -306,12 +306,12 @@ public static class MeshtasticdService
         await File.WriteAllTextAsync(script, BuildSetupScript(msiPath, stagedConfig, stagedDllPath, SetupLogPath), new UTF8Encoding(true), ct);
         try { if (File.Exists(SetupLogPath)) File.Delete(SetupLogPath); } catch { }
 
-        Logger.WriteLine($"[MeshStick] running elevated setup (msi={(msiPath != null ? Path.GetFileName(msiPath) : "none")}, port={apiPort})");
+        Logger.Info($"[MeshStick] running elevated setup (msi={(msiPath != null ? Path.GetFileName(msiPath) : "none")}, port={apiPort})");
         var (res, code) = await ElevatedProcess.RunAsync("powershell.exe",
             $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{script}\"", hidden: true, ct);
         string log = "";
         try { if (File.Exists(SetupLogPath)) log = await File.ReadAllTextAsync(SetupLogPath, ct); } catch { }
-        Logger.WriteLine($"[MeshStick] setup finished: {res}, exit {code}");
+        Logger.Info($"[MeshStick] setup finished: {res}, exit {code}");
         return (res, code, log);
     }
 }

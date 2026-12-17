@@ -23,6 +23,9 @@ Der Assistent im **Tools-Tab** („🔌 MeshStick einrichten …") führt von �
 | **5 · LoRa-Einstellungen** | Region, Modem-Preset, Hop-Limit, Sendeleistung – oder mit einem Klick das **Meshhessen-Profil** (EU868, ShortSlow, Hop 7, MQTT-Freigabe, Kanal „Mesh Hessen"), identisch mit dem Meshhessen-Button im Kanäle-Tab. Nach dem Speichern startet der Node neu, der Client verbindet sich automatisch wieder und liest die Werte zur Kontrolle zurück. |
 | **6 · Fertig** | Zusammenfassung und Ordner-Link. Ab jetzt: PC an → Dienst läuft → Client verbinden. |
 
+Schritt 1 des Assistenten prüft Internet, Stick und Treiber:
+<img alt="Meshhessen Client – MeshStick-Assistent Schritt 1: Voraussetzungen, USB-Stick und CH341PAR-Treiber" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/meshstick-assistant-step1.png" />
+
 ## Was der Assistent am System ändert
 
 * **Treiber:** WCH CH341PAR, installiert per `pnputil /add-driver CH341WDM.INF /install` (Geräteklasse „WCH", Dienst `CH341_A64`). Das INF legt `CH341DLLA64.DLL` nach `System32` und `CH341DLL.DLL` nach `SysWOW64` – meshtasticd lädt die 64-Bit-DLL zur Laufzeit, ohne sie startet der Node nicht. Das mitgelieferte Paket ist der unveränderte Ordner `WIN 1X` aus WCHs `CH341PAR.EXE` (siehe `Resources/drivers/README.md` im Quellcode).

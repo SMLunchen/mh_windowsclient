@@ -82,12 +82,19 @@ public class BluetoothConnectionService : IConnectionService
 
     // Debug logging control
     private static bool _debugEnabled = false;
-    public static void SetDebugEnabled(bool enabled) => _debugEnabled = enabled;
+    public static void SetDebugEnabled(bool enabled)
+    {
+        bool changed = _debugEnabled != enabled;
+        _debugEnabled = enabled;
+        // The Bluetooth debug output dumps every packet as hex, the configuration download included.
+        if (enabled && changed)
+            Logger.Info("[LOG] Bluetooth byte dump is ON: from here on this log contains keys and passwords of the device configuration.");
+    }
     private static void LogDebug(string message)
     {
         if (_debugEnabled)
         {
-            Logger.WriteLine(message);
+            Logger.Info(message);
         }
     }
 
@@ -151,7 +158,7 @@ public class BluetoothConnectionService : IConnectionService
 
         try
         {
-            Logger.WriteLine($"[BLE] Connecting to {btParams.DeviceName} ({btParams.DeviceAddress:X}), mode {Mode}");
+            Logger.Info($"[BLE] Connecting to {btParams.DeviceName} ({btParams.DeviceAddress:X}), mode {Mode}");
 
             _device = await BluetoothLEDevice.FromBluetoothAddressAsync(btParams.DeviceAddress);
             if (_device == null)
@@ -176,15 +183,15 @@ public class BluetoothConnectionService : IConnectionService
             {
                 case BleBondVerdict.ServiceFound:
                     if (cachedStale)
-                        Logger.WriteLine("[BLE] Windows' cached service table lacked the Meshtastic service, but live discovery found it — the pairing is fine");
+                        Logger.Info("[BLE] Windows' cached service table lacked the Meshtastic service, but live discovery found it — the pairing is fine");
                     break;
                 case BleBondVerdict.Unreachable:
-                    Logger.WriteLine($"[BLE] Node not reachable (service discovery: {serviceResult.Status}) — pairing untouched");
+                    Logger.Warn($"[BLE] Node not reachable (service discovery: {serviceResult.Status}) — pairing untouched");
                     throw new BleUnreachableException($"Node not reachable over Bluetooth (service discovery: {serviceResult.Status})");
                 case BleBondVerdict.StaleBond:
                 {
                     var evidence = BleStaleBondClassifier.DescribeEvidence(status, serviceCount, cachedStale);
-                    Logger.WriteLine($"[BLE] Pairing looks stale — leaving the decision to the user: {evidence}");
+                    Logger.Warn($"[BLE] Pairing looks stale — leaving the decision to the user: {evidence}");
                     throw new BleStaleBondException(evidence);
                 }
                 default:
@@ -257,15 +264,15 @@ public class BluetoothConnectionService : IConnectionService
                         notificationsEnabled = true;
                     }
                     else
-                        Logger.WriteLine($"[BLE] FROMNUM subscription refused ({cccdResult}) — falling back to polling every {PollIntervalWithoutNotify.TotalMilliseconds:0} ms");
+                        Logger.Warn($"[BLE] FROMNUM subscription refused ({cccdResult}) — falling back to polling every {PollIntervalWithoutNotify.TotalMilliseconds:0} ms");
                 }
                 catch (Exception ex)
                 {
-                    Logger.WriteLine($"[BLE] FROMNUM subscription failed ({ex.Message}) — falling back to polling every {PollIntervalWithoutNotify.TotalMilliseconds:0} ms");
+                    Logger.Warn($"[BLE] FROMNUM subscription failed ({ex.Message}) — falling back to polling every {PollIntervalWithoutNotify.TotalMilliseconds:0} ms");
                 }
             }
             else
-                Logger.WriteLine("[BLE] FROMNUM has no notify property — polling");
+                Logger.Warn("[BLE] FROMNUM has no notify property — polling");
 
             _stats.NotifySubscribed = notificationsEnabled;
             _stats.PollInterval = notificationsEnabled ? PollIntervalWithNotify : PollIntervalWithoutNotify;
@@ -277,7 +284,7 @@ public class BluetoothConnectionService : IConnectionService
                                        _stats.PollInterval, log: Logger.WriteLine);
             pump.LinkLost += why =>
             {
-                Logger.WriteLine($"[BLE] Link lost: {why} — disconnecting so the reconnect can take over");
+                Logger.Warn($"[BLE] Link lost: {why} — disconnecting so the reconnect can take over");
                 _ = Task.Run(Disconnect);
             };
             _pump = pump;
@@ -292,14 +299,14 @@ public class BluetoothConnectionService : IConnectionService
             {
                 if (_stats.Phase == BleLinkPhase.Init)
                 {
-                    Logger.WriteLine($"[BLE] No init-complete signal after {SteadyFallbackDelay.TotalSeconds:0} s — releasing the fast connection interval anyway");
+                    Logger.Warn($"[BLE] No init-complete signal after {SteadyFallbackDelay.TotalSeconds:0} s — releasing the fast connection interval anyway");
                     InitComplete();
                 }
             }, null, SteadyFallbackDelay, Timeout.InfiniteTimeSpan);
-            _statsLogTimer = new Timer(_ => Logger.WriteLine(_stats.Snapshot(DateTime.UtcNow).ToLogLine()),
+            _statsLogTimer = new Timer(_ => Logger.Info(_stats.Snapshot(DateTime.UtcNow).ToLogLine()),
                                        null, StatsLogInterval, StatsLogInterval);
 
-            Logger.WriteLine($"[BLE] Connected to {btParams.DeviceName} — notifications: {(notificationsEnabled ? "on" : "off")}, " +
+            Logger.Info($"[BLE] Connected to {btParams.DeviceName} — notifications: {(notificationsEnabled ? "on" : "off")}, " +
                              $"safety poll every {_stats.PollInterval.TotalSeconds:0.#} s, mode {Mode}");
 
             if (_nodeLogEnabled)
@@ -339,7 +346,7 @@ public class BluetoothConnectionService : IConnectionService
             LogDebug("[BLE] Device reported disconnected while connecting — ignoring");
             return;
         }
-        Logger.WriteLine("[BLE] Device disconnected");
+        Logger.Info("[BLE] Device disconnected");
         Disconnect();
     }
 
@@ -351,12 +358,12 @@ public class BluetoothConnectionService : IConnectionService
             LogDebug("[BLE] Device is already paired");
             return;
         }
-        Logger.WriteLine("[BLE] Device is not paired — asking Windows to pair (PIN prompt may appear)");
+        Logger.Info("[BLE] Device is not paired — asking Windows to pair (PIN prompt may appear)");
         var pairingResult = await _device.DeviceInformation.Pairing.PairAsync();
         switch (pairingResult.Status)
         {
             case Windows.Devices.Enumeration.DevicePairingResultStatus.Paired:
-                Logger.WriteLine("[BLE] Device paired");
+                Logger.Info("[BLE] Device paired");
                 break;
             case Windows.Devices.Enumeration.DevicePairingResultStatus.AlreadyPaired:
                 LogDebug("[BLE] Device was already paired");
@@ -376,7 +383,7 @@ public class BluetoothConnectionService : IConnectionService
         if (!HasPreferredParamsApi)
         {
             _stats.ConnParamsRequest = "API not available (Windows before 11 22H2)";
-            Logger.WriteLine("[BLE] Connection-parameter API not available on this Windows — using the system default interval");
+            Logger.Warn("[BLE] Connection-parameter API not available on this Windows — using the system default interval");
             return;
         }
         try
@@ -387,13 +394,13 @@ public class BluetoothConnectionService : IConnectionService
             _connParamsRequest?.Dispose();
             _connParamsRequest = _device.RequestPreferredConnectionParameters(pref);
             _stats.ConnParamsRequest = $"{label}: {_connParamsRequest?.Status}";
-            Logger.WriteLine($"[BLE] Requested {label} connection parameters for the init phase (status: {_connParamsRequest?.Status})");
+            Logger.Info($"[BLE] Requested {label} connection parameters for the init phase (status: {_connParamsRequest?.Status})");
             _ = Task.Run(async () => { await Task.Delay(1500); LogConnectionParameters("1.5 s after request"); });
         }
         catch (Exception ex)
         {
             _stats.ConnParamsRequest = $"request failed: {ex.Message}";
-            Logger.WriteLine($"[BLE] Could not request connection parameters: {ex.Message}");
+            Logger.Error($"[BLE] Could not request connection parameters: {ex.Message}");
         }
     }
 
@@ -404,7 +411,7 @@ public class BluetoothConnectionService : IConnectionService
         if (req == null) return;
         try { req.Dispose(); } catch { }
         _stats.ConnParamsRequest += " → released";
-        Logger.WriteLine($"[BLE] Released the init-phase connection-parameter request ({why}) — the node's own preference applies now");
+        Logger.Info($"[BLE] Released the init-phase connection-parameter request ({why}) — the node's own preference applies now");
     }
 
     /// <summary>The window calls this once config and node list are loaded: the fast interval is no longer needed,
@@ -443,7 +450,7 @@ public class BluetoothConnectionService : IConnectionService
             _stats.IntervalMs = intervalMs;
             _stats.LinkTimeoutMs = timeoutMs;
             _stats.Latency = p.ConnectionLatency;
-            Logger.WriteLine($"[BLE] Connection parameters {when}: interval {intervalMs} ms, latency {p.ConnectionLatency}, supervision timeout {timeoutMs} ms");
+            Logger.Info($"[BLE] Connection parameters {when}: interval {intervalMs} ms, latency {p.ConnectionLatency}, supervision timeout {timeoutMs} ms");
         }
         catch (Exception ex)
         {
@@ -553,7 +560,7 @@ public class BluetoothConnectionService : IConnectionService
             var errorDetails = $"[BLE] ERROR writing data: Type={ex.GetType().Name}, Message={ex.Message}";
             if (ex.InnerException != null)
                 errorDetails += $", InnerException={ex.InnerException.Message}";
-            Logger.WriteLine(errorDetails);
+            Logger.Error(errorDetails);
             LogDebug($"[BLE] Stack trace: {ex.StackTrace}");
             throw;
         }
@@ -602,11 +609,11 @@ public class BluetoothConnectionService : IConnectionService
         if (n > 0)
         {
             _stats.RssiDbm = w.LastRssi;
-            Logger.WriteLine($"[BLE] Node signal during connect: {w.LastRssi} dBm ({n} advertisement(s) in {w.Elapsed.Elapsed.TotalSeconds:0.0} s)");
+            Logger.Info($"[BLE] Node signal during connect: {w.LastRssi} dBm ({n} advertisement(s) in {w.Elapsed.Elapsed.TotalSeconds:0.0} s)");
         }
         else if (w.Watcher != null)
         {
-            Logger.WriteLine($"[BLE] No advertisement from the node heard during connect ({w.Elapsed.Elapsed.TotalSeconds:0.0} s) — " +
+            Logger.Warn($"[BLE] No advertisement from the node heard during connect ({w.Elapsed.Elapsed.TotalSeconds:0.0} s) — " +
                              "either connected before the first one, or the node is out of range / not advertising");
         }
     }
@@ -650,7 +657,7 @@ public class BluetoothConnectionService : IConnectionService
         var chr = _logRadioChar;
         if (chr == null)
         {
-            Logger.WriteLine("[NODE] Node log requested, but the device has no LOGRADIO characteristic (firmware too old?)");
+            Logger.Info("[NODE] Node log requested, but the device has no LOGRADIO characteristic (firmware too old?)");
             return;
         }
         try
@@ -659,24 +666,24 @@ public class BluetoothConnectionService : IConnectionService
                 GattClientCharacteristicConfigurationDescriptorValue.Notify);
             if (status != GattCommunicationStatus.Success)
             {
-                Logger.WriteLine($"[NODE] Could not subscribe to the node log: {status}");
+                Logger.Warn($"[NODE] Could not subscribe to the node log: {status}");
                 return;
             }
             chr.ValueChanged += OnLogRadioValueChanged;
             _nodeLogSubscribed = true;
             _nodeLogRecords = 0;
-            Logger.WriteLine("[NODE] Node log over Bluetooth enabled — the node must have 'Debug log over API' (Security config) switched on, otherwise nothing arrives");
+            Logger.Info("[NODE] Node log over Bluetooth enabled — the node must have 'Debug log over API' (Security config) switched on, otherwise nothing arrives");
             _ = Task.Run(async () =>
             {
                 await Task.Delay(TimeSpan.FromSeconds(45));
                 if (_nodeLogSubscribed && IsConnected && Volatile.Read(ref _nodeLogRecords) == 0)
-                    Logger.WriteLine("[NODE] No log record in 45 s — check Security → 'Debug log over API' on the node " +
+                    Logger.Warn("[NODE] No log record in 45 s — check Security → 'Debug log over API' on the node " +
                                      "(the firmware also pauses this log while it sends the config)");
             });
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[NODE] Subscribing to the node log failed: {ex.Message}");
+            Logger.Error($"[NODE] Subscribing to the node log failed: {ex.Message}");
         }
     }
 
@@ -696,7 +703,7 @@ public class BluetoothConnectionService : IConnectionService
                 GattClientCharacteristicConfigurationDescriptorValue.None);
         }
         catch { /* link may be gone */ }
-        Logger.WriteLine("[NODE] Node log over Bluetooth disabled");
+        Logger.Info("[NODE] Node log over Bluetooth disabled");
     }
 
     private void OnLogRadioValueChanged(GattCharacteristic sender, GattValueChangedEventArgs args)
@@ -719,7 +726,7 @@ public class BluetoothConnectionService : IConnectionService
                 _                                                   => "LOG",
             };
             var source = string.IsNullOrEmpty(rec.Source) ? "" : $" {rec.Source}";
-            Logger.WriteLine($"[NODE] {level}{source}: {rec.Message.TrimEnd('\r', '\n')}");
+            Logger.Info($"[NODE] {level}{source}: {rec.Message.TrimEnd('\r', '\n')}");
         }
         catch (Exception ex)
         {
@@ -746,7 +753,7 @@ public class BluetoothConnectionService : IConnectionService
             if (_device == null && !IsConnected)
                 return; // nothing to tear down (Dispose after Disconnect, or never connected)
 
-            Logger.WriteLine("[BLE] Disconnecting...");
+            Logger.Info("[BLE] Disconnecting...");
 
             _steadyFallbackTimer?.Dispose();
             _steadyFallbackTimer = null;
@@ -758,7 +765,7 @@ public class BluetoothConnectionService : IConnectionService
             var pumpTask = _pumpTask;
             if (pumpTask != null && !pumpTask.IsCompleted)
             {
-                try { if (!pumpTask.Wait(3000)) Logger.WriteLine("[BLE] WARNING: Reader did not stop within 3 s"); }
+                try { if (!pumpTask.Wait(3000)) Logger.Warn("[BLE] Reader did not stop within 3 s"); }
                 catch { /* cancelled — expected */ }
             }
             _pump = null;
@@ -767,7 +774,7 @@ public class BluetoothConnectionService : IConnectionService
             _pumpCts = null;
 
             if (_stats.ConnectedUtc != null)
-                Logger.WriteLine(_stats.Snapshot(DateTime.UtcNow).ToLogLine());
+                Logger.Info(_stats.Snapshot(DateTime.UtcNow).ToLogLine());
 
             if (_fromNumChar != null)
                 _fromNumChar.ValueChanged -= OnFromNumValueChanged;
@@ -812,7 +819,7 @@ public class BluetoothConnectionService : IConnectionService
                 _device = null;
             }
 
-            Logger.WriteLine("[BLE] Disconnected");
+            Logger.Info("[BLE] Disconnected");
         }
         catch (Exception ex)
         {

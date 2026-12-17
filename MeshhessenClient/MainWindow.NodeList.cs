@@ -45,8 +45,21 @@ public partial class MainWindow
                 _nodeSortAscending = true;
             }
 
+            UpdateNodeSortIndicator();
             ApplyNodeSortAndFilterCore();
         }
+    }
+
+    /// <summary>Issue #118: shows in the list header which column the list is sorted by and in which direction.</summary>
+    private void UpdateNodeSortIndicator()
+    {
+        if (NodesListView?.View is not GridView grid) return;
+        // Each sortable header holds its caption and an empty arrow TextBlock (MainWindow.xaml). The caption
+        // stays a language resource; ContentStringFormat is not an option, the ModernWpf header ignores it.
+        foreach (var column in grid.Columns)
+            if (column.Header is GridViewColumnHeader { Tag: string tag, Content: StackPanel panel }
+                && panel.Children.OfType<TextBlock>().LastOrDefault() is { } arrow)
+                arrow.Text = NodeSortKeys.HeaderArrow(tag, _nodeSortColumn, _nodeSortAscending);
     }
 
     private void NodeContextMenu_NodeInfo_Click(object sender, RoutedEventArgs e)
@@ -230,11 +243,11 @@ public partial class MainWindow
             try { _linkEvidence = _db.GetLinkEvidence(_myNodeId); }
             catch (Exception ex)
             {
-                Services.Logger.WriteLine($"[Links] evidence load failed: {ex.Message}");
+                Services.Logger.Error($"[Links] evidence load failed: {ex.Message}");
                 _linkEvidence = new();
             }
             _linkEvidenceFor = _myNodeId;
-            Services.Logger.WriteLine($"[Links] link memory loaded for {_linkEvidence.Count} node(s)");
+            Services.Logger.Info($"[Links] link memory loaded for {_linkEvidence.Count} node(s)");
         }
         if (!_linkEvidence.TryGetValue(node.NodeId, out var ev)) return;
 
@@ -296,7 +309,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"[Nodes] ignore toggle failed: {ex.Message}");
+            Services.Logger.Error($"[Nodes] ignore toggle failed: {ex.Message}");
             MessageBox.Show(ex.Message, Loc("StrError"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -315,7 +328,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"[Nodes] delete failed: {ex.Message}");
+            Services.Logger.Error($"[Nodes] delete failed: {ex.Message}");
             MessageBox.Show(ex.Message, Loc("StrError"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }

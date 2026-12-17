@@ -52,7 +52,7 @@ public partial class MainWindow : IFirmwareUpdateHost
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"[Backup] failed: {ex}");
+            Services.Logger.Error($"[Backup] failed: {ex}");
             MessageBox.Show(string.Format(Loc("StrCfgBackupFailed"), ex.Message), Loc("StrError"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -110,7 +110,7 @@ public partial class MainWindow : IFirmwareUpdateHost
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"[Restore] failed: {ex}");
+            Services.Logger.Error($"[Restore] failed: {ex}");
             MessageBox.Show(string.Format(Loc("StrCfgRestoreFailed"), ex.Message), Loc("StrError"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
@@ -129,7 +129,7 @@ public partial class MainWindow : IFirmwareUpdateHost
         {
             _intentionalDisconnect = suppressed;
             if (suppressed) _isReconnecting = false;
-            Services.Logger.WriteLine($"[FW] Auto-reconnect {(suppressed ? "suppressed" : "re-enabled")}");
+            Services.Logger.Info($"[FW] Auto-reconnect {(suppressed ? "suppressed" : "re-enabled")}");
         });
     }
 
@@ -146,12 +146,12 @@ public partial class MainWindow : IFirmwareUpdateHost
 
         var disconnectTask = Task.Run(() =>
         {
-            try { _protocolService.Disconnect(); } catch (Exception ex) { Services.Logger.WriteLine($"[FW] protocol disconnect: {ex.Message}"); }
+            try { _protocolService.Disconnect(); } catch (Exception ex) { Services.Logger.Error($"[FW] protocol disconnect: {ex.Message}"); }
             System.Threading.Thread.Sleep(200);
-            try { _connectionService?.Disconnect(); } catch (Exception ex) { Services.Logger.WriteLine($"[FW] connection disconnect: {ex.Message}"); }
+            try { _connectionService?.Disconnect(); } catch (Exception ex) { Services.Logger.Error($"[FW] connection disconnect: {ex.Message}"); }
         });
         if (await Task.WhenAny(disconnectTask, Task.Delay(8000)) != disconnectTask)
-            Services.Logger.WriteLine("[FW] Disconnect took longer than 8s — continuing (teardown runs in background)");
+            Services.Logger.Warn("[FW] Disconnect took longer than 8s — continuing (teardown runs in background)");
 
         await Dispatcher.InvokeAsync(() =>
         {

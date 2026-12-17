@@ -126,7 +126,7 @@ public static class TDeckTileService
                                 }
                                 catch (Exception ex)
                                 {
-                                    Logger.WriteLine($"[TDeck] Tile download failed Z{z} X{x} Y{y}: {ex.Message}");
+                                    Logger.Warn($"[TDeck] Tile download failed Z{z} X{x} Y{y}: {ex.Message}");
                                 }
                             }
                         }

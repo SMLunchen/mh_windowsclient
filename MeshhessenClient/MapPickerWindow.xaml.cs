@@ -47,7 +47,7 @@ public partial class MapPickerWindow : Window
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"ERROR MapPickerWindow InitMap: {ex.Message}");
+            Services.Logger.Error($"ERROR MapPickerWindow InitMap: {ex.Message}");
         }
     }
 
@@ -82,7 +82,7 @@ public partial class MapPickerWindow : Window
         }
         catch (Exception ex)
         {
-            Services.Logger.WriteLine($"ERROR MapPickerWindow click: {ex.Message}");
+            Services.Logger.Error($"ERROR MapPickerWindow click: {ex.Message}");
         }
     }
 

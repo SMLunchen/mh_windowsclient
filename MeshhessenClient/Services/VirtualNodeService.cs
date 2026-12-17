@@ -416,7 +416,7 @@ public class VirtualNodeService : IDisposable
 
     private void Log(string msg)
     {
-        Logger.WriteLine($"[VirtualNode] {msg}");
+        Logger.Info($"[VirtualNode] {msg}");
         LogMessage?.Invoke(this, msg);
     }
 

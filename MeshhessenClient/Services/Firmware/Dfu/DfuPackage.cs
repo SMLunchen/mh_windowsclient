@@ -75,7 +75,7 @@ public sealed record DfuPackage(byte[] InitPacket, byte[] Firmware, string BinFi
                 throw new DfuException($"Firmware '{bin}' not found in zip");
 
             if (imageCount > 1)
-                Logger.WriteLine($"[DFU] Package declares {imageCount} images; only the application ({bin}) is flashed");
+                Logger.Info($"[DFU] Package declares {imageCount} images; only the application ({bin}) is flashed");
             return new DfuPackage(initPacket, firmware, bin, dat, imageCount);
         }
     }

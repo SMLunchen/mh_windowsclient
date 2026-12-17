@@ -31,7 +31,7 @@ public static class Uf2UsbFlasher
             }
             catch (Exception ex)
             {
-                Logger.WriteLine($"[UF2] Probe {d.Name} failed: {ex.Message}");
+                Logger.Warn($"[UF2] Probe {d.Name} failed: {ex.Message}");
             }
         }
         return list;
@@ -82,7 +82,7 @@ public static class Uf2UsbFlasher
         var dest = Path.Combine(drive.Root, Path.GetFileName(uf2Path));
         var total = new FileInfo(uf2Path).Length;
         long written = 0;
-        Logger.WriteLine($"[UF2] Copying {Path.GetFileName(uf2Path)} ({total} bytes) to {drive.Root} (Board-ID {drive.BoardId})");
+        Logger.Info($"[UF2] Copying {Path.GetFileName(uf2Path)} ({total} bytes) to {drive.Root} (Board-ID {drive.BoardId})");
         try
         {
             await using var src = File.OpenRead(uf2Path);
@@ -101,11 +101,11 @@ public static class Uf2UsbFlasher
         catch (IOException ex) when (written >= total)
         {
             // The bootloader often reboots the moment the last block lands; the final flush/close then fails.
-            Logger.WriteLine($"[UF2] I/O error after the last block ({ex.Message}) — treating as consumed, verifying detach");
+            Logger.Warn($"[UF2] I/O error after the last block ({ex.Message}) — treating as consumed, verifying detach");
         }
         catch (IOException ex)
         {
-            Logger.WriteLine($"[UF2] Copy failed at {written}/{total}: {ex.Message}");
+            Logger.Error($"[UF2] Copy failed at {written}/{total}: {ex.Message}");
             throw new FirmwareUpdateException("StrFwErrUf2Copy", ex, ex.Message);
         }
         catch (UnauthorizedAccessException ex)
@@ -118,12 +118,12 @@ public static class Uf2UsbFlasher
         {
             if (!IsMounted(drive.Root))
             {
-                Logger.WriteLine("[UF2] Drive detached — image consumed by the bootloader");
+                Logger.Info("[UF2] Drive detached — image consumed by the bootloader");
                 return true;
             }
             await Task.Delay(500, ct);
         }
-        Logger.WriteLine("[UF2] Drive still mounted after the copy — the file did not land on a bootloader volume");
+        Logger.Warn("[UF2] Drive still mounted after the copy — the file did not land on a bootloader volume");
         return false;
     }
 

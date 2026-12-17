@@ -48,7 +48,19 @@
 : A device's node database: every node ever heard, with names, positions, telemetry snapshots. The client loads it on connect and enriches it with its own telemetry history.
 
 **LocalStats**
-: Statistics telemetry of newer firmware: noise floor, RX total/bad/duplicates, TX/relay counters, nodes online. The basis for rates (packets/h) and the radio overlays.
+: The firmware's statistics telemetry about its own radio: noise floor, RX total/bad/duplicates, TX/relay counters, nodes online. The firmware reports it every 15 minutes; the client also fetches it from your own node every five minutes, without using airtime. The basis for rates (packets/h), the radio overlays and the "Radio" LED.
+
+**Bad packets (RX bad)**
+: Received packets with a checksum error, as a share of all received. Caused by collisions and interference. Around 20 % is normal on a busy mesh; the "Radio" LED turns yellow above 30 %.
+
+**Decoding limit (SNR limit)**
+: The SNR below which a LoRa receiver cannot read a signal any more. It depends on the spreading factor of the modem preset: −7.5 dB at SF7, −10 dB at SF8 (ShortSlow), −17.5 dB at SF11 (LongFast), −20 dB at SF12. The reserve above it determines the hop cost.
+
+**Duty cycle**
+: Legal upper limit of your own transmit airtime per hour, 10 % in EU868. From half of it on the firmware holds back telemetry and position packets; the "Radio" LED then turns yellow.
+
+**Mesh Health**
+: Overall score 0–100 % from six parts: hop cost, path changes, reception rate, channel utilization, radio and own transmit airtime. Details under [Metrics](metrics.md).
 
 **precision_bits (position precision)**
 : Meshtastic can deliberately coarsen transmitted positions (e.g. 13 bits ≈ ±2.9 km). The client displays and accounts for this blur (for instance in position estimation).

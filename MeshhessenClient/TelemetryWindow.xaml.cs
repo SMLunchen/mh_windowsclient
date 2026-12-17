@@ -241,11 +241,15 @@ public partial class TelemetryWindow : Window
                 : "Keine Daten";
 
             // ── Routing: Pfad-Analyse ──
-            var (hopCost, hopSamples) = _db.GetHopCost(_node.NodeId, _days > 0 ? _days : _longDays);
-            float routeChangeRate     = _db.GetRouteChangeRate(_node.NodeId, _days > 0 ? _days : _longDays);
+            var hop                   = _db.GetHopCost(_node.NodeId, _days > 0 ? _days : _longDays);
+            float hopCost             = hop.Cost;
+            int hopSamples            = hop.Samples;
+            var (routeChanges, routeComparisons) = _db.GetRouteChanges(_node.NodeId, _days > 0 ? _days : _longDays);
             int tracerouteRows        = _db.CountTracerouteRows(_node.NodeId, _days > 0 ? _days : _longDays);
             HopCostText.Text          = hopSamples > 0 ? $"{hopCost:0.00}" : "–";
-            RouteChangeRateText.Text  = hopSamples > 0 ? $"{routeChangeRate:0.00}/h" : "–";
+            RouteChangeRateText.Text  = routeComparisons > 0
+                ? $"{routeChanges} / {routeComparisons} ({100.0 * routeChanges / routeComparisons:0} %)"
+                : "–";
             TracerouteCountText.Text  = tracerouteRows > 0 ? tracerouteRows.ToString() : "–";
 
             // ── LocalStats (only shown once the node has reported them) ──

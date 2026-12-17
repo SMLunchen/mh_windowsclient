@@ -35,7 +35,7 @@ public partial class MeshtasticProtocolService
             var retired = db.GetRetiredNodes();
             lock (_dataLock) { _retiredNodes = retired; }
         }
-        catch (Exception ex) { Logger.WriteLine($"Retired node numbers load failed: {ex.Message}"); }
+        catch (Exception ex) { Logger.Error($"Retired node numbers load failed: {ex.Message}"); }
     }
 
     /// <summary>Where a retired number went (0 = the number is not retired).</summary>
@@ -64,10 +64,10 @@ public partial class MeshtasticProtocolService
             if (stale)
             {
                 if (_debugDevice)
-                    Logger.WriteLine($"[Identity] !{nodeNum:x8} is retired (moved to !{retired.NewId:x8}) — stale identity ignored");
+                    Logger.Info($"[Identity] !{nodeNum:x8} is retired (moved to !{retired.NewId:x8}) — stale identity ignored");
                 return false;
             }
-            Logger.WriteLine($"[Identity] retired number !{nodeNum:x8} is in use again — no longer suppressed");
+            Logger.Info($"[Identity] retired number !{nodeNum:x8} is in use again — no longer suppressed");
             lock (_dataLock) { _retiredNodes.Remove(nodeNum); }
             try { _db?.UnretireNode(nodeNum); } catch { /* non-critical */ }
         }
@@ -95,7 +95,7 @@ public partial class MeshtasticProtocolService
         {
             if (sessionPrevious != 0 && sessionPrevious != current)
             {
-                Logger.WriteLine($"[Identity] own node moved during the session: !{sessionPrevious:x8} → !{current:x8}");
+                Logger.Info($"[Identity] own node moved during the session: !{sessionPrevious:x8} → !{current:x8}");
                 MigrateNodeIdentity(sessionPrevious, current, OldKeyOf(sessionPrevious), null, isOwn: true, byKey: false);
             }
 
@@ -105,7 +105,7 @@ public partial class MeshtasticProtocolService
                 uint last = _db.GetDeviceNodeNum(hex);
                 if (last != 0 && last != current && last != sessionPrevious)
                 {
-                    Logger.WriteLine($"[Identity] this device was !{last:x8} at the last connection, now !{current:x8}");
+                    Logger.Info($"[Identity] this device was !{last:x8} at the last connection, now !{current:x8}");
                     MigrateNodeIdentity(last, current, OldKeyOf(last), null, isOwn: true, byKey: false);
                 }
                 _db.SetDeviceNodeNum(hex, current);
@@ -116,12 +116,13 @@ public partial class MeshtasticProtocolService
             // old number's leftovers are caught too.
             if (_db != null)
             {
+                _db.OwnNodeId = current;
                 int removed = _db.DeleteOwnPacketRx(current);
                 if (removed > 0)
-                    Logger.WriteLine($"[Stats] removed {removed} packet_rx rows filed under our own node !{current:x8} (never receptions)");
+                    Logger.Info($"[Stats] removed {removed} packet_rx rows filed under our own node !{current:x8} (never receptions)");
             }
         }
-        catch (Exception ex) { Logger.WriteLine($"[Identity] own identity check failed: {ex.Message}"); }
+        catch (Exception ex) { Logger.Error($"[Identity] own identity check failed: {ex.Message}"); }
     }
 
     private string OldKeyOf(uint nodeId) => _nodeKeyService?.GetPublicKey(nodeId) ?? string.Empty;
@@ -170,7 +171,7 @@ public partial class MeshtasticProtocolService
 
         int rows = 0;
         try { rows = _db?.MigrateNodeId(oldId, newId, keyBase64) ?? 0; }
-        catch (Exception ex) { Logger.WriteLine($"[Identity] telemetry.db migration !{oldId:x8} → !{newId:x8} failed: {ex.Message}"); }
+        catch (Exception ex) { Logger.Error($"[Identity] telemetry.db migration !{oldId:x8} → !{newId:x8} failed: {ex.Message}"); }
 
         // Same key: it simply belongs to the new number now. Own device with possibly a new key: forget the old
         // entry, the new key is stored when the device presents it.
@@ -178,10 +179,10 @@ public partial class MeshtasticProtocolService
         else       _nodeKeyService?.Remove(oldId);
 
         if (string.IsNullOrEmpty(label) || ModelNodeInfo.IsPlaceholderName(label, newId)) label = $"!{newId:x8}";
-        Logger.WriteLine($"[Identity] node renumbered: !{oldId:x8} → !{newId:x8} ({label}), " +
+        Logger.Info($"[Identity] node renumbered: !{oldId:x8} → !{newId:x8} ({label}), " +
                          $"{(isOwn ? "own node, " : "")}{(byKey ? "same public key" : "local device")}; {rows} telemetry rows re-filed");
         try { NodeRenumbered?.Invoke(this, new NodeRenumbered(oldId, newId, label, isOwn, byKey)); }
-        catch (Exception ex) { Logger.WriteLine($"[Identity] NodeRenumbered handler failed: {ex.Message}"); }
+        catch (Exception ex) { Logger.Error($"[Identity] NodeRenumbered handler failed: {ex.Message}"); }
     }
 
     /// <summary>Both numbers are in the node list at the moment of the move (the device streamed the old row

@@ -373,7 +373,7 @@ public partial class RemoteAdminWindow : Window
             }
             catch (Exception ex)
             {
-                Services.Logger.WriteLine($"[RemoteAdmin] Position request failed: {ex.Message}");
+                Services.Logger.Error($"[RemoteAdmin] Position request failed: {ex.Message}");
             }
 
             if (_loadedPosition != null)
@@ -1029,7 +1029,7 @@ public partial class RemoteAdminWindow : Window
             new AdminMessage { BeginEditSettings = true }, timeout);
         if (outcome.IsNak && outcome.Error == Routing.Types.Error.AdminBadSessionKey)
         {
-            Services.Logger.WriteLine("[RemoteAdmin] session key refused — fetching a fresh one and retrying");
+            Services.Logger.Warn("[RemoteAdmin] session key refused — fetching a fresh one and retrying");
             _svc.ClearRemoteSessionKey(_targetNode.NodeId);
             var meta = await _svc.SendRemoteAdminRequestAsync(_targetNode.NodeId,
                 new AdminMessage { GetDeviceMetadataRequest = true }, _timeoutMs);
@@ -1065,7 +1065,7 @@ public partial class RemoteAdminWindow : Window
         var outcomes = await Task.WhenAll(batch.Select(w => w.Outcome));
         var refused = batch.Zip(outcomes).Where(x => x.Second.IsNak).ToList();
         var silent  = batch.Zip(outcomes).Where(x => x.Second.TimedOut).Select(x => Loc(x.First.LabelKey)).Distinct().ToList();
-        Services.Logger.WriteLine($"[RemoteAdmin] save: {outcomes.Count(o => o.IsAck)} acked, {refused.Count} refused, " +
+        Services.Logger.Warn($"[RemoteAdmin] save: {outcomes.Count(o => o.IsAck)} acked, {refused.Count} refused, " +
             $"{outcomes.Count(o => o.TimedOut)} unanswered of {batch.Count}");
 
         if (refused.Count > 0)

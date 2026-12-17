@@ -56,7 +56,7 @@ public class TcpConnectionService : IConnectionService
 
         try
         {
-            Logger.WriteLine($"[TCP] Connecting to {_displayName}...");
+            Logger.Info($"[TCP] Connecting to {_displayName}...");
 
             _tcpClient = new TcpClient();
             await _tcpClient.ConnectAsync(tcpParams.Hostname, tcpParams.Port);
@@ -65,7 +65,7 @@ public class TcpConnectionService : IConnectionService
             _networkStream.ReadTimeout = 500; // Same as Serial for consistency
 
             IsConnected = true;
-            Logger.WriteLine($"[TCP] Connected to {_displayName}");
+            Logger.Info($"[TCP] Connected to {_displayName}");
 
             // Start reader thread (similar to Serial)
             _wantExit = false;
@@ -78,7 +78,7 @@ public class TcpConnectionService : IConnectionService
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[TCP] ERROR: Connection failed: {ex.Message}");
+            Logger.Error($"[TCP] Connection failed: {ex.Message}");
             _tcpClient?.Dispose();
             _tcpClient = null;
             throw;
@@ -116,13 +116,13 @@ public class TcpConnectionService : IConnectionService
                         }
                         catch (Exception ex)
                         {
-                            Logger.WriteLine($"[TCP] ERROR: DataReceived event failed: {ex.Message}");
+                            Logger.Error($"[TCP] DataReceived event failed: {ex.Message}");
                         }
                     }
                     else if (bytesRead == 0)
                     {
                         // Connection closed by remote host
-                        Logger.WriteLine("[TCP] Connection closed by remote host");
+                        Logger.Warn("[TCP] Connection closed by remote host");
                         break;
                     }
                 }
@@ -133,31 +133,31 @@ public class TcpConnectionService : IConnectionService
                 }
                 catch (IOException ex)
                 {
-                    Logger.WriteLine($"[TCP] CRITICAL: I/O error: {ex.Message}");
+                    Logger.Error($"[TCP] I/O error: {ex.Message}");
                     break;
                 }
                 catch (Exception ex)
                 {
                     if (!_wantExit)
                     {
-                        Logger.WriteLine($"[TCP] CRITICAL: Reader thread exception: {ex.GetType().Name}: {ex.Message}");
+                        Logger.Error($"[TCP] Reader thread exception: {ex.GetType().Name}: {ex.Message}");
                     }
                     break;
                 }
             }
 
-            Logger.WriteLine($"[TCP] Reader thread stopped (wantExit={_wantExit})");
+            Logger.Info($"[TCP] Reader thread stopped (wantExit={_wantExit})");
 
             // If thread is stopping unexpectedly, trigger disconnect
             if (!_wantExit && IsConnected)
             {
-                Logger.WriteLine("[TCP] WARNING: Reader thread stopped unexpectedly, forcing disconnect");
+                Logger.Warn("[TCP] Reader thread stopped unexpectedly, forcing disconnect");
                 Task.Run(() => Disconnect());
             }
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[TCP] FATAL: Reader thread crashed: {ex.GetType().Name}: {ex.Message}");
+            Logger.Error($"[TCP] Reader thread crashed: {ex.GetType().Name}: {ex.Message}");
         }
     }
 
@@ -177,7 +177,7 @@ public class TcpConnectionService : IConnectionService
     {
         try
         {
-            Logger.WriteLine("[TCP] Disconnecting...");
+            Logger.Info("[TCP] Disconnecting...");
 
             // Stop reader thread
             _wantExit = true;
@@ -186,7 +186,7 @@ public class TcpConnectionService : IConnectionService
             {
                 if (!_readerThread.Join(3000))
                 {
-                    Logger.WriteLine("[TCP] WARNING: Reader thread did not stop");
+                    Logger.Warn("[TCP] Reader thread did not stop");
                 }
             }
 
@@ -199,11 +199,11 @@ public class TcpConnectionService : IConnectionService
             _tcpClient = null;
 
             _readerThread = null;
-            Logger.WriteLine("[TCP] Disconnected");
+            Logger.Info("[TCP] Disconnected");
         }
         catch (Exception ex)
         {
-            Logger.WriteLine($"[TCP] ERROR during disconnect: {ex.Message}");
+            Logger.Error($"[TCP] ERROR during disconnect: {ex.Message}");
         }
         finally
         {
