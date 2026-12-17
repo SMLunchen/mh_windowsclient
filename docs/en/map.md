@@ -22,7 +22,7 @@ All three styles are available on the raster and the vector map alike. The **vec
   * Layer selection in the settings and via the 🗂️ button directly on the map; while a layer is off, not a single byte is loaded for it
   * **Automatic offline cache:** areas viewed online keep working without internet; plus a **vector offline package downloader** (federal state / custom bounding box, topo extras and extra layers as opt-in)
   * Full feature set: node pins, traceroutes, neighbor lines, position tracks and the right-click menu also work on the vector map
-  * **⛰ 3D terrain** – a real elevation model (SRTM; DEM coverage up to ~52° N) with hillshading, toggled via the 🗂️ layer popup; Ctrl+drag tilts the map, a north arrow appears while rotated/tilted (click to re-north); areas viewed once keep working offline
+  * **⛰ 3D terrain** – a real elevation model with hillshading (SRTM data from the Meshhessen elevation server; it serves tiles up to about 52° N, the SRTM data set itself reaches to about 60° N), toggled via the 🗂️ layer popup; Ctrl+drag tilts the map, a north arrow appears while rotated/tilted (click to re-north); areas viewed once keep working offline
   * Requires the Microsoft WebView2 runtime (pre-installed on Windows 11); without it the client falls back to raster automatically
 
 The vector map (MapLibre GL) – razor-sharp at every zoom level, with node pins:
@@ -81,7 +81,7 @@ The vector map (MapLibre GL) – razor-sharp at every zoom level, with node pins
 * **Direct neighbor lines** – toggle in the legend box: lines to every node received **directly over RF (0 hops, no MQTT)**; gradient by **SNR** or **age**; a **"Permanent"** option shows every neighbor ever heard directly
   * **All RF links (neighbor info, traceroute)** – additionally the radio links between other stations as known from neighbor-info replies/broadcasts and traceroute legs (last 24 h, 30 days with "permanent"; one line per pair, colour = SNR). "Request information → Neighbor info" fetches a node's table on demand
 * **Waypoints** – show received waypoints; create and send via right-click on the map
-* **Environment & radio overlay** (🌡️ button) – value boxes at the nodes and a weather-service-style interpolated heatmap; besides all environment metrics also **SNR, RSSI and noise floor** as surface overlays
+* **Environment & radio overlay** (🌡️ button) – value boxes at the nodes and a weather-service-style interpolated heatmap; besides all environment metrics also **SNR, RSSI and noise floor** as surface overlays. The radio surfaces are an **interpolated view of observed readings, not a coverage map**: SNR and RSSI belong to one particular link. What is plotted at each node's place is how well it was received here, smoothed in between. A router with a good antenna that arrives with +5 dB from 50 km says nothing about how a handheld at the same spot would arrive
 
 ### Environment & radio overlay in pictures
 
@@ -100,6 +100,8 @@ Mouse-over value boxes right at the nodes:
 ## 🚒 Fire service / rescue layer (vector map)
 
 An optional special-purpose layer for fire services, rescue services and civil protection – meant as support during operations and exercises ("where is the nearest hydrant / rescue point?"). Data comes **live from OpenStreetMap** (daily updates on the Meshhessen server) – coverage depends on the local mapping state. Colors follow fire-plan conventions: **red** = extinguishing/alerting, **blue** = water supply, **green** = rescue, **orange** = civil protection. Clicking an object opens a detail popup with all attributes maintained in OSM (type, couplings, flow, pressure, water source, operator, location description, survey date). Icons deliberately overlap ("during an operation you want to see every point"). Works offline for cached areas; while the layer is off, not a single byte is transferred.
+
+> ⚠️ **Not official data.** The objects come from OpenStreetMap; they are recorded by volunteers and not verified by an authority. The daily sync on the server takes over changes from OpenStreetMap, it checks nothing on site: a hydrant on the map may have been moved, shut down or be out of service, and a missing entry does not mean there is none. Without a network the client shows the state it loaded last; an offline package can be considerably older than the data on the server. The survey date of an object is shown in the detail popup as far as it is maintained in OpenStreetMap. During an operation the documents of your own organisation apply.
 
 Comparison: classic raster map – without the optional special-purpose layers:
 <img alt="Meshhessen Client – classic raster map without the fire service layer (comparison)" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/raster_wo_hydrant.png" />

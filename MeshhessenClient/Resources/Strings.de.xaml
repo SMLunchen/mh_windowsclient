@@ -1627,8 +1627,8 @@ Abhilfe: Abstand verringern oder einen Bluetooth-Adapter mit externer Antenne nu
     <sys:String x:Key="StrOwnNodeIdLabel">Eigene Node-ID:</sys:String>
 
     <!-- LED tooltips -->
-    <sys:String x:Key="StrWeatherLedTooltip">Signal-Wetter: Kurzzeit-SNR-Trend der direkt gehörten Nachbarn. Fallen mehrere gleichzeitig, liegt es am Wetter oder an der Ausbreitung.</sys:String>
-    <sys:String x:Key="StrAntennaLedTooltip">Antennen-Gesundheit: Langzeit-SNR-Trend der direkt gehörten Nachbarn. Fallen die meisten gemeinsam, liegt es an der eigenen Seite.</sys:String>
+    <sys:String x:Key="StrWeatherLedTooltip">Kurzzeit-SNR der direkt gehörten Nachbarn. Fallen mehrere gleichzeitig, spricht das für eine gemeinsame Ursache: Wetterfolgen, die Ausbreitung oder der eigene Standort. Ein Hinweis, keine Diagnose.</sys:String>
+    <sys:String x:Key="StrAntennaLedTooltip">Langzeit-SNR der direkt gehörten Nachbarn. Fallen die meisten gemeinsam, spricht das für die eigene Seite (Antenne, Kabel, Standort) oder eine Störquelle. Ein Hinweis, keine Diagnose.</sys:String>
     <sys:String x:Key="StrNeighborLedTooltip">Nachbar-Qualität: einzelne direkt gehörte Nachbarn, deren SNR deutlich stärker fällt als das der anderen</sys:String>
     <sys:String x:Key="StrPathLedTooltip">Pfade: wie viel Reserve die Funkstrecken aus den eigenen Traceroutes über der Dekodiergrenze haben, und wie oft sich der Weg zum selben Ziel geändert hat</sys:String>
 
@@ -1650,7 +1650,7 @@ Abhilfe: Abstand verringern oder einen Bluetooth-Adapter mit externer Antenne nu
     <sys:String x:Key="StrTrNoData">Keine Daten</sys:String>
     <sys:String x:Key="StrTrLegendRemoveTip">Traceroute von Karte entfernen</sys:String>
     <sys:String x:Key="StrTrViaMqttTip">Die Antwort hat diesen Client über MQTT erreicht. Das sagt nichts über den Hinweg aus — Hops mit Funk-SNR waren echte Funkstrecken.</sys:String>
-    <sys:String x:Key="StrTrMqttBridgeTip">Für diese Teilstrecke liegt keine Funk-Messung vor — sie lief über eine MQTT-Brücke (oder wurde ohne Funkempfang eingespeist).</sys:String>
+    <sys:String x:Key="StrTrMqttBridgeTip">Für diese Teilstrecke steht der SNR 0 im Ergebnis. So sieht ein Empfang ohne Funk aus, meist über MQTT. Ein Beweis ist das nicht: ein echter Messwert von genau 0 dB sieht gleich aus.</sys:String>
     <sys:String x:Key="StrTrUnknownNode">Unbekannter Node</sys:String>
 
     <!-- Waypoint Dialog -->
@@ -1749,7 +1749,7 @@ Abhilfe: Abstand verringern oder einen Bluetooth-Adapter mit externer Antenne nu
     <sys:String x:Key="StrMsgSending">Wird gesendet…</sys:String>
     <sys:String x:Key="StrMsgSent">Gesendet</sys:String>
     <sys:String x:Key="StrMsgRelayed">Weitergeleitet – ein anderer Node hat die Nachricht weitergegeben, der Empfänger hat noch nicht bestätigt</sys:String>
-    <sys:String x:Key="StrMsgTooLong">Nachricht zu lang: {0} von {1} Bytes – Umlaute, Hebräisch und Kyrillisch zählen 2 Bytes je Zeichen, Emojis 4</sys:String>
+    <sys:String x:Key="StrMsgTooLong">Nachricht zu lang: {0} von {1} Bytes – Umlaute, Hebräisch und Kyrillisch zählen 2 Bytes je Zeichen, Emojis 4 und mehr</sys:String>
     <sys:String x:Key="StrMsgByteCounterTip">Bytes dieser Nachricht / Maximum pro Paket. Umlaute, Hebräisch und Kyrillisch zählen 2 Bytes je Zeichen, Emojis 4; eine Antwort kostet 5 Bytes</sys:String>
     <sys:String x:Key="StrDmPkiTooltip">Ende-zu-Ende verschlüsselt (PKI): nur der Empfänger kann diese Nachricht lesen</sys:String>
     <sys:String x:Key="StrDmChannelKeyTooltip">Mit dem Kanalschlüssel verschlüsselt – der sendende Node hatte keinen Public Key des Gegenübers; jeder mit diesem Kanal kann mitlesen</sys:String>
@@ -1774,7 +1774,7 @@ Abhilfe: Abstand verringern oder einen Bluetooth-Adapter mit externer Antenne nu
     <sys:String x:Key="StrNodeDistanceStatus">{0} ({1}): {2:F2} km Entfernung | Letzte Sichtung: {3}</sys:String>
 
     <!-- LED tooltip dynamic content -->
-    <sys:String x:Key="StrLedWeatherEffect">Wetter-Effekt: {0} von {1} direkten Nachbarn zeigen gleichzeitigen kurzfristigen SNR-Abfall.&#x0a;Mehrere Nodes gleichzeitig fallend → wahrscheinlich Wetter / atmosphärische Effekte.</sys:String>
+    <sys:String x:Key="StrLedWeatherEffect">Gemeinsamer Abfall: {0} von {1} direkten Nachbarn zeigen gleichzeitig einen kurzfristigen SNR-Abfall.&#x0a;Das spricht für eine gemeinsame Ursache: Wetterfolgen wie nasser Bewuchs oder Nässe an der Antenne, oder eine Störung am eigenen Standort.</sys:String>
     <sys:String x:Key="StrLedNeighborProblem">Node '{0}' zeigt signifikant schlechteren SNR als die anderen Nachbarn → mögliches Hardware-/Positionsproblem bei diesem Node.</sys:String>
     <sys:String x:Key="StrLedAllGoodNeighbor">Alle Nachbar-Nodes zeigen ähnliche SNR-Werte → kein einzelner Ausreißer erkennbar.</sys:String>
     <sys:String x:Key="StrLedAntennaUp">↑ SNR-Langzeittrend: {0:+0.00} dB/Tag – langfristig steigend – eigene Antenne und Position sind gut.</sys:String>
@@ -1865,7 +1865,7 @@ Abhilfe: Abstand verringern oder einen Bluetooth-Adapter mit externer Antenne nu
     <sys:String x:Key="StrLinkProfileLos">Sichtlinie</sys:String>
     <sys:String x:Key="StrLinkProfileFresnel">60 % Fresnel-Zone</sys:String>
     <sys:String x:Key="StrLinkProfileClear">Sichtverbindung frei (inkl. 60 % Fresnel-Zone) — kleinste Reserve {0} m.</sys:String>
-    <sys:String x:Key="StrLinkProfileBlocked">Gelände im Weg: ≈ {0} dB Zusatzdämpfung (Knife-Edge), engste Stelle bei {1} km. Annahme: Antennen 2,5 m über Grund (Experten-Dialog überschreibt).</sys:String>
+    <sys:String x:Key="StrLinkProfileBlocked">Gelände im Weg: ≈ {0} dB Zusatzdämpfung (Knife-Edge), engste Stelle bei {1} km.</sys:String>
     <sys:String x:Key="StrLinkProfileNoData">Keine Höhendaten für diese Strecke verfügbar (offline ohne Cache oder außerhalb der DEM-Abdeckung, &gt; 52° N).</sys:String>
     <sys:String x:Key="StrLinkProfileNoPos">Für einen der beiden Nodes ist keine Position bekannt.</sys:String>
     <sys:String x:Key="StrTriExpertHint">Voreinstellung anhand des Hardware-Modells — bitte an die tatsächliche Konfiguration anpassen (z. B. RAK WisMesh 1 W: Standard 27 dBm = 0,5 W, überschreibbar auf 30 dBm = 1 W). Antennengewinn unbekannt? 1 dBi stehen lassen. Die Höhe über Grund (Standard 2,5 m) fließt in die Gelände-/Fresnel-Analyse ein.</sys:String>
@@ -1884,7 +1884,7 @@ Abhilfe: Abstand verringern oder einen Bluetooth-Adapter mit externer Antenne nu
     <sys:String x:Key="StrConnectTimeout">Verbindungsversuch abgebrochen (Timeout). Bitte erneut verbinden.</sys:String>
 
     <!-- Node list signal tooltips -->
-    <sys:String x:Key="StrNodeSnrQualityTooltip">Signal-Indikatoren: SNR-Qualität | SNR-Trend | Batterie. Grün=gut, Gelb=mittel, Rot=schlecht.</sys:String>
+    <sys:String x:Key="StrNodeSnrQualityTooltip">Signal-Indikatoren: SNR | SNR-Trend | Batterie. SNR nach Reserve über der Dekodiergrenze des Modem-Presets: grün ab 10 dB, gelb 5 bis 10 dB, orange unter 5 dB, rot unter der Grenze.</sys:String>
     <sys:String x:Key="StrNodeSnrTrendTooltip">SNR-Trend (kurzfristig): Grün=stabil/steigend, Gelb=leicht fallend, Rot=stark fallend.</sys:String>
     <sys:String x:Key="StrNodeBatteryTooltip">Batteriestatus: Grün ≥50% | Gelb 20–50% | Rot &lt;20%</sys:String>
 
@@ -1919,18 +1919,18 @@ Abhilfe: Abstand verringern oder einen Bluetooth-Adapter mit externer Antenne nu
     <sys:String x:Key="StrTimeSyncFailed">Zeitsynchronisation fehlgeschlagen.</sys:String>
 
     <!-- Rich LED arrow tooltips -->
-    <sys:String x:Key="StrArrowWeatherUp">↑ Kein Wettereffekt erkennbar.
-Alle Nachbarn zeigen stabile Kurzzeit-SNR. Günstige atmosphärische Bedingungen für LoRa.</sys:String>
+    <sys:String x:Key="StrArrowWeatherUp">↑ Kein gemeinsamer Abfall erkennbar.
+Alle Nachbarn zeigen stabile Kurzzeit-SNR.</sys:String>
     <sys:String x:Key="StrArrowWeatherFlat">→ Vereinzelte SNR-Schwankungen ({0}/{1} direkte Nachbarn leicht fallend).
-Noch kein klarer Wettereffekt, aber Entwicklung beobachten.</sys:String>
-    <sys:String x:Key="StrArrowWeatherDown">↓ Wettereffekt wahrscheinlich: {0} von {1} direkten Nachbarn zeigen gleichzeitig fallende Kurzzeit-SNR.
-LoRa reagiert empfindlich auf Luftfeuchtigkeit, Regen und Temperaturinversionen – alle Verbindungen sind betroffen.</sys:String>
+Noch kein klarer gemeinsamer Abfall, Entwicklung beobachten.</sys:String>
+    <sys:String x:Key="StrArrowWeatherDown">↓ Gemeinsamer Abfall: {0} von {1} direkten Nachbarn zeigen gleichzeitig fallende Kurzzeit-SNR.
+Fallen mehrere Strecken zugleich, liegt die Ursache eher am eigenen Standort oder im Ausbreitungsweg als bei einem einzelnen Nachbarn. Häufige Auslöser: nasser Bewuchs im Weg, Wasser in Antenne oder Stecker, Eis an der Antenne, geänderte Ausbreitungsbedingungen. Regen selbst dämpft bei 868 MHz kaum.</sys:String>
     <sys:String x:Key="StrArrowAntennaUp">↑ SNR-Langzeittrend: {0:+0.00} dB/Tag (Median über {1} Nachbarn).
-Die Empfangsqualität verbessert sich langfristig – eigene Antenne und Position sind gut.</sys:String>
+Die Empfangsqualität verbessert sich langfristig.</sys:String>
     <sys:String x:Key="StrArrowAntennaFlat">→ SNR-Langzeittrend: {0:+0.00;-0.00} dB/Tag (Median über {1} Nachbarn).
 Stabile Verbindungsqualität, kein signifikanter Trend erkennbar.</sys:String>
     <sys:String x:Key="StrArrowAntennaDown">↓ SNR-Langzeittrend: {0:+0.00;-0.00} dB/Tag (Median über {1} Nachbarn).
-Die Empfangsqualität sinkt langfristig bei den meisten Nachbarn gleichzeitig – mögliche Ursache: eigene Antenne beschädigt/verdreht, neuer Störsender oder geänderte Node-Position.</sys:String>
+Die Empfangsqualität sinkt langfristig bei den meisten Nachbarn gleichzeitig. Mögliche Ursachen: eigene Antenne, Kabel oder Stecker, eine neue Störquelle, Bewuchs oder Bebauung im Weg, ein geänderter Standort.</sys:String>
     <sys:String x:Key="StrArrowNeighborUp">↑ Alle Nachbar-Nodes zeigen ähnliche SNR-Werte.
 Kein einzelner Ausreißer erkannt – das Mesh ist homogen verbunden.</sys:String>
     <sys:String x:Key="StrArrowNeighborFlat">→ Leichte Unterschiede zwischen Nachbarn, aber kein klares Problem-Node.</sys:String>
@@ -1943,7 +1943,7 @@ Mögliche Ursache: Problem bei diesem Node (Antenne, Einbauort, Hardware) – ni
     <sys:String x:Key="StrArrowPathDown">↓ Schwache Funkstrecken nahe an der Dekodiergrenze.
 {0}</sys:String>
     <sys:String x:Key="StrArrowRxUp">↑ Empfangsrate normal: {0:0.0} Pkts/h ({1}% der {2}-Baseline {3:0.0} Pkts/h).
-Das Mesh sendet so viel wie erwartet – gute Erreichbarkeit.</sys:String>
+Der Node hört so viele Pakete wie üblich.</sys:String>
     <sys:String x:Key="StrArrowRxFlat">→ Empfangsrate leicht unter Erwartung: {0:0.0} Pkts/h ({1}% der {2}-Baseline {3:0.0} Pkts/h).
 Weniger Pakete als üblich, aber noch kein kritischer Rückgang.</sys:String>
     <sys:String x:Key="StrArrowRxDown">↓ Empfangsrate deutlich unter Erwartung: {0:0.0} Pkts/h ({1}% der {2}-Baseline {3:0.0} Pkts/h).
@@ -2000,17 +2000,17 @@ Grün ≤15% | Gelb 15–25% | Rot &gt;25% | Grau = keine Airtime-Daten</sys:Str
     <sys:String x:Key="StrRadioBad">Fehlerhafte Pakete: {0:0} % von {1} empfangenen</sys:String>
     <sys:String x:Key="StrRadioNoise">Grundrauschen: {0:0} dBm, {1:+0;-0;±0} dB gegenüber dem üblichen Wert von {2:0} dBm</sys:String>
     <sys:String x:Key="StrRadioNoiseNoBase">Grundrauschen: {0:0} dBm (noch kein üblicher Wert zum Vergleich)</sys:String>
-    <sys:String x:Key="StrRadioDupes">Mehrfach gehört: {0:0} % der Pakete (mehrere Weiterleiter in Reichweite)</sys:String>
-    <sys:String x:Key="StrRadioRelayCanceled">Abgebrochene Weiterleitungen: {0:0} % (ein anderer Node war schneller)</sys:String>
+    <sys:String x:Key="StrRadioDupes">Mehrfach gehört: {0:0} % der Pakete (mehrere Weiterleiter in Reichweite; ein hoher Anteil heißt auch, dass mehr weitergeleitet wird als nötig)</sys:String>
+    <sys:String x:Key="StrRadioRelayCanceled">Abgebrochene Weiterleitungen: {0:0} % (ein anderer Node war schneller; bei Router-Rollen immer 0)</sys:String>
     <sys:String x:Key="StrRadioTxDropped">Verworfene Sendungen: {0}</sys:String>
     <sys:String x:Key="StrRadioDuty">Eigene Sendezeit: {0:0.0} % bei erlaubten {1:0.#} % pro Stunde</sys:String>
     <sys:String x:Key="StrRadioAirNoLimit">Eigene Sendezeit: {0:0.0} % (keine Duty-Cycle-Grenze in dieser Region)</sys:String>
-    <sys:String x:Key="StrPathLinks">Funkstrecken: Median {0:0.0} dB, das sind {1:0.0} dB über der Dekodiergrenze von {2:0.0} dB ({3} Messungen)</sys:String>
+    <sys:String x:Key="StrPathLinks">Funkstrecken: Median {0:0.0} dB, das sind {1:0.0} dB über der Dekodiergrenze von {2:0.0} dB (Messungen: {3})</sys:String>
     <sys:String x:Key="StrPathNoSnr">Funkstrecken: keine SNR-Messungen im Zeitfenster</sys:String>
     <sys:String x:Key="StrPathChanges">Wegwechsel: {0} von {1} aufeinanderfolgenden Traceroutes ({2:0} %)</sys:String>
     <sys:String x:Key="StrPathChangesUnknown">Wegwechsel: noch kein Vergleich möglich</sys:String>
-    <sys:String x:Key="StrLedAntennaCauseInterference">Das Grundrauschen ist im selben Zeitraum gestiegen ({0:+0.00} dB/Tag): wahrscheinlich eine Störquelle in der Nähe, nicht die Antenne.</sys:String>
-    <sys:String x:Key="StrLedAntennaCauseOwnSide">Das Grundrauschen ist unverändert: Antenne, Kabel, Stecker oder Standort prüfen.</sys:String>
+    <sys:String x:Key="StrLedAntennaCauseInterference">Das Grundrauschen ist im selben Zeitraum gestiegen ({0:+0.00} dB/Tag). Das spricht für eine Störquelle in der Nähe und gegen die Antenne. Ein Nachweis ist es nicht.</sys:String>
+    <sys:String x:Key="StrLedAntennaCauseOwnSide">Das Grundrauschen ist unverändert. Das spricht gegen eine Störquelle: Antenne, Kabel, Stecker und Standort prüfen. Auch Bewuchs im Weg oder geänderte Ausbreitung kommen in Frage.</sys:String>
     <sys:String x:Key="StrLedAntennaCauseUnknown">Ob Störquelle oder Antenne, lässt sich ohne Grundrauschen-Werte des Funkgeräts nicht sagen.</sys:String>
 
     <!-- DM / Channel / Port strings -->
@@ -2415,7 +2415,7 @@ Grün ≤15% | Gelb 15–25% | Rot &gt;25% | Grau = keine Airtime-Daten</sys:Str
     <sys:String x:Key="StrFunkEchoScopeOutside">{0} · {1} km (außerhalb)</sys:String>
     <sys:String x:Key="StrFunkEchoDrillTitle">{0} · {1} Anfragen</sys:String>
     <sys:String x:Key="StrFunkEchoStatAirtime">Antwort-Airtime</sys:String>
-    <sys:String x:Key="StrFunkEchoAirtimeTip">Geschätzte Sendezeit der Antworten, die dein Node auf diese Anfragen funkt (nur sicher erwartete Antworten, gerechnet mit dem aktuellen Modem-Preset). Jede Anfrage kostet also auch DEINE Airtime.</sys:String>
+    <sys:String x:Key="StrFunkEchoAirtimeTip">Geschätzte Sendezeit der Antworten, die dein Node auf diese Anfragen funkt (nur sicher erwartete Antworten, gerechnet mit dem aktuellen Modem-Preset). Eigene Sendezeit kostet eine Anfrage nur, wenn dein Node tatsächlich antwortet; ob er das getan hat, kann der Client nicht beobachten.</sys:String>
     <sys:String x:Key="StrFunkEchoCtxRoute">🛰️ Anfrageweg auf Karte zeigen</sys:String>
     <sys:String x:Key="StrUnitRequestsPerHour">Anfragen/h</sys:String>
 
@@ -2619,4 +2619,28 @@ Endgültig fortfahren?</sys:String>
     <sys:String x:Key="StrTDeckExportFailed">❌ Export fehlgeschlagen: {0}</sys:String>
     <sys:String x:Key="StrTDeckExportNoTiles">Keine lokalen Tiles für diesen Kartentyp gefunden.</sys:String>
 
+    <sys:String x:Key="StrSnrLevelVeryGood">Sehr gut</sys:String>
+    <sys:String x:Key="StrSnrLevelGood">Gut</sys:String>
+    <sys:String x:Key="StrSnrLevelSufficient">Ausreichend</sys:String>
+    <sys:String x:Key="StrSnrLevelMarginal">Grenzwertig</sys:String>
+    <sys:String x:Key="StrSnrLevelBelowLimit">Unter der Dekodiergrenze</sys:String>
+    <sys:String x:Key="StrLinkProfileModel">Modell: nur Gelände, {0} MHz, Antennen {1} m und {2} m über Grund. Gebäude und Bewuchs fehlen im Höhenmodell.</sys:String>
+    <sys:String x:Key="StrTrMqttConfirmedTip">Die Antwort hat deinen Node über MQTT erreicht. Das meldet die Firmware selbst mit dem Paket.</sys:String>
+    <sys:String x:Key="StrTrUnknownSegmentTip">Für diese Teilstrecke gibt es keinen Messwert. Die Firmware trägt das für Stationen ein, die sich nicht selbst eingetragen haben. Ob Funk oder MQTT, lässt sich daraus nicht sagen.</sys:String>
+    <sys:String x:Key="StrTrSegMqtt">MQTT (vermutet)</sys:String>
+    <sys:String x:Key="StrTrSegUnknown">Teilstrecke ohne Messwert</sys:String>
+    <sys:String x:Key="StrTrSegNow">Aktuell</sys:String>
+    <sys:String x:Key="StrTrSeg30d">30 Tage Min/Mittel/Max</sys:String>
+    <sys:String x:Key="StrMeshSumCoverage">Datenabdeckung {0} %</sys:String>
+    <sys:String x:Key="StrMeshSumMissing">Ohne Daten und deshalb nicht im Wert: {0}</sys:String>
+    <sys:String x:Key="StrMeshSumScope">Der Wert beschreibt die Funkumgebung, die der verbundene Node beobachtet, nicht den Zustand des ganzen Meshes.</sys:String>
+    <sys:String x:Key="StrMeshCoverageShort">Daten {0} %</sys:String>
+    <sys:String x:Key="StrMeshCoverageTooltip">Datenabdeckung: Anteil des Mesh-Health-Werts, für den Messdaten vorliegen. Der Wert wird nur aus den Teilen mit Daten gebildet. Bei kleiner Abdeckung sagt auch ein hoher Wert wenig.</sys:String>
+    <sys:String x:Key="StrMeshPartPathCost">Hop-Kosten</sys:String>
+    <sys:String x:Key="StrMeshPartPathChange">Wegwechsel</sys:String>
+    <sys:String x:Key="StrMeshPartReception">Empfangsrate</sys:String>
+    <sys:String x:Key="StrMeshPartChannel">Kanalauslastung</sys:String>
+    <sys:String x:Key="StrMeshPartRadio">Funkgerät</sys:String>
+    <sys:String x:Key="StrMeshPartDuty">Eigene Sendezeit</sys:String>
+    <sys:String x:Key="StrVirtualNodeSecurityHint">Nur in einem Netz nutzen, dem du vertraust. Der Virtual Node spricht das Meshtastic-Protokoll, und das kennt weder Anmeldung noch Verschlüsselung der Verbindung. Wer den Port erreicht, liest Nachrichten samt Direktnachrichten mit, sendet im Namen deines Nodes und erhält dessen Konfiguration mit Kanalschlüsseln und privatem Schlüssel. Den Port nicht ins Internet freigeben; die Firewall-Regel auf das eigene Netz begrenzen.</sys:String>
 </ResourceDictionary>

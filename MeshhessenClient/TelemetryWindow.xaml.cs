@@ -385,9 +385,9 @@ public partial class TelemetryWindow : Window
         return new SolidColorBrush(System.Windows.Media.Color.FromRgb(r, g, b));
     }
 
-    // SNR: -15 dB = red, +15 dB = green
+    // SNR: red at the decoding limit of the mesh's modem preset, green from 15 dB reserve
     private static SolidColorBrush SnrBrush(float? v)
-        => v == null ? DefaultBrush : GradientBrush((v.Value + 15f) / 30f);
+        => v == null ? DefaultBrush : GradientBrush(Models.SignalRating.Scale(v.Value));
     // RSSI: -120 dBm = red, -60 dBm = green
     private static SolidColorBrush RssiBrush(float? v)
         => v == null ? DefaultBrush : GradientBrush((v.Value + 120f) / 60f);

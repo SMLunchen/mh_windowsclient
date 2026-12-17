@@ -341,6 +341,8 @@ public class MeshHealthAnalysisTests : IDisposable
         Assert.False(health.RxKnown);
         Assert.False(health.ChannelUtilKnown);
         Assert.False(health.PathKnown);
+        Assert.Equal(0f, health.Coverage);
+        Assert.Equal(6, health.MissingParts.Count);
     }
 
     [Fact]
@@ -373,6 +375,10 @@ public class MeshHealthAnalysisTests : IDisposable
         var health = _db.GetMeshHealthScore(7);
         Assert.Equal(0f, health.Score, 0);
         Assert.Equal(LedState.Alert, health.State);
+        // One part of six: a fifth of the weight. A node with 100 % from this footing is not "excellent".
+        Assert.Equal(0.20f, health.Coverage, 3);
+        Assert.DoesNotContain("StrMeshPartChannel", health.MissingParts);
+        Assert.Equal(5, health.MissingParts.Count);
     }
 
     // ── Traceroute data ──────────────────────────────────────────────────────

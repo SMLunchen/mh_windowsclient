@@ -245,9 +245,9 @@ public class NodeInfo
         (FancyColorful && ShowSignalColors && IsDirectLink && !string.IsNullOrEmpty(SignalQualityColor)) ? SignalQualityColor :
         "#546E7A";
 
-    // Gradient color helpers: red (-20 dB) → yellow (0 dB) → green (+10 dB)
-    // Shared with MessageItem for per-message signal display.
-    public static string SnrToColor(float snr)  => SignalGradient(Math.Clamp((snr + 20f) / 30f, 0f, 1f));
+    // Gradient color helpers. SNR: red at the decoding limit of the mesh's modem preset, yellow at
+    // 7.5 dB reserve, green from 15 dB (SignalRating). Shared with MessageItem for per-message display.
+    public static string SnrToColor(float snr)  => SignalGradient(SignalRating.Scale(snr));
     public static string RssiToColor(int rssi)  => SignalGradient(Math.Clamp((rssi + 130f) / 50f, 0f, 1f));
 
     private static string SignalGradient(float t)
@@ -261,7 +261,7 @@ public class NodeInfo
 
     public string SnrGradientColor =>
         SnrValue.HasValue
-            ? SignalGradient(Math.Clamp((SnrValue.Value + 20f) / 30f, 0f, 1f))
+            ? SignalGradient(SignalRating.Scale(SnrValue.Value))
             : "#9E9E9E";
 
     public string RssiGradientColor
@@ -288,14 +288,9 @@ public class NodeInfo
     public bool HasSnr       => Snr != "-" && !string.IsNullOrEmpty(Snr);
     public bool HasRssi      => Rssi != "-" && !string.IsNullOrEmpty(Rssi);
 
-    // Signal quality label for tile hop row
-    public string SignalQualityLabel => SnrValue switch
-    {
-        null   => string.Empty,
-        >= 0f  => "Good",
-        >= -5f => "Fair",
-        _      => "Weak"
-    };
+    // Signal quality label for tile hop row: named after the reserve above the decoding limit
+    public string SignalQualityLabel =>
+        SnrValue.HasValue ? Loc(SignalRating.LabelKey(SignalRating.Level(SnrValue.Value))) : string.Empty;
 
     public string AltitudeDisplay =>
         HasAltitude ? $"↑ {Altitude} m" : string.Empty;
@@ -365,13 +360,8 @@ public class NodeInfo
     // direct reception. Mirrors SnrDisplay so SNR and RSSI appear together.
     public string RssiDisplay => ShowLinkQuality && HasRssi ? Rssi : string.Empty;
 
-    public string SignalQualityColor => SnrValue switch
-    {
-        null   => string.Empty,
-        >= 5f  => "#4CAF50",
-        >= -5f => "#FFC107",
-        _      => "#F44336"
-    };
+    public string SignalQualityColor =>
+        SnrValue.HasValue ? SignalRating.ColorHex(SnrValue.Value) : string.Empty;
 
     public string BatteryStatusColor => BatteryValue switch
     {

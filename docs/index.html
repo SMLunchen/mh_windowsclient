@@ -42,7 +42,7 @@
     "url": "https://meshhessenclient.de/",
     "downloadUrl": "https://github.com/SMLunchen/mh_windowsclient/releases/latest",
     "author": { "@type": "Organization", "name": "Meshhessen Community", "url": "https://www.meshhessen.de" },
-    "softwareVersion": "1.6.4.7",
+    "softwareVersion": "1.7.4.2",
     "screenshot": "https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/map-with-dem-elevation-profile.png",
     "keywords": "Meshtastic, Windows, LoRa, Mesh, Telemetrie, Traceroute, Offline-Karte, PKI"
   }
@@ -216,6 +216,7 @@
     .telem-card p, .telem-card li { color: #8b949e; font-size: 0.88rem; }
     .telem-card ul { padding-left: 1.2rem; }
     .telem-card li { margin-bottom: 0.2rem; }
+    .telem-card ul + p, .telem-card p + p { margin-top: 0.6rem; }
 
     .led-table { width: 100%; border-collapse: collapse; margin: 0.6rem 0; font-size: 0.88rem; }
     .led-table th, .led-table td { padding: 0.4rem 0.6rem; border: 1px solid #30363d; text-align: left; }
@@ -374,8 +375,8 @@
   </div>
 
   <div class="whats-new">
-    <span class="vbadge">v1.6.4.7</span>
-    <span class="summary">🛰️ Traceroute: ehrliche MQTT-Badges pro Teilstrecke · 🔗 Nachbar-Datenbank von falschen 0-dB-Links bereinigt · ✕ kaputte Symbole repariert · ℹ️ Node-Info zeigt „Zuerst/Zuletzt gesehen" (Node-Info-Rework &amp; Dashboard-Dark-Mode-Fix seit 1.6.4.6).</span>
+    <span class="vbadge">v1.7.4.2</span>
+    <span class="summary">📶 SNR nach Reserve zum Modem-Preset bewertet · 🛰️ Traceroute unterscheidet Funk, MQTT belegt, MQTT vermutet und unbekannt · 🚦 Mesh Health mit Datenabdeckung · ✉️ lange Direktnachrichten repariert · 📖 Handbuch fachlich durchgesehen (seit 1.7.4.1: Kanäle-Tab, Einstellungen in sieben Seiten, LED „Funk“).</span>
     <a href="changelog.html?lang=de">Changelog ansehen →</a>
   </div>
 
@@ -604,22 +605,26 @@
   <div class="telem-grid">
     <div class="telem-card">
       <h3>SNR – Signal-Rausch-Abstand</h3>
-      <p>Gibt an, wie stark das Nutzsignal gegenüber dem Rauschen ist. LoRa dekodiert dank Spreizung auch Signale unterhalb des Rauschpegels – wie weit, hängt vom Modem-Preset ab (kurze Presets ≈ −7 dB, Long Slow bis ≈ −20 dB). Die folgenden Schwellen sind eine praxisnahe Orientierung für die hierzulande üblichen Presets, keine festen Grenzen:</p>
+      <p>Gibt an, wie stark das Nutzsignal gegenüber dem Rauschen ist. LoRa dekodiert dank Spreizung auch Signale unterhalb des Rauschpegels. Wie weit, hängt vom Spreizfaktor des Modem-Presets ab: bis −7,5&nbsp;dB bei ShortFast, bis −17,5&nbsp;dB bei LongFast (Tabelle unter Hop-Kosten). Ein SNR-Wert allein sagt deshalb wenig. Entscheidend ist die <strong>Reserve über der Dekodiergrenze</strong>, und danach bewertet der Client jeden SNR: in der Node-Liste, in den Kacheln, an den Nachrichten und im Telemetrie-Fenster. Das Preset nimmt er aus der Konfiguration des verbundenen Nodes; bis die vorliegt, rechnet er mit LongFast.</p>
+      <p>Reserve über der Dekodiergrenze:</p>
       <ul>
-        <li><span class="led-green">▲ &gt; 5 dB</span> – Sehr gut, stabile Verbindung</li>
-        <li><span class="led-green">● 0 – 5 dB</span> – Gut, zuverlässige Verbindung</li>
-        <li><span class="led-yellow">● −5 – 0 dB</span> – Grenzwertig, Paketverluste möglich</li>
-        <li><span class="led-red">▼ &lt; −5 dB</span> – Schlecht, häufige Paketverluste</li>
+        <li><span class="led-green">● ab 15 dB</span> – Sehr gut (grün)</li>
+        <li><span class="led-green">● 10 bis 15 dB</span> – Gut (hellgrün)</li>
+        <li><span class="led-yellow">● 5 bis 10 dB</span> – Ausreichend (gelb)</li>
+        <li><span class="led-yellow">● 0 bis 5 dB</span> – Grenzwertig, Paketverluste wahrscheinlich (orange)</li>
+        <li><span class="led-red">● unter 0 dB</span> – Unter der nominellen Dekodiergrenze (rot)</li>
       </ul>
+      <p>Die Stufen sind Faustwerte, keine zugesicherten Empfangsraten. Die Dekodiergrenzen sind typische Werte aus dem Datenblatt des Funkchips; ein einzelnes Paket kann auch knapp darunter noch ankommen.</p>
     </div>
     <div class="telem-card">
       <h3>RSSI – Empfangspegel</h3>
-      <p>Absoluter Empfangspegel in dBm. Gibt an, wie laut das Signal am Empfänger ankommt – unabhängig vom Rauschen. In Kombination mit SNR ergibt sich ein vollständiges Bild der Verbindungsqualität.</p>
+      <p>Empfangspegel in dBm, wie ihn der Funkchip misst. Der Chip misst die gesamte Leistung in seinem Empfangskanal: Nutzsignal, Rauschen und Störungen zusammen. Der RSSI ist deshalb nicht unabhängig vom Rauschen, und ein hoher RSSI allein heißt noch nicht guter Empfang. Neben einer starken Störquelle ist der RSSI hoch und der SNR trotzdem schlecht; liegt das Signal unter dem Rauschen, zeigt der RSSI im Wesentlichen das Rauschen. Erst RSSI und SNR zusammen ergeben das Bild.</p>
       <ul>
         <li><span class="led-green">● &gt; −100 dBm</span> – Gut</li>
         <li><span class="led-yellow">● −100 bis −115 dBm</span> – Grenzwertig</li>
         <li><span class="led-red">● &lt; −115 dBm</span> – Schwach</li>
       </ul>
+      <p>Auch das sind Faustwerte. Wo die Empfangsgrenze liegt, hängt von Bandbreite, Spreizfaktor und Empfänger ab.</p>
     </div>
     <div class="telem-card">
       <h3>Signal-Trend</h3>
@@ -631,6 +636,20 @@
       </ul>
     </div>
   </div>
+  <p>Derselbe Empfang mit −8&nbsp;dB ist je nach Preset etwas anderes:</p>
+  <table class="led-table">
+    <thead>
+      <tr><th>Preset</th><th>Dekodiergrenze</th><th>Reserve bei −8 dB</th><th>Bewertung</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>ShortFast</td><td>−7,5 dB</td><td>−0,5 dB</td><td>unter der Grenze</td></tr>
+      <tr><td>ShortSlow</td><td>−10 dB</td><td>2 dB</td><td>grenzwertig</td></tr>
+      <tr><td>MediumFast</td><td>−12,5 dB</td><td>4,5 dB</td><td>grenzwertig</td></tr>
+      <tr><td>MediumSlow</td><td>−15 dB</td><td>7 dB</td><td>ausreichend</td></tr>
+      <tr><td>LongFast</td><td>−17,5 dB</td><td>9,5 dB</td><td>ausreichend</td></tr>
+      <tr><td>LongSlow</td><td>−20 dB</td><td>12 dB</td><td>gut</td></tr>
+    </tbody>
+  </table>
 
   <h3>🔋 Batterie & Spannung</h3>
   <div class="telem-grid">
@@ -644,12 +663,13 @@
     </div>
     <div class="telem-card">
       <h3>Nachtabfall</h3>
-      <p>Gibt an, wie viel % Batterie der Node in der Nacht (kein Solar) verbraucht. Hoher Nachtabfall zeigt erhöhten Ruhestrom oder fehlende Deep-Sleep-Konfiguration.</p>
+      <p>Gibt an, wie viele Prozentpunkte Batterie der Node in der Nacht (kein Solar) verliert. Der Wert hängt von zwei Dingen ab: vom Stromverbrauch und von der Größe des Akkus. 100 mA über zwölf Stunden sind 1,2 Ah. Bei einem Akku mit 3 Ah sind das 40&nbsp;%, bei 30 Ah 4&nbsp;%. Ein hoher Nachtabfall beweist also keinen erhöhten Ruhestrom, der Akku kann schlicht klein sein. Die Stufen sind eine Faustregel für übliche Solar-Nodes:</p>
       <ul>
-        <li><span class="led-green">● &lt; 5 %</span> – Normal (Ruhestrom)</li>
-        <li><span class="led-yellow">● 5 – 15 %</span> – Leicht erhöht</li>
-        <li><span class="led-red">● &gt; 15 %</span> – Kritisch, Ursache prüfen</li>
+        <li><span class="led-green">● &lt; 5 %</span> – Unauffällig</li>
+        <li><span class="led-yellow">● 5 – 15 %</span> – Erhöht</li>
+        <li><span class="led-red">● &gt; 15 %</span> – Hoch: Verbrauch und Akkugröße prüfen</li>
       </ul>
+      <p>Den Batteriestand schätzt die Firmware je nach Hardware aus der Spannung. Bei LiFePO4-Akkus ist das wegen der flachen Entladekurve ungenau: Der Wert bleibt lange hoch und fällt dann schnell.</p>
     </div>
     <div class="telem-card">
       <h3>Spannung (V)</h3>
@@ -659,8 +679,11 @@
 
   <h3>📡 Kanalauslastung (Channel Utilization)</h3>
   <p>
-    Die Kanalauslastung gibt an, wie viel Prozent des LoRa-Zeitfensters auf dem gewählten Kanal belegt ist –
-    durch eigene Pakete und empfangene Pakete fremder Nodes. Hohe Kanalauslastung erhöht die
+    Die Kanalauslastung gibt an, wie viel Prozent der Zeit der <strong>physische LoRa-Funkkanal</strong> aus
+    Sicht des meldenden Funkgeräts belegt war. Eingerechnet sind eigene Aussendungen, gültig empfangene Pakete
+    und fehlerhafte Empfänge, also auch Störungen und fremde Signale auf der Frequenz. Der Wert gilt für die
+    Funkfrequenz, nicht für einen einzelnen Meshtastic-Kanal: Alle Kanäle mit denselben Funkeinstellungen teilen
+    sich diese Kapazität, ein privater Kanal und der Meshhessen-Kanal also dieselbe. Hohe Kanalauslastung erhöht die
     Wahrscheinlichkeit von Kollisionen und Paketverlusten. In den Mesh-Health-Wert gehen der eigene Node
     und seine direkt gehörten Nachbarn ein, jeder mit seinem letzten Wert aus den vergangenen 3 Stunden.
     Ab 25&nbsp;% hält die Firmware selbst Telemetrie- und Positionspakete zurück.
@@ -672,7 +695,7 @@
     <tbody>
       <tr><td>0 – 10 %</td><td><span class="led-green">Sehr gut</span></td><td>Viel Kapazität frei, keine Maßnahmen nötig</td></tr>
       <tr><td>10 – 25 %</td><td><span class="led-green">Gut</span></td><td>Normales, gesundes Mesh</td></tr>
-      <tr><td>25 – 50 %</td><td><span class="led-yellow">Erhöht</span></td><td>Position-Update-Rate reduzieren, Short Slow prüfen</td></tr>
+      <tr><td>25 – 50 %</td><td><span class="led-yellow">Erhöht</span></td><td>Intervalle für Position und Telemetrie verlängern. Ein schnelleres Modem-Preset nur gemeinsam im ganzen Mesh</td></tr>
       <tr><td>&gt; 50 %</td><td><span class="led-red">Kritisch</span></td><td>Viele Paketverluste; Telemetrie-Intervalle und Broadcasts reduzieren</td></tr>
     </tbody>
   </table>
@@ -704,14 +727,18 @@
       <tr><th>Preset</th><th>Spreizfaktor</th><th>Dekodiergrenze</th></tr>
     </thead>
     <tbody>
-      <tr><td>ShortFast, ShortTurbo</td><td>SF7</td><td>−7,5 dB</td></tr>
-      <tr><td>ShortSlow</td><td>SF8</td><td>−10 dB</td></tr>
-      <tr><td>MediumFast</td><td>SF9</td><td>−12,5 dB</td></tr>
-      <tr><td>MediumSlow</td><td>SF10</td><td>−15 dB</td></tr>
-      <tr><td>LongFast, LongModerate</td><td>SF11</td><td>−17,5 dB</td></tr>
-      <tr><td>LongSlow</td><td>SF12</td><td>−20 dB</td></tr>
+      <tr><td>ShortTurbo, ShortFast, NarrowFast, TinyFast</td><td>SF7</td><td>−7,5 dB</td></tr>
+      <tr><td>ShortSlow, NarrowSlow, TinySlow</td><td>SF8</td><td>−10 dB</td></tr>
+      <tr><td>MediumFast, MediumTurbo, LiteFast</td><td>SF9</td><td>−12,5 dB</td></tr>
+      <tr><td>MediumSlow, LiteSlow</td><td>SF10</td><td>−15 dB</td></tr>
+      <tr><td>LongFast, LongModerate, LongTurbo</td><td>SF11</td><td>−17,5 dB</td></tr>
+      <tr><td>LongSlow <small>(seit Firmware 2.7 abgekündigt)</small></td><td>SF12</td><td>−20 dB</td></tr>
     </tbody>
   </table>
+  <p>
+    Die Presets Lite, Narrow und Tiny gehören zu Regionen mit schmalen Kanälen, zum Beispiel EU_866 und die
+    Amateurfunk-Bänder. Die Dekodiergrenze hängt nur vom Spreizfaktor ab, nicht von der Bandbreite.
+  </p>
   <p>
     Ein Median von −5&nbsp;dB ist auf LongFast eine solide Strecke mit 12,5&nbsp;dB Reserve, auf ShortSlow
     mit 5&nbsp;dB Reserve eine knappe. Der Client nimmt das Preset aus der Konfiguration des verbundenen Nodes.
@@ -721,14 +748,18 @@
   <p>
     Zeigt alle Nodes, die der ausgewählte Node direkt (0 Hops, ohne Relay) hört. Pro Nachbar wird der
     SNR der direkten Verbindung und der zeitliche Trend angezeigt. Viele stabile Nachbarn bedeuten
-    eine gute Einbindung ins Mesh; wenige oder instabile Nachbarn zeigen Reichweitenprobleme.
+    eine gute Einbindung ins Mesh. Wenige Nachbarn können an der Reichweite liegen, ebenso aber daran, dass in
+    der Umgebung wenige Nodes stehen. Instabile Nachbarn sprechen eher für knappe Funkstrecken.
   </p>
 
   <h3>⏱️ Airtime</h3>
   <p>
-    Gibt an, wie viel Sendezeit (TX-Airtime) und Empfangszeit (RX-Airtime) der Node belegt.
-    Nodes mit hoher TX-Airtime erhöhen die Kanalauslastung für alle anderen Nodes im Bereich.
-    Telemetrie-Intervalle und Broadcast-Häufigkeit sollten entsprechend angepasst werden.
+    Der Client zeigt zwei Werte, die die Firmware des Nodes selbst meldet: die <strong>Kanalauslastung</strong>
+    (siehe oben) und die <strong>eigene Sendezeit</strong> (Air Util TX), den Anteil der letzten Stunde, in dem
+    der Node gesendet hat. Beide sind gemessen, nicht geschätzt. Eine Empfangszeit meldet die Firmware nicht als
+    eigenen Wert, sie steckt in der Kanalauslastung. Nodes mit hoher Sendezeit erhöhen die Kanalauslastung für
+    alle anderen Nodes im Bereich. Telemetrie-Intervalle und Broadcast-Häufigkeit sollten entsprechend angepasst
+    werden.
   </p>
 
   <h3>📻 Eigenes Funkgerät (LED „Funk“)</h3>
@@ -742,18 +773,30 @@
       <tr><th>Wert</th><th>Bedeutung</th><th><span class="led-yellow">Gelb</span></th><th><span class="led-red">Rot</span></th></tr>
     </thead>
     <tbody>
-      <tr><td>Fehlerhafte Pakete</td><td>Anteil der empfangenen Pakete mit Prüfsummenfehler. Kollisionen und Störungen treiben ihn hoch. Rund 20&nbsp;% sind in einem belebten Mesh normal</td><td>über 30&nbsp;%</td><td>über 40&nbsp;%</td></tr>
+      <tr><td>Fehlerhafte Pakete</td><td>Anteil der empfangenen Pakete, die die Firmware als fehlerhaft zählt: Prüfsummenfehler, beschädigte Paketköpfe und Pakete, die gegen das Protokoll verstoßen. Kollisionen und Störungen treiben ihn hoch. In unseren Langzeitmessungen lagen auch gut funktionierende Standorte um 20&nbsp;%; der Wert hängt von Standort und Gerät ab</td><td>über 30&nbsp;%</td><td>über 40&nbsp;%</td></tr>
       <tr><td>Grundrauschen</td><td>Pegel auf dem leeren Kanal, verglichen mit dem üblichen Wert dieses Nodes</td><td>4 dB darüber</td><td>8 dB darüber</td></tr>
       <tr><td>Verworfene Sendungen</td><td>Pakete, die das Funkgerät nicht loswurde</td><td>ab der ersten</td><td>–</td></tr>
       <tr><td>Eigene Sendezeit</td><td>Anteil der Stunde, den der eigene Node gesendet hat, gegen die Duty-Cycle-Grenze der Region (EU868: 10&nbsp;%)</td><td>ab der Hälfte der Grenze</td><td>ab 90&nbsp;% der Grenze</td></tr>
     </tbody>
   </table>
+  <p>Dazu nennt der Tooltip zwei Werte ohne Wertung:</p>
+  <ul class="fix-list">
+    <li>
+      <strong>Mehrfach gehört:</strong>
+      Dasselbe Paket kam über mehrere Weiterleiter an. Das zeigt, dass mehrere Weiterleiter in Reichweite sind.
+      Ein hoher Anteil heißt aber auch, dass im Mesh mehr weitergeleitet wird als nötig, zum Beispiel durch viele
+      Nodes in Router-Rollen; das kostet Sendezeit
+    </li>
+    <li>
+      <strong>Abgebrochene Weiterleitungen:</strong>
+      Der Node wollte ein Paket weiterleiten, ein anderer war schneller. Bei den Router-Rollen bleibt der Zähler
+      immer auf null, denn sie warten nicht auf andere. Null heißt dort also nicht, dass keine anderen
+      Weiterleiter da sind
+    </li>
+  </ul>
   <p>
-    Dazu nennt der Tooltip zwei Werte ohne Wertung: <strong>mehrfach gehört</strong> (dasselbe Paket kam über
-    mehrere Weiterleiter an, ein Zeichen guter Anbindung) und <strong>abgebrochene Weiterleitungen</strong>
-    (ein anderer Node war schneller). Ab der Hälfte der Duty-Cycle-Grenze hält die Firmware selbst Telemetrie-
-    und Positionspakete zurück. Das Grundrauschen liefert nicht jede Firmware: Im Test kam es mit 2.8.1 und
-    2.8.3, mit 2.7.21 nicht.
+    Ab der Hälfte der Duty-Cycle-Grenze hält die Firmware selbst Telemetrie- und Positionspakete zurück.
+    Das Grundrauschen liefert nicht jede Firmware: Im Test kam es mit 2.8.1 und 2.8.3, mit 2.7.21 nicht.
   </p>
 
   <h3>🔧 LED-Ampeln – Bedeutung auf einen Blick</h3>
@@ -767,7 +810,7 @@
       <tr><th>LED</th><th><span class="led-green">Grün</span></th><th><span class="led-yellow">Gelb</span></th><th><span class="led-red">Rot</span></th><th><span class="led-gray">Grau</span></th></tr>
     </thead>
     <tbody>
-      <tr><td>Wetter/KT <small>(Kurzzeit-SNR, 6 h)</small></td><td>Kein gemeinsamer Abfall</td><td>Mindestens ein Viertel der Nachbarn verliert 6 dB</td><td>Mindestens zwei Nachbarn und 40&nbsp;% verlieren gleichzeitig 6 dB (Wetter-Effekt)</td><td>Zu wenig Nachbarn mit aktuellen Daten</td></tr>
+      <tr><td>Wetter/KT <small>(Kurzzeit-SNR, 6 h)</small></td><td>Kein gemeinsamer Abfall</td><td>Mindestens ein Viertel der Nachbarn verliert 6 dB</td><td>Mindestens zwei Nachbarn und 40&nbsp;% verlieren gleichzeitig 6 dB (gemeinsame Ursache, oft Wetterfolgen)</td><td>Zu wenig Nachbarn mit aktuellen Daten</td></tr>
       <tr><td>LZ-SNR <small>(Langzeit-SNR, 7 Tage)</small></td><td>Kein gemeinsamer Abwärtstrend</td><td>Median unter −0,5 dB/Tag und mindestens 60&nbsp;% der Nachbarn fallen</td><td>Median unter −1 dB/Tag und mindestens 75&nbsp;% fallen</td><td>Zu wenig Nachbarn mit Daten</td></tr>
       <tr><td>NB <small>(einzelne Nachbarn)</small></td><td>Kein Nachbar fällt aus der Reihe</td><td>Ein Nachbar verliert 9 dB und 5 dB mehr als die anderen</td><td>Zwei oder mehr, oder mehr als ein Viertel der Nachbarn</td><td>Zu wenig Nachbarn mit aktuellen Daten</td></tr>
       <tr><td>PS <small>(Pfade aus eigenen Traceroutes)</small></td><td>Strecken mit Reserve</td><td>Wenig Reserve oder wechselnde Wege</td><td>Strecken nahe an der Dekodiergrenze</td><td>Kein Traceroute im Fenster</td></tr>
@@ -776,12 +819,24 @@
     </tbody>
   </table>
   <p>
-    <strong>Antenne oder Störquelle?</strong> Wird LZ-SNR gelb oder rot, nennt der Tooltip die wahrscheinliche
-    Ursache. Ist das Grundrauschen im selben Zeitraum gestiegen, sind die Nachbarn so laut wie vorher und die
-    Umgebung ist lauter geworden: eine Störquelle in der Nähe. Ist es unverändert, bleibt die eigene Seite:
-    Antenne, Kabel, Stecker oder Standort.
+    <strong>Antenne oder Störquelle?</strong> Wird LZ-SNR gelb oder rot, nennt der Tooltip einen
+    <strong>Hinweis auf die Ursache</strong>, keine Diagnose:
   </p>
-  <p><strong>Mesh Health</strong> setzt sich aus sechs Teilen zusammen. Ein Teil ohne Daten zählt nicht mit.</p>
+  <table class="led-table">
+    <thead>
+      <tr><th>Beobachtung</th><th>Spricht für</th><th>Was es nicht ausschließt</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>SNR fällt, Grundrauschen ist im selben Zeitraum gestiegen</td><td>Eine Störquelle in der Nähe: Die Nachbarn sind so laut wie vorher, die Umgebung ist lauter geworden</td><td>Ein Fehler am Empfänger, der das Rauschen anhebt</td></tr>
+      <tr><td>SNR fällt, Grundrauschen ist unverändert</td><td>Die eigene Seite oder den Ausbreitungsweg: Antenne, Kabel, Stecker, Standort</td><td>Bewuchs oder Bebauung im Weg, geänderte Ausbreitungsbedingungen, Frequenzabweichung, Änderungen an mehreren Gegenstationen zugleich</td></tr>
+      <tr><td>Kein Grundrauschen-Wert</td><td>Nichts</td><td>Alles</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Das Grundrauschen kennt der Client nur zu den Zeitpunkten, an denen das Funkgerät es gemeldet hat.
+    Eine Störung, die zwischen zwei Meldungen kommt und geht, sieht er nicht.
+  </p>
+  <p><strong>Mesh Health</strong> setzt sich aus sechs Teilen zusammen:</p>
   <table class="led-table">
     <thead>
       <tr><th>Teil</th><th>Gewicht</th><th>Voller Abzug bei</th></tr>
@@ -796,10 +851,35 @@
     </tbody>
   </table>
   <p>
+    Ein Teil ohne Daten zählt nicht als „perfekt“, der Wert wird aus den übrigen Teilen gebildet. Deshalb steht
+    neben dem Wert die <strong>Datenabdeckung</strong>: der Anteil des Gewichts, für den Messdaten vorliegen.
+    Liegen nur Kanalauslastung und Funkgerät vor, sind das 35&nbsp;%.
+    „Mesh Health 94&nbsp;% · Datenabdeckung 35&nbsp;%“ sagt deutlich weniger als derselbe Wert mit voller
+    Abdeckung. In der LED-Leiste steht die Abdeckung klein neben dem Wert, solange ein Teil fehlt; der Tooltip
+    nennt die fehlenden Teile.
+  </p>
+  <p>Zwei Dinge zur Einordnung:</p>
+  <ul class="fix-list">
+    <li>
+      <strong>Der Wert beschreibt die Funkumgebung, die der verbundene Node beobachtet</strong>, nicht den
+      Zustand des ganzen Meshes. Ein anderer Standort kommt für dasselbe Mesh zu einem anderen Wert
+    </li>
+    <li>
+      <strong>Die Teile hängen zusammen.</strong>
+      Ein ausgelasteter Kanal erhöht die Kanalauslastung, den Anteil fehlerhafter Pakete und oft auch die eigene
+      Sendezeit. Eine einzelne Ursache zieht den Wert dann an mehreren Stellen herunter. Das ist gewollt, denn sie
+      trifft den Node auch mehrfach; der Wert ist aber kein Maß mit unabhängigen Teilen
+    </li>
+  </ul>
+  <p>
     Die <strong>Empfangsrate</strong> vergleicht die per Funk empfangenen Pakete der letzten zwei Stunden mit
     dem üblichen Wert für den Tag bzw. die Nacht. Stunden, in denen der Client nicht lief, verdünnen den
     üblichen Wert nicht, und was der MQTT-Broker geliefert hat, zählt nicht. Bis 70&nbsp;% des üblichen Werts
     gibt es keinen Abzug. Ist der Client verbunden und hört nichts, sinkt die Rate auf null.
+  </p>
+  <p>
+    Die Grenzwerte sind an 80 Tagen Aufzeichnung einer Station geprüft, sie sind Erfahrungswerte und keine
+    Meshtastic-Vorgaben.
   </p>
 
   <h3>🛠️ Maßnahmen zur Fehlerbehebung</h3>
@@ -812,15 +892,20 @@
     </li>
     <li>
       <strong>Fallender Signal-Trend:</strong>
-      Wetterbedingungen beobachten (Feuchtigkeit, Regen dämpfen das Signal).
-      Antenne auf Wassereintritt prüfen (Outdoor-Nodes). Frequenz-Offset des Nodes überprüfen.
+      Regen selbst dämpft ein Signal bei 868 MHz kaum. Was nach Wetter aussieht, sind meist dessen Folgen:
+      nasser Bewuchs im Ausbreitungsweg, Wasser in Antenne oder Steckern, verstimmte Antenne durch Nässe, Schnee
+      oder Eis, dazu geänderte Ausbreitungsbedingungen in der Troposphäre. Erholt sich der SNR nach dem
+      Abtrocknen, war es der Weg; bleibt er unten, Antenne und Stecker auf Wassereintritt prüfen (Outdoor-Nodes).
+      Frequenz-Offset des Nodes überprüfen.
     </li>
     <li>
       <strong>Hohe Kanalauslastung (&gt; 25 %):</strong>
-      Modem-Preset auf <em>Short Slow</em> setzen (höhere Datenrate durch niedrigeren Spreading Factor = kürzere Airtime pro Paket).
-      Position-Update-Rate in der Firmware reduzieren (z.B. auf alle 10–30 Minuten).
-      Telemetrie-Intervalle (Gerät, Umwelt) erhöhen.
-      Unnötige Broadcasts (z.B. häufige Nachrichten) minimieren.
+      Zuerst am eigenen Node: Position-Update-Rate reduzieren (z.B. auf alle 10–30 Minuten),
+      Telemetrie-Intervalle (Gerät, Umwelt) erhöhen, unnötige Broadcasts minimieren.
+      Ein schnelleres Modem-Preset verkürzt die Sendezeit je Paket, hilft aber nur als
+      <strong>abgestimmte Umstellung des ganzen Meshes</strong>: Wer seinen Node allein umstellt, hört das
+      bisherige Mesh nicht mehr. Schneller heißt dabei kleinerer Spreizfaktor oder größere Bandbreite;
+      von ShortFast auf ShortSlow zu wechseln wäre ein Schritt in die falsche Richtung.
     </li>
     <li>
       <strong>Schwache Funkstrecken (PS gelb oder rot):</strong>
@@ -847,17 +932,20 @@
     <li>
       <strong>Eigene Sendezeit nahe der Duty-Cycle-Grenze:</strong>
       Intervalle für Position und Telemetrie am eigenen Node verlängern und weniger Anfragen von Hand senden.
-      Leitet der Node viel weiter, wirkt ein Preset mit kürzerer Sendezeit je Paket am stärksten.
+      Leitet der Node viel weiter, wirkt ein Preset mit kürzerer Sendezeit je Paket am stärksten, als gemeinsame
+      Umstellung des ganzen Meshes.
     </li>
     <li>
       <strong>Hoher Nachtabfall der Batterie:</strong>
-      Stromsparoptionen rollenabhängig prüfen: Clients/Tracker profitieren von Power-Saving/Deep-Sleep, Router sollen dauerhaft empfangsbereit bleiben.
-      Display-Timeout reduzieren. Netzteil / Solar-Panel prüfen.
-      Ladecontroller auf korrekte Funktion überprüfen.
+      Zuerst klären, ob der Akku für den Verbrauch groß genug ist (Rechnung unter Nachtabfall).
+      Dann die Stromsparoptionen nach Rolle prüfen: Tracker und Sensoren profitieren von Power-Saving und
+      Deep-Sleep; ein Node, der dauerhaft empfangen oder weiterleiten soll, kann nicht schlafen.
+      Display-Timeout reduzieren. Netzteil, Solar-Panel und Ladecontroller prüfen.
     </li>
     <li>
       <strong>Wenige oder keine Nachbarn:</strong>
-      Kanal-Einstellungen (Frequenz, Modem-Preset) mit Nachbar-Nodes abgleichen.
+      Erst prüfen, ob in Reichweite überhaupt Nodes stehen. Dann die Funkeinstellungen (Region, Modem-Preset,
+      Frequenz) mit den Nachbar-Nodes abgleichen.
       Antenne und Standort verbessern. Mesh-Dichte in der Region erhöhen (weiteren Node aufstellen).
     </li>
   </ul>
@@ -958,8 +1046,8 @@
   </div>
 
   <div class="whats-new">
-    <span class="vbadge">v1.6.4.7</span>
-    <span class="summary">🛰️ Traceroute: honest per-segment MQTT badges · 🔗 neighbor database cleaned of fake 0 dB links · ✕ broken glyphs repaired · ℹ️ node info shows "first/last seen" (node-info rework &amp; dashboard dark-mode fix since 1.6.4.6).</span>
+    <span class="vbadge">v1.7.4.2</span>
+    <span class="summary">📶 SNR rated by its reserve for the modem preset · 🛰️ traceroute tells radio, MQTT confirmed, MQTT suspected and unknown apart · 🚦 Mesh Health with data coverage · ✉️ long direct messages fixed · 📖 handbook reviewed for accuracy (since 1.7.4.1: Channels tab, settings on seven pages, "Radio" LED).</span>
     <a href="changelog.html?lang=en">View changelog →</a>
   </div>
 
@@ -1186,22 +1274,26 @@
   <div class="telem-grid">
     <div class="telem-card">
       <h3>SNR – Signal-to-Noise Ratio</h3>
-      <p>Shows how strong the signal is relative to the noise. Thanks to spreading, LoRa decodes signals below the noise floor – how far depends on the modem preset (short presets ≈ −7 dB, Long Slow down to ≈ −20 dB). The thresholds below are a practical orientation for the presets common around here, not hard limits:</p>
+      <p>Shows how strong the wanted signal is compared with the noise. Thanks to spreading, LoRa decodes signals below the noise floor. How far below depends on the spreading factor of the modem preset: down to −7.5&nbsp;dB on ShortFast, down to −17.5&nbsp;dB on LongFast (table under Hop cost). An SNR value alone therefore says little. What counts is the <strong>reserve above the decoding limit</strong>, and that is how the client rates every SNR: in the node list, on the tiles, on messages and in the telemetry window. It takes the preset from the configuration of the connected node; until that has arrived it assumes LongFast.</p>
+      <p>Reserve above the decoding limit:</p>
       <ul>
-        <li><span class="led-green">▲ &gt; 5 dB</span> – Excellent, stable link</li>
-        <li><span class="led-green">● 0 – 5 dB</span> – Good, reliable link</li>
-        <li><span class="led-yellow">● −5 – 0 dB</span> – Marginal, packet loss possible</li>
-        <li><span class="led-red">▼ &lt; −5 dB</span> – Poor, frequent packet loss</li>
+        <li><span class="led-green">● 15 dB and more</span> – Very good (green)</li>
+        <li><span class="led-green">● 10 to 15 dB</span> – Good (light green)</li>
+        <li><span class="led-yellow">● 5 to 10 dB</span> – Sufficient (yellow)</li>
+        <li><span class="led-yellow">● 0 to 5 dB</span> – Marginal, packet loss likely (orange)</li>
+        <li><span class="led-red">● below 0 dB</span> – Below the nominal decoding limit (red)</li>
       </ul>
+      <p>The steps are rules of thumb, not guaranteed reception rates. The decoding limits are typical values from the data sheet of the radio chip; a single packet can still arrive slightly below them.</p>
     </div>
     <div class="telem-card">
       <h3>RSSI – Received Signal Strength</h3>
-      <p>Absolute received signal level in dBm. Shows how loud the signal arrives at the receiver regardless of noise. Combined with SNR it gives a complete picture of link quality.</p>
+      <p>Received level in dBm as the radio chip measures it. The chip measures the total power in its receive channel: wanted signal, noise and interference together. RSSI is therefore not independent of the noise, and a high RSSI alone does not mean good reception. Next to a strong interferer the RSSI is high and the SNR still poor; when the signal is below the noise, the RSSI mostly shows the noise. Only RSSI and SNR together give the picture.</p>
       <ul>
         <li><span class="led-green">● &gt; −100 dBm</span> – Good</li>
         <li><span class="led-yellow">● −100 to −115 dBm</span> – Marginal</li>
         <li><span class="led-red">● &lt; −115 dBm</span> – Weak</li>
       </ul>
+      <p>These are rules of thumb as well. Where the reception limit lies depends on bandwidth, spreading factor and receiver.</p>
     </div>
     <div class="telem-card">
       <h3>Signal Trend</h3>
@@ -1213,6 +1305,20 @@
       </ul>
     </div>
   </div>
+  <p>The same reception at −8&nbsp;dB is a different thing on each preset:</p>
+  <table class="led-table">
+    <thead>
+      <tr><th>Preset</th><th>Decoding limit</th><th>Reserve at −8 dB</th><th>Rating</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>ShortFast</td><td>−7.5 dB</td><td>−0.5 dB</td><td>below the limit</td></tr>
+      <tr><td>ShortSlow</td><td>−10 dB</td><td>2 dB</td><td>marginal</td></tr>
+      <tr><td>MediumFast</td><td>−12.5 dB</td><td>4.5 dB</td><td>marginal</td></tr>
+      <tr><td>MediumSlow</td><td>−15 dB</td><td>7 dB</td><td>sufficient</td></tr>
+      <tr><td>LongFast</td><td>−17.5 dB</td><td>9.5 dB</td><td>sufficient</td></tr>
+      <tr><td>LongSlow</td><td>−20 dB</td><td>12 dB</td><td>good</td></tr>
+    </tbody>
+  </table>
 
   <h3>🔋 Battery &amp; Voltage</h3>
   <div class="telem-grid">
@@ -1226,12 +1332,13 @@
     </div>
     <div class="telem-card">
       <h3>Night-time Drop</h3>
-      <p>How many % battery the node consumes overnight (no solar charging). A high night drop indicates elevated idle current or missing deep-sleep configuration.</p>
+      <p>How many percentage points of battery the node loses overnight (no solar charging). The value depends on two things: the current draw and the size of the battery. 100 mA over twelve hours is 1.2 Ah. On a 3 Ah battery that is 40&nbsp;%, on 30 Ah it is 4&nbsp;%. A high night drop therefore does not prove an elevated idle current, the battery may simply be small. The steps are a rule of thumb for common solar nodes:</p>
       <ul>
-        <li><span class="led-green">● &lt; 5 %</span> – Normal (standby current)</li>
-        <li><span class="led-yellow">● 5 – 15 %</span> – Slightly elevated</li>
-        <li><span class="led-red">● &gt; 15 %</span> – Critical, investigate</li>
+        <li><span class="led-green">● &lt; 5 %</span> – Unremarkable</li>
+        <li><span class="led-yellow">● 5 – 15 %</span> – Elevated</li>
+        <li><span class="led-red">● &gt; 15 %</span> – High: check consumption and battery size</li>
       </ul>
+      <p>Depending on the hardware, the firmware estimates the battery level from the voltage. With LiFePO4 batteries that is inaccurate because of the flat discharge curve: the value stays high for a long time and then drops quickly.</p>
     </div>
     <div class="telem-card">
       <h3>Voltage (V)</h3>
@@ -1241,8 +1348,11 @@
 
   <h3>📡 Channel Utilization</h3>
   <p>
-    Channel utilization shows what percentage of the LoRa time slot on the selected channel is occupied –
-    by the node's own packets and by received packets from other nodes. High channel utilization increases
+    Channel utilization shows for what percentage of the time the <strong>physical LoRa radio channel</strong>
+    was occupied, as seen by the reporting radio. It includes the node's own transmissions, validly received
+    packets and bad receptions, so interference and foreign signals on the frequency as well. The value belongs
+    to the radio frequency, not to a single Meshtastic channel: all channels with the same radio settings share
+    this capacity, a private channel and the Meshhessen channel the same one. High channel utilization increases
     the probability of collisions and packet loss. The mesh health score takes your own node and its
     directly heard neighbours, each with its latest reading from the past 3 hours. From 25&nbsp;% on the
     firmware itself holds back telemetry and position packets.
@@ -1254,7 +1364,7 @@
     <tbody>
       <tr><td>0 – 10 %</td><td><span class="led-green">Excellent</span></td><td>Plenty of capacity free, no action needed</td></tr>
       <tr><td>10 – 25 %</td><td><span class="led-green">Good</span></td><td>Normal, healthy mesh</td></tr>
-      <tr><td>25 – 50 %</td><td><span class="led-yellow">Elevated</span></td><td>Reduce position update rate, consider Short Slow preset</td></tr>
+      <tr><td>25 – 50 %</td><td><span class="led-yellow">Elevated</span></td><td>Lengthen the intervals for position and telemetry. A faster modem preset only together across the whole mesh</td></tr>
       <tr><td>&gt; 50 %</td><td><span class="led-red">Critical</span></td><td>Many packet losses expected; reduce telemetry intervals and broadcasts</td></tr>
     </tbody>
   </table>
@@ -1286,14 +1396,18 @@
       <tr><th>Preset</th><th>Spreading factor</th><th>Decoding limit</th></tr>
     </thead>
     <tbody>
-      <tr><td>ShortFast, ShortTurbo</td><td>SF7</td><td>−7.5 dB</td></tr>
-      <tr><td>ShortSlow</td><td>SF8</td><td>−10 dB</td></tr>
-      <tr><td>MediumFast</td><td>SF9</td><td>−12.5 dB</td></tr>
-      <tr><td>MediumSlow</td><td>SF10</td><td>−15 dB</td></tr>
-      <tr><td>LongFast, LongModerate</td><td>SF11</td><td>−17.5 dB</td></tr>
-      <tr><td>LongSlow</td><td>SF12</td><td>−20 dB</td></tr>
+      <tr><td>ShortTurbo, ShortFast, NarrowFast, TinyFast</td><td>SF7</td><td>−7.5 dB</td></tr>
+      <tr><td>ShortSlow, NarrowSlow, TinySlow</td><td>SF8</td><td>−10 dB</td></tr>
+      <tr><td>MediumFast, MediumTurbo, LiteFast</td><td>SF9</td><td>−12.5 dB</td></tr>
+      <tr><td>MediumSlow, LiteSlow</td><td>SF10</td><td>−15 dB</td></tr>
+      <tr><td>LongFast, LongModerate, LongTurbo</td><td>SF11</td><td>−17.5 dB</td></tr>
+      <tr><td>LongSlow <small>(deprecated since firmware 2.7)</small></td><td>SF12</td><td>−20 dB</td></tr>
     </tbody>
   </table>
+  <p>
+    The Lite, Narrow and Tiny presets belong to regions with narrow channels, for example EU_866 and the amateur
+    radio bands. The decoding limit depends on the spreading factor only, not on the bandwidth.
+  </p>
   <p>
     A median of −5&nbsp;dB is a solid link with 12.5&nbsp;dB of reserve on LongFast, and a tight one with
     5&nbsp;dB of reserve on ShortSlow. The client takes the preset from the configuration of the connected node.
@@ -1303,14 +1417,17 @@
   <p>
     Shows all nodes that the selected node hears directly (0 hops, no relay). Per neighbor the SNR of
     the direct link and its trend over time are displayed. Many stable neighbors indicate good
-    integration into the mesh; few or unstable neighbors indicate range or configuration issues.
+    integration into the mesh. Few neighbors can be a matter of range, but just as well of few nodes standing
+    in the area. Unstable neighbors rather point to tight radio links.
   </p>
 
   <h3>⏱️ Airtime</h3>
   <p>
-    Shows how much transmit time (TX airtime) and receive time (RX airtime) the node uses.
-    Nodes with high TX airtime increase channel utilization for all nodes in range.
-    Telemetry intervals and broadcast frequency should be adjusted accordingly.
+    The client shows two values that the node's firmware reports itself: the <strong>channel utilization</strong>
+    (see above) and the <strong>own transmit airtime</strong> (Air Util TX), the share of the last hour in which
+    the node transmitted. Both are measured, not estimated. The firmware does not report a receive time as a
+    value of its own, it is part of the channel utilization. Nodes with high transmit airtime increase channel
+    utilization for all nodes in range. Telemetry intervals and broadcast frequency should be adjusted accordingly.
   </p>
 
   <h3>📻 Your Own Radio ("Radio" LED)</h3>
@@ -1324,17 +1441,29 @@
       <tr><th>Value</th><th>Meaning</th><th><span class="led-yellow">Yellow</span></th><th><span class="led-red">Red</span></th></tr>
     </thead>
     <tbody>
-      <tr><td>Bad packets</td><td>Share of received packets with a checksum error. Collisions and interference drive it up. Around 20&nbsp;% is normal on a busy mesh</td><td>above 30&nbsp;%</td><td>above 40&nbsp;%</td></tr>
+      <tr><td>Bad packets</td><td>Share of received packets the firmware counts as bad: checksum errors, damaged packet headers and packets that violate the protocol. Collisions and interference drive it up. In our long-term recordings even well-working sites sat around 20&nbsp;%; the value depends on site and device</td><td>above 30&nbsp;%</td><td>above 40&nbsp;%</td></tr>
       <tr><td>Noise floor</td><td>Level on the empty channel, compared with this node's usual value</td><td>4 dB above</td><td>8 dB above</td></tr>
       <tr><td>Dropped transmissions</td><td>Packets the radio could not get out</td><td>from the first</td><td>–</td></tr>
       <tr><td>Own transmit airtime</td><td>Share of the hour your own node was transmitting, against the duty-cycle limit of the region (EU868: 10&nbsp;%)</td><td>from half the limit</td><td>from 90&nbsp;% of the limit</td></tr>
     </tbody>
   </table>
+  <p>The tooltip adds two values without a rating:</p>
+  <ul class="fix-list">
+    <li>
+      <strong>Heard more than once:</strong>
+      The same packet arrived over several relays. That shows several relays are in reach. A high share also
+      means that the mesh relays more than needed, for example through many nodes in router roles; that costs
+      airtime
+    </li>
+    <li>
+      <strong>Cancelled relays:</strong>
+      The node wanted to relay a packet and another one was faster. For the router roles the counter always
+      stays at zero, because they do not wait for others. Zero there does not mean that no other relays are around
+    </li>
+  </ul>
   <p>
-    The tooltip adds two values without a rating: <strong>heard more than once</strong> (the same packet
-    arrived over several relays, a sign of good connectivity) and <strong>cancelled relays</strong> (another
-    node was faster). From half the duty-cycle limit on the firmware itself holds back telemetry and position
-    packets. Not every firmware reports the noise floor: in the test it came with 2.8.1 and 2.8.3, not with 2.7.21.
+    From half the duty-cycle limit on the firmware itself holds back telemetry and position packets.
+    Not every firmware reports the noise floor: in the test it came with 2.8.1 and 2.8.3, not with 2.7.21.
   </p>
 
   <h3>🔧 LED Indicators – Quick Reference</h3>
@@ -1348,7 +1477,7 @@
       <tr><th>LED</th><th><span class="led-green">Green</span></th><th><span class="led-yellow">Yellow</span></th><th><span class="led-red">Red</span></th><th><span class="led-gray">Grey</span></th></tr>
     </thead>
     <tbody>
-      <tr><td>Weather/ST <small>(short-term SNR, 6 h)</small></td><td>No common drop</td><td>At least a quarter of the neighbours lose 6 dB</td><td>At least two neighbours and 40&nbsp;% lose 6 dB at once (weather effect)</td><td>Too few neighbours with recent data</td></tr>
+      <tr><td>Weather/ST <small>(short-term SNR, 6 h)</small></td><td>No common drop</td><td>At least a quarter of the neighbours lose 6 dB</td><td>At least two neighbours and 40&nbsp;% lose 6 dB at once (common cause, often effects of the weather)</td><td>Too few neighbours with recent data</td></tr>
       <tr><td>LT-SNR <small>(long-term SNR, 7 days)</small></td><td>No common downward trend</td><td>Median below −0.5 dB/day and at least 60&nbsp;% of the neighbours falling</td><td>Median below −1 dB/day and at least 75&nbsp;% falling</td><td>Too few neighbours with data</td></tr>
       <tr><td>Nbrs <small>(single neighbours)</small></td><td>No neighbour stands out</td><td>One neighbour loses 9 dB and 5 dB more than the others</td><td>Two or more, or more than a quarter of the neighbours</td><td>Too few neighbours with recent data</td></tr>
       <tr><td>Path <small>(paths from your own traceroutes)</small></td><td>Links with reserve</td><td>Little reserve or changing paths</td><td>Links close to the decoding limit</td><td>No traceroute in the window</td></tr>
@@ -1357,12 +1486,24 @@
     </tbody>
   </table>
   <p>
-    <strong>Antenna or interferer?</strong> When LT-SNR turns yellow or red, the tooltip names the likely
-    cause. If the noise floor rose over the same period, the neighbours are as loud as before and the
-    surroundings got louder: an interferer nearby. If it is unchanged, your own side remains: antenna, cable,
-    plug or position.
+    <strong>Antenna or interferer?</strong> When LT-SNR turns yellow or red, the tooltip names an
+    <strong>indication of the cause</strong>, not a diagnosis:
   </p>
-  <p><strong>Mesh Health</strong> consists of six parts. A part without data does not count.</p>
+  <table class="led-table">
+    <thead>
+      <tr><th>Observation</th><th>Points to</th><th>What it does not rule out</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>SNR falls, the noise floor rose over the same period</td><td>An interferer nearby: the neighbours are as loud as before, the surroundings got louder</td><td>A receiver fault that raises the noise</td></tr>
+      <tr><td>SNR falls, the noise floor is unchanged</td><td>Your own side or the path: antenna, cable, plug, position</td><td>Vegetation or buildings in the path, changed propagation, frequency offset, changes at several remote stations at once</td></tr>
+      <tr><td>No noise floor reading</td><td>Nothing</td><td>Everything</td></tr>
+    </tbody>
+  </table>
+  <p>
+    The client knows the noise floor only at the moments the radio reported it.
+    Interference that comes and goes between two reports stays invisible.
+  </p>
+  <p><strong>Mesh Health</strong> consists of six parts:</p>
   <table class="led-table">
     <thead>
       <tr><th>Part</th><th>Weight</th><th>Full deduction at</th></tr>
@@ -1377,10 +1518,35 @@
     </tbody>
   </table>
   <p>
+    A part without data does not count as "perfect"; the score is formed from the remaining parts. That is why
+    the <strong>data coverage</strong> stands next to the score: the share of the weight that has readings behind
+    it. With only channel utilization and radio it is 35&nbsp;%.
+    "Mesh Health 94&nbsp;% · data coverage 35&nbsp;%" says far less than the same score with full coverage.
+    In the LED strip the coverage is shown small next to the score as long as a part is missing; the tooltip
+    names the missing parts.
+  </p>
+  <p>Two things to put the score into perspective:</p>
+  <ul class="fix-list">
+    <li>
+      <strong>The score describes the radio surroundings the connected node observes</strong>, not the state of
+      the whole mesh. Another site arrives at a different score for the same mesh
+    </li>
+    <li>
+      <strong>The parts are related.</strong>
+      A busy channel raises the channel utilization, the share of bad packets and often your own airtime as well.
+      A single cause then pulls the score down in several places. That is intended, because it hits the node
+      several times too; but the score is not a measure made of independent parts
+    </li>
+  </ul>
+  <p>
     The <strong>reception rate</strong> compares the packets received by radio in the last two hours with the
     usual value for the day or the night. Hours in which the client was not running do not thin out the usual
     value, and what the MQTT broker delivered does not count. Down to 70&nbsp;% of the usual value nothing is
     deducted. If the client is connected and hears nothing, the rate drops to zero.
+  </p>
+  <p>
+    The limits were checked against 80 days of recordings of one station; they are empirical values, not
+    Meshtastic specifications.
   </p>
 
   <h3>🛠️ Troubleshooting</h3>
@@ -1392,14 +1558,20 @@
     </li>
     <li>
       <strong>Falling signal trend:</strong>
-      Monitor weather conditions (moisture and rain attenuate signal). Check outdoor nodes for water
-      ingress in the antenna connector. Verify frequency offset of the node.
+      Rain itself hardly attenuates a signal at 868 MHz. What looks like weather is mostly its consequences:
+      wet vegetation in the path, water in the antenna or in plugs, an antenna detuned by moisture, snow or ice,
+      plus changed propagation in the troposphere. If the SNR recovers after things have dried, it was the path;
+      if it stays down, check antenna and plugs for water ingress (outdoor nodes).
+      Verify frequency offset of the node.
     </li>
     <li>
       <strong>High channel utilization (&gt; 25 %):</strong>
-      Switch modem preset to <em>Short Slow</em> (higher data rate via a lower spreading factor = shorter airtime per packet).
-      Reduce position update rate in firmware (e.g. every 10–30 minutes).
-      Increase telemetry intervals (device, environment). Minimize unnecessary broadcasts.
+      Start at your own node: reduce the position update rate (e.g. every 10–30 minutes), increase telemetry
+      intervals (device, environment), minimize unnecessary broadcasts.
+      A faster modem preset shortens the airtime per packet, but it only helps as a
+      <strong>coordinated change of the whole mesh</strong>: a node that is switched on its own no longer hears
+      the mesh it was part of. Faster means a lower spreading factor or a wider bandwidth; going from ShortFast
+      to ShortSlow would be a step in the wrong direction.
     </li>
     <li>
       <strong>Weak radio links (Path yellow or red):</strong>
@@ -1426,17 +1598,20 @@
     <li>
       <strong>Own transmit airtime close to the duty-cycle limit:</strong>
       Lengthen the intervals for position and telemetry on your own node and send fewer manual requests.
-      If the node relays a lot, a preset with shorter airtime per packet has the strongest effect.
+      If the node relays a lot, a preset with shorter airtime per packet has the strongest effect, as a joint
+      change of the whole mesh.
     </li>
     <li>
       <strong>High night-time battery drop:</strong>
-      Review power-saving options per device role: clients/trackers benefit from power saving/deep sleep, routers should stay receive-ready.
-      Reduce display timeout. Check solar panel alignment and cleanliness.
-      Verify charge controller operation.
+      First check whether the battery is large enough for the consumption (calculation under Night-time drop).
+      Then review the power-saving options per role: trackers and sensors benefit from power saving and deep
+      sleep; a node that is meant to receive or relay all the time cannot sleep.
+      Reduce display timeout. Check power supply, solar panel and charge controller.
     </li>
     <li>
       <strong>Few or no neighbors:</strong>
-      Verify channel settings (frequency, modem preset) match neighboring nodes.
+      First check whether there are nodes within range at all. Then verify that the radio settings (region,
+      modem preset, frequency) match the neighboring nodes.
       Improve antenna and node placement. Increase mesh density by deploying another node.
     </li>
   </ul>

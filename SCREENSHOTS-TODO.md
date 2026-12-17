@@ -50,5 +50,9 @@ Dark Mode passend zur restlichen Galerie.
 | `channels-from-list.png` | Fenster „Kanäle aus Liste“ im neuen Stil, mit markierten Kanälen des Geräts | Nachrichten DE/EN |
 | `settings-pages.png` | Einstellungen mit Navigation, Seite Allgemein | Schnellstart DE/EN |
 | `net-leds.png` | LED-Leiste „Netz“ mit der neuen LED „Funk“, Tooltips der Pfad-LED und der Funk-LED | Messwerte DE/EN |
+| `net-leds.png` (2026-12-17 neu, v1.7.4.2) | Dazu der Tooltip des Mesh-Health-Werts mit Datenabdeckung; Montage aus drei Aufnahmen am RAK | Messwerte DE/EN |
+| `traceroute-true-mqtt-labeling.png` (neu, v1.7.4.2) | Traceroute mit allen vier Kennzeichnungen: Funk, „MQTT?“, „SNR ?“ und „MQTT“. Erfundene Stationen an einer Demo-Gegenstelle auf dem eigenen PC, kein Funkverkehr | Traceroute DE/EN |
+| `elevation-profile.png` (neu, v1.7.4.2) | Höhenprofil mit der Zeile zu Frequenz und Antennenhöhen; Strecke zwischen zwei erfundenen Stationen, echtes Gelände. Das Bild steht auch in README und Website | Telemetrie DE/EN |
+| `tools-virtual-node-connected.png` (neu, v1.7.4.2) | Virtual Node mit Sicherheitshinweis, laufend, ein Client von 127.0.0.1 | Virtual Node DE/EN |
 
 Die neuen Aufnahmen zeigen die englische Oberfläche im dunklen Design, wie die beiden Mirror-Bilder.

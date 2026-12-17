@@ -17,6 +17,7 @@ public partial class LinkProfileWindow : Window
 {
     private readonly string _nameA, _nameB;
     private readonly double _latA, _lonA, _latB, _lonB, _hA, _hB;
+    private readonly double _freqMhz;
 
     private static string Loc(string key) =>
         Application.Current.TryFindResource(key) as string ?? key;
@@ -25,11 +26,14 @@ public partial class LinkProfileWindow : Window
         string nameA, double latA, double lonA,
         string nameB, double latB, double lonB,
         double antennaHeightAM = TriangulationService.DefaultAntennaHeightM,
-        double antennaHeightBM = TriangulationService.DefaultAntennaHeightM)
+        double antennaHeightBM = TriangulationService.DefaultAntennaHeightM,
+        double frequencyMhz = 0)
     {
         InitializeComponent();
         _nameA = nameA; _latA = latA; _lonA = lonA; _hA = antennaHeightAM;
         _nameB = nameB; _latB = latB; _lonB = lonB; _hB = antennaHeightBM;
+        // 0 = the band of the connected node
+        _freqMhz = frequencyMhz > 0 ? frequencyMhz : LoRaAirtime.ConnectedFrequencyMhz;
 
         double distKm = TriangulationService.HaversineKm(latA, lonA, latB, lonB);
         TitleText.Text = $"{nameA}  →  {nameB}   ·   {distKm:0.0} km";
@@ -59,7 +63,7 @@ public partial class LinkProfileWindow : Window
             return;
         }
 
-        const double FreqMhz = 868.0;
+        double FreqMhz = _freqMhz;
         const int N = 240;
         double dKm = TriangulationService.HaversineKm(_latA, _lonA, _latB, _lonB);
         double dM = dKm * 1000.0;
@@ -151,8 +155,11 @@ public partial class LinkProfileWindow : Window
         double v = TriangulationService.PathFresnelV(grid.ElevationAt,
             _latA, _lonA, _hA, _latB, _lonB, _hB, FreqMhz, samples: N);
         double lossDb = TriangulationService.KnifeEdgeLossDb(v);
-        StatusText.Text = lossDb <= 0
+        string verdict = lossDb <= 0
             ? string.Format(Loc("StrLinkProfileClear"), Math.Max(minMargin, 0).ToString("0"))
             : string.Format(Loc("StrLinkProfileBlocked"), lossDb.ToString("0"), minMarginKm.ToString("0.0"));
+        // What the model stands on: the terrain only. Say so next to every verdict.
+        StatusText.Text = verdict + " " + string.Format(Loc("StrLinkProfileModel"),
+            _freqMhz.ToString("0.#"), _hA.ToString("0.#"), _hB.ToString("0.#"));
     }
 }

@@ -8,14 +8,16 @@ namespace MeshhessenClient.Helpers;
 /// <summary>Bits shared by the two message inputs (main chat and DM window).</summary>
 public static class MessageComposeHelper
 {
-    /// <summary>"123 / 228 B" under the box; bold red once the text no longer fits one packet. Empty for an empty box.</summary>
-    public static void UpdateByteCounter(TextBlock counter, string? text, uint replyId)
+    /// <summary>"123 / 228 B" under the box; bold red once the text no longer fits one packet. Empty for an empty box.
+    /// <paramref name="authTag"/>: the packet carries an authentication tag (direct message, AEAD channel)
+    /// and has 8 bytes less room.</summary>
+    public static void UpdateByteCounter(TextBlock counter, string? text, uint replyId, bool authTag = false)
     {
         if (counter == null) return;
         int used = TextMessageBudget.BytesOf(text);
         if (used == 0) { counter.Text = string.Empty; return; }
-        bool over = !TextMessageBudget.Fits(text, replyId);
-        counter.Text = $"{used} / {TextMessageBudget.MaxTextBytes(replyId)} B";
+        bool over = !TextMessageBudget.Fits(text, replyId, authTag);
+        counter.Text = $"{used} / {TextMessageBudget.MaxTextBytes(replyId, authTag)} B";
         counter.Foreground = over ? Brushes.Red : Brushes.Gray;
         counter.FontWeight = over ? FontWeights.Bold : FontWeights.Normal;
     }

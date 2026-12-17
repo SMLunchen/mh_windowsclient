@@ -70,6 +70,11 @@ public class ChannelBrowserListTests
         "StrMeshSumChanUtil"        => "Channel: {0:F1}%",
         "StrMeshSumChanUtilNodes"   => "({0} nodes)",
         "StrMeshSumChanUtilUnknown" => "Channel: unknown",
+        "StrMeshSumCoverage"        => "data coverage {0} %",
+        "StrMeshSumMissing"         => "Without data: {0}",
+        "StrMeshSumScope"           => "Describes the surroundings of the connected node.",
+        "StrMeshPartRadio"          => "radio",
+        "StrMeshPartDuty"           => "own airtime",
         "StrTelDayLabel"            => "day",
         "StrTelNightLabel"          => "night",
         _ => key,
@@ -99,5 +104,23 @@ public class ChannelBrowserListTests
         Assert.Contains("Baseline (night): " + 40.0.ToString("0.0"), text);
         Assert.DoesNotContain("(day)", text);
         Assert.Contains("Mesh Health: 88%", text);
+    }
+
+    [Fact]
+    public void Summary_ShowsTheDataCoverageNextToTheScore()
+    {
+        var health = new MeshHealthScore
+        {
+            State = LedState.Good, Score = 94, Coverage = 0.35f,
+            MissingParts = { "StrMeshPartRadio", "StrMeshPartDuty" },
+        };
+        var text = MeshHealthText.Summary(health, Loc);
+        Assert.StartsWith("Mesh Health: 94% · data coverage 35 %", text);
+        Assert.Contains("Without data: radio, own airtime", text);
+        Assert.EndsWith("Describes the surroundings of the connected node.", text);
+        Assert.Equal(35, MeshHealthText.CoveragePercent(health));
+
+        // Without any data there is neither a score nor a coverage to show.
+        Assert.Equal("Mesh Health: no data", MeshHealthText.ScoreLine(new MeshHealthScore { State = LedState.NoData }, Loc));
     }
 }

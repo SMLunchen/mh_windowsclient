@@ -760,6 +760,9 @@
                                  ToolTip="{DynamicResource StrMeshHealthTooltip}"/>
                         <TextBlock x:Name="GlobalMeshHealthText" Text="–" FontWeight="SemiBold" FontSize="12"
                                    VerticalAlignment="Center"/>
+                        <TextBlock x:Name="GlobalMeshHealthCoverage" Text="" FontSize="10" Opacity="0.6"
+                                   VerticalAlignment="Center" Margin="4,0,0,0" Visibility="Collapsed"
+                                   ToolTip="{DynamicResource StrMeshCoverageTooltip}"/>
                         <TextBlock x:Name="GlobalRxTrendArrow" Text="" FontSize="11"
                                    VerticalAlignment="Center" Margin="3,0,0,0"/>
                     </StackPanel>
@@ -3507,6 +3510,11 @@
                                    FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6"/>
                         <TextBlock Text="{DynamicResource StrVirtualNodeDesc}"
                                    TextWrapping="Wrap" Foreground="#555" Margin="0,0,0,10"/>
+                        <Border Background="{DynamicResource ChipWarnBg}" CornerRadius="4"
+                                Padding="8,6" Margin="0,0,0,10">
+                            <TextBlock Text="{DynamicResource StrVirtualNodeSecurityHint}"
+                                       TextWrapping="Wrap" Foreground="{DynamicResource ChipWarnFg}"/>
+                        </Border>
 
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                             <CheckBox x:Name="VirtualNodeEnableCheckBox"

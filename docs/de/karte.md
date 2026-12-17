@@ -22,7 +22,7 @@ Alle drei Stile gibt es auf der Raster- wie auf der Vektorkarte. Die **Vektorkar
   * Layer-Auswahl in den Einstellungen und über den 🗂️-Button direkt auf der Karte; solange ein Layer aus ist, wird kein Byte dafür geladen
   * **Automatischer Offline-Cache:** online betrachtete Gebiete sind ohne Internet weiter nutzbar; zusätzlich **Vektor-Offlinepaket-Downloader** (Bundesland/eigene Bounding-Box, Topo-Extras und Zusatz-Layer als Opt-in)
   * Voller Funktionsumfang: Node-Pins, Traceroutes, Nachbar-Linien, Positionsverläufe und Rechtsklick-Menü auch auf der Vektorkarte
-  * **⛰ 3D-Gelände** – echtes Höhenmodell (SRTM; DEM-Abdeckung bis ca. 52° N) mit Schummerung, zuschaltbar über das 🗂️-Layer-Popup; Strg+Ziehen neigt die Karte, bei gedrehter/geneigter Ansicht erscheint ein Nordpfeil (Klick = einnorden); einmal betrachtete Gebiete funktionieren auch offline
+  * **⛰ 3D-Gelände** – echtes Höhenmodell mit Schummerung (SRTM-Daten vom Meshhessen-Höhenserver; der liefert Kacheln bis etwa 52° N, der SRTM-Datensatz selbst reicht bis etwa 60° N), zuschaltbar über das 🗂️-Layer-Popup; Strg+Ziehen neigt die Karte, bei gedrehter/geneigter Ansicht erscheint ein Nordpfeil (Klick = einnorden); einmal betrachtete Gebiete funktionieren auch offline
   * Benötigt die Microsoft-WebView2-Runtime (auf Windows 11 vorinstalliert); ohne sie fällt der Client automatisch auf Raster zurück
 
 Die Vektorkarte (MapLibre GL) – gestochen scharf in jeder Zoomstufe, mit Node-Pins:
@@ -83,7 +83,7 @@ Die Vektorkarte (MapLibre GL) – gestochen scharf in jeder Zoomstufe, mit Node-
   * **Alle HF-Links (Nachbarinfo, Traceroute)** – zusätzlich die Funkstrecken zwischen anderen Stationen, wie sie aus Nachbarinfo-Antworten und -Broadcasts sowie Traceroute-Teilstrecken bekannt sind (letzte 24 h, mit „dauerhaft“ 30 Tage; je Paar eine Linie, Farbe = SNR). Mit „Informationen anfordern → Nachbarinfo“ lässt sich die Tabelle eines Nodes gezielt holen
   * Option **„Dauerhaft"** zeigt alle je direkt gehörten Nachbarn (statt nur der letzten 24 h)
 * **Wegpunkte (Waypoints)** – empfangene Wegpunkte anzeigen; per Karte-Rechtsklick erstellen und senden
-* **Umwelt- & Funk-Overlay** (🌡️-Button) – Messwert-Boxen an den Nodes und interpolierte Heatmap im Wetterdienst-Stil; neben allen Umweltmetriken (Temperatur, Feuchte, IAQ, Wind, Regen …) auch **SNR, RSSI und Noise Floor** als Flächen-Overlay
+* **Umwelt- & Funk-Overlay** (🌡️-Button) – Messwert-Boxen an den Nodes und interpolierte Heatmap im Wetterdienst-Stil; neben allen Umweltmetriken (Temperatur, Feuchte, IAQ, Wind, Regen …) auch **SNR, RSSI und Noise Floor** als Flächen-Overlay. Die Funk-Flächen sind eine **interpolierte Darstellung beobachteter Messwerte, keine Abdeckungskarte**: SNR und RSSI gehören zu einer bestimmten Verbindung. Aufgetragen ist am Ort jedes Nodes, wie gut er hier empfangen wurde, und dazwischen wird geglättet. Ein Router mit guter Antenne, der aus 50 km mit +5 dB ankommt, sagt nichts darüber, wie ein Handgerät an derselben Stelle ankäme
 
 ### Umwelt- & Funk-Overlay in Bildern
 
@@ -102,6 +102,8 @@ Mouse-Over-Messwert-Boxen direkt an den Nodes:
 ## 🚒 Feuerwehr-/Rettungs-Layer (Vektorkarte)
 
 Zuschaltbarer Fach-Layer für Feuerwehr, Rettungsdienst und Katastrophenschutz – gedacht als Unterstützung im Einsatz- und Übungsfall (z. B. „Wo ist der nächste Hydrant / Rettungspunkt?"). Die Daten kommen **live aus OpenStreetMap** (tägliche Updates auf dem Meshhessen-Server) – die Abdeckung hängt also vom lokalen Mapping-Stand ab. Farbkonvention wie im Feuerwehrplan: **rot** = Löschmittel/Meldung, **blau** = Löschwasser-Vorrat, **grün** = Rettung, **orange** = Katastrophenschutz.
+
+> ⚠️ **Keine amtlichen Daten.** Die Objekte stammen aus OpenStreetMap, sie sind von Freiwilligen erfasst und nicht behördlich geprüft. Der tägliche Abgleich auf dem Server übernimmt Änderungen aus OpenStreetMap, er prüft nichts vor Ort: Ein eingezeichneter Hydrant kann versetzt, stillgelegt oder nicht betriebsbereit sein, und ein fehlender Eintrag heißt nicht, dass dort keiner steht. Ohne Netz zeigt der Client den Stand, den er zuletzt geladen hat; ein Offline-Paket kann deutlich älter sein als der Bestand auf dem Server. Das Erfassungsdatum eines Objekts steht im Detail-Popup, soweit es in OpenStreetMap gepflegt ist. Im Einsatz gelten die Unterlagen der eigenen Organisation.
 
 | Symbol | Objekttyp | sichtbar ab Zoom |
 |---|---|---|

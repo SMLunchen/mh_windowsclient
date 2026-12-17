@@ -216,6 +216,12 @@ public class SignalAnalysisResult
 public class MeshHealthScore
 {
     public float    Score              { get; set; }  // 0–100, higher = better
+    /// <summary>Share of the score's weight that has data behind it, 0–1. The score is formed from the
+    /// parts that have data; two nodes can show the same value on very different footing, so the
+    /// coverage is shown next to it: 94 % from one part of six says far less than 94 % from all.</summary>
+    public float    Coverage           { get; set; }
+    /// <summary>Resource keys of the parts without data ("StrMeshPartRadio" …), in the order of the weights table.</summary>
+    public List<string> MissingParts   { get; set; } = new();
     /// <summary>NoData when none of the four parts has data; the score is then meaningless.</summary>
     public LedState State              { get; set; }
     public float    AvgPathCost        { get; set; }

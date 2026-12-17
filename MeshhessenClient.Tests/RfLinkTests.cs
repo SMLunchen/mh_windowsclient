@@ -158,6 +158,27 @@ public class RfLinkTests : IDisposable
     }
 
     [Fact]
+    public void A_missing_reading_is_not_an_mqtt_bridge()
+    {
+        // -128 is the firmware's marker for "no reading" (a station that did not enter itself):
+        // nothing is known about the transport, so it must not be badged MQTT.
+        Assert.Equal(TraceSegmentKind.Unknown, TracerouteResult.SegmentKind(-128));
+        // A raw 0 looks like a reception without a radio: suspected, not proven.
+        Assert.Equal(TraceSegmentKind.MqttSuspected, TracerouteResult.SegmentKind(0));
+        Assert.Equal(TraceSegmentKind.Rf, TracerouteResult.SegmentKind(1));
+        Assert.Equal(TraceSegmentKind.Rf, TracerouteResult.SegmentKind(-26));
+        // Proof exists for one segment only: the firmware flags the reply it received over MQTT.
+        Assert.Equal(TraceSegmentKind.MqttConfirmed, TracerouteResult.SegmentKind(0, reachedUsViaMqtt: true));
+
+        var hop = new TracerouteHopItem { Segment = TraceSegmentKind.Unknown, HasPosition = true };
+        Assert.False(hop.IsMqttBridge);
+        Assert.True(hop.IsUnknownSegment);
+        Assert.Equal(string.Empty, hop.StatusBadge);
+        Assert.Equal("MQTT?", new TracerouteHopItem { Segment = TraceSegmentKind.MqttSuspected }.StatusBadge);
+        Assert.Equal("MQTT", new TracerouteHopItem { Segment = TraceSegmentKind.MqttConfirmed }.StatusBadge);
+    }
+
+    [Fact]
     public void Self_links_and_zero_ids_are_ignored()
     {
         _db.UpsertRfLink(1, 1, 5.0f, "rx", DateTime.UtcNow);

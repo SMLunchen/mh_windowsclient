@@ -3,16 +3,16 @@
 [← Handbuch-Übersicht](../index.md) · [🇬🇧 English version](https://meshhessenclient.de/handbuch/en/glossary/)
 
 **SNR (Signal-Rausch-Abstand, dB)**
-: Wie weit das Nutzsignal über dem Rauschen liegt. LoRa dekodiert dank Spreizung auch Signale *unter* dem Rauschen — je nach Modem-Preset bis etwa −7 dB (kurze Presets) bzw. −20 dB (Long Slow). Faustregel: > 5 dB sehr gut, um 0 dB solide, deutlich negativ = grenzwertig.
+: Wie weit das Nutzsignal über dem Rauschen liegt. LoRa dekodiert dank Spreizung auch Signale *unter* dem Rauschen, je nach Spreizfaktor des Modem-Presets bis −7,5 dB (SF7) oder bis −20 dB (SF12). Ein SNR-Wert sagt deshalb erst zusammen mit dem Preset etwas: Bewertet wird die Reserve über der Dekodiergrenze, ab 10 dB gut, unter 5 dB grenzwertig (siehe [Messwerte](messwerte.md#snr-signal-rausch-abstand)).
 
 **RSSI (Received Signal Strength Indicator, dBm)**
-: Absoluter Empfangspegel. Typische LoRa-Werte liegen zwischen ≈ −60 dBm (sehr nah/stark) und ≈ −125 dBm (Empfangsgrenze). Anders als SNR unabhängig vom Rauschpegel — beide zusammen ergeben das Bild.
+: Empfangspegel, wie ihn der Funkchip misst: die gesamte Leistung im Empfangskanal, also Nutzsignal, Rauschen und Störungen zusammen. Typische LoRa-Werte liegen zwischen ≈ −60 dBm (sehr nah/stark) und ≈ −120 dBm; wo die Empfangsgrenze liegt, hängt von Bandbreite, Spreizfaktor und Empfänger ab. Ein hoher RSSI allein heißt noch nicht guter Empfang, erst RSSI und SNR zusammen ergeben das Bild.
 
 **Noise Floor (dBm)**
 : Grundrauschen am Empfänger (Umgebungsstörungen + Empfängerrauschen). Näherung: RSSI ≈ Noise Floor + SNR. Neuere Firmware meldet ihn in den LocalStats.
 
 **Hop**
-: Eine Weiterleitung durch einen Relay-Node (Meshtastic-Zählweise: **direkt = 0 Hops**). Jeder Hop erhöht Latenz und Airtime-Verbrauch; das Hop-Limit (Standard 3, max. 7) begrenzt die Reichweite. Nicht verwechseln mit der Zahl der Funkstrecken:
+: Eine Weiterleitung durch einen Relay-Node (Meshtastic-Zählweise: **direkt = 0 Hops**). Jeder Hop erhöht Latenz und Airtime-Verbrauch. Das Hop-Limit (Standard 3, max. 7) begrenzt die Zahl der Weiterleitungen, nicht unmittelbar die Entfernung: Drei Hops können 5 km oder 150 km überbrücken. Nicht verwechseln mit der Zahl der Funkstrecken:
 
     | Verbindung | Hops (Relay-Weiterleitungen) | Funkstrecken |
     |---|---|---|
@@ -24,13 +24,13 @@
 : Die Zeit, die eine Aussendung den Funkkanal belegt. Gemeinschaftsressource: Je länger das Modem-Preset und je mehr Pakete/Hops, desto weniger Kapazität bleibt für alle anderen.
 
 **Channel Utilization (Kanalauslastung, %)**
-: Anteil der Zeit, in der der Kanal belegt ist (eigene + fremde Aussendungen). Dauerhaft über ~25–40 % wird kritisch — Pakete kollidieren und gehen verloren.
+: Anteil der Zeit, in der der **physische Funkkanal** aus Sicht des meldenden Funkgeräts belegt war: eigene Aussendungen, gültig empfangene Pakete und fehlerhafte Empfänge samt Störungen. Der Wert gilt für die Frequenz, nicht für einen einzelnen Meshtastic-Kanal; alle Kanäle mit denselben Funkeinstellungen teilen sich die Kapazität. Ab 25 % hält die Firmware Telemetrie- und Positionspakete zurück, darüber kollidieren zunehmend Pakete.
 
 **Modem-Preset (z. B. Short Slow, Long Fast)**
-: Kombination aus Bandbreite und Spreading Factor. „Short"-Presets = höhere Datenrate, kürzere Airtime, weniger Reichweite; „Long"-Presets umgekehrt. Alle Nodes eines Meshes müssen dasselbe Preset nutzen.
+: Kombination aus Bandbreite, Spreizfaktor und Coderate (Fehlerkorrektur). „Short"-Presets = höhere Datenrate, kürzere Airtime, weniger Reichweite; „Long"-Presets umgekehrt. Alle Nodes eines Meshes müssen dasselbe Preset nutzen, ein Wechsel geht deshalb nur gemeinsam.
 
 **MQTT**
-: Internet-Brücke zwischen Mesh-Inseln: Gateways heben Pakete auf einen Broker und zurück. Praktisch für Reichweite — aber ein „Nachbar via MQTT" ist kein Funk-Nachbar. Der Client kennzeichnet MQTT-Strecken deshalb getrennt.
+: Protokoll, über das Gateways Pakete an einen Broker geben und von dort zurück ins Mesh. Meist verbindet es Mesh-Inseln über das Internet; ein Broker im eigenen Netz ohne Internet funktioniert genauso. Praktisch für Reichweite, aber ein „Nachbar via MQTT" ist kein Funk-Nachbar. Der Client kennzeichnet MQTT-Strecken deshalb getrennt.
 
 **Direct Neighbors / echte HF-Nachbarn**
 : Nodes, die nachweislich *direkt über Funk* gehört wurden (0 Hops, kein MQTT) — belegt durch eigenen Direktempfang, Traceroute-Teilstrecken oder NeighborInfo-Pakete.
@@ -45,22 +45,22 @@
 : Schlüsselpaare (X25519) für verschlüsselte Direktnachrichten und Admin-Zugriff. Der Client entschlüsselt PKI-DMs client-seitig (AES-256-CCM) und verwaltet bekannte Public Keys in `node_keys.csv`.
 
 **NodeDB**
-: Die Node-Datenbank eines Geräts: alle je gehörten Nodes mit Namen, Position, Telemetrie-Ständen. Der Client lädt sie beim Verbinden und reichert sie mit eigener Telemetrie-Historie an.
+: Die Node-Datenbank eines Geräts: die Nodes, die das Gerät **aktuell verwaltet**, mit Namen, Position und Telemetrie-Ständen. Der Speicher ist begrenzt; ist er voll, verdrängt ein neuer Node den am längsten nicht gehörten. Der Client lädt die NodeDB beim Verbinden, reichert sie mit eigener Telemetrie-Historie an und hält Namen und Schlüssel verdrängter Nodes in seinem eigenen Speicher.
 
 **LocalStats**
 : Statistik-Telemetrie der Firmware über ihr eigenes Funkgerät: Noise Floor, RX gesamt/fehlerhaft/Duplikate, TX/Relay-Zähler, Nodes online. Die Firmware meldet sie alle 15 Minuten; der Client ruft sie zusätzlich alle fünf Minuten vom eigenen Node ab, ohne Sendezeit zu verbrauchen. Grundlage für Raten (Pakete/h), die Funk-Overlays und die LED „Funk“.
 
 **Fehlerhafte Pakete (RX bad)**
-: Empfangene Pakete mit Prüfsummenfehler, als Anteil aller empfangenen. Entstehen durch Kollisionen und Störungen. Rund 20 % sind in einem belebten Mesh normal; die LED „Funk“ wird über 30 % gelb.
+: Empfangene Pakete, die die Firmware als fehlerhaft zählt, als Anteil aller empfangenen: Prüfsummenfehler, beschädigte Paketköpfe und Pakete, die gegen das Protokoll verstoßen. Kollisionen und Störungen treiben den Anteil hoch. In unseren Langzeitmessungen lagen auch gut funktionierende Standorte um 20 %, das ist ein Erfahrungswert und standortabhängig; die LED „Funk“ wird über 30 % gelb.
 
 **Dekodiergrenze (SNR-Limit)**
 : Der SNR, unter dem ein LoRa-Empfänger ein Signal nicht mehr lesen kann. Sie hängt vom Spreizfaktor des Modem-Presets ab: −7,5 dB bei SF7, −10 dB bei SF8 (ShortSlow), −17,5 dB bei SF11 (LongFast), −20 dB bei SF12. Die Reserve darüber bestimmt die Hop-Kosten.
 
 **Duty-Cycle**
-: Gesetzliche Obergrenze der eigenen Sendezeit je Stunde, in EU868 10 %. Ab der Hälfte hält die Firmware Telemetrie- und Positionspakete zurück; die LED „Funk“ wird dann gelb.
+: Gesetzliche Obergrenze der eigenen Sendezeit je Stunde. Im Frequenzbereich, den Meshtastic in der Region EU_868 nutzt (869,4 bis 869,65 MHz), sind es 10 %; andere Teilbänder um 868 MHz haben andere Grenzen. Ab der Hälfte hält die Firmware Telemetrie- und Positionspakete zurück; die LED „Funk“ wird dann gelb.
 
 **Mesh Health**
-: Gesamtwert 0–100 % aus sechs Teilen: Hop-Kosten, Wegwechsel, Empfangsrate, Kanalauslastung, Funkgerät und eigene Sendezeit. Einzelheiten unter [Messwerte](messwerte.md).
+: Gesamtwert 0–100 % aus sechs Teilen: Hop-Kosten, Wegwechsel, Empfangsrate, Kanalauslastung, Funkgerät und eigene Sendezeit. Er beschreibt die Funkumgebung, die der verbundene Node beobachtet, nicht das ganze Mesh. Daneben steht die Datenabdeckung: der Anteil des Werts, für den Messdaten vorliegen. Einzelheiten unter [Messwerte](messwerte.md).
 
 **precision_bits (Positions-Genauigkeit)**
 : Meshtastic kann Positionen bewusst vergröbert senden (z. B. 13 Bit ≈ ±2,9 km). Der Client zeigt und verrechnet diese Unschärfe (etwa bei der Standort-Schätzung).

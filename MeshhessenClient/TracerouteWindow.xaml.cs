@@ -111,9 +111,9 @@ public partial class TracerouteWindow : Window
             uint nodeId = result.RouteForward[i];
             var hop = MakeHopItem(i + 1, nodeId);
 
-            // SNR towards: index i is SNR from previous node to this one.
-            // Sentinel −128 = no RF SNR: the segment was bridged (MQTT), badge it —
-            // only then. The reply's via_mqtt flag says nothing about these hops.
+            // SNR towards: index i is SNR from previous node to this one. No reading is not an
+            // MQTT bridge by itself (see TracerouteResult.SegmentKind); the reply's via_mqtt flag
+            // says nothing about these hops.
             if (i < result.SnrTowards.Count)
                 ApplySegmentSnr(hop, result.SnrTowards[i]);
 
@@ -194,8 +194,9 @@ public partial class TracerouteWindow : Window
             }
             else
             {
-                if (link.SnrScaled is int snr) ApplySegmentSnr(hop, snr);
-                else hop.SnrDisplay = "?";   // relay listed without an SNR (pre-2.3 firmware)
+                // The last row is our own node: there the firmware itself says whether the reply came over MQTT.
+                if (link.SnrScaled is int snr) ApplySegmentSnr(hop, snr, reachedUsViaMqtt: isUs && result.IsViaMqtt);
+                else { hop.SnrDisplay = "?"; hop.Segment = TraceSegmentKind.Unknown; }   // relay listed without an SNR (pre-2.3 firmware)
                 hop.Distance = CalcDistanceFromLastKnown(hops, hop);
             }
             hops.Add(hop);
@@ -203,19 +204,15 @@ public partial class TracerouteWindow : Window
         return hops;
     }
 
-    private static void ApplySegmentSnr(TracerouteHopItem hop, int snrScaled)
+    private static void ApplySegmentSnr(TracerouteHopItem hop, int snrScaled, bool reachedUsViaMqtt = false)
     {
-        // −128 (firmware unknown-sentinel) AND raw 0 (rx_snr of a non-RF reception)
-        // both mean "no radio measurement" → bridged segment, no dB value to show.
-        if (TracerouteResult.IsNonRfSnr(snrScaled))
+        hop.Segment = TracerouteResult.SegmentKind(snrScaled, reachedUsViaMqtt);
+        hop.SnrDisplay = hop.Segment switch
         {
-            hop.IsMqttBridge = true;
-            hop.SnrDisplay = "—";
-        }
-        else
-        {
-            hop.SnrDisplay = FormatSnr(snrScaled);
-        }
+            TraceSegmentKind.Rf      => FormatSnr(snrScaled),
+            TraceSegmentKind.Unknown => "?",     // no reading, transport unknown
+            _                        => "—",     // crossed without a radio (proven or likely)
+        };
     }
 
     private TracerouteHopItem MakeHopItem(int index, uint nodeId)
@@ -429,18 +426,26 @@ public partial class TracerouteWindow : Window
             Grid.SetColumn(snrStack, 3);
             grid.Children.Add(snrStack);
 
-            // Badges column — the MQTT badge marks only hops whose incoming segment has
-            // no RF measurement (bridged), not every hop of a via-MQTT-received result.
+            // Badges column, per incoming segment: "MQTT" only where the firmware said so, "MQTT?"
+            // where the reading looks like a reception without radio, "SNR ?" where nothing is known.
             var badgeStack = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(4, 0, 0, 0) };
-            if (hop.IsMqttBridge)
+            var (badgeText, badgeTip, badgeColor) = hop.Segment switch
+            {
+                TraceSegmentKind.MqttConfirmed => ("MQTT",  "StrTrMqttConfirmedTip", Color.FromRgb(0xFF, 0x80, 0x00)),
+                TraceSegmentKind.MqttSuspected => ("MQTT?", "StrTrMqttBridgeTip",    Color.FromRgb(0xC9, 0x8A, 0x1A)),
+                TraceSegmentKind.Unknown       => ("SNR ?", "StrTrUnknownSegmentTip", Color.FromRgb(0x88, 0x88, 0x88)),
+                _ => (string.Empty, string.Empty, Colors.Transparent),
+            };
+            bool hasSegmentBadge = badgeText.Length > 0;
+            if (hasSegmentBadge)
             {
                 badgeStack.Children.Add(new Border
                 {
-                    Background = new SolidColorBrush(Color.FromRgb(0xFF, 0x80, 0x00)),
+                    Background = new SolidColorBrush(badgeColor),
                     CornerRadius = new CornerRadius(3),
                     Padding = new Thickness(4, 1, 4, 1),
-                    ToolTip = Loc("StrTrMqttBridgeTip"),
-                    Child = new TextBlock { Text = "MQTT", FontSize = 9, Foreground = Brushes.White, FontWeight = FontWeights.Bold }
+                    ToolTip = Loc(badgeTip),
+                    Child = new TextBlock { Text = badgeText, FontSize = 9, Foreground = Brushes.White, FontWeight = FontWeights.Bold }
                 });
             }
             if (!hop.HasPosition && !hop.IsSource)
@@ -450,7 +455,7 @@ public partial class TracerouteWindow : Window
                     Background = new SolidColorBrush(Color.FromRgb(0x88, 0x88, 0x88)),
                     CornerRadius = new CornerRadius(3),
                     Padding = new Thickness(4, 1, 4, 1),
-                    Margin = new Thickness(0, hop.IsMqttBridge ? 2 : 0, 0, 0),
+                    Margin = new Thickness(0, hasSegmentBadge ? 2 : 0, 0, 0),
                     ToolTip = Loc("StrTrNoData"),
                     Child = new TextBlock { Text = "?", FontSize = 9, Foreground = Brushes.White, FontWeight = FontWeights.Bold }
                 });

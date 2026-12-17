@@ -1627,8 +1627,8 @@ Remedy: reduce the distance or use a Bluetooth adapter with an external antenna.
     <sys:String x:Key="StrOwnNodeIdLabel">Own Node ID:</sys:String>
 
     <!-- LED tooltips -->
-    <sys:String x:Key="StrWeatherLedTooltip">Signal weather: short-term SNR trend of the directly heard neighbours. Several falling at once points to weather or propagation.</sys:String>
-    <sys:String x:Key="StrAntennaLedTooltip">Antenna health: long-term SNR trend of the directly heard neighbours. Most of them falling together points to your own side.</sys:String>
+    <sys:String x:Key="StrWeatherLedTooltip">Short-term SNR of the directly heard neighbours. Several of them falling at the same time points to a common cause: effects of the weather, propagation or your own site. An indication, not a diagnosis.</sys:String>
+    <sys:String x:Key="StrAntennaLedTooltip">Long-term SNR of the directly heard neighbours. Most of them falling together points to your own side (antenna, cable, position) or to an interferer. An indication, not a diagnosis.</sys:String>
     <sys:String x:Key="StrNeighborLedTooltip">Neighbour quality: single directly heard neighbours whose SNR falls clearly faster than that of the others</sys:String>
     <sys:String x:Key="StrPathLedTooltip">Paths: how much reserve the radio links from your own traceroutes have above the decoding limit, and how often the way to the same destination changed</sys:String>
 
@@ -1650,7 +1650,7 @@ Remedy: reduce the distance or use a Bluetooth adapter with an external antenna.
     <sys:String x:Key="StrTrNoData">No data</sys:String>
     <sys:String x:Key="StrTrLegendRemoveTip">Remove traceroute from map</sys:String>
     <sys:String x:Key="StrTrViaMqttTip">The reply reached this client via MQTT. That says nothing about the outbound path — hops with an RF SNR were genuine radio links.</sys:String>
-    <sys:String x:Key="StrTrMqttBridgeTip">No radio measurement exists for this segment — it crossed an MQTT bridge (or was injected without RF reception).</sys:String>
+    <sys:String x:Key="StrTrMqttBridgeTip">The result holds an SNR of 0 for this segment. That is what a reception without a radio looks like, usually over MQTT. It is not proof: a true reading of exactly 0 dB looks the same.</sys:String>
     <sys:String x:Key="StrTrUnknownNode">Unknown node</sys:String>
 
     <!-- Waypoint Dialog -->
@@ -1750,7 +1750,7 @@ Remedy: reduce the distance or use a Bluetooth adapter with an external antenna.
     <sys:String x:Key="StrMsgSending">Sending…</sys:String>
     <sys:String x:Key="StrMsgSent">Sent</sys:String>
     <sys:String x:Key="StrMsgRelayed">Relayed – another node has passed the message on, the recipient has not confirmed yet</sys:String>
-    <sys:String x:Key="StrMsgTooLong">Message too long: {0} of {1} bytes – umlauts, Hebrew and Cyrillic take 2 bytes per character, emoji 4</sys:String>
+    <sys:String x:Key="StrMsgTooLong">Message too long: {0} of {1} bytes – umlauts, Hebrew and Cyrillic take 2 bytes per character, emoji 4 or more</sys:String>
     <sys:String x:Key="StrMsgByteCounterTip">Bytes of this message / maximum per packet. Umlauts, Hebrew and Cyrillic take 2 bytes per character, emoji 4; a reply costs 5 bytes</sys:String>
     <sys:String x:Key="StrDmPkiTooltip">End-to-end encrypted (PKI): only the recipient can read this message</sys:String>
     <sys:String x:Key="StrDmChannelKeyTooltip">Encrypted with the channel key – the sending node had no public key for the peer; anyone holding this channel can read it</sys:String>
@@ -1774,7 +1774,7 @@ Remedy: reduce the distance or use a Bluetooth adapter with an external antenna.
     <sys:String x:Key="StrNodeDistanceStatus">{0} ({1}): {2:F2} km distance | Last seen: {3}</sys:String>
 
     <!-- LED tooltip dynamic content -->
-    <sys:String x:Key="StrLedWeatherEffect">Weather effect: {0} of {1} direct neighbours show a simultaneous short-term SNR drop.&#x0a;Multiple nodes dropping simultaneously → likely weather / atmospheric effects.</sys:String>
+    <sys:String x:Key="StrLedWeatherEffect">Common drop: {0} of {1} direct neighbours show a short-term SNR drop at the same time.&#x0a;That points to a common cause: effects of the weather such as wet vegetation or moisture at the antenna, or interference at your own site.</sys:String>
     <sys:String x:Key="StrLedNeighborProblem">Node '{0}' shows significantly worse SNR than other neighbors → possible hardware/position issue at this node.</sys:String>
     <sys:String x:Key="StrLedAllGoodNeighbor">All neighbor nodes show similar SNR values → no individual outlier detected.</sys:String>
     <sys:String x:Key="StrLedAntennaUp">↑ SNR long-term trend: {0:+0.00} dB/day – rising long-term – own antenna and position are good.</sys:String>
@@ -1865,7 +1865,7 @@ Remedy: reduce the distance or use a Bluetooth adapter with an external antenna.
     <sys:String x:Key="StrLinkProfileLos">Line of sight</sys:String>
     <sys:String x:Key="StrLinkProfileFresnel">60 % Fresnel zone</sys:String>
     <sys:String x:Key="StrLinkProfileClear">Line of sight clear (incl. 60 % Fresnel zone) — smallest margin {0} m.</sys:String>
-    <sys:String x:Key="StrLinkProfileBlocked">Terrain in the way: ≈ {0} dB extra loss (knife edge), tightest spot at {1} km. Assumption: antennas 2.5 m above ground (expert dialog overrides).</sys:String>
+    <sys:String x:Key="StrLinkProfileBlocked">Terrain in the way: ≈ {0} dB extra loss (knife edge), tightest spot at {1} km.</sys:String>
     <sys:String x:Key="StrLinkProfileNoData">No elevation data available for this path (offline without cache, or outside DEM coverage, &gt; 52° N).</sys:String>
     <sys:String x:Key="StrLinkProfileNoPos">No position known for one of the two nodes.</sys:String>
     <sys:String x:Key="StrTriExpertHint">Preset from the hardware model — adjust to the actual configuration (e.g. RAK WisMesh 1 W: default 27 dBm = 0.5 W, overridable to 30 dBm = 1 W). Antenna gain unknown? Leave 1 dBi. The height above ground (default 2.5 m) feeds the terrain/Fresnel analysis.</sys:String>
@@ -1884,7 +1884,7 @@ Remedy: reduce the distance or use a Bluetooth adapter with an external antenna.
     <sys:String x:Key="StrConnectTimeout">Connection attempt aborted (timeout). Please reconnect.</sys:String>
 
     <!-- Node list signal tooltips -->
-    <sys:String x:Key="StrNodeSnrQualityTooltip">Signal indicators: SNR quality | SNR trend | Battery. Green=good, Yellow=medium, Red=poor.</sys:String>
+    <sys:String x:Key="StrNodeSnrQualityTooltip">Signal indicators: SNR | SNR trend | battery. SNR by reserve above the decoding limit of the modem preset: green from 10 dB, yellow 5 to 10 dB, orange below 5 dB, red below the limit.</sys:String>
     <sys:String x:Key="StrNodeSnrTrendTooltip">SNR trend (short-term): Green=stable/rising, Yellow=slightly falling, Red=strongly falling.</sys:String>
     <sys:String x:Key="StrNodeBatteryTooltip">Battery status: Green ≥50% | Yellow 20–50% | Red &lt;20%</sys:String>
 
@@ -1919,18 +1919,18 @@ Remedy: reduce the distance or use a Bluetooth adapter with an external antenna.
     <sys:String x:Key="StrTimeSyncFailed">Time synchronization failed.</sys:String>
 
     <!-- Rich LED arrow tooltips -->
-    <sys:String x:Key="StrArrowWeatherUp">↑ No weather effect detectable.
-All neighbors show stable short-term SNR. Favorable atmospheric conditions for LoRa.</sys:String>
+    <sys:String x:Key="StrArrowWeatherUp">↑ No common drop detectable.
+All neighbours show a stable short-term SNR.</sys:String>
     <sys:String x:Key="StrArrowWeatherFlat">→ Sporadic SNR fluctuations ({0}/{1} direct neighbours slightly dropping).
-No clear weather effect yet, but monitor the trend.</sys:String>
-    <sys:String x:Key="StrArrowWeatherDown">↓ Weather effect likely: {0} of {1} direct neighbours simultaneously show dropping short-term SNR.
-LoRa is sensitive to humidity, rain and temperature inversions – all connections are affected.</sys:String>
+No clear common drop yet, keep an eye on it.</sys:String>
+    <sys:String x:Key="StrArrowWeatherDown">↓ Common drop: {0} of {1} direct neighbours show a dropping short-term SNR at the same time.
+When several links drop together, the cause is more likely at your own site or along the path than at a single neighbour. Common triggers: wet vegetation in the path, water in the antenna or a plug, ice on the antenna, changed propagation. Rain itself hardly attenuates at 868 MHz.</sys:String>
     <sys:String x:Key="StrArrowAntennaUp">↑ Long-term SNR trend: {0:+0.00} dB/day (median over {1} neighbours).
-Reception quality improving long-term – own antenna and position are good.</sys:String>
+Reception quality is improving in the long term.</sys:String>
     <sys:String x:Key="StrArrowAntennaFlat">→ Long-term SNR trend: {0:+0.00;-0.00} dB/day (median over {1} neighbours).
 Stable connection quality, no significant trend detectable.</sys:String>
     <sys:String x:Key="StrArrowAntennaDown">↓ Long-term SNR trend: {0:+0.00;-0.00} dB/day (median over {1} neighbours).
-Reception quality declining long-term for most neighbours at the same time – possible cause: damaged/rotated antenna, new interference source, or changed node position.</sys:String>
+Reception quality is declining in the long term for most neighbours at the same time. Possible causes: your own antenna, cable or plug, a new interferer, vegetation or buildings in the path, a changed position.</sys:String>
     <sys:String x:Key="StrArrowNeighborUp">↑ All neighbor nodes show similar SNR values.
 No individual outlier detected – the mesh is homogeneously connected.</sys:String>
     <sys:String x:Key="StrArrowNeighborFlat">→ Slight differences between neighbors, but no clear problem node.</sys:String>
@@ -1942,8 +1942,8 @@ Possible cause: problem at this node (antenna, mounting location, hardware) – 
 {0}</sys:String>
     <sys:String x:Key="StrArrowPathDown">↓ Weak radio links close to the decoding limit.
 {0}</sys:String>
-    <sys:String x:Key="StrArrowRxUp">↑ Reception rate normal: {0:0.0} pkts/h ({1}% of {2}-baseline {3:0.0} pkts/h).
-The mesh sends as much as expected – good reachability.</sys:String>
+    <sys:String x:Key="StrArrowRxUp">↑ Reception rate normal: {0:0.0} pkts/h ({1}% of {2} baseline {3:0.0} pkts/h).
+The node hears as many packets as usual.</sys:String>
     <sys:String x:Key="StrArrowRxFlat">→ Reception rate slightly below expectation: {0:0.0} pkts/h ({1}% of {2}-baseline {3:0.0} pkts/h).
 Fewer packets than usual, but no critical decline yet.</sys:String>
     <sys:String x:Key="StrArrowRxDown">↓ Reception rate significantly below expectation: {0:0.0} pkts/h ({1}% of {2}-baseline {3:0.0} pkts/h).
@@ -2000,17 +2000,17 @@ Green ≤15% | Yellow 15–25% | Red &gt;25% | Gray = no airtime data</sys:Strin
     <sys:String x:Key="StrRadioBad">Bad packets: {0:0} % of {1} received</sys:String>
     <sys:String x:Key="StrRadioNoise">Noise floor: {0:0} dBm, {1:+0;-0;±0} dB against the usual {2:0} dBm</sys:String>
     <sys:String x:Key="StrRadioNoiseNoBase">Noise floor: {0:0} dBm (no usual value to compare with yet)</sys:String>
-    <sys:String x:Key="StrRadioDupes">Heard more than once: {0:0} % of the packets (several relays in reach)</sys:String>
-    <sys:String x:Key="StrRadioRelayCanceled">Cancelled relays: {0:0} % (another node was faster)</sys:String>
+    <sys:String x:Key="StrRadioDupes">Heard more than once: {0:0} % of the packets (several relays in reach; a high share also means more is relayed than needed)</sys:String>
+    <sys:String x:Key="StrRadioRelayCanceled">Cancelled relays: {0:0} % (another node was faster; always 0 for router roles)</sys:String>
     <sys:String x:Key="StrRadioTxDropped">Dropped transmissions: {0}</sys:String>
     <sys:String x:Key="StrRadioDuty">Own transmit airtime: {0:0.0} % of an allowed {1:0.#} % per hour</sys:String>
     <sys:String x:Key="StrRadioAirNoLimit">Own transmit airtime: {0:0.0} % (no duty-cycle limit in this region)</sys:String>
-    <sys:String x:Key="StrPathLinks">Radio links: median {0:0.0} dB, that is {1:0.0} dB above the decoding limit of {2:0.0} dB ({3} readings)</sys:String>
+    <sys:String x:Key="StrPathLinks">Radio links: median {0:0.0} dB, that is {1:0.0} dB above the decoding limit of {2:0.0} dB (readings: {3})</sys:String>
     <sys:String x:Key="StrPathNoSnr">Radio links: no SNR readings in the window</sys:String>
     <sys:String x:Key="StrPathChanges">Path changes: {0} of {1} consecutive traceroutes ({2:0} %)</sys:String>
     <sys:String x:Key="StrPathChangesUnknown">Path changes: no comparison possible yet</sys:String>
-    <sys:String x:Key="StrLedAntennaCauseInterference">The noise floor rose over the same period ({0:+0.00} dB/day): probably an interferer nearby, not the antenna.</sys:String>
-    <sys:String x:Key="StrLedAntennaCauseOwnSide">The noise floor is unchanged: check antenna, cable, plug or position.</sys:String>
+    <sys:String x:Key="StrLedAntennaCauseInterference">The noise floor rose over the same period ({0:+0.00} dB/day). That points to an interferer nearby and away from the antenna. It is not proof.</sys:String>
+    <sys:String x:Key="StrLedAntennaCauseOwnSide">The noise floor is unchanged. That speaks against an interferer: check antenna, cable, plug and position. Vegetation in the path or changed propagation are possible too.</sys:String>
     <sys:String x:Key="StrLedAntennaCauseUnknown">Interferer or antenna cannot be told without noise floor readings of the radio.</sys:String>
 
     <!-- DM / Channel / Port strings -->
@@ -2415,7 +2415,7 @@ Green ≤15% | Yellow 15–25% | Red &gt;25% | Gray = no airtime data</sys:Strin
     <sys:String x:Key="StrFunkEchoScopeOutside">{0} · {1} km (outside)</sys:String>
     <sys:String x:Key="StrFunkEchoDrillTitle">{0} · {1} requests</sys:String>
     <sys:String x:Key="StrFunkEchoStatAirtime">Response airtime</sys:String>
-    <sys:String x:Key="StrFunkEchoAirtimeTip">Estimated transmit time of the replies your node sends for these requests (certain replies only, rated at the current modem preset). Every request also costs YOUR airtime.</sys:String>
+    <sys:String x:Key="StrFunkEchoAirtimeTip">Estimated transmit time of the answers your node sends to these requests (only answers that are safely expected, calculated with the current modem preset). A request only costs your own airtime when your node actually answers; whether it did, the client cannot observe.</sys:String>
     <sys:String x:Key="StrFunkEchoCtxRoute">🛰️ Show request path on map</sys:String>
     <sys:String x:Key="StrUnitRequestsPerHour">requests/h</sys:String>
 
@@ -2619,4 +2619,28 @@ Proceed?</sys:String>
     <sys:String x:Key="StrTDeckExportFailed">❌ Export failed: {0}</sys:String>
     <sys:String x:Key="StrTDeckExportNoTiles">No local tiles found for this map type.</sys:String>
 
+    <sys:String x:Key="StrSnrLevelVeryGood">Very good</sys:String>
+    <sys:String x:Key="StrSnrLevelGood">Good</sys:String>
+    <sys:String x:Key="StrSnrLevelSufficient">Sufficient</sys:String>
+    <sys:String x:Key="StrSnrLevelMarginal">Marginal</sys:String>
+    <sys:String x:Key="StrSnrLevelBelowLimit">Below the decoding limit</sys:String>
+    <sys:String x:Key="StrLinkProfileModel">Model: terrain only, {0} MHz, antennas {1} m and {2} m above ground. Buildings and vegetation are not in the elevation model.</sys:String>
+    <sys:String x:Key="StrTrMqttConfirmedTip">The reply reached your node over MQTT. The firmware itself reports that with the packet.</sys:String>
+    <sys:String x:Key="StrTrUnknownSegmentTip">There is no reading for this segment. The firmware enters that for stations that did not enter themselves. Whether it was radio or MQTT cannot be told from it.</sys:String>
+    <sys:String x:Key="StrTrSegMqtt">MQTT (suspected)</sys:String>
+    <sys:String x:Key="StrTrSegUnknown">Segment without a reading</sys:String>
+    <sys:String x:Key="StrTrSegNow">Now</sys:String>
+    <sys:String x:Key="StrTrSeg30d">30 days min/avg/max</sys:String>
+    <sys:String x:Key="StrMeshSumCoverage">data coverage {0} %</sys:String>
+    <sys:String x:Key="StrMeshSumMissing">Without data and therefore not in the value: {0}</sys:String>
+    <sys:String x:Key="StrMeshSumScope">The value describes the radio surroundings the connected node observes, not the state of the whole mesh.</sys:String>
+    <sys:String x:Key="StrMeshCoverageShort">data {0} %</sys:String>
+    <sys:String x:Key="StrMeshCoverageTooltip">Data coverage: share of the Mesh Health value that has readings behind it. The value is formed from the parts with data only. With a small coverage even a high value says little.</sys:String>
+    <sys:String x:Key="StrMeshPartPathCost">hop cost</sys:String>
+    <sys:String x:Key="StrMeshPartPathChange">path changes</sys:String>
+    <sys:String x:Key="StrMeshPartReception">reception rate</sys:String>
+    <sys:String x:Key="StrMeshPartChannel">channel utilization</sys:String>
+    <sys:String x:Key="StrMeshPartRadio">radio</sys:String>
+    <sys:String x:Key="StrMeshPartDuty">own airtime</sys:String>
+    <sys:String x:Key="StrVirtualNodeSecurityHint">Use it only in a network you trust. The Virtual Node speaks the Meshtastic protocol, which has neither a login nor an encrypted connection. Whoever reaches the port reads messages including direct messages, sends in the name of your node and receives its configuration with the channel keys and the private key. Do not forward the port to the internet; limit the firewall rule to your own network.</sys:String>
 </ResourceDictionary>
