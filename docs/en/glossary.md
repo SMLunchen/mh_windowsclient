@@ -69,7 +69,7 @@
 : A node the client heard directly on at least three days of the last 30 and on at least 60 % of the days it was recording. Only for such neighbours does the client report "heard less often" or "radio contact lost" (see [Metrics](metrics.md#availability-of-the-neighbours)).
 
 **Mesh Observatory**
-: The window behind the Mesh Health score in the header: the observed radio links on the map, critical nodes, a list of what needs attention and a failure simulation. It shows what was observed; a missing link is not proven absent. Details under [Telemetry](telemetry.md#mesh-observatory).
+: The window behind the Mesh Health score in the header: the observed radio links on the map, critical nodes, a list of what needs attention and a failure simulation. It shows what was observed; a missing link is not proven absent. Details under [Mesh Observatory](mesh-observatory.md).
 
 **Load-bearing node**
 : A node that a larger part of the connections in the mesh runs over: without it at least 3 % of the pairs of nodes no longer reach each other with the chosen hop limit, 3 by default. Unlike with a critical node, mostly nobody is cut off entirely, the paths just get too long. Typical of routers on hills. The Mesh Observatory lists them in the layer "Critical infrastructure".

@@ -14,6 +14,7 @@ Willkommen im Handbuch des **Meshhessen Clients** — dem kostenlosen Windows-Cl
 | [🚀 Schnellstart & Verbindung](de/schnellstart.md) | [🗺️ Karte & Offline-Nutzung](de/karte.md) | [📖 Glossar](de/glossar.md) |
 | | [📨 Nachrichten & Kommunikation](de/nachrichten.md) | [🏗️ Technik & Protokoll](de/technik.md) |
 | | [📊 Telemetrie & Funkanalyse](de/telemetrie.md) | [📈 Messwerte verstehen](de/messwerte.md) |
+| | [🔭 Mesh Observatory](de/mesh-observatory.md) | |
 | | [📡 Traceroute](de/traceroute.md) | |
 | | [🔧 Node-Verwaltung & Fernkonfiguration](de/node-verwaltung.md) | |
 | | [⬆️ Firmware-Update](de/firmware-update.md) | |
@@ -32,6 +33,7 @@ Willkommen im Handbuch des **Meshhessen Clients** — dem kostenlosen Windows-Cl
 | [🚀 Getting started & connection](https://meshhessenclient.de/handbuch/en/getting-started/) | [🗺️ Map & offline use](https://meshhessenclient.de/handbuch/en/map/) | [📖 Glossary](https://meshhessenclient.de/handbuch/en/glossary/) |
 | | [📨 Messaging & communication](https://meshhessenclient.de/handbuch/en/messaging/) | [🏗️ Technology & protocol](https://meshhessenclient.de/handbuch/en/technical/) |
 | | [📊 Telemetry & radio analysis](https://meshhessenclient.de/handbuch/en/telemetry/) | [📈 Understanding the values](https://meshhessenclient.de/handbuch/en/metrics/) |
+| | [🔭 Mesh Observatory](https://meshhessenclient.de/handbuch/en/mesh-observatory/) | |
 | | [📡 Traceroute](https://meshhessenclient.de/handbuch/en/traceroute/) | |
 | | [🔧 Node management & remote admin](https://meshhessenclient.de/handbuch/en/node-management/) | |
 | | [⬆️ Firmware update](https://meshhessenclient.de/handbuch/en/firmware-update/) | |

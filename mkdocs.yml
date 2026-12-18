@@ -74,6 +74,7 @@ extra:
     "de/karte/": https://meshhessenclient.de/handbuch/en/map/
     "de/nachrichten/": https://meshhessenclient.de/handbuch/en/messaging/
     "de/telemetrie/": https://meshhessenclient.de/handbuch/en/telemetry/
+    "de/mesh-observatory/": https://meshhessenclient.de/handbuch/en/mesh-observatory/
     "de/messwerte/": https://meshhessenclient.de/handbuch/en/metrics/
     "de/traceroute/": https://meshhessenclient.de/handbuch/en/traceroute/
     "de/node-verwaltung/": https://meshhessenclient.de/handbuch/en/node-management/
@@ -108,6 +109,7 @@ nav:
   - Karte & Offline-Nutzung: de/karte.md
   - Nachrichten & Kommunikation: de/nachrichten.md
   - Telemetrie & Funkanalyse: de/telemetrie.md
+  - Mesh Observatory: de/mesh-observatory.md
   - Messwerte verstehen: de/messwerte.md
   - Traceroute: de/traceroute.md
   - Node-Verwaltung & Fernkonfiguration: de/node-verwaltung.md

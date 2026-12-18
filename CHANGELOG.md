@@ -75,7 +75,7 @@ Dritte fachliche Durchsicht von außen, diesmal mit dem Blick auf die Funkdiagno
 - **Glossar:** Die Dekodiergrenze ist ein nomineller Wert. Bei einem Traceroute trägt sich nicht jede Station ein. `RSSI ≈ Noise Floor + SNR` gilt nur eingeschränkt. Neu: verworfene Sendungen, regelmäßiger Nachbar.
 - **Datenschutz:** Nach dem Verlust eines Sticks mit Konfigurations-Backup auch den privaten Schlüssel des Nodes erneuern und die Zugangsdaten für WLAN und MQTT ändern.
 - **Strahlung:** Die Umrechnung zwischen µR/h und µSv/h ist eine grobe Näherung.
-- **Neu: Mesh Observatory** im Kapitel Telemetrie, mit den Begriffen „kritisch“, „belegt“ und „offen“ und dem, was die Online-Quelle lädt und wo es landet.
+- **Neu: Kapitel „Mesh Observatory“** in beiden Sprachen, mit dreizehn Bildern: Aufbau des Fensters, Handlungsbedarf, die vier Ebenen, Ausfallsimulation, tragende Nodes, Planung eines Nodes und einer Verbindung Schritt für Schritt, Marge und Leistungsbilanz, Gelände und Wald, Nodes ohne Position, Antennendaten, die Online-Quelle, Grenzen der Rechnung und häufige Fragen. Das Kapitel Telemetrie verweist darauf.
 
 ### 🧪 Tests
 

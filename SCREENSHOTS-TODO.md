@@ -10,7 +10,6 @@ Dark Mode passend zur restlichen Galerie.
 
 | # | Datei-Vorschlag (`img/…`) | Motiv | Was zu sehen sein muss | Einbau-Stelle |
 |---|---|---|---|---|
-| 11 | `mesh-observatory.png` | Mesh Observatory | Fenster mit Karte, Kennzahlen, Handlungsbedarf und einem gewählten Node; am besten mit eingeschalteter Hessen-Karte, damit die Karte gefüllt ist. Keine Koordinaten eigener Nodes hervorheben. Bei der Umsetzung am 2026-12-17 war der Bildschirm gesperrt, deshalb fehlt die Aufnahme | `docs/de/telemetrie.md` + `docs/en/telemetry.md` (Abschnitt Mesh Observatory) |
 | 5 | `phone-app-tcp-connect.png` | Meshtastic-App Netzwerk-Dialog | Handy-Screenshot: Geräteauswahl → Netzwerk/TCP mit eingetragener PC-IP + Port 4404 | `docs/de/virtual-node.md` + `docs/en/virtual-node.md` (How-to Schritt 3) |
 
 ## Optional / nice-to-have
@@ -57,6 +56,12 @@ Dark Mode passend zur restlichen Galerie.
 | `tools-virtual-node-connected.png` (neu, v1.7.4.2) | Virtual Node mit Sicherheitshinweis, laufend, ein Client von 127.0.0.1 | Virtual Node DE/EN |
 | `net-leds.png` (2026-12-17 neu, dritte Durchsicht) | Dieselbe Montage mit den neuen Tooltip-Zeilen: Neustarts und Alter der letzten Meldung beim Funkgerät, Kanalauslastung je Node als Median mit Zahl und Alter der Meldungen; die Trendpfeile neben den LEDs sind wieder Pfeile | Messwerte DE/EN |
 | `traceroute-true-mqtt-labeling.png` (2026-12-17 neu, dritte Durchsicht) | Traceroute-Fenster mit Reserve-Zeile und markierter schwächster Teilstrecke (▼), dazu die vier Kennzeichnungen. Erfundene Stationen an der Demo-Gegenstelle | Traceroute DE/EN |
+| `mesh-observatory.png` | Mesh Observatory: Kennzahlen, Karte, Handlungsbedarf und ein gewählter Router mit seinen Strecken (war Nr. 11). Testinstanz am RAK mit Daten der Hessen-Karte, Fenster 1560 x 1040 | Mesh Observatory DE/EN, Telemetrie DE/EN |
+| `observatory-critical.png`, `observatory-failure.png`, `observatory-load-bearing.png` | Ebene Kritische Infrastruktur, simulierter Ausfall eines Routers mit Hop-Limit 3, Liste der tragenden Nodes (aus mehreren Aufnahmen zusammengesetzt) | Mesh Observatory DE/EN |
+| `observatory-coverage.png`, `observatory-directional.png` | Berechnete Funkversorgung eines Routers und eines Nodes mit Richtantenne samt Keil | Mesh Observatory DE/EN |
+| `observatory-planning.png`, `observatory-planning-result.png`, `observatory-forest.png` | Geplanter Node im Vogelsberg mit Einstellungen und Fläche, dazu das Ergebnisfeld und ein Vergleich desselben Waldstandorts mit 12 m und 22 m Antennenhöhe (Montage aus zwei Aufnahmen). Der Ausschnitt liegt bewusst östlich von Frankfurt: Eine erste Aufnahme zeigte die Labels eigener Nodes und wurde ersetzt | Mesh Observatory DE/EN |
+| `observatory-route.png`, `observatory-route-proposals.png` | Geplante Verbindung zwischen zwei Community-Nodes mit zwei neuen Standorten und einem bestehenden Node; das Feld mit den drei Vorschlägen ist aus mehreren Aufnahmen zusammengesetzt | Mesh Observatory DE/EN |
+| `observatory-unlocated.png`, `observatory-antenna-form.png` | Liste der Nodes ohne Position mit dem Feld eines solchen Nodes (Montage aus zwei Aufnahmen), Formular „Antenne eintragen“ | Mesh Observatory DE/EN |
 
 Die neuen Aufnahmen zeigen die englische Oberfläche im dunklen Design, wie die beiden Mirror-Bilder.
 

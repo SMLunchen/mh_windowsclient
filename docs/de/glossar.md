@@ -69,7 +69,7 @@
 : Ein Node, den der Client in den letzten 30 Tagen an mindestens drei Tagen direkt gehört hat und an mindestens 60 % der Tage, an denen er aufgezeichnet hat. Nur für solche Nachbarn meldet der Client „seltener gehört“ oder „Funkkontakt verloren“ (siehe [Messwerte](messwerte.md#erreichbarkeit-der-nachbarn)).
 
 **Mesh Observatory**
-: Fenster hinter dem Mesh-Health-Wert der Kopfzeile: die beobachteten Funkstrecken auf der Karte, kritische Nodes, Handlungsbedarf und eine Ausfallsimulation. Es zeigt, was beobachtet wurde; eine fehlende Strecke ist nicht bewiesen abwesend. Einzelheiten unter [Telemetrie](telemetrie.md#mesh-observatory).
+: Fenster hinter dem Mesh-Health-Wert der Kopfzeile: die beobachteten Funkstrecken auf der Karte, kritische Nodes, Handlungsbedarf und eine Ausfallsimulation. Es zeigt, was beobachtet wurde; eine fehlende Strecke ist nicht bewiesen abwesend. Einzelheiten im Kapitel [Mesh Observatory](mesh-observatory.md).
 
 **Tragender Node**
 : Ein Node, über den ein größerer Teil der Verbindungen im Mesh läuft: Ohne ihn erreichen sich mindestens 3 % der Node-Paare nicht mehr mit dem gewählten Hop-Limit, voreingestellt 3. Anders als bei einem kritischen Node wird dabei meist niemand ganz abgetrennt, die Wege werden nur zu lang. Typisch für Router auf Bergen. Das Mesh Observatory führt sie in der Ebene „Kritische Infrastruktur“.
