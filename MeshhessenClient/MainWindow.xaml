@@ -3357,6 +3357,41 @@
 
                         <Border BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,10" Margin="0,0,0,10">
                             <StackPanel>
+                                <TextBlock Text="Meshtastic Site Planner" FontWeight="Bold"/>
+                                <TextBlock Text="{DynamicResource StrSitePlannerDesc}" TextWrapping="Wrap"/>
+                                <TextBlock Foreground="Gray" FontSize="11">
+                                    <Run Text="{DynamicResource StrLicense}"/><Run Text=": GPL-3.0"/>
+                                </TextBlock>
+                                <TextBlock TextWrapping="Wrap" FontSize="11" Foreground="Gray">
+                                    <Hyperlink NavigateUri="https://github.com/meshtastic/meshtastic-site-planner" RequestNavigate="Hyperlink_RequestNavigate">
+                                        <Run Text="https://github.com/meshtastic/meshtastic-site-planner"/>
+                                    </Hyperlink>
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <Border BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,10" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Text="Copernicus DEM (WorldDEM-30)" FontWeight="Bold"/>
+                                <TextBlock Text="{DynamicResource StrCopernicusDesc}" TextWrapping="Wrap"/>
+                                <TextBlock Foreground="Gray" FontSize="11">
+                                    <Run Text="{DynamicResource StrLicense}"/><Run Text=": Copernicus / ESA"/>
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <Border BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,10" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Text="ATKIS-DGM1 Hessen" FontWeight="Bold"/>
+                                <TextBlock Text="{DynamicResource StrDgm1Desc}" TextWrapping="Wrap"/>
+                                <TextBlock Foreground="Gray" FontSize="11">
+                                    <Run Text="{DynamicResource StrLicense}"/><Run Text=": Datenlizenz Deutschland Zero 2.0"/>
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <Border BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,10" Margin="0,0,0,10">
+                            <StackPanel>
                                 <TextBlock Text="OpenMapTiles" FontWeight="Bold"/>
                                 <TextBlock Text="{DynamicResource StrOpenMapTilesDesc}" TextWrapping="Wrap"/>
                                 <TextBlock Foreground="Gray" FontSize="11">

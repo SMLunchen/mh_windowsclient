@@ -192,6 +192,7 @@ public class ObservatoryStoreTests : IDisposable
             {
                 string path = req.RequestUri!.AbsolutePath;
                 if (path.EndsWith("/nodes.json")) return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(file) };
+                if (path == "/api/antennas") return new HttpResponseMessage(HttpStatusCode.NotFound);     // a map without the list: node by node
                 asked.Add(path);
                 return path.Contains($"{A:x8}")
                     ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{\"antenna\":{\"type\":\"rundstrahler\",\"gain\":\"6 dBi\",\"height_m\":14,\"placement\":\"Mast\"}}") }
@@ -219,6 +220,51 @@ public class ObservatoryStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task TheMapsAntennaListIsLoadedInOneRequest_AndAnEntryMadeLaterArrivesWithTheNextDownload()
+    {
+        // B is no gateway and has no link at all; its owner enters a Yagi at the map after our first download
+        string file = "{" +
+            $"\"{A}\":{{\"longName\":\"Gateway Alpha\",\"latitude\":501000000,\"longitude\":86000000,\"lastMapReport\":{Unix(_now.AddHours(-1))}}}," +
+            $"\"{B}\":{{\"longName\":\"Bravo\",\"latitude\":502000000,\"longitude\":87000000}}}}";
+        string alpha = $"{{\"node_id\":\"!{A:x8}\",\"source\":\"gateway\",\"antenna\":{{\"type\":\"rundstrahler\",\"gain\":\"6 dBi\",\"height_m\":14,\"placement\":\"outdoor\"}}}}";
+        string bravo = $"{{\"node_id\":\"!{B:x8}\",\"source\":\"mesh\",\"antenna\":{{\"type\":\"richtantenne\",\"beam_angle\":38.7,\"orientation\":\"ne\",\"gain\":\"15 dBi\",\"gain_dbi\":15,\"height_m\":30,\"placement\":\"outdoor\"}}}}";
+        string unknown = "{\"node_id\":\"!0badc0de\",\"antenna\":{\"type\":\"rundstrahler\",\"gain_dbi\":3}},{\"node_id\":\"kaputt\",\"antenna\":{\"gain_dbi\":3}}";
+        string list = $"{{\"count\":1,\"antennas\":[{alpha},{unknown}]}}";
+        var asked = new List<string>();
+        var handler = new FakeHandler
+        {
+            Respond = req =>
+            {
+                string path = req.RequestUri!.AbsolutePath;
+                if (path.EndsWith("/nodes.json")) return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(file) };
+                asked.Add(path);
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(list) };
+            },
+        };
+        using var svc = new MeshMapImportService(_db, handler);
+        Assert.True((await svc.FetchAsync(nowUtc: _now)).Ok);
+        Assert.Equal(new[] { "/api/antennas" }, asked);                              // one request, nobody asked for singly
+        var nodes = _db.GetObservatoryInputs(7, true, _now).Nodes;
+        Assert.Equal(new NodeAntenna("rundstrahler", 6, 14, "outdoor", null, null), nodes.Single(n => n.Id == A && n.External).Antenna);
+        Assert.Null(nodes.Single(n => n.Id == B && n.External).Antenna);
+
+        list = $"{{\"count\":2,\"antennas\":[{bravo}]}}";                              // the Yagi is entered, the gateway's entry is gone
+        Assert.True((await svc.FetchAsync(force: true, nowUtc: _now.AddMinutes(30))).Ok);
+        Assert.Equal(2, asked.Count);
+        nodes = _db.GetObservatoryInputs(7, true, _now.AddMinutes(30)).Nodes;
+        var yagi = nodes.Single(n => n.Id == B && n.External).Antenna!;
+        Assert.Equal(new NodeAntenna("richtantenne", 15, 30, "outdoor", 38.7, 45), yagi);
+        Assert.True(yagi.IsDirectional);
+        Assert.Null(nodes.Single(n => n.Id == A && n.External).Antenna);
+
+        list = "<html>gateway timeout</html>";                                       // not the list: what is stored stays
+        await svc.FetchAsync(force: true, nowUtc: _now.AddMinutes(60));
+        Assert.Equal(3, asked.Count);
+        Assert.NotNull(_db.GetObservatoryInputs(7, true, _now.AddMinutes(60)).Nodes.Single(n => n.Id == B && n.External).Antenna);
+        Assert.Null(MeshMapSnapshot.ParseAntennaList(Encoding.UTF8.GetBytes("{\"antenna\":{}}")));
+    }
+
+    [Fact]
     public async Task AntennasAreAlsoAskedForNodesThatTakePartInALink_TheGatewaysFirst()
     {
         // A is a gateway that heard B; C is on the map without any link
@@ -235,6 +281,7 @@ public class ObservatoryStoreTests : IDisposable
             {
                 string path = req.RequestUri!.AbsolutePath;
                 if (path.EndsWith("/nodes.json")) return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(file) };
+                if (path == "/api/antennas") return new HttpResponseMessage(HttpStatusCode.NotFound);     // a map without the list: node by node
                 asked.Add(path);
                 return path.Contains($"{B:x8}")
                     ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(
@@ -289,6 +336,34 @@ public class ObservatoryStoreTests : IDisposable
         Assert.Equal("Charlie vom Berg", g.Nodes[C].Name);
         Assert.Equal("CHA", g.Nodes[C].ShortName);
         Assert.Equal("ROUTER", g.Nodes[C].Role);
+    }
+
+    [Fact]
+    public void AnAntennaEnteredByHand_OutranksTheMapForHeightAndGain_AndKeepsItsDirection()
+    {
+        _db.StoreMapSnapshot(MeshMapImportService.SourceId, Snap(File1(_now.AddHours(-1))), _now);
+        _db.StoreAntenna(MeshMapImportService.SourceId, A, new NodeAntenna("richtantenne", 9, 6, "outdoor", 60, 45), _now);
+        MeshGraph Graph() { var i = _db.GetObservatoryInputs(7, true, _now); return MeshGraph.Build(Me, i.Nodes, i.Links); }
+
+        Assert.False(Graph().Nodes[A].AntennaManual);
+        _db.SetAntennaOverride(A, 18, null, _now);                                  // the mast is higher than the map says; the gain is left to the map
+        var a = Graph().Nodes[A];
+        Assert.True(a.AntennaManual);
+        Assert.Equal(new NodeAntenna("richtantenne", 9, 18, "outdoor", 60, 45), a.Antenna);   // the direction stays the map's
+        Assert.True(a.Antenna!.IsDirectional);
+
+        _db.SetAntennaOverride(B, 3.5, 2, _now);                                    // a node the map has no antenna for
+        var b = Graph().Nodes[B];
+        Assert.Equal((3.5, 2.0, true), (b.Antenna!.HeightM!.Value, b.Antenna.GainDbi!.Value, b.AntennaManual));
+        // without the online source the entry still holds
+        var local = _db.GetObservatoryInputs(7, false, _now);
+        Assert.Equal(3.5, MeshGraph.Build(Me, local.Nodes, local.Links).Nodes[B].Antenna!.HeightM);
+
+        _db.SetAntennaOverride(A, null, null, _now);                                // removed: the map's values again
+        Assert.Equal(6, Graph().Nodes[A].Antenna!.HeightM);
+        Assert.False(Graph().Nodes[A].AntennaManual);
+        _db.SetAntennaOverride(B, 9000, 99, _now);                                  // nonsense is not stored
+        Assert.False(Graph().Nodes[B].AntennaManual);
     }
 
     [Fact]

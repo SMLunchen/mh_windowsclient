@@ -461,6 +461,29 @@ public class ObservatoryGraphTests
     }
 
     [Fact]
+    public void Findings_ALostNeighbourThatAnswersATraceroute_IsNotLost_OnlyNoLongerDirect()
+    {
+        var g = MeshGraph.Build(Me, new[] { Heard(R1, name: "HomeBase") }, new[] { Link(Me, R2, LinkSources.OwnReception) });
+        var analysis = new SignalAnalysisResult
+        {
+            Neighbours = new List<NeighborAvailability> { new() { NodeId = R1, Name = "HomeBase", State = NeighborAvailabilityState.Lost, LastHeardUtc = T0.AddDays(-3), ExpectedRx = 12 } },
+        };
+        List<Finding> With(TracerouteAttempt? t) => ObservatoryFindings.Build(g, GraphAnalysis.Analyze(g), null, analysis, true,
+            t == null ? null : new Dictionary<uint, TracerouteAttempt> { [R1] = t }, T0);
+
+        var open = Assert.Single(With(null), f => f.Nodes.Contains(R1));
+        Assert.Equal(("StrObsFindLostNeighbour", FindingSeverity.Warning, FindingAction.Traceroute), (open.TitleKey, open.Severity, open.Action));
+
+        var silent = Assert.Single(With(new TracerouteAttempt(T0.AddHours(-2), Answered: false)), f => f.Nodes.Contains(R1));
+        Assert.Equal(("StrObsFindLostNeighbour", FindingSeverity.Warning, "StrObsTraceDoneUnanswered"), (silent.TitleKey, silent.Severity, silent.NoteKey));
+
+        // answered while still not heard directly: the answer came over other nodes
+        var relayed = Assert.Single(With(new TracerouteAttempt(T0.AddHours(-2), Answered: true)), f => f.Nodes.Contains(R1));
+        Assert.Equal(("StrObsFindNeighbourRelayed", FindingSeverity.Info, FindingAction.None), (relayed.TitleKey, relayed.Severity, relayed.Action));
+        Assert.Equal(("StrObsFindNeighbourRelayedDetail", "StrObsTraceRelayed"), (relayed.DetailKey, relayed.NoteKey));
+    }
+
+    [Fact]
     public void Findings_AConfirmedDependencyOfManyNodes_IsAnAlert()
     {
         var nodes = new List<GraphNodeInput> { Heard(R1), Heard(R2) };

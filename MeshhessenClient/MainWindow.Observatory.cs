@@ -38,7 +38,9 @@ public partial class MainWindow
                 openNodeInfo:   id => WithKnownNode(id, ShowNodeInfoDialog),
                 openTraceroute: OpenObservatoryTraceroute,
                 requestPosition: RequestObservatoryPosition,
-                hopLimit: _currentSettings.ObservatoryHopLimit) { Owner = this };
+                hopLimit: _currentSettings.ObservatoryHopLimit,
+                forestLoader: LoadObservatoryForestAsync,
+                planTerrainLoader: LoadPlanTerrainAsync) { Owner = this };
             win.Closed += (_, _) => { if (ReferenceEquals(_observatoryWindow, win)) _observatoryWindow = null; };
             win.Closing += (_, _) => Activate();          // an owned window that closes must hand the focus back (#53)
             win.OnlineToggleRequested += on => _ = SetObservatoryOnlineAsync(on);
@@ -99,6 +101,68 @@ public partial class MainWindow
         return true;
     }
 
+    /// <summary>Where forest is, for the planning in the observatory: read from the vector tiles of the
+    /// base map, through the same cache the vector map uses (so the offline map serves it too). Null when
+    /// nothing could be loaded.</summary>
+    private async Task<Func<double, double, bool?>?> LoadObservatoryForestAsync(double minLat, double minLon, double maxLat, double maxLon)
+    {
+        try
+        {
+            var cache = _vectorTileCache ?? new Services.VectorTileCacheService(System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "vectortiles"))
+            {
+                OfflineMode = _currentSettings.MapMode == "offline",
+            };
+            var mask = await ForestService.LoadAsync(async (z, x, y) =>
+            {
+                var r = await cache.GetResponseAsync($"https://{Services.VectorTileCacheService.DefaultVectorHost}/basemap/{z}/{x}/{y}");
+                return r.StatusCode == 200 ? (true, r.Body) : r.StatusCode == 204 ? (true, null) : (false, (byte[]?)null);
+            }, minLat, minLon, maxLat, maxLon);
+            if (mask != null) Services.Logger.Info($"[Observatory] forest: {mask.Tiles} tiles at zoom {mask.Zoom}");
+            return mask == null ? null : mask.IsForest;
+        }
+        catch (Exception ex)
+        {
+            Services.Logger.Warn($"[Observatory] forest data not loaded: {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>Tiles of fine terrain loaded for one plan at most; a larger area takes a coarser zoom.</summary>
+    private const int PlanTerrainTiles = 120;
+
+    /// <summary>
+    /// The fine terrain for a plan in the observatory: the ground model of Hesse (terrain1) where the
+    /// tile server offers it, the 30 m model of Copernicus (terrain30) around it. Where the ground model
+    /// answers, forest from the base map is handed along as canopy: the model was fitted on a surface
+    /// model, and bare ground under a forest would count a wooded ridge too low. Null when neither
+    /// source could be loaded; the plan then stays on the coarse grid.
+    /// </summary>
+    private async Task<PlanTerrain?> LoadPlanTerrainAsync(double minLat, double minLon, double maxLat, double maxLon)
+    {
+        try
+        {
+            var terrain = Services.TerrainService.Instance;
+            var surface = await terrain.LoadGridAsync(minLat, minLon, maxLat, maxLon, Services.TerrainService.Source30, 12, 5, PlanTerrainTiles);
+            Services.TerrainGrid? ground = null;
+            if (await terrain.IsAvailableAsync(Services.TerrainService.SourceGround))
+                ground = await terrain.LoadGridAsync(minLat, minLon, maxLat, maxLon, Services.TerrainService.SourceGround, 14, 10, PlanTerrainTiles);
+            if (surface == null && ground == null) return null;
+            Services.Logger.Info($"[Observatory] plan terrain: {(ground != null ? "terrain1 " : string.Empty)}{(surface != null ? "terrain30" : string.Empty)}");
+            if (ground == null) return new PlanTerrain(surface!.ElevationAt, null, Copernicus: true, Ground: false);
+
+            var forest = await LoadObservatoryForestAsync(minLat, minLon, maxLat, maxLon);
+            Func<double, double, double?> elevation = surface == null ? ground.ElevationAt : (lat, lon) => ground.ElevationAt(lat, lon) ?? surface.ElevationAt(lat, lon);
+            Func<double, double, double>? canopy = forest == null ? null
+                : (lat, lon) => forest(lat, lon) == true && ground.ElevationAt(lat, lon) != null ? LinkPredictor.ForestHeightM : 0;
+            return new PlanTerrain(elevation, canopy, Copernicus: surface != null, Ground: true);
+        }
+        catch (Exception ex)
+        {
+            Services.Logger.Warn($"[Observatory] fine terrain not loaded: {ex.Message}");
+            return null;
+        }
+    }
+
     private ObservatoryContext BuildObservatoryContext()
     {
         var live = _allNodes.Select(n => new GraphNodeInput(n.NodeId, n.Name, n.ShortName, n.Role,
@@ -112,9 +176,23 @@ public partial class MainWindow
             else if (live[i].Lat == null || live[i].Lon == null) live[i] = live[i] with { Lat = myLat, Lon = myLon, PrecisionBits = 32 };
         }
         int hopLimit = _currentLoRaConfig is { HopLimit: > 0 } lora ? (int)lora.HopLimit : 3;
+        // the modem setting our node runs, for the link budget of the planning
+        string preset = string.Empty;
+        double sensitivity = double.NaN;
+        if (_currentLoRaConfig is { } radio)
+        {
+            var known = radio.UsePreset ? Services.LoRaAirtime.ForPreset(radio.ModemPreset) : null;
+            int sf = known?.Sf ?? (int)radio.SpreadFactor;
+            double bw = known?.BwKhz ?? radio.Bandwidth;
+            if (sf is >= 5 and <= 12 && bw > 0)
+            {
+                preset = radio.UsePreset ? radio.ModemPreset.ToString() : $"SF{sf} / {bw:0.#} kHz";
+                sensitivity = LinkBudget.SensitivityDbm(sf, bw);
+            }
+        }
         return new ObservatoryContext(_myNodeId, live, hopLimit,
             _currentSettings.SignalWeatherWindowHours, _currentSettings.SignalAntennaWindowDays,
-            _allNodes.ToDictionary(n => n.NodeId, n => n.Name));
+            _allNodes.ToDictionary(n => n.NodeId, n => n.Name), preset, sensitivity);
     }
 
     /// <summary>Called once the database is open: resumes the periodic download if the user had it on.</summary>

@@ -95,24 +95,48 @@ public class TerrainService
         set => _cache.OfflineMode = value;
     }
 
+    /// <summary>The finer terrain sources of the tile server (since 2026-12-18), same encoding as
+    /// <c>terrain</c>: <c>terrain30</c> = Copernicus 30 m for DACH (a surface model, z5–12, attribution
+    /// mandatory), <c>terrain1</c> = ATKIS-DGM1 of Hesse (a ground model, z10–14).</summary>
+    public const string SourceCoarse = "terrain", Source30 = "terrain30", SourceGround = "terrain1";
+
+    /// <summary>Whether the tile server offers a terrain source at all (its TileJSON answers). Asked before
+    /// the first tile of a source that may not exist yet: a tile that is not there is remembered as
+    /// missing by the cache, and that memory would outlive the day the source goes live.</summary>
+    public async Task<bool> IsAvailableAsync(string source)
+    {
+        try
+        {
+            var resp = await _cache.GetResponseAsync($"https://{VectorTileCacheService.DefaultVectorHost}/{source}");
+            return resp.StatusCode == 200 && resp.Body is { Length: > 0 };
+        }
+        catch { return false; }
+    }
+
     /// <summary>Loads the height grid covering the bbox (padded slightly). Returns null
     /// when nothing is available (offline without cache, or fully outside coverage).</summary>
-    public async Task<TerrainGrid?> LoadGridAsync(double minLat, double minLon, double maxLat, double maxLon)
+    public Task<TerrainGrid?> LoadGridAsync(double minLat, double minLon, double maxLat, double maxLon) =>
+        LoadGridAsync(minLat, minLon, maxLat, maxLon, SourceCoarse, MaxZoom, MinZoom, MaxTiles);
+
+    /// <summary>The same for any terrain source: the finest zoom up to <paramref name="maxZoom"/> that
+    /// covers the box with at most <paramref name="maxTiles"/> tiles.</summary>
+    public async Task<TerrainGrid?> LoadGridAsync(double minLat, double minLon, double maxLat, double maxLon,
+        string source, int maxZoom, int minZoom, int maxTiles)
     {
         // Pad a little so profile sampling near the edge stays inside the grid
         double padLat = Math.Max((maxLat - minLat) * 0.05, 0.01);
         double padLon = Math.Max((maxLon - minLon) * 0.05, 0.01);
         minLat -= padLat; maxLat += padLat; minLon -= padLon; maxLon += padLon;
 
-        int zoom = MaxZoom;
+        int zoom = maxZoom;
         int tileSize = 256; // actual size read from the first decoded tile
         (int X0, int X1, int Y0, int Y1) range = default;
-        for (; zoom >= MinZoom; zoom--)
+        for (; zoom >= minZoom; zoom--)
         {
             range = TileRange(minLat, minLon, maxLat, maxLon, zoom);
             long count = (long)(range.X1 - range.X0 + 1) * (range.Y1 - range.Y0 + 1);
-            if (count <= MaxTiles) break;
-            if (zoom == MinZoom) return null; // absurd bbox — give up instead of OOM
+            if (count <= maxTiles) break;
+            if (zoom == minZoom) return null; // absurd bbox — give up instead of OOM
         }
 
         int tilesX = range.X1 - range.X0 + 1, tilesY = range.Y1 - range.Y0 + 1;
@@ -120,11 +144,24 @@ public class TerrainService
         int w = 0, h = 0;
         int loaded = 0;
 
+        // the tiles are fetched a handful at a time (a fine grid has a hundred of them), then decoded in order
+        var wanted = new List<(int Tx, int Ty)>();
+        for (int y = range.Y0; y <= range.Y1; y++)
+            for (int x = range.X0; x <= range.X1; x++) wanted.Add((x, y));
+        var fetched = new Dictionary<(int, int), VectorTileCacheService.VectorResponse>();
+        int z = zoom;
+        for (int k = 0; k < wanted.Count; k += 8)
+        {
+            var batch = wanted.Skip(k).Take(8).ToList();
+            var answers = await Task.WhenAll(batch.Select(t => _cache.GetResponseAsync(
+                $"https://{VectorTileCacheService.DefaultVectorHost}/{source}/{z}/{t.Tx}/{t.Ty}")));
+            for (int i = 0; i < batch.Count; i++) fetched[batch[i]] = answers[i];
+        }
+
         for (int ty = range.Y0; ty <= range.Y1; ty++)
         for (int tx = range.X0; tx <= range.X1; tx++)
         {
-            var resp = await _cache.GetResponseAsync(
-                $"https://{VectorTileCacheService.DefaultVectorHost}/terrain/{zoom}/{tx}/{ty}");
+            var resp = fetched[(tx, ty)];
             if (resp.StatusCode != 200 || resp.Body == null) continue; // 204 = outside coverage → stays NaN
 
             try
@@ -164,11 +201,11 @@ public class TerrainService
 
         if (heights == null || loaded == 0)
         {
-            Logger.Info($"[Terrain] no terrain data for bbox ({minLat:F2},{minLon:F2})–({maxLat:F2},{maxLon:F2}) z{zoom}");
+            Logger.Info($"[Terrain] no {source} data for bbox ({minLat:F2},{minLon:F2})–({maxLat:F2},{maxLon:F2}) z{zoom}");
             return null;
         }
 
-        Logger.Debug($"[Terrain] grid z{zoom}: {tilesX}×{tilesY} tiles ({loaded} with data), {w}×{h} px");
+        Logger.Debug($"[Terrain] {source} grid z{zoom}: {tilesX}×{tilesY} tiles ({loaded} with data), {w}×{h} px");
         return new TerrainGrid(heights, w, h,
             (double)range.X0 * tileSize, (double)range.Y0 * tileSize, zoom, tileSize);
     }

@@ -70,6 +70,10 @@ public sealed class ObservatoryMapView : FrameworkElement
     private List<(double X, double Y)[]> _coveragePlausible = new(), _coveragePossible = new();
     private PlannedNode? _plan;
     private IReadOnlyList<PredictedLink> _planLinks = Array.Empty<PredictedLink>();
+    /// <summary>How a new site of a proposed chain is labelled; {0} is its number.</summary>
+    public string NewSiteFormat { get; set; } = "+{0}";
+    private IReadOnlyList<RouteProposal> _routes = Array.Empty<RouteProposal>();
+    private int _routeSelected;
 
     public ObservatoryMapView()
     {
@@ -299,6 +303,22 @@ public sealed class ObservatoryMapView : FrameworkElement
     {
         _plan = plan;
         _planLinks = links ?? Array.Empty<PredictedLink>();
+        InvalidateVisual();
+    }
+
+    /// <summary>Proposed chains of nodes between two ends (see <see cref="LinkRoutePlanner"/>). The chosen
+    /// one is drawn in full, the others as thin lines. Null removes them.</summary>
+    public void SetRoutes(IReadOnlyList<RouteProposal>? routes, int selected = 0, bool fit = false)
+    {
+        _routes = routes ?? Array.Empty<RouteProposal>();
+        _routeSelected = selected;
+        if (fit && _routes.Count > 0)
+        {
+            _vp.Resize(ActualWidth, ActualHeight);
+            _vp.Fit(_routes.SelectMany(r => r.Stops).Select(s => (s.Lat, s.Lon)).ToList(), 70);
+            if (_vp.Zoom > 13) _vp.SetCenter(_vp.CenterLat, _vp.CenterLon, 13);
+            QueueTiles();
+        }
         InvalidateVisual();
     }
 
@@ -697,6 +717,47 @@ public sealed class ObservatoryMapView : FrameworkElement
             }
         }
 
+        // proposed chains between two nodes: the others thin, the chosen one in full with its new sites numbered
+        if (_routes.Count > 0)
+        {
+            Point At(RouteStop s) { var (x, y) = _vp.ToScreen(s.Lat, s.Lon); return new Point(x, y); }
+            for (int k = 0; k < _routes.Count; k++)
+            {
+                if (k == _routeSelected) continue;
+                var other = new Pen(new SolidColorBrush(Color.FromArgb(150, fg.R, fg.G, fg.B)), 1.5) { DashStyle = new DashStyle(new double[] { 3, 3 }, 0) };
+                var stops = _routes[k].Stops;
+                for (int i = 1; i < stops.Count; i++) dc.DrawLine(other, At(stops[i - 1]), At(stops[i]));
+                foreach (var s in stops.Where(s => s.IsNew)) dc.DrawEllipse(new SolidColorBrush(ground), new Pen(new SolidColorBrush(Color.FromArgb(190, fg.R, fg.G, fg.B)), 1.4), At(s), 4, 4);
+            }
+            if (_routeSelected >= 0 && _routeSelected < _routes.Count)
+            {
+                var route = _routes[_routeSelected];
+                var casing = new Pen(new SolidColorBrush(Color.FromArgb(200, ground.R, ground.G, ground.B)), 6.5) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+                for (int i = 1; i < route.Stops.Count; i++)
+                {
+                    var leg = route.Legs[i - 1];
+                    Color c = leg.Measured ? Hex("#58A6FF") : leg.Likelihood == LinkLikelihood.Plausible ? Accent : Yellow;
+                    Point p0 = At(route.Stops[i - 1]), p1 = At(route.Stops[i]);
+                    dc.DrawLine(casing, p0, p1);
+                    dc.DrawLine(new Pen(new SolidColorBrush(c), 3.4) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, p0, p1);
+                }
+                foreach (var s in route.Stops.Where(s => s.IsNew))
+                {
+                    var p = At(s);
+                    var mark = new StreamGeometry();
+                    using (var gc = mark.Open())
+                    {
+                        gc.BeginFigure(new Point(p.X, p.Y - 9), true, true);
+                        gc.LineTo(new Point(p.X + 9, p.Y), true, false);
+                        gc.LineTo(new Point(p.X, p.Y + 9), true, false);
+                        gc.LineTo(new Point(p.X - 9, p.Y), true, false);
+                    }
+                    dc.DrawGeometry(new SolidColorBrush(Accent), new Pen(new SolidColorBrush(fg), 1.8), mark);
+                    labels.Add((new Point(p.X + 12, p.Y - 7), string.Format(NewSiteFormat, s.Name), true, false));
+                }
+            }
+        }
+
         // the planned node: computed links as dotted lines, the site as a diamond
         if (_plan != null)
         {
@@ -840,8 +901,12 @@ public sealed class ObservatoryMapView : FrameworkElement
         return geo;
     }
 
-    /// <summary>Radius of the wedge that shows where a directional antenna points, in pixels.</summary>
-    public const double WedgeRadius = 46;
+    /// <summary>Radius of the wedge that shows where a directional antenna points: this far on the
+    /// ground, so it grows when zooming in, and between these pixel sizes so it stays readable.</summary>
+    public const double WedgeRadiusKm = 12, WedgeMinPx = 90, WedgeMaxPx = 260;
+
+    private double WedgeRadius =>
+        Math.Clamp(WedgeRadiusKm / (40075.0 * Math.Cos(_vp.CenterLat * Math.PI / 180.0) / (MapViewport.TileSize * Math.Pow(2, _vp.Zoom))), WedgeMinPx, WedgeMaxPx);
 
     private void DrawWedge(DrawingContext dc, Point at, double beamAngle, double orientation, Color c)
     {

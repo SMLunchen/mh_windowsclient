@@ -86,16 +86,34 @@ public sealed class MeshMapImportService : IDisposable
     public static readonly TimeSpan AntennaMaxAge = TimeSpan.FromDays(7);
     public const int MaxAntennaRequestsPerRun = 40;
 
-    /// <summary>Asks the map for the antenna of each node it has none for yet: the gateways, where the
-    /// entry is mandatory, and the nodes that take part in a link, whose owners may have entered one
-    /// (one small request per node, there is no list endpoint). 404 = the map has no entry; that is
-    /// remembered too, so the same node is not asked again before <see cref="AntennaMaxAge"/>. Any other
-    /// failure ends the run: a server in trouble is left alone.</summary>
+    /// <summary>The largest antenna list that is read (the list is a few kilobytes per hundred entries).</summary>
+    public const int MaxAntennaListBytes = 4 * 1024 * 1024;
+
+    /// <summary>Loads the antennas the map has on record. First the list of all of them in one request
+    /// (<c>/api/antennas</c>): it replaces what is stored, so an entry made or changed at the map arrives
+    /// with the next download. A map that does not know the list yet (404) is asked node by node as
+    /// before: the gateways and the nodes that take part in a link, 404 = no entry, remembered for
+    /// <see cref="AntennaMaxAge"/>. Any other failure ends the run: a server in trouble is left alone.</summary>
     private async Task FetchAntennasAsync(DateTime now, CancellationToken ct)
     {
         try
         {
             string root = new Uri(_url).GetLeftPart(UriPartial.Authority);
+            using (var all = await _http.GetAsync($"{root}/api/antennas", HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false))
+            {
+                if (all.IsSuccessStatusCode)
+                {
+                    if (all.Content.Headers.ContentLength is long len && len > MaxAntennaListBytes) return;
+                    var bytes = await all.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
+                    if (bytes.Length > MaxAntennaListBytes) return;
+                    var list = MeshMapSnapshot.ParseAntennaList(bytes);
+                    if (list == null) { Logger.Warn("[Observatory] antenna list: not the expected answer, antennas left as they are"); return; }
+                    _db.StoreAntennaList(SourceId, list, now);
+                    Logger.Info($"[Observatory] antennas: {list.Count} in the map's list");
+                    return;
+                }
+                if (all.StatusCode != System.Net.HttpStatusCode.NotFound) return;
+            }
             int found = 0, asked = 0;
             foreach (uint id in _db.GetNodesNeedingAntenna(SourceId, now - AntennaMaxAge, MaxAntennaRequestsPerRun))
             {

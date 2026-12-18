@@ -164,6 +164,21 @@ public class ObservatoryRenderProbe
     }
 
     [Fact]
+    public void AProposedConnectionIsDrawn_TheChosenOneInFull()
+    {
+        var g = Sample();
+        var stops = new[] { new RouteStop(50.10, 8.60, 1, "A", null), new RouteStop(50.20, 8.95, 0, "1", 300), new RouteStop(50.28, 9.20, 5, "B", null) };
+        var legs = new[] { new RouteLeg(27, 40, 0, false, null), new RouteLeg(20, 52, 0, false, null) };       // one plausible, one only possible
+        var route = new RouteProposal(RouteKind.FewestNodes, stops, legs);
+        var (plain, _, _) = Render(g);
+        var (drawn, _, _) = Render(g, v => v.SetRoutes(new[] { route }, 0));
+        Assert.True(Count(drawn, 0x20, 0xC9, 0x97) > Count(plain, 0x20, 0xC9, 0x97) + 300, "the plausible leg and the new site, in the accent colour");
+        Assert.True(Count(drawn, 0xFF, 0xC1, 0x07) > Count(plain, 0xFF, 0xC1, 0x07) + 150, "the leg that is only possible, yellow");
+        var (gone, _, _) = Render(g, v => { v.SetRoutes(new[] { route }, 0); v.SetRoutes(null); });
+        Assert.Equal(Count(plain, 0xFF, 0xC1, 0x07), Count(gone, 0xFF, 0xC1, 0x07));
+    }
+
+    [Fact]
     public void ADirectionalAntennaShowsWhereItPoints()
     {
         MeshGraph G(NodeAntenna? antenna) => MeshGraph.Build(1, new[]

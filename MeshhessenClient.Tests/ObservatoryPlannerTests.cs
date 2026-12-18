@@ -93,7 +93,8 @@ public class ObservatoryPlannerTests
         Assert.Equal(3, AntennaPattern.LossDb(60, 90, 120), 6);                   // half the beam width off: 3 dB, by definition
         Assert.Equal(3, AntennaPattern.LossDb(60, 90, 60), 6);
         Assert.Equal(12, AntennaPattern.LossDb(60, 90, 150), 6);                  // one beam width off
-        Assert.Equal(AntennaPattern.FrontToBackDb, AntennaPattern.LossDb(60, 90, 270));   // the back
+        Assert.Equal(20, AntennaPattern.LossDb(60, 90, 270), 6);                  // the back of a 60° beam
+        Assert.Equal(new[] { 15.0, 15.0, 20.0, 25.0, 25.0 }, new[] { 120.0, 90.0, 60.0, 30.0, 10.0 }.Select(AntennaPattern.FrontToBackFor));   // a narrower beam has a deeper back
         Assert.Equal(3, AntennaPattern.LossDb(40, 350, 10), 6);                   // across north
         Assert.Equal(0, AntennaPattern.LossDb(null, 90, 270));                    // no beam width: all around
         Assert.Equal(0, AntennaPattern.LossDb(60, null, 270));                    // direction not known: all around
@@ -111,7 +112,7 @@ public class ObservatoryPlannerTests
         Assert.Equal(6, LinkPredictor.GainTowards(omni, Lat, Lon, Lat - 1, Lon));
         var yagi = new NodeAntenna("richtantenne", 12, 12, "outdoor", 30, 0);     // points north
         Assert.Equal(12, LinkPredictor.GainTowards(yagi, Lat, Lon, Lat + 1, Lon), 6);
-        Assert.Equal(12 - AntennaPattern.FrontToBackDb, LinkPredictor.GainTowards(yagi, Lat, Lon, Lat - 1, Lon), 6);
+        Assert.Equal(12 - AntennaPattern.FrontToBackFor(30), LinkPredictor.GainTowards(yagi, Lat, Lon, Lat - 1, Lon), 6);
     }
 
     [Fact]
@@ -122,7 +123,7 @@ public class ObservatoryPlannerTests
         var omni = CoverageCalculator.Compute(null, new[] { new CoverageSite(Lat, Lon, 8, 10) }, radiusKm: 60, size: 60);
         int east = 30 * 60 + 45, west = 30 * 60 + 14;
         Assert.InRange(beam.Scores[east] - omni.Scores[east], -0.1, 0.1);         // where it points: the full gain
-        Assert.InRange(beam.Scores[west] - omni.Scores[west], AntennaPattern.FrontToBackDb - 0.1, AntennaPattern.FrontToBackDb + 0.1);
+        Assert.InRange(beam.Scores[west] - omni.Scores[west], AntennaPattern.FrontToBackFor(60) - 0.1, AntennaPattern.FrontToBackFor(60) + 0.1);
         int Half(CoverageRaster r, bool eastHalf) { int n = 0; for (int j = 0; j < 60; j++) for (int i = eastHalf ? 30 : 0; i < (eastHalf ? 60 : 30); i++) if (r.Cells[j * 60 + i] == 2) n++; return n; }
         Assert.True(Half(beam, true) > 3 * Half(beam, false), $"east {Half(beam, true)} against west {Half(beam, false)}");
         Assert.True(beam.PlausibleCells < omni.PlausibleCells);                   // the same gain all around would be more
@@ -137,7 +138,7 @@ public class ObservatoryPlannerTests
             new GraphNodeInput(1, "zeigt her", Lat: Lat, Lon: Lon + East(20), PrecisionBits: 32, External: true, Antenna: West()),
             new GraphNodeInput(2, "zeigt weg", Lat: Lat, Lon: Lon - East(20), PrecisionBits: 32, External: true, Antenna: West()),
         }, Array.Empty<GraphLinkInput>());
-        double f = AntennaPattern.FrontToBackDb;
+        double f = AntennaPattern.FrontToBackFor(40);
         var links = LinkPredictor.Predict(g, null, Lat, Lon, 8, 2);
         Assert.InRange(links.Single(l => l.NodeId == 2).Score - links.Single(l => l.NodeId == 1).Score, f - 0.2, f + 0.2);
         // the site's own antenna pointing east as well: the node behind it loses twice

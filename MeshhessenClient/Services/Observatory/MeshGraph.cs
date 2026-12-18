@@ -54,7 +54,7 @@ public sealed record GraphNodeInput(
     uint Id, string? Name = null, string? ShortName = null, string? Role = null,
     double? Lat = null, double? Lon = null, int? PrecisionBits = null,
     DateTime? LastHeardUtc = null, bool HeardOverRf = false, bool HeardViaMqtt = false, bool External = false,
-    bool IsGateway = false, NodeAntenna? Antenna = null, bool Pinned = false);
+    bool IsGateway = false, NodeAntenna? Antenna = null, bool Pinned = false, bool AntennaManual = false);
 
 /// <summary>One directed observation: <paramref name="Observer"/> heard <paramref name="Neighbor"/>.</summary>
 public sealed record GraphLinkInput(
@@ -88,6 +88,11 @@ public sealed class GraphNode
     /// <summary>The online source lists the node as an MQTT gateway (it sent a map report).</summary>
     public bool IsGateway { get; set; }
     public NodeAntenna? Antenna { get; set; }
+    /// <summary>Height or gain of the antenna were entered by the user in the observatory. They outrank
+    /// the map; kind, beam width and direction still come from the map.</summary>
+    public bool AntennaManual { get; set; }
+    /// <summary>The values the user entered, as entered (null where a value was left to the map).</summary>
+    public NodeAntenna? ManualAntenna { get; set; }
     /// <summary>Whether the node rebroadcasts. The firmware relays in every role except CLIENT_MUTE
     /// (FloodingRouter::isRebroadcaster); a rebroadcast mode of NONE cannot be seen from outside.</summary>
     public bool Relays { get; set; } = true;
@@ -224,7 +229,18 @@ public sealed class MeshGraph
             }
             if (input.LastHeardUtc is DateTime heard && (n.LastHeardUtc == null || heard > n.LastHeardUtc)) n.LastHeardUtc = heard;
             n.IsGateway |= input.IsGateway;
-            if (input.Antenna is { IsEmpty: false }) n.Antenna = input.Antenna;
+            if (input.AntennaManual && input.Antenna is { } entered)
+            {
+                // what the user entered wins for height and gain; the rest stays as the map has it
+                var basis = n.Antenna ?? new NodeAntenna(string.Empty, null, null, string.Empty, null, null);
+                n.Antenna = basis with { HeightM = entered.HeightM ?? basis.HeightM, GainDbi = entered.GainDbi ?? basis.GainDbi };
+                n.ManualAntenna = entered;
+                n.AntennaManual = true;
+            }
+            else if (input.Antenna is { IsEmpty: false } recorded)
+                n.Antenna = n.ManualAntenna is { } own
+                    ? recorded with { HeightM = own.HeightM ?? recorded.HeightM, GainDbi = own.GainDbi ?? recorded.GainDbi }
+                    : recorded;
             if (!input.External)
             {
                 knownLocally.Add(input.Id);

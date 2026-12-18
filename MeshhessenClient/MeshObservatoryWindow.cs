@@ -18,7 +18,7 @@ public enum ObservatoryLayer { Topology, Critical, Coverage, Planning }
 /// <summary>What the main window knows and the observatory needs for one evaluation.</summary>
 public sealed record ObservatoryContext(
     uint OwnNodeId, IReadOnlyList<GraphNodeInput> LiveNodes, int HopLimit, int ShortHours, int LongDays,
-    Dictionary<uint, string> NodeNames);
+    Dictionary<uint, string> NodeNames, string Preset = "", double SensitivityDbm = double.NaN);
 
 /// <summary>
 /// Mesh Observatory, stage 1: one window for the state of the mesh as far as it was observed. Key figures,
@@ -86,10 +86,78 @@ public sealed class MeshObservatoryWindow : Window
     private bool _terrainTried;
     private int _computeVersion;
     private PlannedNode? _plan;
-    private double _planHeight = 10, _planGain = LinkPredictor.ReferenceGainDbi;
+    private double _planHeight = LinkPredictor.DefaultHeightM, _planGain = LinkPredictor.ReferenceGainDbi;   // a node set out in the open
     private string _planRole = "ROUTER";
     private bool _planDirectional;
     private double _planBeam = 60, _planOrientation;
+    /// <summary>Forest around a planned site is looked up in the base map and counted. The user can switch
+    /// that off (a clearing the map does not know, a mast that stands free).</summary>
+    private bool _planForest = true;
+    /// <summary>Transmit power and cable loss of a planned node, for the link budget.</summary>
+    private double _planTx = LinkBudget.ReferenceTxDbm, _planCable;
+    private LinkSettings Budget => new(_planTx, _planCable, _ctx?.SensitivityDbm ?? double.NaN, _ctx?.Preset ?? string.Empty);
+    private string BudgetLine(LinkSettings b) => Fmt("StrObsBudget", b.Preset.Length > 0 ? b.Preset : Loc("StrObsBudgetRefPreset"), b.Sensitivity, b.TxPowerDbm, b.CableLossDb, LinkBudget.PlausibleMarginDb);
+    private readonly Func<double, double, double, double, Task<Func<double, double, bool?>?>>? _forestLoader;
+    private readonly Func<double, double, double, double, Task<PlanTerrain?>>? _planTerrainLoader;
+    private PlanTerrain? _fineTerrain;
+    private (double, double, double, double)? _fineTerrainFor;
+
+    /// <summary>The terrain a plan is computed with: the fine models for the given box where the tile
+    /// server has them, the coarse grid of the whole area underneath. The existing mesh stays on the
+    /// coarse grid: with blurred positions a finer one changes nothing there.</summary>
+    private async Task<(Func<double, double, double?>? Elev, Func<double, double, double>? Canopy, PlanTerrain? Fine)> PlanTerrainAsync(
+        double minLat, double minLon, double maxLat, double maxLon)
+    {
+        var coarse = await TerrainAsync();
+        PlanTerrain? fine = null;
+        var box = (Math.Round(minLat, 3), Math.Round(minLon, 3), Math.Round(maxLat, 3), Math.Round(maxLon, 3));
+        if (_fineTerrainFor == box) fine = _fineTerrain;
+        else if (_planTerrainLoader != null)
+        {
+            try { fine = await _planTerrainLoader(minLat, minLon, maxLat, maxLon); }
+            catch (Exception ex) { Logger.Warn($"[Observatory] fine terrain not available: {ex.Message}"); }
+            if (fine != null) { _fineTerrain = fine; _fineTerrainFor = box; }
+        }
+        if (fine == null) return (coarse, null, null);
+        Func<double, double, double?> elev = coarse == null ? fine.Elevation : (lat, lon) => fine.Elevation(lat, lon) ?? coarse(lat, lon);
+        return (elev, fine.Canopy, fine);
+    }
+
+    private TextBlock TerrainLine(PlanTerrain? fine, bool any) => Text(Loc(
+        fine == null ? (any ? "StrObsTerrainCoarse" : "StrObsTerrainNone")
+        : fine.Ground && fine.Copernicus ? "StrObsTerrainGroundAnd30" : fine.Ground ? "StrObsTerrainGround" : "StrObsTerrain30"), 11, _fgMuted);
+
+    /// <summary>Where forest is, for a bounding box. Null = switched off, or no data.</summary>
+    private async Task<Func<double, double, bool?>?> ForestAsync(double minLat, double minLon, double maxLat, double maxLon)
+    {
+        if (!_planForest || _forestLoader == null) return null;
+        try { return await _forestLoader(minLat, minLon, maxLat, maxLon); }
+        catch (Exception ex) { Logger.Warn($"[Observatory] forest data not available: {ex.Message}"); return null; }
+    }
+
+    /// <summary>What the forest data say about one site, as a line for the result.</summary>
+    private TextBlock? ForestLine(Func<double, double, bool?>? forest, double lat, double lon, double heightM)
+    {
+        if (!_planForest) return null;
+        bool? inForest = forest?.Invoke(lat, lon);
+        return inForest == null ? Text(Loc("StrObsPlanForestNoData"), 11.5, _fgSub)
+             : inForest == false ? Text(Loc("StrObsPlanForestNone"), 11.5, _fgSub)
+             : heightM >= LinkPredictor.ForestHeightM ? Text(Fmt("StrObsPlanForestAbove", LinkPredictor.ForestHeightM), 11.5, _fgSub)
+             : Text(Fmt("StrObsPlanForestOn", LinkPredictor.ForestLossDbBelowCrowns, LinkPredictor.ForestHeightM), 11.5, Yellow);
+    }
+    // chains of nodes between two ends
+    private RoutePlan? _route;
+    private Func<double, double, bool?>? _routeForest;
+    private LinkSettings _routeBudget = new();
+    private PlanTerrain? _routeTerrain;
+    private Func<double, double, double?>? _routeElev;
+    private CoverageRaster? _routeCoverage;
+    /// <summary>Choosing the two ends of a connection by two clicks: 0 = not, 1 = the first is asked for, 2 = the second.</summary>
+    private int _routePick;
+    private uint _routeFirst;
+    /// <summary>The node whose antenna the user is entering right now (0 = none).</summary>
+    private uint _antennaEdit;
+    private int _routeSel;
 
     // nodes without a position: not on the map, listed here instead
     private Border? _unlocatedChip;
@@ -126,8 +194,12 @@ public sealed class MeshObservatoryWindow : Window
         Func<BruTile.ITileSource?> tileSource, int windowDays, bool onlineOn,
         Action<uint>? openNodeInfo = null, Action<uint>? openTraceroute = null,
         Func<double, double, double, double, Task<Func<double, double, double?>?>>? terrainLoader = null,
-        Func<uint, bool>? requestPosition = null, int hopLimit = GraphAnalysis.DefaultHopLimit)
+        Func<uint, bool>? requestPosition = null, int hopLimit = GraphAnalysis.DefaultHopLimit,
+        Func<double, double, double, double, Task<Func<double, double, bool?>?>>? forestLoader = null,
+        Func<double, double, double, double, Task<PlanTerrain?>>? planTerrainLoader = null)
     {
+        _forestLoader = forestLoader;
+        _planTerrainLoader = planTerrainLoader;
         _requestPosition = requestPosition;
         _hops = Math.Clamp(hopLimit, GraphAnalysis.MinHopChoice, GraphAnalysis.MaxHopChoice);
         _db = db;
@@ -173,6 +245,7 @@ public sealed class MeshObservatoryWindow : Window
         main.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(380) });
         _map.IsDark = _isDark;
         _map.SetTileSource(tileSource);
+        _map.NewSiteFormat = Loc("StrObsRouteNewName");
         _map.NodeClicked += OnNodeClicked;
         _map.MapClicked += OnMapClicked;
         var mapArea = new Grid();
@@ -217,7 +290,8 @@ public sealed class MeshObservatoryWindow : Window
         _timer.Tick += (_, _) => Refresh();
         Loaded += (_, _) => { Refresh(); _timer.Start(); };
         _pendingTimer.Tick += (_, _) => Refresh();
-        Closed += (_, _) => { _timer.Stop(); _pendingTimer.Stop(); };
+        _routeReplanTimer.Tick += (_, _) => { _routeReplanTimer.Stop(); _ = ReplanRouteAsync(); };
+        Closed += (_, _) => { _timer.Stop(); _pendingTimer.Stop(); _routeReplanTimer.Stop(); };
         // back from the traceroute window: what was asked for and measured in between belongs into the picture
         Activated += (_, _) =>
         {
@@ -225,7 +299,12 @@ public sealed class MeshObservatoryWindow : Window
             _refreshOnReturn = false;
             Refresh();
         };
-        PreviewKeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Escape && _pinNode != 0) { EndPin(); e.Handled = true; } };
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key != System.Windows.Input.Key.Escape) return;
+            if (_pinNode != 0) { EndPin(); e.Handled = true; }
+            else if (_routePick != 0) { _routePick = 0; UpdateBanner(); e.Handled = true; }
+        };
     }
 
     // ── layout ──
@@ -727,9 +806,41 @@ public sealed class MeshObservatoryWindow : Window
         if (_graph != null) Simulate(ids.Where(_graph.Nodes.ContainsKey).ToList());
     }
 
+    /// <summary>Starts choosing the two ends of a connection: the next two nodes clicked are taken.</summary>
+    public void BeginRoutePick()
+    {
+        if (_layer != ObservatoryLayer.Planning) SetLayer(ObservatoryLayer.Planning);
+        _routePick = 1;
+        _routeFirst = 0;
+        _map.Select(0);
+        _map.Highlight(Array.Empty<uint>());
+        UpdateBanner();
+    }
+
+    /// <summary>A click on a node of the map, as the map reports it.</summary>
+    public void PickNode(uint id) => OnNodeClicked(id, false);
+
     private void OnNodeClicked(uint id, bool additive)
     {
         if (_pinNode != 0) return;                           // setting a site: only a click on the bare map counts
+        if (_routePick != 0)
+        {
+            // the two ends of a connection: only nodes count, and the second has to be another one
+            if (id == 0 || _graph == null || !_graph.Nodes.TryGetValue(id, out var end) || !end.HasPosition) return;
+            if (_routePick == 1)
+            {
+                _routeFirst = id;
+                _routePick = 2;
+                _map.Select(id);
+                UpdateBanner();
+            }
+            else if (id != _routeFirst)
+            {
+                _routePick = 0;
+                _ = PlanRouteAsync(_routeFirst, id);
+            }
+            return;
+        }
         if (additive && id != 0)
         {
             // Ctrl+click: add the node to the selection or take it out again
@@ -743,6 +854,9 @@ public sealed class MeshObservatoryWindow : Window
         SelectNode(id, fromMap: true);
     }
 
+    /// <summary>A click on the bare map, as the map reports it.</summary>
+    public void ClickMap(double lat, double lon) => OnMapClicked(lat, lon);
+
     private void OnMapClicked(double lat, double lon)
     {
         if (_pinNode != 0)
@@ -755,6 +869,8 @@ public sealed class MeshObservatoryWindow : Window
             Refresh();
             return;
         }
+        if (_routePick != 0) return;                         // choosing two nodes: a click beside them changes nothing
+        if (_route != null) { SelectNode(0, fromMap: true); return; }          // a planned connection stays: the click only leads back to it
         if (_layer == ObservatoryLayer.Planning) _ = PlaceNodeAsync(lat, lon);
     }
 
@@ -769,7 +885,7 @@ public sealed class MeshObservatoryWindow : Window
     private void EndPin()
     {
         _pinNode = 0;
-        _map.PlacingEnabled = _layer == ObservatoryLayer.Planning;
+        _map.PlacingEnabled = _layer == ObservatoryLayer.Planning && _route == null;
         UpdateBanner();
     }
 
@@ -784,7 +900,9 @@ public sealed class MeshObservatoryWindow : Window
     /// <summary>What the layer needs from the user right now, written over the map where the click goes.</summary>
     private void UpdateBanner() => Banner(
         _pinNode != 0 ? _bannerText.Text
-        : _layer == ObservatoryLayer.Planning && _plan == null ? Loc("StrObsPlanBanner")
+        : _routePick == 1 ? Loc("StrObsRoutePick1")
+        : _routePick == 2 ? Fmt("StrObsRoutePick2", _graph != null && _graph.Nodes.TryGetValue(_routeFirst, out var first) ? first.Name : string.Empty)
+        : _layer == ObservatoryLayer.Planning && _plan == null && _route == null ? Loc("StrObsPlanBanner")
         : _layer == ObservatoryLayer.Coverage && _map.SelectedNodes.Count == 0 ? Loc("StrObsCoverageBanner")
         : null);
 
@@ -892,16 +1010,18 @@ public sealed class MeshObservatoryWindow : Window
     public void SetLayer(ObservatoryLayer layer)
     {
         _showUnlocated = false;
+        _routePick = 0;
         _layer = layer;
         foreach (var (l, b) in _layerButtons) b.IsChecked = l == layer;
         _computeVersion++;
         _pinNode = 0;
-        _map.PlacingEnabled = layer == ObservatoryLayer.Planning;
+        _map.PlacingEnabled = layer == ObservatoryLayer.Planning && _route == null;
         _map.QuietLinks = layer is ObservatoryLayer.Coverage or ObservatoryLayer.Planning;     // a surface must stay readable
         _map.ShowSpof = layer == ObservatoryLayer.Critical;
         _map.ShowCriticalRings = layer != ObservatoryLayer.Coverage;                           // there the surface is the subject
         _map.SetCoverage(null);
         if (layer != ObservatoryLayer.Planning) _map.SetPlan(null);
+        _map.SetRoutes(layer == ObservatoryLayer.Planning ? _route?.Proposals : null, _routeSel);
         _map.ShowFailure(0, Array.Empty<uint>());
         _map.Highlight(Array.Empty<uint>());
         switch (layer)
@@ -1010,7 +1130,7 @@ public sealed class MeshObservatoryWindow : Window
                 ? Fmt("StrObsCoverageAssumeKnown", n.Antenna.HeightM.Value, n.Antenna.GainDbi ?? LinkPredictor.ReferenceGainDbi)
                 : Loc("StrObsCoverageAssumeDefault"), 11.5, _fgSub));
             if (n.Antenna is { IsDirectional: true } beam)
-                sp.Children.Add(Text(Fmt("StrObsCoverageDirectional", Compass(beam.Orientation!.Value), beam.BeamAngle!.Value, AntennaPattern.FrontToBackDb), 11.5, _fgSub));
+                sp.Children.Add(Text(Fmt("StrObsCoverageDirectional", Compass(beam.Orientation!.Value), beam.BeamAngle!.Value, AntennaPattern.FrontToBackFor(beam.BeamAngle.Value)), 11.5, _fgSub));
             var cal = calibration[0];
             if (cal.Links < LinkPredictor.MinCalibrationLinks) sp.Children.Add(Text(Loc("StrObsCoverageUncalibrated"), 11.5, _fgSub));
             else if (cal.HeightRaised)
@@ -1032,6 +1152,8 @@ public sealed class MeshObservatoryWindow : Window
     public Task PlaceNodeAsync(double lat, double lon)
     {
         _showUnlocated = false;
+        _route = null;                                       // a single planned node takes the place of a planned connection
+        ShowRouteOnMap();
         _plan = new PlannedNode(lat, lon, _planHeight, _planGain, _planRole, _planDirectional ? _planBeam : null, _planDirectional ? _planOrientation : null);
         UpdateBanner();
         return EvaluatePlanAsync();
@@ -1040,15 +1162,97 @@ public sealed class MeshObservatoryWindow : Window
     private void ShowPlanPanel()
     {
         _selectionPanel.Children.Clear();
+        if (_route != null) { ShowRouteOnMap(); RenderRoutePanel(); return; }      // back at the connection: its chain stands out again
         if (_plan == null)
         {
-            _selectionPanel.Children.Add(Card(Text(Loc("StrObsPlanHint"), 12, _fgSub)));
+            var hint = new StackPanel();
+            hint.Children.Add(Text(Loc("StrObsPlanHint"), 12, _fgSub));
+            hint.Children.Add(RoutePickButton(new Thickness(0, 8, 0, 0)));
+            _selectionPanel.Children.Add(Card(hint));
             return;
         }
         _planControls ??= BuildPlanControls();
         _planResultsCard ??= Card(_planResults);
         _selectionPanel.Children.Add(_planControls);
         _selectionPanel.Children.Add(_planResultsCard);
+    }
+
+    /// <summary>Antenna gains offered for a new node: the common whips at 2 to 3 dBi, then the larger ones.</summary>
+    private static readonly double[] GainChoices = { 2, 3, 5, 8, 10, 13 };
+
+    /// <summary>
+    /// The settings of the new nodes of a planned connection, right in its panel: how high they hang, what
+    /// antenna and radio they carry, and whether forest counts. The same values as at the single planned
+    /// node. A change computes the connection again, a moment after the last one.
+    /// </summary>
+    private Border BuildRouteControls()
+    {
+        var sp = new StackPanel();
+        sp.Children.Add(Text(Loc("StrObsRouteNewNodes"), 12, bold: true));
+        var heightLabel = Text(Fmt("StrObsPlanHeight", _planHeight), 11.5, _fgSub);
+        heightLabel.Margin = new Thickness(0, 4, 0, 0);
+        var slider = new Slider { Minimum = 2, Maximum = 40, Value = _planHeight, TickFrequency = 1, IsSnapToTickEnabled = true, Margin = new Thickness(0, 2, 0, 0) };
+        slider.ValueChanged += (_, e) =>
+        {
+            _planHeight = Math.Round(e.NewValue);
+            heightLabel.Text = Fmt("StrObsPlanHeight", _planHeight);
+            RouteSettingsChanged();
+        };
+        sp.Children.Add(heightLabel);
+        sp.Children.Add(slider);
+
+        ComboBox Choice(double[] values, string unit, double current, Action<double> set, double width)
+        {
+            var box = new ComboBox { Margin = new Thickness(6, 0, 12, 0), MinWidth = width };
+            foreach (double v in values) box.Items.Add(new ComboBoxItem { Content = $"{v:0} {unit}", Tag = v, IsSelected = v == current });
+            box.SelectionChanged += (_, _) => { if (box.SelectedItem is ComboBoxItem { Tag: double v }) { set(v); RouteSettingsChanged(); } };
+            return box;
+        }
+        var row = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
+        void Labelled(string key, UIElement box)
+        {
+            var pair = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 4) };
+            var label = Text(Loc(key), 11.5, _fgSub, wrap: false);
+            label.VerticalAlignment = VerticalAlignment.Center;
+            pair.Children.Add(label);
+            pair.Children.Add(box);
+            row.Children.Add(pair);
+        }
+        Labelled("StrObsPlanGain", Choice(GainChoices, "dBi", _planGain, v => _planGain = v, 80));
+        Labelled("StrObsPlanTx", Choice(new[] { 14.0, 17.0, 20.0, 22.0, 27.0 }, "dBm", _planTx, v => _planTx = v, 84));
+        Labelled("StrObsPlanCable", Choice(new[] { 0.0, 1.0, 2.0, 3.0, 5.0 }, "dB", _planCable, v => _planCable = v, 70));
+        sp.Children.Add(row);
+
+        var woods = new CheckBox { Content = Loc("StrObsPlanForest"), ToolTip = Fmt("StrObsPlanForestTip", LinkPredictor.ForestHeightM, LinkPredictor.ForestLossDbBelowCrowns), IsChecked = _planForest, FontSize = 11.5 };
+        void Woods(object sender, RoutedEventArgs e) { _planForest = woods.IsChecked == true; RouteSettingsChanged(); }
+        woods.Checked += Woods;
+        woods.Unchecked += Woods;
+        sp.Children.Add(woods);
+        return Card(sp);
+    }
+
+    private readonly DispatcherTimer _routeReplanTimer = new() { Interval = TimeSpan.FromMilliseconds(450) };
+
+    /// <summary>A setting of the new nodes changed: the single planned node shows the new values the next
+    /// time it is built, and the connection is computed again once the user has stopped changing things.</summary>
+    private void RouteSettingsChanged()
+    {
+        _planControls = null;
+        _routeReplanTimer.Stop();
+        _routeReplanTimer.Start();
+    }
+
+    /// <summary>Computes the planned connection again with the current settings of the new nodes.</summary>
+    public Task ReplanRouteAsync() => _route is { } route ? PlanRouteAsync(route.A, route.B) : Task.CompletedTask;
+
+    /// <summary>How far ahead of a directional antenna the terrain is looked at, and from which loss on it is named.</summary>
+    public const double AimCheckKm = 10, AimBlockedDb = 10;
+
+    private Button RoutePickButton(Thickness margin)
+    {
+        var b = new Button { Content = Loc("StrObsBtnRoutePick"), ToolTip = Loc("StrObsBtnRoutePickTip"), Margin = margin, Padding = new Thickness(10, 2, 10, 2), FontSize = 11.5, HorizontalAlignment = HorizontalAlignment.Left };
+        b.Click += (_, _) => BeginRoutePick();
+        return b;
     }
 
     private Border BuildPlanControls()
@@ -1070,7 +1274,7 @@ public sealed class MeshObservatoryWindow : Window
         var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
         row.Children.Add(Text(Loc("StrObsPlanGain"), 11.5, _fgSub, wrap: false));
         var gain = new ComboBox { Margin = new Thickness(6, 0, 12, 0), MinWidth = 80 };
-        foreach (double g in new[] { 2.0, 5.0, 8.0, 10.0, 13.0 }) gain.Items.Add(new ComboBoxItem { Content = $"{g:0} dBi", Tag = g, IsSelected = g == _planGain });
+        foreach (double g in GainChoices) gain.Items.Add(new ComboBoxItem { Content = $"{g:0} dBi", Tag = g, IsSelected = g == _planGain });
         gain.SelectionChanged += (_, _) => { if (gain.SelectedItem is ComboBoxItem { Tag: double g }) { _planGain = g; Replan(); } };
         row.Children.Add(gain);
         row.Children.Add(Text(Loc("StrObsPlanRole"), 11.5, _fgSub, wrap: false));
@@ -1117,16 +1321,298 @@ public sealed class MeshObservatoryWindow : Window
         sp.Children.Add(directional);
         sp.Children.Add(aim);
 
-        var remove = new Button { Content = Loc("StrObsPlanRemove"), Margin = new Thickness(0, 8, 0, 0), Padding = new Thickness(10, 2, 10, 2), FontSize = 11.5, HorizontalAlignment = HorizontalAlignment.Left };
+        // the radio: transmit power and what the cable to the antenna costs
+        var radio = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
+        radio.Children.Add(Text(Loc("StrObsPlanTx"), 11.5, _fgSub, wrap: false));
+        var tx = new ComboBox { Margin = new Thickness(6, 0, 12, 0), MinWidth = 84 };
+        foreach (double p in new[] { 14.0, 17.0, 20.0, 22.0, 27.0 }) tx.Items.Add(new ComboBoxItem { Content = $"{p:0} dBm", Tag = p, IsSelected = p == _planTx });
+        tx.SelectionChanged += (_, _) => { if (tx.SelectedItem is ComboBoxItem { Tag: double p }) { _planTx = p; Replan(); } };
+        radio.Children.Add(tx);
+        radio.Children.Add(Text(Loc("StrObsPlanCable"), 11.5, _fgSub, wrap: false));
+        var cable = new ComboBox { Margin = new Thickness(6, 0, 0, 0), MinWidth = 70 };
+        foreach (double c in new[] { 0.0, 1.0, 2.0, 3.0, 5.0 }) cable.Items.Add(new ComboBoxItem { Content = $"{c:0} dB", Tag = c, IsSelected = c == _planCable });
+        cable.SelectionChanged += (_, _) => { if (cable.SelectedItem is ComboBoxItem { Tag: double c }) { _planCable = c; Replan(); } };
+        radio.Children.Add(cable);
+        foreach (var child in radio.Children.OfType<TextBlock>()) child.VerticalAlignment = VerticalAlignment.Center;
+        sp.Children.Add(radio);
+
+        // forest: the model has no data on it, so the user says whether the site stands among trees
+        var woods = new CheckBox { Content = Loc("StrObsPlanForest"), ToolTip = Fmt("StrObsPlanForestTip", LinkPredictor.ForestHeightM, LinkPredictor.ForestLossDbBelowCrowns), IsChecked = _planForest, Margin = new Thickness(0, 2, 0, 0), FontSize = 11.5 };
+        void Woods(object sender, RoutedEventArgs e) { _planForest = woods.IsChecked == true; Replan(); }
+        woods.Checked += Woods;
+        woods.Unchecked += Woods;
+        sp.Children.Add(woods);
+
+        // where the planned node stands, to take along: into a map, a note, a message
+        _planCoordText.Foreground = new SolidColorBrush(_fgSub);
+        _planCoordText.Margin = new Thickness(0, 8, 0, 0);
+        sp.Children.Add(_planCoordText);
+        var actions = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
+        var copy = new Button { Content = Loc("StrObsPlanCopy"), ToolTip = Loc("StrObsPlanCopyTip"), Margin = new Thickness(0, 0, 6, 4), Padding = new Thickness(10, 2, 10, 2), FontSize = 11.5 };
+        copy.Click += (_, _) =>
+        {
+            string text = PlanCoordinates();
+            if (text.Length == 0) return;
+            try { Clipboard.SetText(text); _planCoordText.Text = Fmt("StrObsPlanCopied", text); }
+            catch (Exception ex) { Logger.Warn($"[Observatory] coordinates not copied: {ex.Message}"); }   // the clipboard is held by another program
+        };
+        actions.Children.Add(copy);
+        var remove = new Button { Content = Loc("StrObsPlanRemove"), Margin = new Thickness(0, 0, 6, 4), Padding = new Thickness(10, 2, 10, 2), FontSize = 11.5 };
         remove.Click += (_, _) =>
         {
             _plan = null; _computeVersion++;
             _map.SetPlan(null); _map.SetCoverage(null);
             ShowPlanPanel();
         };
-        sp.Children.Add(remove);
+        actions.Children.Add(remove);
+        actions.Children.Add(RoutePickButton(new Thickness(0, 0, 6, 4)));
+        sp.Children.Add(actions);
         return Card(sp);
     }
+
+    // ── a connection between two nodes ──
+
+    /// <summary>Looks for chains of nodes that would connect two nodes, and shows up to three proposals
+    /// (see <see cref="LinkRoutePlanner"/>). New nodes are computed with the antenna height, gain and
+    /// forest switch of the planning panel. Nothing is sent.</summary>
+    public async Task PlanRouteAsync(uint a, uint b)
+    {
+        var graph = _graph;
+        if (graph == null || !graph.Nodes.TryGetValue(a, out var na) || !graph.Nodes.TryGetValue(b, out var nb) || !na.HasPosition || !nb.HasPosition) return;
+        _plan = null;
+        // another pair of ends: the old proposals go at once; the same pair again keeps them until the new ones are there
+        if (_route != null && (_route.A != a || _route.B != b)) { _route = null; _map.SetRoutes(null); }
+        if (_layer != ObservatoryLayer.Planning) SetLayer(ObservatoryLayer.Planning);
+        _map.SetPlan(null);
+        _map.SetCoverage(null);
+        _map.Select(0);
+        _map.Highlight(new[] { a, b });
+        int version = ++_computeVersion;
+        Banner(Loc("StrObsComputing"));
+        double height = _planHeight, gain = _planGain;
+        // fine terrain and forest over the corridor between the two ends, with the room the search takes to both sides
+        double south = Math.Min(na.Lat!.Value, nb.Lat!.Value) - 0.3, west = Math.Min(na.Lon!.Value, nb.Lon!.Value) - 0.45,
+               north = Math.Max(na.Lat.Value, nb.Lat.Value) + 0.3, east = Math.Max(na.Lon.Value, nb.Lon.Value) + 0.45;
+        var (elev, canopy, fineTerrain) = await PlanTerrainAsync(south, west, north, east);
+        var forest = await ForestAsync(south, west, north, east);
+        RoutePlan plan;
+        var budget = Budget;
+        try { plan = await Task.Run(() => LinkRoutePlanner.Plan(graph, a, b, elev, height, gain, forest: forest, budget: budget, canopy: canopy)); }
+        catch (Exception ex) { Logger.Warn($"[Observatory] connection not planned: {ex.Message}"); UpdateBanner(); return; }
+        if (version != _computeVersion) return;
+        _route = plan;
+        _routeElev = elev;
+        _routeCoverage = null;
+        _routeTerrain = fineTerrain;
+        _routeBudget = budget;
+        _routeForest = forest;
+        _routeSel = 0;
+        ShowRouteOnMap(fit: true);
+        UpdateBanner();
+        if (_layer == ObservatoryLayer.Planning) ShowPlanPanel();
+        await ShowRouteCoverageAsync();
+    }
+
+    /// <summary>Radius the coverage of the new nodes of a planned connection is computed to.</summary>
+    public const double RouteCoverageKm = 30;
+
+    /// <summary>
+    /// The computed coverage of the new nodes of the chosen proposal, as one surface under the chain: what
+    /// the connection would bring to the area, without planning each of its nodes again by hand. Nothing
+    /// for a proposal that needs no new node.
+    /// </summary>
+    private async Task ShowRouteCoverageAsync()
+    {
+        var plan = _route;
+        int chosen = _routeSel, version = _computeVersion;
+        if (plan == null || chosen < 0 || chosen >= plan.Proposals.Count) return;
+        var graph = _graph;
+        var stops = plan.Proposals[chosen].Stops.Skip(1).SkipLast(1).ToList();     // every node between the two ends
+        _routeCoverage = null;
+        if (stops.Count == 0) { _map.SetCoverage(null); return; }
+        var elev = _routeElev; var canopy = _routeTerrain?.Canopy; var forest = _routeForest;
+        double fresh = LinkBudget.OffsetDb(_routeBudget, true, false), standing = LinkBudget.OffsetDb(_routeBudget, false, false);
+        var sites = stops.Select(s =>
+        {
+            if (s.IsNew) return new CoverageSite(s.Lat, s.Lon, plan.NewHeightM, plan.NewGainDbi, -fresh, InForest: true);
+            // an existing node of the chain: with the antenna it has on record, where it stands
+            var antenna = graph != null && graph.Nodes.TryGetValue(s.NodeId, out var node) ? node.Antenna : null;
+            return new CoverageSite(s.Lat, s.Lon, antenna?.HeightM ?? LinkPredictor.DefaultHeightM, antenna?.GainDbi ?? LinkPredictor.ReferenceGainDbi, -standing,
+                antenna is { IsDirectional: true } ? antenna.BeamAngle : null, antenna is { IsDirectional: true } ? antenna.Orientation : null);
+        }).ToList();
+        CoverageRaster raster;
+        try { raster = await Task.Run(() => CoverageCalculator.Compute(elev, sites, RouteCoverageKm, size: 150, forest: forest, canopy: canopy)); }
+        catch (Exception ex) { Logger.Warn($"[Observatory] coverage of the new nodes not computed: {ex.Message}"); return; }
+        if (version != _computeVersion || !ReferenceEquals(plan, _route) || chosen != _routeSel || _layer != ObservatoryLayer.Planning) return;
+        _routeCoverage = raster;
+        _map.SetCoverage(raster);
+        ShowPlanPanel();
+    }
+
+    private string StopName(RouteStop s) => s.IsNew ? Fmt("StrObsRouteNewName", s.Name) : s.Name;
+
+    /// <summary>While a connection is planned the map does not take clicks for a single new node, and the
+    /// nodes of the chosen chain stand out: its two ends and the existing nodes it runs over.</summary>
+    private void ShowRouteOnMap(bool fit = false)
+    {
+        _map.PlacingEnabled = _layer == ObservatoryLayer.Planning && _route == null && _pinNode == 0 || _pinNode != 0;
+        if (_route == null) { _map.SetRoutes(null); return; }
+        _map.SetRoutes(_route.Proposals, _routeSel, fit);
+        var chain = _routeSel >= 0 && _routeSel < _route.Proposals.Count
+            ? _route.Proposals[_routeSel].Stops.Where(s => !s.IsNew).Select(s => s.NodeId) : Enumerable.Empty<uint>();
+        _map.Highlight(chain.Append(_route.A).Append(_route.B).Distinct());
+    }
+
+    /// <summary>The chain of a proposal from end to end, one node per line: name, latitude and longitude
+    /// in decimal degrees. The new sites and the existing nodes it runs over alike.</summary>
+    public string RouteCoordinates(int proposal)
+    {
+        if (_route == null || proposal < 0 || proposal >= _route.Proposals.Count) return string.Empty;
+        return string.Join(Environment.NewLine, _route.Proposals[proposal].Stops
+            .Select(s => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{StopName(s)}: {s.Lat:0.00000}, {s.Lon:0.00000}")));
+    }
+
+    /// <summary>Chooses one of the proposals, as a click on its card does.</summary>
+    public void SelectRoute(int proposal)
+    {
+        if (_route == null || proposal < 0 || proposal >= _route.Proposals.Count) return;
+        _routeSel = proposal;
+        _routeCoverage = null;
+        ShowRouteOnMap();
+        if (_layer == ObservatoryLayer.Planning) ShowPlanPanel();
+        _ = ShowRouteCoverageAsync();
+    }
+
+    private void RenderRoutePanel()
+    {
+        var plan = _route!;
+        string Name(uint id) => _graph != null && _graph.Nodes.TryGetValue(id, out var n) ? n.Name : $"!{id:x8}";
+        string Class(LinkLikelihood l) => Loc(l == LinkLikelihood.Plausible ? "StrObsLikelyPlausible" : l == LinkLikelihood.Possible ? "StrObsLikelyPossible" : "StrObsLikelyUnlikely");
+
+        var head = new StackPanel();
+        head.Children.Add(Text(Fmt("StrObsRouteTitle", Name(plan.A), Name(plan.B)), 13, bold: true));
+        if (plan.Direct is { } direct)
+            head.Children.Add(Text(Fmt("StrObsRouteDirect", plan.DirectKm, Class(direct.Likelihood), direct.MarginDb), 11.5, _fgSub));
+        // the two ends: with the antenna the map has on record, or with what is assumed where it has none
+        foreach (uint end in new[] { plan.A, plan.B })
+        {
+            if (_graph == null || !_graph.Nodes.TryGetValue(end, out var node)) continue;
+            double gain = node.Antenna?.GainDbi ?? LinkPredictor.ReferenceGainDbi;
+            string line = node.Antenna?.HeightM is double known
+                ? Fmt(node.ManualAntenna?.HeightM != null ? "StrObsRouteEndManual" : "StrObsRouteEndKnown", node.Name, known, gain)
+                : Fmt("StrObsRouteEndAssumed", node.Name, LinkRoutePlanner.EndDefaultHeightM, gain);
+            if (node.Antenna is { IsDirectional: true } aimed) line += Fmt("StrObsRouteEndAimed", Compass(aimed.Orientation!.Value));
+            var endLine = Text(line, 11.5, node.Antenna?.HeightM != null ? _fgSub : Yellow);
+            // a click leads to the node, where its antenna can be entered
+            endLine.Cursor = System.Windows.Input.Cursors.Hand;
+            endLine.ToolTip = Loc("StrObsRouteEndTip");
+            uint endId = end;
+            endLine.MouseLeftButtonUp += (_, _) => { _antennaEdit = endId; SelectNode(endId, fromMap: true); };
+            head.Children.Add(endLine);
+        }
+        head.Children.Add(Text(Fmt("StrObsRouteAssume", plan.NewHeightM, plan.NewGainDbi), 11.5, _fgSub));
+        head.Children.Add(Text(BudgetLine(_routeBudget), 11.5, _fgSub));
+        head.Children.Add(Text(Loc(!_planForest ? "StrObsRouteForestOff" : _routeForest == null ? "StrObsPlanForestNoData"
+            : plan.NewHeightM >= LinkPredictor.ForestHeightM ? "StrObsRouteForestAbove" : "StrObsRouteForestOn"), 11.5, _fgSub));
+        if (plan.EndsCoarse) head.Children.Add(Text(Loc("StrObsRouteCoarse"), 11.5, Yellow));
+        if (plan.Proposals.Count == 0) head.Children.Add(Text(Fmt("StrObsRouteNone", plan.Candidates), 12, Yellow));
+        else if (plan.Proposals.Any(p => !p.AllPlausible)) head.Children.Add(Text(Loc("StrObsRouteOnlyPossible"), 11.5, Yellow));
+        var remove = new Button { Content = Loc("StrObsRouteRemove"), Margin = new Thickness(0, 8, 0, 0), Padding = new Thickness(10, 2, 10, 2), FontSize = 11.5, HorizontalAlignment = HorizontalAlignment.Left };
+        remove.Click += (_, _) =>
+        {
+            _route = null; _routeCoverage = null; _computeVersion++;
+            ShowRouteOnMap();
+            _map.SetCoverage(null);
+            _map.Highlight(Array.Empty<uint>());
+            UpdateBanner();
+            ShowPlanPanel();
+        };
+        var routeActions = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
+        remove.Margin = new Thickness(0, 0, 6, 4);
+        routeActions.Children.Add(remove);
+        routeActions.Children.Add(RoutePickButton(new Thickness(0, 0, 6, 4)));
+        head.Children.Add(routeActions);
+        _selectionPanel.Children.Add(Card(head));
+        _selectionPanel.Children.Add(BuildRouteControls());
+
+        for (int k = 0; k < plan.Proposals.Count; k++)
+        {
+            var p = plan.Proposals[k];
+            bool chosen = k == _routeSel;
+            var sp = new StackPanel();
+            string kind = Loc(p.Kind switch
+            {
+                RouteKind.FewestNodes => "StrObsRouteKindFewest", RouteKind.BestReserve => "StrObsRouteKindReserve",
+                RouteKind.Independent => "StrObsRouteKindIndependent", _ => "StrObsRouteKindAlternative",
+            });
+            sp.Children.Add(Text($"{k + 1} · {kind}", 12, chosen ? Accent : _fgMain, bold: true));
+            string nodes = p.NewNodes == 0 ? Loc("StrObsRouteNew0") : p.NewNodes == 1 ? Loc("StrObsRouteNew1") : Fmt("StrObsRouteNewN", p.NewNodes);
+            sp.Children.Add(Text(Fmt("StrObsRouteSummary", nodes, p.Relays, p.TotalKm), 11.5));
+            sp.Children.Add(Text(p.WeakestMarginDb is double weakest ? Fmt("StrObsRouteWeakest", weakest) : Loc("StrObsRouteAllMeasured"), 11.5,
+                p.WeakestMarginDb < LinkBudget.PlausibleMarginDb ? Yellow : _fgSub));
+            if (p.Relays > HopLimit) sp.Children.Add(Text(Fmt("StrObsRouteHopWarn", HopLimit), 11.5, Yellow));
+            if (chosen && p.Relays > 0)
+                sp.Children.Add(Text(_routeCoverage is { } cover
+                    ? Fmt("StrObsRouteCoverage", cover.PlausibleCells * cover.CellKm2, cover.PossibleCells * cover.CellKm2)
+                    : Loc("StrObsRouteCoverageBusy"), 11.5, _fgSub));
+            if (chosen)
+            {
+                for (int i = 0; i < p.Legs.Count; i++)
+                {
+                    var leg = p.Legs[i];
+                    string from = StopName(p.Stops[i]), to = StopName(p.Stops[i + 1]);
+                    var line = Text(leg.Measured
+                        ? Fmt("StrObsRouteLegMeasured", from, to, leg.DistanceKm, leg.Snr is float snr ? Fmt("StrObsRouteLegSnr", snr) : string.Empty)
+                        : Fmt("StrObsRouteLeg", from, to, leg.DistanceKm, Class(leg.Likelihood), leg.MarginDb), 11.5,
+                        leg.Measured ? Blue : leg.Likelihood == LinkLikelihood.Plausible ? _fgMain : Yellow);
+                    line.Margin = new Thickness(0, i == 0 ? 6 : 2, 0, 0);
+                    sp.Children.Add(line);
+                }
+                foreach (var s in p.Stops.Skip(1).SkipLast(1))
+                {
+                    string at = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{s.Lat:0.00000}, {s.Lon:0.00000}");
+                    string where = s.GroundM is double ground ? Fmt("StrObsRouteSite", StopName(s), at, ground) : Fmt("StrObsRouteSiteNoGround", StopName(s), at);
+                    if (!s.IsNew) where += Loc("StrObsRouteSiteExisting");
+                    else if (_routeForest?.Invoke(s.Lat, s.Lon) == true) where += Loc("StrObsRouteSiteForest");
+                    var site = Text(where, 11.5, _fgSub);
+                    site.Margin = new Thickness(0, 2, 0, 0);
+                    sp.Children.Add(site);
+                }
+                if (p.Relays > 0)
+                {
+                    int index = k;
+                    var copy = new Button { Content = Loc("StrObsPlanCopy"), Margin = new Thickness(0, 6, 0, 0), Padding = new Thickness(10, 2, 10, 2), FontSize = 11.5, HorizontalAlignment = HorizontalAlignment.Left };
+                    copy.Click += (_, e) =>
+                    {
+                        e.Handled = true;
+                        try { Clipboard.SetText(RouteCoordinates(index)); copy.Content = Loc("StrObsRouteCopied"); }
+                        catch (Exception ex) { Logger.Warn($"[Observatory] coordinates not copied: {ex.Message}"); }
+                    };
+                    sp.Children.Add(copy);
+                }
+            }
+            var card = Card(sp);
+            if (chosen) card.BorderBrush = new SolidColorBrush(Accent);
+            else
+            {
+                card.Cursor = System.Windows.Input.Cursors.Hand;
+                int index = k;
+                card.MouseLeftButtonUp += (_, _) => SelectRoute(index);
+            }
+            _selectionPanel.Children.Add(card);
+        }
+        var foot = new StackPanel();
+        foot.Children.Add(Text(Loc("StrObsRouteNote") + " " + ModelNote(plan.WithTerrain), 11, _fgMuted));
+        foot.Children.Add(TerrainLine(_routeTerrain, plan.WithTerrain));
+        _selectionPanel.Children.Add(Card(foot));
+    }
+
+    private readonly TextBlock _planCoordText = new() { FontSize = 11.5, TextWrapping = TextWrapping.Wrap };
+
+    /// <summary>The site of the planned node as "latitude, longitude" in decimal degrees with a point,
+    /// five places (about a metre): the form maps and other programs take. Empty without a planned node.</summary>
+    public string PlanCoordinates() => _plan == null ? string.Empty
+        : string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{_plan.Lat:0.00000}, {_plan.Lon:0.00000}");
 
     private void Replan()
     {
@@ -1145,11 +1631,16 @@ public sealed class MeshObservatoryWindow : Window
         int version = ++_computeVersion;
         var plan = _plan; var ctx = _ctx; var nodes = _inputNodes; var links = _inputLinks;
         _map.SetPlan(plan);
+        _planCoordText.Text = Fmt("StrObsPlanCoords", PlanCoordinates());
         if (_layer == ObservatoryLayer.Planning && (_selectionPanel.Children.Count == 0 || !ReferenceEquals(_selectionPanel.Children[0], _planControls))) ShowPlanPanel();
-        var elev = await TerrainAsync();
+        // fine terrain for what the coverage of the site reaches
+        var (elev, canopy, fineTerrain) = await PlanTerrainAsync(plan.Lat - 0.4, plan.Lon - 0.62, plan.Lat + 0.4, plan.Lon + 0.62);
+        var forest = await ForestAsync(plan.Lat - 0.01, plan.Lon - 0.015, plan.Lat + 0.01, plan.Lon + 0.015);      // the trees right around the site
+        var budget = Budget;
+        double settings = LinkBudget.OffsetDb(budget, true, false);             // towards a station that exists: reference power, no cable
         var (result, raster) = await Task.Run(() => (
-            MeshPlanner.Evaluate(ctx.OwnNodeId, nodes, links, plan, elev, ctx.HopLimit, DateTime.UtcNow),
-            CoverageCalculator.Compute(elev, new[] { new CoverageSite(plan.Lat, plan.Lon, plan.HeightM, plan.GainDbi, 0, plan.BeamAngle, plan.Orientation) })));
+            MeshPlanner.Evaluate(ctx.OwnNodeId, nodes, links, plan, elev, ctx.HopLimit, DateTime.UtcNow, forest, budget, canopy),
+            CoverageCalculator.Compute(elev, new[] { new CoverageSite(plan.Lat, plan.Lon, plan.HeightM, plan.GainDbi, -settings, plan.BeamAngle, plan.Orientation, InForest: true) }, forest: forest, canopy: canopy)));
         if (version != _computeVersion || _layer != ObservatoryLayer.Planning) return;
         _map.SetPlan(plan, result.Links);
         _map.SetCoverage(raster);
@@ -1163,13 +1654,30 @@ public sealed class MeshObservatoryWindow : Window
             _planResults.Children.Add(Text(Fmt("StrObsPlanCritical", string.Join(", ", result.NoLongerCritical.Take(6).Select(id => result.Before.Nodes[id].Name))), 11.5, Accent));
         _planResults.Children.Add(Text(Fmt("StrObsCoverageAreas", raster.PlausibleCells * raster.CellKm2, raster.PossibleCells * raster.CellKm2), 11.5, _fgSub));
         if (AntennaPattern.IsDirectional(plan.BeamAngle, plan.Orientation))
-            _planResults.Children.Add(Text(Fmt("StrObsCoverageDirectional", Compass(plan.Orientation!.Value), plan.BeamAngle!.Value, AntennaPattern.FrontToBackDb), 11.5, _fgSub));
+        {
+            _planResults.Children.Add(Text(Fmt("StrObsCoverageDirectional", Compass(plan.Orientation!.Value), plan.BeamAngle!.Value, AntennaPattern.FrontToBackFor(plan.BeamAngle.Value)), 11.5, _fgSub));
+            // where the antenna points the terrain may stand in the way: then the surface does not follow the wedge
+            if (elev != null)
+            {
+                double Terrain(double bearing)
+                {
+                    double rad = bearing * Math.PI / 180;
+                    double lat = plan.Lat + Math.Cos(rad) * AimCheckKm / 111.32, lon = plan.Lon + Math.Sin(rad) * AimCheckKm / (111.32 * Math.Cos(plan.Lat * Math.PI / 180));
+                    return LinkPredictor.Score(elev, plan.Lat, plan.Lon, plan.HeightM, lat, lon, LinkPredictor.DefaultHeightM, canopy: canopy).TerrainLossDb;
+                }
+                double ahead = Terrain(plan.Orientation.Value), behind = Terrain(plan.Orientation.Value + 180);
+                if (ahead >= AimBlockedDb) _planResults.Children.Add(Text(Fmt("StrObsPlanAimTerrain", AimCheckKm, ahead, behind), 11.5, Yellow));
+            }
+        }
+        if (ForestLine(forest, plan.Lat, plan.Lon, plan.HeightM) is { } trees) _planResults.Children.Add(trees);
+        _planResults.Children.Add(Text(BudgetLine(budget), 11.5, _fgSub));
         if (!MeshGraph.RoleRelays(plan.Role)) _planResults.Children.Add(Text(Loc("StrObsPlanMuteNote"), 11.5, _fgSub));
         int coarse = result.Links.Count(l => l.Likelihood != LinkLikelihood.Unlikely && l.PositionCoarse);
         if (coarse > 0) _planResults.Children.Add(Text(Fmt("StrObsPlanCoarse", coarse), 11.5, _fgSub));
         foreach (var l in result.Links.Where(l => l.Likelihood != LinkLikelihood.Unlikely).Take(10))
         {
             var line = Text($"{result.Before.Nodes[l.NodeId].Name} · {l.DistanceKm:0.0} km · {Loc(l.Likelihood == LinkLikelihood.Plausible ? "StrObsLikelyPlausible" : "StrObsLikelyPossible")}"
+                + " · " + Fmt("StrObsMargin", l.MarginDb)
                 + (l.PositionCoarse ? " · " + Loc("StrObsCoarse") : string.Empty), 11.5, l.Likelihood == LinkLikelihood.Plausible ? _fgMain : _fgSub);
             line.Margin = new Thickness(0, 3, 0, 0);
             _planResults.Children.Add(line);
@@ -1177,6 +1685,7 @@ public sealed class MeshObservatoryWindow : Window
         var note = Text(Loc("StrObsPlanOnlyPlausible") + " " + ModelNote(result.WithTerrain), 11, _fgMuted);
         note.Margin = new Thickness(0, 6, 0, 0);
         _planResults.Children.Add(note);
+        _planResults.Children.Add(TerrainLine(fineTerrain, elev != null));
     }
 
     private static string Age(DateTime utc)
@@ -1245,7 +1754,8 @@ public sealed class MeshObservatoryWindow : Window
                 if (ant.BeamAngle is double beam && ant.Orientation is double heading) parts.Add(Fmt("StrObsAntBeam", beam, Compass(heading), heading));
             }
             head.Children.Add(Text((n.IsGateway ? Loc("StrObsNodeGateway") : string.Empty)
-                + (parts.Count > 0 ? (n.IsGateway ? " · " : string.Empty) + Fmt("StrObsNodeAntenna", string.Join(", ", parts)) : string.Empty), 11.5, _fgSub));
+                + (parts.Count > 0 ? (n.IsGateway ? " · " : string.Empty) + Fmt("StrObsNodeAntenna", string.Join(", ", parts)) : string.Empty)
+                + (n.AntennaManual ? Loc("StrObsNodeAntennaManual") : string.Empty), 11.5, _fgSub));
         }
         if (!n.IsOwn && _graph.OwnNodeId != 0)
             head.Children.Add(Text(_summary.LinksFromOwn.TryGetValue(n.Id, out int links)
@@ -1272,7 +1782,10 @@ public sealed class MeshObservatoryWindow : Window
         // a site set by hand: for a node that sends no position, or only a blurred one. Stored locally only.
         buttons.Children.Add(Btn("StrObsBtnPin", () => BeginPin(n.Id)));
         if (n.PositionPinned) buttons.Children.Add(Btn("StrObsBtnUnpin", () => { try { _db.ClearSitePin(n.Id); } catch { } Refresh(); }));
+        // height and gain of the antenna, entered by hand where the map has none or the user knows better
+        buttons.Children.Add(Btn("StrObsBtnAntenna", () => { _antennaEdit = _antennaEdit == n.Id ? 0 : n.Id; ShowSelection(n.Id); }));
         head.Children.Add(buttons);
+        if (_antennaEdit == n.Id) head.Children.Add(AntennaEditor(n));
         _selectionPanel.Children.Add(Card(head));
 
         if (simulating) _selectionPanel.Children.Add(Card(SimulationText(new[] { n.Id })));
@@ -1297,6 +1810,63 @@ public sealed class MeshObservatoryWindow : Window
             linksPanel.Children.Add(row);
         }
         _selectionPanel.Children.Add(Card(linksPanel));
+    }
+
+    /// <summary>The small form for a node's antenna: height above ground and gain. Empty fields leave the
+    /// value to the map. Stored locally, like a site set by hand.</summary>
+    private UIElement AntennaEditor(GraphNode n)
+    {
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        var sp = new StackPanel { Margin = new Thickness(0, 4, 0, 0) };
+        var row = new StackPanel { Orientation = Orientation.Horizontal };
+        TextBox Box(double? value, double fallback) => new()
+        {
+            Text = (value ?? fallback).ToString("0.#", culture), Width = 62, Margin = new Thickness(6, 0, 12, 0), FontSize = 11.5,
+            VerticalContentAlignment = VerticalAlignment.Center,
+        };
+        var height = Box(n.ManualAntenna?.HeightM ?? n.Antenna?.HeightM, LinkRoutePlanner.EndDefaultHeightM);
+        var gain = Box(n.ManualAntenna?.GainDbi ?? n.Antenna?.GainDbi, LinkPredictor.ReferenceGainDbi);
+        row.Children.Add(Text(Loc("StrObsAntEditHeight"), 11.5, _fgSub, wrap: false));
+        row.Children.Add(height);
+        row.Children.Add(Text(Loc("StrObsAntEditGain"), 11.5, _fgSub, wrap: false));
+        row.Children.Add(gain);
+        foreach (var label in row.Children.OfType<TextBlock>()) label.VerticalAlignment = VerticalAlignment.Center;
+        sp.Children.Add(row);
+        var problem = Text(string.Empty, 11.5, Yellow);
+        var actions = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
+        var save = new Button { Content = Loc("StrObsAntEditSave"), Margin = new Thickness(0, 0, 6, 4), Padding = new Thickness(10, 2, 10, 2), FontSize = 11.5 };
+        save.Click += (_, _) =>
+        {
+            if (!TryNumber(height.Text, 0, 300, out double h) || !TryNumber(gain.Text, -10, 30, out double g)) { problem.Text = Loc("StrObsAntEditInvalid"); return; }
+            _ = SetAntennaAsync(n.Id, h, g);
+        };
+        actions.Children.Add(save);
+        if (n.AntennaManual)
+        {
+            var clear = new Button { Content = Loc("StrObsAntEditClear"), Margin = new Thickness(0, 0, 6, 4), Padding = new Thickness(10, 2, 10, 2), FontSize = 11.5 };
+            clear.Click += (_, _) => _ = SetAntennaAsync(n.Id, null, null);
+            actions.Children.Add(clear);
+        }
+        sp.Children.Add(actions);
+        sp.Children.Add(problem);
+        sp.Children.Add(Text(Fmt("StrObsAntEditHint", LinkRoutePlanner.EndDefaultHeightM, LinkPredictor.ReferenceGainDbi), 11, _fgMuted));
+        return sp;
+    }
+
+    /// <summary>A number as the user types it: with a comma or a point.</summary>
+    private static bool TryNumber(string text, double min, double max, out double value) =>
+        double.TryParse(text.Trim().Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out value)
+        && !double.IsNaN(value) && value >= min && value <= max;
+
+    /// <summary>Stores the antenna the user entered for a node (both null removes the entry), and computes
+    /// again what rests on it: a planned connection that ends at the node.</summary>
+    public async Task SetAntennaAsync(uint id, double? heightM, double? gainDbi)
+    {
+        try { _db.SetAntennaOverride(id, heightM, gainDbi); }
+        catch (Exception ex) { Logger.Warn($"[Observatory] antenna not stored: {ex.Message}"); return; }
+        _antennaEdit = 0;
+        await RefreshAsync();
+        if (_route is { } route && (route.A == id || route.B == id)) await PlanRouteAsync(route.A, route.B);
     }
 
     private void Simulate(IReadOnlyCollection<uint> ids)
@@ -1335,6 +1905,8 @@ public sealed class MeshObservatoryWindow : Window
         buttons.Children.Add(simulating
             ? Btn("StrObsBtnEndSim", () => { _map.ShowFailure(0, Array.Empty<uint>()); ShowSelection(_map.SelectedNode); })
             : Btn("StrObsBtnSimulateAll", () => Simulate(ids)));
+        if (ids.Count == 2 && ids.All(id => _graph.Nodes[id].HasPosition))
+            buttons.Children.Add(Btn("StrObsBtnRoute", () => _ = PlanRouteAsync(ids[0], ids[1])));
         buttons.Children.Add(Btn("StrObsBtnClearSel", () => SelectNode(0, fromMap: true)));
         sp.Children.Add(buttons);
         _selectionPanel.Children.Add(Card(sp));

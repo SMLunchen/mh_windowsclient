@@ -78,12 +78,15 @@ public class ObservatoryWindowTests : IDisposable
         new GraphNodeInput(Y, "Yvonne", "YVO", "CLIENT_MUTE"),
     }, HopLimit: 3, ShortHours: 6, LongDays: 7, new Dictionary<uint, string> { [R1] = "Relais Feldberg" });
 
-    private MeshObservatoryWindow Window(Func<ObservatoryContext> context, Func<uint, bool>? requestPosition = null)
+    private MeshObservatoryWindow Window(Func<ObservatoryContext> context, Func<uint, bool>? requestPosition = null,
+        Func<double, double, bool?>? forest = null, PlanTerrain? fineTerrain = null)
     {
         // level ground at 200 m instead of the terrain tiles of the map server
         var win = new MeshObservatoryWindow(_db, context, () => null, windowDays: 7, onlineOn: false,
             terrainLoader: (_, _, _, _) => Task.FromResult<Func<double, double, double?>?>((_, _) => 200.0),
-            requestPosition: requestPosition) { Width = 1240, Height = 800 };
+            requestPosition: requestPosition,
+            forestLoader: forest == null ? null : (_, _, _, _) => Task.FromResult<Func<double, double, bool?>?>(forest),
+            planTerrainLoader: fineTerrain == null ? null : (_, _, _, _) => Task.FromResult<PlanTerrain?>(fineTerrain)) { Width = 1240, Height = 800 };
         ModernWpf.Controls.Primitives.WindowHelper.SetUseModernWindowStyle(win, false);   // the test application has no theme
         return win;
     }
@@ -205,6 +208,202 @@ public class ObservatoryWindowTests : IDisposable
                 win.MapDataCleared();
                 Pump(() => Clear().Visibility == Visibility.Collapsed);
                 Assert.Contains(Texts(win), x => x.StartsWith("Aus. Das Observatory zeigt nur"));
+            }
+            finally { win.Close(); }
+        });
+    }
+
+    [Fact]
+    public void APlannedNodeInAForestIsRecognisedFromTheMap_AndAConnectionBetweenTwoNodesIsProposed()
+    {
+        WpfTestApp.Run(() =>
+        {
+            // forest west of 8.50° E by the map; Xaver's antenna is on record at the map, ours is not
+            var nodes = Context().LiveNodes.Select(n => n.Id == X ? n with { Antenna = new NodeAntenna("rundstrahler", 6, 14, "outdoor", null, null) } : n).ToList();
+            var win = Window(() => Context() with { LiveNodes = nodes }, forest: (_, lon) => lon < 8.50);
+            win.Show();
+            try
+            {
+                var done = win.RefreshAsync();
+                Pump(() => done.IsCompleted && Texts(win).Contains("Funkstrecken"));
+                win.SetLayer(ObservatoryLayer.Planning);
+                var plan = win.PlaceNodeAsync(50.30, 8.40);                         // in the forest, antenna at 10 m
+                Pump(() => plan.IsCompleted);
+                win.UpdateLayout();
+                var texts = Texts(win);
+                Assert.Contains("Wald aus der Karte einrechnen", texts);
+                Assert.Contains("Sendeleistung", texts);
+                Assert.Contains("Gelände: 90-m-Raster (SRTM). Das feine Gelände war nicht abrufbar.", texts);   // no fine terrain in this test
+                Assert.Contains(texts, t => t.StartsWith("Leistungsbilanz: ShortSlow als Bezug, Empfindlichkeit -124 dBm, Sendeleistung 22 dBm, Kabel 0 dB."));
+                Assert.Contains(texts, t => t.StartsWith("Laut Karte steht der Standort im Wald. Die Antenne liegt unter den Baumkronen"));
+                Assert.DoesNotContain(texts, t => t.StartsWith("Relais Feldberg ·") && t.Contains("plausibel"));   // 11 km through the trees: no longer plausible
+
+                var open = win.PlaceNodeAsync(50.30, 8.60);                         // east of the forest
+                Pump(() => open.IsCompleted);
+                win.UpdateLayout();
+                Assert.Contains("Laut Karte kein Wald am Standort.", Texts(win));
+                Assert.Contains(Texts(win), t => t.StartsWith("Relais Feldberg ·") && t.Contains("plausibel · Marge +"));   // every computed link with its margin
+
+                // the two ends of a connection can be chosen by a button and two clicks; nothing else has to be known
+                win.SetLayer(ObservatoryLayer.Topology);
+                win.SetLayer(ObservatoryLayer.Planning);
+                Assert.Contains("Zwei Nodes verbinden …", Texts(win));
+                win.BeginRoutePick();
+                Assert.Contains("Verbindung planen: Klicke den ersten Node an. Esc bricht ab.", Texts(win));
+                win.PickNode(R2);
+                Assert.Contains("Von Relais Süd aus: Klicke jetzt den zweiten Node an. Esc bricht ab.", Texts(win));
+                win.PickNode(R2);                                                   // the same node again is no second end
+                Assert.Contains("Von Relais Süd aus: Klicke jetzt den zweiten Node an. Esc bricht ab.", Texts(win));
+                win.PickNode(R1);
+                Pump(() => Texts(win).Contains("Verbindung Relais Süd ↔ Relais Feldberg"));
+
+                // a connection between our node and Xaver, 34 km apart: proposals to choose from
+                var route = win.PlanRouteAsync(Me, X);
+                Pump(() => route.IsCompleted);
+                win.UpdateLayout();
+                texts = Texts(win);
+                Assert.Contains("Verbindung Mein Node ↔ Xaver", texts);
+                Assert.Contains(texts, t => t.StartsWith("Luftlinie 3"));
+                Assert.Contains("Neue Nodes: 2 m Antennenhöhe, 2 dBi rundum. Die Werte stellst du darunter ein.", texts);
+                Assert.Contains("Neue Nodes", texts);                               // their settings, right in the panel
+                Assert.Contains("Xaver: Antenne laut Karte 14 m über Grund, 6 dBi", texts);
+                Assert.Contains("Mein Node: keine Antennenhöhe bekannt, gerechnet mit 2 m und 2 dBi. Ein Klick trägt sie ein.", texts);
+
+                // "my new nodes hang at 12 m": set in the panel of the connection, which is then computed again
+                var mast = Find<Slider>(win, s => s.Maximum == 40);
+                Assert.NotNull(mast);
+                mast!.Value = 12;
+                Pump(() => Texts(win).Contains("Neue Nodes: 12 m Antennenhöhe, 2 dBi rundum. Die Werte stellst du darunter ein."));
+                Assert.Contains(Texts(win), t => t.StartsWith("Antennenhöhe über Grund: 12 m"));
+                mast = Find<Slider>(win, s => s.Maximum == 40);                     // the panel was built again
+                mast!.Value = 2;
+                Pump(() => Texts(win).Contains("Neue Nodes: 2 m Antennenhöhe, 2 dBi rundum. Die Werte stellst du darunter ein."));
+
+                // the height and gain of an end can be entered by hand; the connection is computed again with them
+                var entered = win.SetAntennaAsync(Me, 12, 5.5);
+                Pump(() => entered.IsCompleted);
+                win.UpdateLayout();
+                Assert.Contains("Mein Node: Antenne von dir eingetragen, 12 m über Grund, 5,5 dBi", Texts(win));
+                win.ShowNode(Me);
+                win.UpdateLayout();
+                texts = Texts(win);
+                Assert.Contains(texts, t => t.Contains("5,5 dBi") && t.Contains("12 m") && t.EndsWith("von dir eingetragen"));
+                Assert.Contains("Antenne eintragen …", texts);
+                var removed = win.SetAntennaAsync(Me, null, null);                  // and taken back
+                Pump(() => removed.IsCompleted);
+                win.UpdateLayout();
+                texts = Texts(win);
+                Assert.Contains("Mein Node: keine Antennenhöhe bekannt, gerechnet mit 2 m und 2 dBi. Ein Klick trägt sie ein.", texts);
+                Assert.Contains(texts, t => t.StartsWith("1 · Wenigste neue Nodes"));
+                Assert.Contains(texts, t => t.StartsWith("Keine neuen Nodes · Weiterleitungen: 1"));        // the known way over the relay
+                Assert.Contains(texts, t => t.StartsWith("Mein Node → Relais Feldberg ·") && t.Contains("beobachtet"));
+                Assert.Contains(texts, t => t.StartsWith("Marge heißt"));
+                Assert.Contains(texts, t => t.StartsWith("Leistungsbilanz:"));
+                Assert.Contains("Verbindungsplanung entfernen", texts);
+                Assert.DoesNotContain("Geplanter Node", texts);                     // the single planned node made way
+
+                // the proposal without existing nodes: new sites with coordinates to take along
+                int own = -1;
+                for (int k = 1; k < 4 && own < 0; k++) { win.SelectRoute(k); win.UpdateLayout(); if (Texts(win).Any(t => t.StartsWith("Neu 1: 5"))) own = k; }
+                Assert.True(own > 0, "a proposal with a new site");
+                // the coverage of its new nodes comes by itself, as a surface on the map and a line in the proposal
+                Pump(() => Texts(win).Any(t => t.StartsWith("Funkversorgung der Nodes zwischen den beiden Enden: plausibel")));
+                Assert.Contains("Neu 1: 5", win.RouteCoordinates(own));
+                Assert.StartsWith("Mein Node: 50.10000, 8.60000", win.RouteCoordinates(own));    // the whole chain, from end to end
+                Assert.EndsWith("Xaver: 50.35000, 8.30000", win.RouteCoordinates(own));
+
+                // the chain over the existing relay: that node is listed, copied and covered like a new one
+                win.SelectRoute(0);
+                Pump(() => Texts(win).Any(t => t.StartsWith("Funkversorgung der Nodes zwischen den beiden Enden: plausibel")));
+                texts = Texts(win);
+                Assert.Contains(texts, t => t.StartsWith("Relais Feldberg: 50.23000, 8.46000") && t.EndsWith("besteht schon"));
+                Assert.Equal(new[] { "Mein Node: 50.10000, 8.60000", "Relais Feldberg: 50.23000, 8.46000", "Xaver: 50.35000, 8.30000" },
+                    win.RouteCoordinates(0).Split(Environment.NewLine));
+                Assert.Contains("Koordinaten kopieren", texts);
+
+                // a click beside the chain does not throw the planned connection away
+                win.ClickMap(50.05, 8.90);
+                win.UpdateLayout();
+                texts = Texts(win);
+                Assert.Contains("Verbindung Mein Node ↔ Xaver", texts);
+                Assert.DoesNotContain("Geplanter Node", texts);
+                win.ShowNode(R2);                                                   // looking at a node, then clicking beside it: back at the connection
+                win.ClickMap(50.05, 8.90);
+                win.UpdateLayout();
+                Assert.Contains("Verbindung Mein Node ↔ Xaver", Texts(win));
+                Assert.Contains("Koordinaten kopieren", Texts(win));
+            }
+            finally { win.Close(); }
+        });
+    }
+
+    [Fact]
+    public void APlanNamesTheTerrainItWasComputedWith_AndCarriesTheAttributionOfCopernicus()
+    {
+        WpfTestApp.Run(() =>
+        {
+            // the tile server delivers the 30 m model: a plateau, 50 m higher than the coarse grid says
+            var win = Window(Context, fineTerrain: new PlanTerrain((_, _) => 250.0, null, Copernicus: true, Ground: false));
+            win.Show();
+            try
+            {
+                var done = win.RefreshAsync();
+                Pump(() => done.IsCompleted && Texts(win).Contains("Funkstrecken"));
+                win.SetLayer(ObservatoryLayer.Planning);
+                var plan = win.PlaceNodeAsync(50.30, 8.40);
+                Pump(() => plan.IsCompleted);
+                win.UpdateLayout();
+                Assert.Contains(Texts(win), t => t.StartsWith("Gelände: Copernicus 30 m, ein Oberflächenmodell. Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014")
+                    && t.EndsWith("provided under COPERNICUS by the European Union and ESA; all rights reserved."));
+                var route = win.PlanRouteAsync(Me, X);
+                Pump(() => route.IsCompleted);
+                win.UpdateLayout();
+                Assert.Contains(Texts(win), t => t.StartsWith("Gelände: Copernicus 30 m"));
+            }
+            finally { win.Close(); }
+        });
+        WpfTestApp.Run(() =>
+        {
+            // the ground model of Hesse with Copernicus around it
+            var win = Window(Context, fineTerrain: new PlanTerrain((_, _) => 250.0, (_, _) => 0, Copernicus: true, Ground: true));
+            win.Show();
+            try
+            {
+                var done = win.RefreshAsync();
+                Pump(() => done.IsCompleted && Texts(win).Contains("Funkstrecken"));
+                win.SetLayer(ObservatoryLayer.Planning);
+                var plan = win.PlaceNodeAsync(50.30, 8.40);
+                Pump(() => plan.IsCompleted);
+                win.UpdateLayout();
+                Assert.Contains(Texts(win), t => t.StartsWith("Gelände: Bodenmodell Hessen (ATKIS-DGM1, HVBG)") && t.Contains("Produced using Copernicus WorldDEM-30"));
+            }
+            finally { win.Close(); }
+        });
+    }
+
+    [Fact]
+    public void ADirectionalAntennaThatPointsAtAHill_IsToldSo()
+    {
+        WpfTestApp.Run(() =>
+        {
+            // a ridge 200 m high, three kilometres east of the planned site
+            var win = new MeshObservatoryWindow(_db, Context, () => null, windowDays: 7, onlineOn: false,
+                terrainLoader: (_, _, _, _) => Task.FromResult<Func<double, double, double?>?>((_, lon) => lon is > 8.44 and < 8.46 ? 400.0 : 200.0)) { Width = 1240, Height = 800 };
+            ModernWpf.Controls.Primitives.WindowHelper.SetUseModernWindowStyle(win, false);
+            win.Show();
+            try
+            {
+                var done = win.RefreshAsync();
+                Pump(() => done.IsCompleted && Texts(win).Contains("Funkstrecken"));
+                win.SetLayer(ObservatoryLayer.Planning);
+                var plan = win.PlaceNodeAsync(50.30, 8.40);
+                Pump(() => plan.IsCompleted);
+                Find<CheckBox>(win, c => c.Content as string == "Richtantenne")!.IsChecked = true;
+                Pump(() => Texts(win).Any(t => t.StartsWith("Richtantenne nach N,")));
+                Assert.DoesNotContain(Texts(win), t => t.StartsWith("In Richtung der Antenne steht Gelände im Weg"));   // north is open
+                Find<Slider>(win, s => s.Maximum == 355)!.Value = 90;                // now it points at the ridge
+                Pump(() => Texts(win).Any(t => t.StartsWith("In Richtung der Antenne steht Gelände im Weg: nach 10 km kostet es etwa")));
+                Assert.Contains(Texts(win), t => t.StartsWith("Richtantenne nach O, Öffnungswinkel 60°") && t.Contains("mit 20 dB weniger"));
             }
             finally { win.Close(); }
         });
@@ -334,7 +533,7 @@ public class ObservatoryWindowTests : IDisposable
                 win.UpdateLayout();
                 texts = Texts(win);
                 Assert.Contains("Geplanter Node", texts);
-                Assert.Contains(texts, t => t.StartsWith("Antennenhöhe über Grund: 10 m"));
+                Assert.Contains(texts, t => t.StartsWith("Antennenhöhe über Grund: 2 m"));          // a node set out in the open
                 Assert.Contains(texts, t => t.StartsWith("Berechnete Strecken:"));
                 Assert.Contains(texts, t => t.StartsWith("Relais Feldberg ·") && t.Contains("plausibel"));
                 // The planned node only reaches us through the relay, so the relay stays critical: nothing is
@@ -342,6 +541,10 @@ public class ObservatoryWindowTests : IDisposable
                 Assert.DoesNotContain(texts, t => t.StartsWith("Nicht mehr kritisch"));
                 Assert.Contains("Kein Node wird neu erreichbar.", texts);
                 Assert.Contains("Planung entfernen", texts);
+                // the site can be taken along: shown, and copied by a button, in the form maps take whatever the language
+                Assert.Equal("50.30000, 8.40000", win.PlanCoordinates());
+                Assert.Contains("Standort: 50.30000, 8.40000", texts);
+                Assert.Contains("Koordinaten kopieren", texts);
 
                 // a second click on the map moves the planned node; a node clicked in between shows its details,
                 // and the next click on the bare map brings the planning panel back

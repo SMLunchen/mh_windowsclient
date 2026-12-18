@@ -53,6 +53,14 @@ CREATE TABLE IF NOT EXISTS node_site_pins (
     longitude REAL    NOT NULL,
     timestamp INTEGER NOT NULL
 );
+-- Antenna height and gain the user entered for a node in the observatory. Local only, like the site
+-- pins; they outrank what the map has on record. NULL = not entered.
+CREATE TABLE IF NOT EXISTS node_antenna_overrides (
+    node_id   INTEGER PRIMARY KEY,
+    height_m  REAL,
+    gain_dbi  REAL,
+    timestamp INTEGER NOT NULL
+);
 ";
         cmd.ExecuteNonQuery();
 
@@ -83,6 +91,31 @@ ON CONFLICT(node_id) DO UPDATE SET latitude = excluded.latitude, longitude = exc
             cmd.Parameters.AddWithValue("$lat", lat);
             cmd.Parameters.AddWithValue("$lon", lon);
             cmd.Parameters.AddWithValue("$ts", ToUnix(nowUtc ?? DateTime.UtcNow));
+            cmd.ExecuteNonQuery();
+        }
+    }
+
+    /// <summary>Stores the antenna height and gain the user entered for a node (null = leave to the map).
+    /// Both null removes the entry.</summary>
+    public void SetAntennaOverride(uint nodeId, double? heightM, double? gainDbi, DateTime? nowUtc = null)
+    {
+        if (nodeId == 0) return;
+        if (heightM is double h && (double.IsNaN(h) || h < 0 || h > 500)) heightM = null;
+        if (gainDbi is double g && (double.IsNaN(g) || g < -10 || g > 30)) gainDbi = null;
+        lock (_lock)
+        {
+            using var con = Open();
+            using var cmd = con.CreateCommand();
+            if (heightM == null && gainDbi == null) cmd.CommandText = "DELETE FROM node_antenna_overrides WHERE node_id = $n";
+            else
+            {
+                cmd.CommandText = @"INSERT INTO node_antenna_overrides (node_id, height_m, gain_dbi, timestamp) VALUES ($n, $h, $g, $ts)
+ON CONFLICT(node_id) DO UPDATE SET height_m = excluded.height_m, gain_dbi = excluded.gain_dbi, timestamp = excluded.timestamp";
+                cmd.Parameters.AddWithValue("$h", (object?)heightM ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("$g", (object?)gainDbi ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("$ts", ToUnix(nowUtc ?? DateTime.UtcNow));
+            }
+            cmd.Parameters.AddWithValue("$n", (long)nodeId);
             cmd.ExecuteNonQuery();
         }
     }
@@ -143,6 +176,45 @@ ORDER BY is_gateway DESC, antenna_checked LIMIT $max";
         using var r = cmd.ExecuteReader();
         while (r.Read()) list.Add((uint)r.GetInt64(0));
         return list;
+    }
+
+    /// <summary>Takes over the map's whole antenna list: the listed nodes get their entry, every other
+    /// node of the source has none. So an entry made, changed or removed at the map arrives with the next
+    /// download.</summary>
+    public void StoreAntennaList(string source, IReadOnlyDictionary<uint, NodeAntenna> antennas, DateTime nowUtc)
+    {
+        lock (_lock)
+        {
+            using var con = Open();
+            using var tx = con.BeginTransaction();
+            using (var clear = con.CreateCommand())
+            {
+                clear.Transaction = tx;
+                clear.CommandText = @"UPDATE ext_nodes SET antenna_type = NULL, antenna_gain = NULL, antenna_height_m = NULL, antenna_placement = NULL,
+    antenna_beam = NULL, antenna_orientation = NULL, antenna_checked = $now WHERE source = $s";
+                clear.Parameters.AddWithValue("$now", ToUnix(nowUtc));
+                clear.Parameters.AddWithValue("$s", source);
+                clear.ExecuteNonQuery();
+            }
+            using var cmd = con.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = @"UPDATE ext_nodes SET antenna_type = $type, antenna_gain = $gain, antenna_height_m = $h, antenna_placement = $pl,
+    antenna_beam = $beam, antenna_orientation = $ori WHERE source = $s AND node_id = $id";
+            var pType = cmd.Parameters.Add("$type", SqliteType.Text); var pGain = cmd.Parameters.Add("$gain", SqliteType.Real);
+            var pH = cmd.Parameters.Add("$h", SqliteType.Real);       var pPl = cmd.Parameters.Add("$pl", SqliteType.Text);
+            var pBeam = cmd.Parameters.Add("$beam", SqliteType.Real); var pOri = cmd.Parameters.Add("$ori", SqliteType.Real);
+            var pId = cmd.Parameters.Add("$id", SqliteType.Integer);
+            cmd.Parameters.AddWithValue("$s", source);
+            static object V(object? v) => v ?? DBNull.Value;
+            foreach (var (id, a) in antennas)
+            {
+                pType.Value = V(string.IsNullOrEmpty(a.Type) ? null : a.Type); pGain.Value = V(a.GainDbi); pH.Value = V(a.HeightM);
+                pPl.Value = V(string.IsNullOrEmpty(a.Placement) ? null : a.Placement); pBeam.Value = V(a.BeamAngle); pOri.Value = V(a.Orientation);
+                pId.Value = (long)id;
+                cmd.ExecuteNonQuery();
+            }
+            tx.Commit();
+        }
     }
 
     /// <summary>Remembers the antenna of a node, or that the map has none for it (null).</summary>
@@ -340,6 +412,16 @@ WHERE id = (SELECT MAX(id) FROM node_positions WHERE node_id = p.node_id)";
             using var r = cmd.ExecuteReader();
             while (r.Read())
                 nodes.Add(new GraphNodeInput((uint)r.GetInt64(0), Lat: r.GetDouble(1), Lon: r.GetDouble(2), PrecisionBits: 32, Pinned: true));
+        }
+
+        // ── antennas the user entered by hand: they outrank the map's entry ──
+        using (var cmd = con.CreateCommand())
+        {
+            cmd.CommandText = "SELECT node_id, height_m, gain_dbi FROM node_antenna_overrides";
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+                nodes.Add(new GraphNodeInput((uint)r.GetInt64(0), AntennaManual: true,
+                    Antenna: new NodeAntenna(string.Empty, r.IsDBNull(2) ? null : r.GetDouble(2), r.IsDBNull(1) ? null : r.GetDouble(1), string.Empty, null, null)));
         }
 
         // ── names and roles the client remembers for nodes the device no longer lists ──

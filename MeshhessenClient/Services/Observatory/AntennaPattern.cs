@@ -6,13 +6,21 @@ namespace MeshhessenClient.Services.Observatory;
 /// of the main lobe. The usual parabolic approximation of a main lobe is used (the sector pattern of
 /// 3GPP TR 36.814): <c>12 · (angle off the main direction / beam width)²</c> dB, which is 3 dB at half
 /// the beam width, capped at a front-to-back ratio. Side lobes, the elevation pattern and what a mast or
-/// a wall does to it are not in the two numbers, so the cap is a careful one: small Yagis and panels for
-/// 868 MHz are sold with 15 to 20 dB, and reflections fill the back of an antenna further.
+/// a wall does to it are not in the two numbers, so the cap is a careful one: reflections fill the back
+/// of an antenna further than its data sheet says. It follows the beam width, because a narrower beam
+/// comes with a deeper back: panels and short Yagis (90° and wider) are sold with about 15 dB, long Yagis
+/// with a beam of 30° with 20 to 25 dB.
 /// </summary>
 public static class AntennaPattern
 {
-    /// <summary>The most a directional antenna loses towards its side and back, in dB below the main lobe.</summary>
+    /// <summary>The least a directional antenna loses towards its back, in dB below the main lobe: a wide beam.</summary>
     public const double FrontToBackDb = 15;
+    /// <summary>The most it loses: a narrow beam of 30° and less.</summary>
+    public const double MaxFrontToBackDb = 25;
+
+    /// <summary>What an antenna of this beam width loses towards its side and back at most: 15 dB from
+    /// 90° on, one dB more for every 6° the beam is narrower, 25 dB at 30°.</summary>
+    public static double FrontToBackFor(double beamAngle) => Math.Clamp(FrontToBackDb + (90 - beamAngle) / 6, FrontToBackDb, MaxFrontToBackDb);
 
     /// <summary>Beam width and main direction are both known, and the beam is not a full circle.</summary>
     public static bool IsDirectional(double? beamAngle, double? orientation) =>
@@ -25,7 +33,7 @@ public static class AntennaPattern
         if (!IsDirectional(beamAngle, orientation)) return 0;
         double off = Math.Abs(((bearing - orientation!.Value) % 360 + 540) % 360 - 180);
         double x = off / beamAngle!.Value;
-        return Math.Min(12 * x * x, FrontToBackDb);
+        return Math.Min(12 * x * x, FrontToBackFor(beamAngle.Value));
     }
 
     /// <summary>Compass bearing from one point towards another: 0 = north, 90 = east.</summary>

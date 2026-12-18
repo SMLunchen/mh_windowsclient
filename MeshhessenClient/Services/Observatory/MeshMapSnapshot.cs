@@ -89,6 +89,42 @@ public sealed class MeshMapSnapshot
             using var doc = JsonDocument.Parse(json.ToArray(), new JsonDocumentOptions { MaxDepth = 8 });
             if (doc.RootElement.ValueKind != JsonValueKind.Object
                 || !doc.RootElement.TryGetProperty("antenna", out var a) || a.ValueKind != JsonValueKind.Object) return null;
+            return AntennaFrom(a);
+        }
+        catch (JsonException) { return null; }
+    }
+
+    public const int MaxAntennasListed = 20_000;
+
+    /// <summary>Answer of the map's list endpoint (<c>/api/antennas</c>): every antenna on record in one
+    /// answer, <c>{"antennas":[{"node_id":"!hex","antenna":{…}}]}</c>, the entries in the form of the
+    /// single request. Null when the answer is not such a list; entries that do not pass the checks are
+    /// left out.</summary>
+    public static Dictionary<uint, NodeAntenna>? ParseAntennaList(ReadOnlySpan<byte> json)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json.ToArray(), new JsonDocumentOptions { MaxDepth = 8 });
+            if (doc.RootElement.ValueKind != JsonValueKind.Object
+                || !doc.RootElement.TryGetProperty("antennas", out var list) || list.ValueKind != JsonValueKind.Array) return null;
+            var result = new Dictionary<uint, NodeAntenna>();
+            foreach (var entry in list.EnumerateArray())
+            {
+                if (result.Count >= MaxAntennasListed) break;
+                if (entry.ValueKind != JsonValueKind.Object || !entry.TryGetProperty("antenna", out var a) || a.ValueKind != JsonValueKind.Object) continue;
+                string hex = Text(entry, "node_id").TrimStart('!');
+                if (hex.Length is 0 or > 8 || !uint.TryParse(hex, System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out uint id)
+                    || id == 0 || id == uint.MaxValue) continue;
+                if (AntennaFrom(a) is { } antenna) result[id] = antenna;
+            }
+            return result;
+        }
+        catch (JsonException) { return null; }
+    }
+
+    private static NodeAntenna? AntennaFrom(JsonElement a)
+    {
+        {
             double? gain = Number(a, "gain_dbi") ?? Number(a, "gain") ?? LeadingNumber(Text(a, "gain"));
             double? beam = Number(a, "beam_angle") ?? LeadingNumber(Text(a, "beam_angle"));
             double? orientation = Number(a, "orientation") is double deg
@@ -103,7 +139,6 @@ public sealed class MeshMapSnapshot
                 orientation);
             return antenna.IsEmpty ? null : antenna;
         }
-        catch (JsonException) { return null; }
     }
 
     /// <summary>"5.8 dBi" or "5,8" as a number; null when the text does not start with one.</summary>

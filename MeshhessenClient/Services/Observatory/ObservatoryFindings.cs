@@ -56,8 +56,17 @@ public static class ObservatoryFindings
                 NoteKey = t.Answered ? "StrObsTraceDoneAnswered" : t.Pending ? "StrObsTraceRunning" : "StrObsTraceDoneUnanswered",
                 NoteArgs = new object[] { t.AtUtc.ToLocalTime() },
             };
+            // A neighbour we no longer hear directly that answers a traceroute is not lost: it runs and can
+            // be reached, only over other nodes now (a direct answer would have counted as a reception and
+            // ended the finding by itself). That is worth a line, not a warning.
+            if (t.Answered && f.TitleKey == "StrObsFindLostNeighbour")
+                list[i] = list[i] with
+                {
+                    Severity = FindingSeverity.Info, TitleKey = "StrObsFindNeighbourRelayed",
+                    DetailKey = "StrObsFindNeighbourRelayedDetail", NoteKey = "StrObsTraceRelayed",
+                };
         }
-        return list;
+        return list.OrderByDescending(f => f.Severity).ToList();       // stable: a finding that became a note moves down
     }
 
     private static List<Finding> Collect(MeshGraph g, GraphSummary s, MeshHealthScore? health, SignalAnalysisResult? analysis, bool onlineSourceOn,
