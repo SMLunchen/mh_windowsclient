@@ -11,6 +11,7 @@ Welcome to the manual of the **Meshhessen Client** — the free Windows client f
 | [🚀 Getting started & connection](getting-started.md) | [🗺️ Map & offline use](map.md) | [📖 Glossary](glossary.md) |
 | | [📨 Messaging & communication](messaging.md) | [🏗️ Technology & protocol](technical.md) |
 | | [📊 Telemetry & radio analysis](telemetry.md) | [📈 Understanding the values](metrics.md) |
+| | [🔭 Mesh Observatory](mesh-observatory.md) | |
 | | [📡 Traceroute](traceroute.md) | |
 | | [🔧 Node management & remote admin](node-management.md) | |
 | | [⬆️ Firmware update](firmware-update.md) | |
