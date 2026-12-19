@@ -117,7 +117,7 @@ The client keeps everything in the EXE directory and **encrypts none of it**. Wh
 | `messages\` | Message history as a database, decrypted direct messages included | High |
 | `logs\` | Message logs as text, per channel and per conversation partner | High |
 | `meshhessen-client.log` and older log files | Application log. From 1.7.4.1 on without keys and passwords as long as the debug switch for them is off; logs from older versions may contain them | High, depending on content |
-| `telemetry.db` | Telemetry, positions and position history of the nodes, traceroutes, radio links, the "Who's pinging us?" journal | Location and infrastructure data, high depending on the use |
+| `telemetry.db` | Telemetry, positions and position history of the nodes, traceroutes, radio links, the "Who's pinging us?" journal; with the online source of the Mesh Observatory switched on also nodes and links from the Hesse map | Location and infrastructure data, high depending on the use |
 | `locationlogs\` | Position log per node as CSV, when switched on | Location data |
 | `traceroutes\` | Saved traceroutes with the nodes involved | Infrastructure data |
 | `node_keys.csv` | Public keys of the nodes heard, with their names | The keys are public, but the list shows whom the node knows |
@@ -130,7 +130,7 @@ The client holds the keys of the connected node in memory only. They reach the d
 
 **A clean copy to pass on** consists of the EXE alone. On first start the client creates everything else anew. If maps are to go along, add `maptiles` and `vectortiles`.
 
-**On a USB stick in the field:** treat the stick like a radio with the key loaded. If it is lost, the channel keys from a backup and the message history are in someone else's hands; change the channel keys then. An encrypted stick, for example with BitLocker To Go, takes the edge off a loss.
+**On a USB stick in the field:** treat the stick like a radio with the key loaded. If it is lost, the message history is in someone else's hands. If a configuration backup is on it, everything in it counts as known: the channel keys, the private key of the node and the credentials for Wi-Fi and MQTT. Then change the channel keys, generate a new key pair on the node and change the passwords for Wi-Fi and MQTT. If the node was entered as an admin of other nodes, remove its old public key from their admin keys. With firmware 2.8 the node also gets a new number with the new key, and the people you talk to need its new public key. An encrypted stick, for example with BitLocker To Go, takes the edge off a loss.
 
 ## Known limitations
 
