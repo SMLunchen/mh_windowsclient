@@ -60,6 +60,10 @@ public static class LinkRoutePlanner
     public const int DefaultCandidates = 200;
     /// <summary>Most existing nodes taken into the search, the ones nearest to the direct line first.</summary>
     public const int MaxExistingNodes = 150;
+    /// <summary>So many proposals are looked for, like the choices of a route search.</summary>
+    public const int WantedProposals = 3;
+    /// <summary>So often the search runs again around what the proposals so far use.</summary>
+    public const int MaxAlternativeRounds = 8;
     /// <summary>A proposal with more reserve may cost this many more new nodes than the leanest one.</summary>
     public const int ReserveNodeBudget = 2;
     /// <summary>Antenna height of a node where neither the map nor the user says one: the same everywhere
@@ -70,7 +74,8 @@ public static class LinkRoutePlanner
     private readonly record struct Edge(int To, double Km, double Score, double Loss, bool Measured, float? Snr);
 
     public static RoutePlan Plan(MeshGraph g, uint a, uint b, Func<double, double, double?>? elev, double newHeightM, double newGainDbi,
-        int maxCandidates = DefaultCandidates, CancellationToken ct = default, Func<double, double, bool?>? forest = null, LinkSettings? budget = null, Func<double, double, double>? canopy = null)
+        int maxCandidates = DefaultCandidates, CancellationToken ct = default, Func<double, double, bool?>? forest = null, LinkSettings? budget = null, Func<double, double, double>? canopy = null,
+        Func<double, double, byte?>? landUse = null)
     {
         if (a == b || !g.Nodes.TryGetValue(a, out var na) || !g.Nodes.TryGetValue(b, out var nb) || !na.HasPosition || !nb.HasPosition)
             return RoutePlan.Empty(a, b);
@@ -157,6 +162,14 @@ public static class LinkRoutePlanner
             {
                 if (v.Kind == 2) score += LinkPredictor.ForestLossDb(forest, v.Lat, v.Lon, v.HeightM, AntennaPattern.Bearing(v.Lat, v.Lon, w.Lat, w.Lon));
                 if (w.Kind == 2) score += LinkPredictor.ForestLossDb(forest, w.Lat, w.Lon, w.HeightM, AntennaPattern.Bearing(w.Lat, w.Lon, v.Lat, v.Lon));
+            }
+            // the same for buildings: a new site in built-up area, by the land-use class of the map (see Clutter)
+            if (landUse != null)
+            {
+                if (v.Kind == 2) score += Clutter.LandUseLossDb(landUse, v.Lat, v.Lon, v.HeightM, AntennaPattern.Bearing(v.Lat, v.Lon, w.Lat, w.Lon),
+                    Clutter.TanElevation(v.GroundM, v.HeightM, w.GroundM, w.HeightM, km));
+                if (w.Kind == 2) score += Clutter.LandUseLossDb(landUse, w.Lat, w.Lon, w.HeightM, AntennaPattern.Bearing(w.Lat, w.Lon, v.Lat, v.Lon),
+                    Clutter.TanElevation(w.GroundM, w.HeightM, v.GroundM, v.HeightM, km));
             }
             // power, cable and modem setting of the new nodes against the setup the model was fitted on
             if (budget != null) score += LinkBudget.OffsetDb(budget, v.Kind == 2, w.Kind == 2);
@@ -255,16 +268,28 @@ public static class LinkRoutePlanner
             }
             // a chain of its own, without anybody else's node in it
             Add(RouteKind.Independent, Path(limit, false, null));
-            // and other sites, until there are three to choose from
-            var banned = new HashSet<int>();
-            for (int round = 0; round < 4 && proposals.Count < 3; round++)
+            // and other ways, until there are three to choose from: what the proposals so far run over is
+            // closed and the search runs again. First only the cells around their new sites, then the
+            // existing nodes they use as well (a chain over existing nodes alone has no site to close).
+            // Where no other chain stays within the class, one with links of the class "possible" is
+            // shown, and marked as such by its links.
+            var sites = new HashSet<int>();
+            var all = new HashSet<int>();
+            for (int round = 0; round < MaxAlternativeRounds && proposals.Count < WantedProposals; round++)
             {
                 foreach (var p in proposals)
-                    foreach (var stop in p.Stops.Where(s => s.IsNew))
+                    foreach (var stop in p.Stops.Skip(1).SkipLast(1))
+                    {
+                        if (!stop.IsNew) { if (index.TryGetValue(stop.NodeId, out int existing)) all.Add(existing); continue; }
                         for (int v = firstNew; v < count; v++)
-                            if (TriangulationService.HaversineKm(stop.Lat, stop.Lon, vertices[v].Lat, vertices[v].Lon) <= cell * 1.5) banned.Add(v);
-                if (banned.Count == 0) break;
-                Add(RouteKind.Alternative, Path(limit, true, banned));
+                            if (TriangulationService.HaversineKm(stop.Lat, stop.Lon, vertices[v].Lat, vertices[v].Lon) <= cell * 1.5) { sites.Add(v); all.Add(v); }
+                    }
+                if (all.Count == 0) break;                         // the direct link alone: nothing to go around
+                int had = proposals.Count;
+                foreach (double within in limit < LinkPredictor.PossibleScore ? new[] { limit, LinkPredictor.PossibleScore } : new[] { limit })
+                    foreach (var closed in new[] { sites, all })
+                        if (proposals.Count == had && closed.Count > 0) Add(RouteKind.Alternative, Path(within, true, closed));
+                if (proposals.Count == had) break;                 // nothing else in the corridor
             }
         }
 

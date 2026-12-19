@@ -93,12 +93,17 @@ public sealed class MeshObservatoryWindow : Window
     /// <summary>Forest around a planned site is looked up in the base map and counted. The user can switch
     /// that off (a clearing the map does not know, a mast that stands free).</summary>
     private bool _planForest = true;
+    /// <summary>Buildings around a planned site are looked up in the base map and counted, like forest.
+    /// Off for a site the map draws wrongly, or to see what the buildings cost.</summary>
+    private bool _planBuilt = true;
     /// <summary>Transmit power and cable loss of a planned node, for the link budget.</summary>
     private double _planTx = LinkBudget.ReferenceTxDbm, _planCable;
     private LinkSettings Budget => new(_planTx, _planCable, _ctx?.SensitivityDbm ?? double.NaN, _ctx?.Preset ?? string.Empty);
     private string BudgetLine(LinkSettings b) => Fmt("StrObsBudget", b.Preset.Length > 0 ? b.Preset : Loc("StrObsBudgetRefPreset"), b.Sensitivity, b.TxPowerDbm, b.CableLossDb, LinkBudget.PlausibleMarginDb);
     private readonly Func<double, double, double, double, Task<Func<double, double, bool?>?>>? _forestLoader;
     private readonly Func<double, double, double, double, Task<PlanTerrain?>>? _planTerrainLoader;
+    private readonly Func<double, double, double, double, Task<Func<double, double, byte?>?>>? _landUseLoader;
+    private readonly Func<double, double, Task<BuildingMap?>>? _buildingLoader;
     private PlanTerrain? _fineTerrain;
     private (double, double, double, double)? _fineTerrainFor;
 
@@ -145,8 +150,52 @@ public sealed class MeshObservatoryWindow : Window
              : heightM >= LinkPredictor.ForestHeightM ? Text(Fmt("StrObsPlanForestAbove", LinkPredictor.ForestHeightM), 11.5, _fgSub)
              : Text(Fmt("StrObsPlanForestOn", LinkPredictor.ForestLossDbBelowCrowns, LinkPredictor.ForestHeightM), 11.5, Yellow);
     }
+    /// <summary>Where built-up area is, for a bounding box. Null = switched off, or no data.</summary>
+    private async Task<Func<double, double, byte?>?> LandUseAsync(double minLat, double minLon, double maxLat, double maxLon)
+    {
+        if (!_planBuilt || _landUseLoader == null) return null;
+        try { return await _landUseLoader(minLat, minLon, maxLat, maxLon); }
+        catch (Exception ex) { Logger.Warn($"[Observatory] land-use data not available: {ex.Message}"); return null; }
+    }
+
+    /// <summary>What the buildings around one planned site cost: from the single buildings of the map where
+    /// they can be loaded, otherwise from the land-use class. Null = switched off, or no data for the site.</summary>
+    private async Task<(SiteClutter? Clutter, BuildingMap? Map)> SiteClutterAsync(double lat, double lon, double heightM, PlanTerrain? fine)
+    {
+        if (!_planBuilt) return (null, null);
+        BuildingMap? map = null;
+        if (_buildingLoader != null)
+        {
+            try { map = await _buildingLoader(lat, lon); }
+            catch (Exception ex) { Logger.Warn($"[Observatory] building data not available: {ex.Message}"); }
+        }
+        if (map != null && await Task.Run(() => Clutter.FromBuildings(map, fine?.BareGround, lat, lon, heightM)) is { } single) return (single, map);
+        var landUse = await LandUseAsync(lat - 0.01, lon - 0.015, lat + 0.01, lon + 0.015);
+        return (Clutter.FromLandUse(landUse, lat, lon, heightM), null);
+    }
+
+    /// <summary>What the building data say about one site, as lines for the result.</summary>
+    private IEnumerable<TextBlock> BuiltLines(SiteClutter? clutter, BuildingMap? map)
+    {
+        if (!_planBuilt) yield break;
+        if (clutter == null) { yield return Text(Loc("StrObsPlanBuiltNoData"), 11.5, _fgSub); yield break; }
+        if (clutter.BelowOwnRoof)
+            yield return Text(Fmt("StrObsPlanBuiltBelowRoof", clutter.OwnBuildingM!.Value, Clutter.MaxLossDb), 11.5, Yellow);
+        else if (clutter.MaxDb < 1)
+            yield return Text(clutter.OwnBuildingM is double roof ? Fmt("StrObsPlanBuiltOnRoof", roof) : Loc("StrObsPlanBuiltClear"), 11.5, _fgSub);
+        else
+        {
+            if (clutter.OwnBuildingM is double roof) yield return Text(Fmt("StrObsPlanBuiltOnRoof", roof), 11.5, _fgSub);
+            yield return Text(Fmt("StrObsPlanBuiltOn", clutter.MaxDb, clutter.MeanDb, clutter.ClearBins, SiteClutter.BinCount), 11.5, Yellow);
+        }
+        yield return clutter.FromBuildings && map != null
+            ? Text(Fmt(map.TypicalFromMap ? "StrObsPlanBuiltSourceMap" : "StrObsPlanBuiltSourceMapNominal", Clutter.BuildingReachM, map.EstimatedShare * 100, map.TypicalHeightM), 11, _fgMuted)
+            : Text(Fmt("StrObsPlanBuiltSourceClass", Clutter.ResidentialHeightM, Clutter.DenseHeightM), 11, _fgMuted);
+    }
+
     // chains of nodes between two ends
     private RoutePlan? _route;
+    private Func<double, double, byte?>? _routeLandUse;
     private Func<double, double, bool?>? _routeForest;
     private LinkSettings _routeBudget = new();
     private PlanTerrain? _routeTerrain;
@@ -196,8 +245,12 @@ public sealed class MeshObservatoryWindow : Window
         Func<double, double, double, double, Task<Func<double, double, double?>?>>? terrainLoader = null,
         Func<uint, bool>? requestPosition = null, int hopLimit = GraphAnalysis.DefaultHopLimit,
         Func<double, double, double, double, Task<Func<double, double, bool?>?>>? forestLoader = null,
-        Func<double, double, double, double, Task<PlanTerrain?>>? planTerrainLoader = null)
+        Func<double, double, double, double, Task<PlanTerrain?>>? planTerrainLoader = null,
+        Func<double, double, double, double, Task<Func<double, double, byte?>?>>? landUseLoader = null,
+        Func<double, double, Task<BuildingMap?>>? buildingLoader = null)
     {
+        _landUseLoader = landUseLoader;
+        _buildingLoader = buildingLoader;
         _forestLoader = forestLoader;
         _planTerrainLoader = planTerrainLoader;
         _requestPosition = requestPosition;
@@ -1228,6 +1281,11 @@ public sealed class MeshObservatoryWindow : Window
         woods.Checked += Woods;
         woods.Unchecked += Woods;
         sp.Children.Add(woods);
+        var roofs = new CheckBox { Content = Loc("StrObsPlanBuilt"), ToolTip = Fmt("StrObsPlanBuiltTip", Clutter.MaxLossDb), IsChecked = _planBuilt, FontSize = 11.5 };
+        void Roofs(object sender, RoutedEventArgs e) { _planBuilt = roofs.IsChecked == true; RouteSettingsChanged(); }
+        roofs.Checked += Roofs;
+        roofs.Unchecked += Roofs;
+        sp.Children.Add(roofs);
         return Card(sp);
     }
 
@@ -1342,6 +1400,11 @@ public sealed class MeshObservatoryWindow : Window
         woods.Checked += Woods;
         woods.Unchecked += Woods;
         sp.Children.Add(woods);
+        var roofs = new CheckBox { Content = Loc("StrObsPlanBuilt"), ToolTip = Fmt("StrObsPlanBuiltTip", Clutter.MaxLossDb), IsChecked = _planBuilt, Margin = new Thickness(0, 2, 0, 0), FontSize = 11.5 };
+        void Roofs(object sender, RoutedEventArgs e) { _planBuilt = roofs.IsChecked == true; Replan(); }
+        roofs.Checked += Roofs;
+        roofs.Unchecked += Roofs;
+        sp.Children.Add(roofs);
 
         // where the planned node stands, to take along: into a map, a note, a message
         _planCoordText.Foreground = new SolidColorBrush(_fgSub);
@@ -1395,9 +1458,10 @@ public sealed class MeshObservatoryWindow : Window
                north = Math.Max(na.Lat.Value, nb.Lat.Value) + 0.3, east = Math.Max(na.Lon.Value, nb.Lon.Value) + 0.45;
         var (elev, canopy, fineTerrain) = await PlanTerrainAsync(south, west, north, east);
         var forest = await ForestAsync(south, west, north, east);
+        var landUse = await LandUseAsync(south, west, north, east);
         RoutePlan plan;
         var budget = Budget;
-        try { plan = await Task.Run(() => LinkRoutePlanner.Plan(graph, a, b, elev, height, gain, forest: forest, budget: budget, canopy: canopy)); }
+        try { plan = await Task.Run(() => LinkRoutePlanner.Plan(graph, a, b, elev, height, gain, forest: forest, budget: budget, canopy: canopy, landUse: landUse)); }
         catch (Exception ex) { Logger.Warn($"[Observatory] connection not planned: {ex.Message}"); UpdateBanner(); return; }
         if (version != _computeVersion) return;
         _route = plan;
@@ -1406,6 +1470,7 @@ public sealed class MeshObservatoryWindow : Window
         _routeTerrain = fineTerrain;
         _routeBudget = budget;
         _routeForest = forest;
+        _routeLandUse = landUse;
         _routeSel = 0;
         ShowRouteOnMap(fit: true);
         UpdateBanner();
@@ -1430,11 +1495,12 @@ public sealed class MeshObservatoryWindow : Window
         var stops = plan.Proposals[chosen].Stops.Skip(1).SkipLast(1).ToList();     // every node between the two ends
         _routeCoverage = null;
         if (stops.Count == 0) { _map.SetCoverage(null); return; }
-        var elev = _routeElev; var canopy = _routeTerrain?.Canopy; var forest = _routeForest;
+        var elev = _routeElev; var canopy = _routeTerrain?.Canopy; var forest = _routeForest; var landUse = _routeLandUse;
         double fresh = LinkBudget.OffsetDb(_routeBudget, true, false), standing = LinkBudget.OffsetDb(_routeBudget, false, false);
         var sites = stops.Select(s =>
         {
-            if (s.IsNew) return new CoverageSite(s.Lat, s.Lon, plan.NewHeightM, plan.NewGainDbi, -fresh, InForest: true);
+            if (s.IsNew) return new CoverageSite(s.Lat, s.Lon, plan.NewHeightM, plan.NewGainDbi, -fresh, InForest: true,
+                Clutter: Clutter.FromLandUse(landUse, s.Lat, s.Lon, plan.NewHeightM));
             // an existing node of the chain: with the antenna it has on record, where it stands
             var antenna = graph != null && graph.Nodes.TryGetValue(s.NodeId, out var node) ? node.Antenna : null;
             return new CoverageSite(s.Lat, s.Lon, antenna?.HeightM ?? LinkPredictor.DefaultHeightM, antenna?.GainDbi ?? LinkPredictor.ReferenceGainDbi, -standing,
@@ -1514,9 +1580,11 @@ public sealed class MeshObservatoryWindow : Window
         head.Children.Add(Text(BudgetLine(_routeBudget), 11.5, _fgSub));
         head.Children.Add(Text(Loc(!_planForest ? "StrObsRouteForestOff" : _routeForest == null ? "StrObsPlanForestNoData"
             : plan.NewHeightM >= LinkPredictor.ForestHeightM ? "StrObsRouteForestAbove" : "StrObsRouteForestOn"), 11.5, _fgSub));
+        head.Children.Add(Text(!_planBuilt ? Loc("StrObsRouteBuiltOff") : _routeLandUse == null ? Loc("StrObsPlanBuiltNoData")
+            : Fmt("StrObsRouteBuiltOn", Clutter.MaxLossDb), 11.5, _fgSub));
         if (plan.EndsCoarse) head.Children.Add(Text(Loc("StrObsRouteCoarse"), 11.5, Yellow));
         if (plan.Proposals.Count == 0) head.Children.Add(Text(Fmt("StrObsRouteNone", plan.Candidates), 12, Yellow));
-        else if (plan.Proposals.Any(p => !p.AllPlausible)) head.Children.Add(Text(Loc("StrObsRouteOnlyPossible"), 11.5, Yellow));
+        else if (!plan.Proposals[0].AllPlausible) head.Children.Add(Text(Loc("StrObsRouteOnlyPossible"), 11.5, Yellow));
         var remove = new Button { Content = Loc("StrObsRouteRemove"), Margin = new Thickness(0, 8, 0, 0), Padding = new Thickness(10, 2, 10, 2), FontSize = 11.5, HorizontalAlignment = HorizontalAlignment.Left };
         remove.Click += (_, _) =>
         {
@@ -1551,6 +1619,8 @@ public sealed class MeshObservatoryWindow : Window
             sp.Children.Add(Text(p.WeakestMarginDb is double weakest ? Fmt("StrObsRouteWeakest", weakest) : Loc("StrObsRouteAllMeasured"), 11.5,
                 p.WeakestMarginDb < LinkBudget.PlausibleMarginDb ? Yellow : _fgSub));
             if (p.Relays > HopLimit) sp.Children.Add(Text(Fmt("StrObsRouteHopWarn", HopLimit), 11.5, Yellow));
+            // a way around that only exists with weaker links, next to proposals that are plausible throughout
+            if (!p.AllPlausible && plan.Proposals[0].AllPlausible) sp.Children.Add(Text(Loc("StrObsRoutePossibleLegs"), 11.5, Yellow));
             if (chosen && p.Relays > 0)
                 sp.Children.Add(Text(_routeCoverage is { } cover
                     ? Fmt("StrObsRouteCoverage", cover.PlausibleCells * cover.CellKm2, cover.PossibleCells * cover.CellKm2)
@@ -1573,7 +1643,11 @@ public sealed class MeshObservatoryWindow : Window
                     string at = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{s.Lat:0.00000}, {s.Lon:0.00000}");
                     string where = s.GroundM is double ground ? Fmt("StrObsRouteSite", StopName(s), at, ground) : Fmt("StrObsRouteSiteNoGround", StopName(s), at);
                     if (!s.IsNew) where += Loc("StrObsRouteSiteExisting");
-                    else if (_routeForest?.Invoke(s.Lat, s.Lon) == true) where += Loc("StrObsRouteSiteForest");
+                    else
+                    {
+                        if (_routeForest?.Invoke(s.Lat, s.Lon) == true) where += Loc("StrObsRouteSiteForest");
+                        if (_routeLandUse?.Invoke(s.Lat, s.Lon) is byte built && built != 0) where += Loc("StrObsRouteSiteBuilt");
+                    }
                     var site = Text(where, 11.5, _fgSub);
                     site.Margin = new Thickness(0, 2, 0, 0);
                     sp.Children.Add(site);
@@ -1602,6 +1676,14 @@ public sealed class MeshObservatoryWindow : Window
             _selectionPanel.Children.Add(card);
         }
         var foot = new StackPanel();
+        // fewer than three: said, so that nobody waits for more
+        if (plan.Proposals.Count is > 0 and < LinkRoutePlanner.WantedProposals)
+        {
+            bool onlyDirect = plan.Proposals.Count == 1 && plan.Proposals[0].Relays == 0;
+            var fewer = Text(onlyDirect ? Loc("StrObsRouteFewerDirect") : Fmt(plan.Proposals.Count == 1 ? "StrObsRouteFewerOne" : "StrObsRouteFewer", plan.Proposals.Count), 11.5, _fgSub);
+            fewer.Margin = new Thickness(0, 0, 0, 6);
+            foot.Children.Add(fewer);
+        }
         foot.Children.Add(Text(Loc("StrObsRouteNote") + " " + ModelNote(plan.WithTerrain), 11, _fgMuted));
         foot.Children.Add(TerrainLine(_routeTerrain, plan.WithTerrain));
         _selectionPanel.Children.Add(Card(foot));
@@ -1636,11 +1718,12 @@ public sealed class MeshObservatoryWindow : Window
         // fine terrain for what the coverage of the site reaches
         var (elev, canopy, fineTerrain) = await PlanTerrainAsync(plan.Lat - 0.4, plan.Lon - 0.62, plan.Lat + 0.4, plan.Lon + 0.62);
         var forest = await ForestAsync(plan.Lat - 0.01, plan.Lon - 0.015, plan.Lat + 0.01, plan.Lon + 0.015);      // the trees right around the site
+        var (clutter, buildings) = await SiteClutterAsync(plan.Lat, plan.Lon, plan.HeightM, fineTerrain);     // the buildings right around it
         var budget = Budget;
         double settings = LinkBudget.OffsetDb(budget, true, false);             // towards a station that exists: reference power, no cable
         var (result, raster) = await Task.Run(() => (
-            MeshPlanner.Evaluate(ctx.OwnNodeId, nodes, links, plan, elev, ctx.HopLimit, DateTime.UtcNow, forest, budget, canopy),
-            CoverageCalculator.Compute(elev, new[] { new CoverageSite(plan.Lat, plan.Lon, plan.HeightM, plan.GainDbi, -settings, plan.BeamAngle, plan.Orientation, InForest: true) }, forest: forest, canopy: canopy)));
+            MeshPlanner.Evaluate(ctx.OwnNodeId, nodes, links, plan, elev, ctx.HopLimit, DateTime.UtcNow, forest, budget, canopy, clutter == null ? null : clutter.LossDb),
+            CoverageCalculator.Compute(elev, new[] { new CoverageSite(plan.Lat, plan.Lon, plan.HeightM, plan.GainDbi, -settings, plan.BeamAngle, plan.Orientation, InForest: true, Clutter: clutter) }, forest: forest, canopy: canopy)));
         if (version != _computeVersion || _layer != ObservatoryLayer.Planning) return;
         _map.SetPlan(plan, result.Links);
         _map.SetCoverage(raster);
@@ -1670,6 +1753,7 @@ public sealed class MeshObservatoryWindow : Window
             }
         }
         if (ForestLine(forest, plan.Lat, plan.Lon, plan.HeightM) is { } trees) _planResults.Children.Add(trees);
+        foreach (var line in BuiltLines(clutter, buildings)) _planResults.Children.Add(line);
         _planResults.Children.Add(Text(BudgetLine(budget), 11.5, _fgSub));
         if (!MeshGraph.RoleRelays(plan.Role)) _planResults.Children.Add(Text(Loc("StrObsPlanMuteNote"), 11.5, _fgSub));
         int coarse = result.Links.Count(l => l.Likelihood != LinkLikelihood.Unlikely && l.PositionCoarse);

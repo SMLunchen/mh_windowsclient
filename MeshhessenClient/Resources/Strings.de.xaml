@@ -2820,7 +2820,7 @@ Einschalten?</sys:String>
     <sys:String x:Key="StrObsCoverageAssumeKnown">Gerechnet mit der eingetragenen Antenne: {0:0.#} m über Grund, {1:0.#} dBi. Gegenstelle in 2 m Höhe.</sys:String>
     <sys:String x:Key="StrObsCoverageAssumeDefault">Antennenhöhe nicht bekannt, gerechnet mit 2 m. Am Node lässt sie sich eintragen. Gegenstelle in 2 m Höhe.</sys:String>
     <sys:String x:Key="StrObsCoverageMeasured">Gemessen: {0} beobachtete Strecken dieses Nodes, als Linien auf der Karte.</sys:String>
-    <sys:String x:Key="StrObsModelNote">Berechnet, nicht gemessen. Das Modell ordnet Strecken gut ein, verspricht aber keinen Pegel. Bebauung ist nicht enthalten, Wald nur an geplanten Standorten.</sys:String>
+    <sys:String x:Key="StrObsModelNote">Berechnet, nicht gemessen. Das Modell ordnet Strecken gut ein, verspricht aber keinen Pegel. Bebauung und Wald zählen nur an geplanten Standorten.</sys:String>
     <sys:String x:Key="StrObsNoTerrain" xml:space="preserve"> Geländedaten fehlen für dieses Gebiet: gerechnet wurde nur mit der Entfernung.</sys:String>
     <sys:String x:Key="StrObsPlanHint">Klicke auf die Karte, um einen Node zu planen. Der Client rechnet dann, welche Nodes er voraussichtlich erreicht und was sich im Mesh ändert. Für eine Verbindung zwischen zwei Nodes wähle beide mit Strg+Klick und dann „Verbindung planen“. Es wird nichts gesendet.</sys:String>
     <sys:String x:Key="StrObsPlanTitle">Geplanter Node</sys:String>
@@ -2945,7 +2945,7 @@ Deine eigenen Aufzeichnungen bleiben unberührt. Beim nächsten Einschalten frag
     <sys:String x:Key="StrObsRouteSite">{0}: {1} · Gelände {2:0} m</sys:String>
     <sys:String x:Key="StrObsRouteSiteNoGround">{0}: {1}</sys:String>
     <sys:String x:Key="StrObsRouteCopied">Kopiert</sys:String>
-    <sys:String x:Key="StrObsRouteNote">Marge heißt: dB über der Grenze, an der Strecken in der Praxis enden. Sie ist eine Schätzung aus dem Modell, kein gemessener Pegel und keine Zusage. Die Standorte sind die höchsten Punkte eines Rasters über dem Korridor, kein geprüfter Bauplatz. Bebauung kennt die Rechnung nicht. Zwischen bestehenden Nodes zählen nur beobachtete Strecken.</sys:String>
+    <sys:String x:Key="StrObsRouteNote">Marge heißt: dB über der Grenze, an der Strecken in der Praxis enden. Sie ist eine Schätzung aus dem Modell, kein gemessener Pegel und keine Zusage. Die Standorte sind die höchsten Punkte eines Rasters über dem Korridor, kein geprüfter Bauplatz. Bebauung zählt nur an neuen Standorten, nach der Flächenklasse der Karte. Zwischen bestehenden Nodes zählen nur beobachtete Strecken.</sys:String>
     <sys:String x:Key="StrObsLikelyUnlikely">unwahrscheinlich</sys:String>
     <sys:String x:Key="StrObsPlanForest">Wald aus der Karte einrechnen</sys:String>
     <sys:String x:Key="StrObsPlanForestTip">Der Client liest aus der Vektorkarte, ob der Standort im Wald steht. Eine Antenne unter {0:0} m verliert dann bis zu {1:0} dB, je nachdem, wie weit es in der Richtung durch die Bäume geht. Über {0:0} m entfällt der Abzug. Baumhöhen stehen nicht in der Karte.</sys:String>
@@ -2993,4 +2993,21 @@ Deine eigenen Aufzeichnungen bleiben unberührt. Beim nächsten Einschalten frag
     <sys:String x:Key="StrObsRouteCoverage">Funkversorgung der Nodes zwischen den beiden Enden: plausibel {0:0} km², möglich weitere {1:0} km². Auf der Karte als Fläche.</sys:String>
     <sys:String x:Key="StrObsRouteCoverageBusy">Funkversorgung der Kette wird gerechnet …</sys:String>
     <sys:String x:Key="StrObsRouteSiteExisting" xml:space="preserve"> · besteht schon</sys:String>
+    <sys:String x:Key="StrObsPlanBuilt">Bebauung aus der Karte einrechnen</sys:String>
+    <sys:String x:Key="StrObsPlanBuiltTip">Gebäude um einen geplanten Standort schatten die Antenne ab, solange sie unter den Dächern liegt: bis {0:0} dB je Richtung. Ein Dach zählt mit dem, was es über den Weg zur Gegenstelle ragt. Grundrisse und Höhen kommen aus der Karte. Fehlt eine Höhe, gilt die übliche Höhe der Gebäude ringsum. Bei bestehenden Nodes zählt Bebauung nicht.</sys:String>
+    <sys:String x:Key="StrObsPlanBuiltNoData">Keine Gebäudedaten für den Standort: Bebauung ist nicht eingerechnet.</sys:String>
+    <sys:String x:Key="StrObsPlanBuiltClear">Laut Karte verdeckt kein Gebäude die Antenne: kein Abzug für Bebauung.</sys:String>
+    <sys:String x:Key="StrObsPlanBuiltOnRoof">Der Standort liegt auf einem Gebäude von {0:0} m, die Antenne darüber.</sys:String>
+    <sys:String x:Key="StrObsPlanBuiltBelowRoof">Der Standort liegt auf einem Gebäude von {0:0} m, die Antenne darunter: rundum {1:0} dB Abzug. Für eine Antenne auf dem Dach stell die Höhe über {0:0} m.</sys:String>
+    <sys:String x:Key="StrObsPlanBuiltOn">Bebauung um den Standort: zu einer Gegenstelle auf gleicher Höhe je nach Richtung bis {0:0} dB Abzug, im Mittel {1:0} dB. In {2} von {3} Richtungen ist der Weg frei. Zu höher gelegenen Gegenstellen ist es weniger.</sys:String>
+    <sys:String x:Key="StrObsPlanBuiltSourceMap">Gebäude aus der Karte im Umkreis von {0:0} m. {1:0} % der Gebäudefläche haben dort keine Höhe; für sie gelten {2:0} m, die übliche Höhe der anderen.</sys:String>
+    <sys:String x:Key="StrObsPlanBuiltSourceMapNominal">Gebäude aus der Karte im Umkreis von {0:0} m. {1:0} % der Gebäudefläche haben dort keine Höhe; für sie gelten {2:0} m als Richtwert.</sys:String>
+    <sys:String x:Key="StrObsPlanBuiltSourceClass">Einzelne Gebäude waren nicht abrufbar. Gerechnet nach der Flächenklasse der Karte: {0:0} m Dachhöhe in Wohngebieten, {1:0} m in Gewerbe und Industrie.</sys:String>
+    <sys:String x:Key="StrObsRouteBuiltOn">Bebauung aus der Karte ist eingerechnet, nach Flächenklasse: Ein neuer Standort in bebautem Gebiet verliert unter den Dächern bis {0:0} dB.</sys:String>
+    <sys:String x:Key="StrObsRouteBuiltOff">Bebauung ist nicht eingerechnet.</sys:String>
+    <sys:String x:Key="StrObsRouteSiteBuilt" xml:space="preserve"> · in bebautem Gebiet</sys:String>
+    <sys:String x:Key="StrObsRoutePossibleLegs">Ausweichroute mit Strecken der Klasse „möglich“, gelb markiert.</sys:String>
+    <sys:String x:Key="StrObsRouteFewer">Nur {0} Vorschläge: Eine weitere Kette gibt es im Korridor nicht, auch nicht mit Strecken der Klasse „möglich“.</sys:String>
+    <sys:String x:Key="StrObsRouteFewerOne">Nur ein Vorschlag: Eine weitere Kette gibt es im Korridor nicht, auch nicht mit Strecken der Klasse „möglich“.</sys:String>
+    <sys:String x:Key="StrObsRouteFewerDirect">Nur ein Vorschlag: Nach dem Modell trägt schon die direkte Strecke. Es gibt nichts zu umgehen.</sys:String>
 </ResourceDictionary>

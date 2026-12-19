@@ -2820,7 +2820,7 @@ Switch it on?</sys:String>
     <sys:String x:Key="StrObsCoverageAssumeKnown">Computed with the antenna on record: {0:0.#} m above ground, {1:0.#} dBi. Other station at 2 m.</sys:String>
     <sys:String x:Key="StrObsCoverageAssumeDefault">Antenna height not known, computed with 2 m. It can be entered at the node. Other station at 2 m.</sys:String>
     <sys:String x:Key="StrObsCoverageMeasured">Measured: {0} observed links of this node, as lines on the map.</sys:String>
-    <sys:String x:Key="StrObsModelNote">Computed, not measured. The model ranks links well, it promises no level. Buildings are not included, forest only at planned sites.</sys:String>
+    <sys:String x:Key="StrObsModelNote">Computed, not measured. The model ranks links well, it promises no level. Buildings and forest count only at planned sites.</sys:String>
     <sys:String x:Key="StrObsNoTerrain" xml:space="preserve"> Terrain data is missing for this area: only the distance was used.</sys:String>
     <sys:String x:Key="StrObsPlanHint">Click on the map to plan a node. The client then computes which nodes it is likely to reach and what changes in the mesh. For a connection between two nodes choose both with Ctrl+click and then "Plan a connection". Nothing is sent.</sys:String>
     <sys:String x:Key="StrObsPlanTitle">Planned node</sys:String>
@@ -2945,7 +2945,7 @@ Your own records are not touched. The next time you switch the source on the cli
     <sys:String x:Key="StrObsRouteSite">{0}: {1} · ground {2:0} m</sys:String>
     <sys:String x:Key="StrObsRouteSiteNoGround">{0}: {1}</sys:String>
     <sys:String x:Key="StrObsRouteCopied">Copied</sys:String>
-    <sys:String x:Key="StrObsRouteNote">Margin means: dB above the limit where links practically end. It is an estimate from the model, not a measured level and no promise. The sites are the highest points of a grid over the corridor, not checked building ground. The computation knows no buildings. Between existing nodes only observed links count.</sys:String>
+    <sys:String x:Key="StrObsRouteNote">Margin means: dB above the limit where links practically end. It is an estimate from the model, not a measured level and no promise. The sites are the highest points of a grid over the corridor, not checked building ground. Buildings count only at new sites, by the land-use class of the map. Between existing nodes only observed links count.</sys:String>
     <sys:String x:Key="StrObsLikelyUnlikely">unlikely</sys:String>
     <sys:String x:Key="StrObsPlanForest">Count forest from the map</sys:String>
     <sys:String x:Key="StrObsPlanForestTip">The client reads from the vector map whether the site stands in a forest. An antenna below {0:0} m then loses up to {1:0} dB, depending on how far the way runs through the trees in that direction. Above {0:0} m the deduction is dropped. Tree heights are not in the map.</sys:String>
@@ -2993,4 +2993,21 @@ Your own records are not touched. The next time you switch the source on the cli
     <sys:String x:Key="StrObsRouteCoverage">Coverage of the nodes between the two ends: plausible {0:0} km², possible a further {1:0} km². On the map as a surface.</sys:String>
     <sys:String x:Key="StrObsRouteCoverageBusy">Computing the coverage of the chain …</sys:String>
     <sys:String x:Key="StrObsRouteSiteExisting" xml:space="preserve"> · exists already</sys:String>
+    <sys:String x:Key="StrObsPlanBuilt">Count buildings from the map</sys:String>
+    <sys:String x:Key="StrObsPlanBuiltTip">Buildings around a planned site shadow the antenna as long as it is below the roofs: up to {0:0} dB per direction. A roof counts with what it rises above the path to the other station. Footprints and heights come from the map. Where a height is missing, the usual height of the buildings around counts. For existing nodes buildings do not count.</sys:String>
+    <sys:String x:Key="StrObsPlanBuiltNoData">No building data for the site: buildings are not counted.</sys:String>
+    <sys:String x:Key="StrObsPlanBuiltClear">By the map no building is in the way of the antenna: no deduction for buildings.</sys:String>
+    <sys:String x:Key="StrObsPlanBuiltOnRoof">The site lies on a building of {0:0} m, the antenna above it.</sys:String>
+    <sys:String x:Key="StrObsPlanBuiltBelowRoof">The site lies on a building of {0:0} m and the antenna below its roof: {1:0} dB less all around. For an antenna on the roof set the height above {0:0} m.</sys:String>
+    <sys:String x:Key="StrObsPlanBuiltOn">Buildings around the site: towards a station at the same height up to {0:0} dB less depending on the direction, {1:0} dB on average. In {2} of {3} directions the way is clear. Towards stations that stand higher it is less.</sys:String>
+    <sys:String x:Key="StrObsPlanBuiltSourceMap">Buildings from the map within {0:0} m. {1:0} % of the building area has no height there; for it {2:0} m counts, the usual height of the others.</sys:String>
+    <sys:String x:Key="StrObsPlanBuiltSourceMapNominal">Buildings from the map within {0:0} m. {1:0} % of the building area has no height there; for it {2:0} m counts as a nominal value.</sys:String>
+    <sys:String x:Key="StrObsPlanBuiltSourceClass">Single buildings could not be loaded. Computed by the land-use class of the map: roofs of {0:0} m in residential areas, {1:0} m in commerce and industry.</sys:String>
+    <sys:String x:Key="StrObsRouteBuiltOn">Buildings from the map are counted, by land-use class: a new site in a built-up area loses up to {0:0} dB below the roofs.</sys:String>
+    <sys:String x:Key="StrObsRouteBuiltOff">Buildings are not counted.</sys:String>
+    <sys:String x:Key="StrObsRouteSiteBuilt" xml:space="preserve"> · in a built-up area</sys:String>
+    <sys:String x:Key="StrObsRoutePossibleLegs">A way around with links of the class "possible", marked yellow.</sys:String>
+    <sys:String x:Key="StrObsRouteFewer">Only {0} proposals: there is no further chain in the corridor, not even with links of the class "possible".</sys:String>
+    <sys:String x:Key="StrObsRouteFewerOne">Only one proposal: there is no further chain in the corridor, not even with links of the class "possible".</sys:String>
+    <sys:String x:Key="StrObsRouteFewerDirect">Only one proposal: by the model the direct link already carries. There is nothing to go around.</sys:String>
 </ResourceDictionary>

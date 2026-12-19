@@ -40,7 +40,9 @@ public partial class MainWindow
                 requestPosition: RequestObservatoryPosition,
                 hopLimit: _currentSettings.ObservatoryHopLimit,
                 forestLoader: LoadObservatoryForestAsync,
-                planTerrainLoader: LoadPlanTerrainAsync) { Owner = this };
+                planTerrainLoader: LoadPlanTerrainAsync,
+                landUseLoader: LoadObservatoryLandUseAsync,
+                buildingLoader: LoadObservatoryBuildingsAsync) { Owner = this };
             win.Closed += (_, _) => { if (ReferenceEquals(_observatoryWindow, win)) _observatoryWindow = null; };
             win.Closing += (_, _) => Activate();          // an owned window that closes must hand the focus back (#53)
             win.OnlineToggleRequested += on => _ = SetObservatoryOnlineAsync(on);
@@ -127,6 +129,53 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>One tile of the base map through the cache of the vector map (so the offline map serves it
+    /// too): Ok with the bytes, Ok without bytes when the server has no such tile, not Ok when it could
+    /// not be asked.</summary>
+    private async Task<(bool Ok, byte[]? Data)> ObservatoryBaseTileAsync(int z, int x, int y)
+    {
+        var cache = _vectorTileCache ?? new Services.VectorTileCacheService(System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "vectortiles"))
+        {
+            OfflineMode = _currentSettings.MapMode == "offline",
+        };
+        var r = await cache.GetResponseAsync($"https://{Services.VectorTileCacheService.DefaultVectorHost}/basemap/{z}/{x}/{y}");
+        return r.StatusCode == 200 ? (true, r.Body) : r.StatusCode == 204 ? (true, null) : (false, (byte[]?)null);
+    }
+
+    /// <summary>Where built-up area is, for the planning in the observatory: the land-use areas of the
+    /// base map. Null when nothing could be loaded.</summary>
+    private async Task<Func<double, double, byte?>?> LoadObservatoryLandUseAsync(double minLat, double minLon, double maxLat, double maxLon)
+    {
+        try
+        {
+            var mask = await LandUseService.LoadAsync(ObservatoryBaseTileAsync, minLat, minLon, maxLat, maxLon);
+            if (mask != null) Services.Logger.Info($"[Observatory] land use: {mask.Tiles} tiles at zoom {mask.Zoom}");
+            return mask == null ? null : mask.ClassAt;
+        }
+        catch (Exception ex)
+        {
+            Services.Logger.Warn($"[Observatory] land-use data not loaded: {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>The single buildings around a planned site, from the nine zoom-14 tiles of the base map
+    /// around it. Null when the tile of the site could not be loaded.</summary>
+    private async Task<BuildingMap?> LoadObservatoryBuildingsAsync(double lat, double lon)
+    {
+        try
+        {
+            var map = await BuildingService.LoadAsync(ObservatoryBaseTileAsync, lat, lon);
+            if (map != null) Services.Logger.Info($"[Observatory] buildings: {map.Tiles} tiles, {map.EstimatedShare * 100:0} % without a height, typical height {map.TypicalHeightM:0} m");
+            return map;
+        }
+        catch (Exception ex)
+        {
+            Services.Logger.Warn($"[Observatory] building data not loaded: {ex.Message}");
+            return null;
+        }
+    }
+
     /// <summary>Tiles of fine terrain loaded for one plan at most; a larger area takes a coarser zoom.</summary>
     private const int PlanTerrainTiles = 120;
 
@@ -154,7 +203,7 @@ public partial class MainWindow
             Func<double, double, double?> elevation = surface == null ? ground.ElevationAt : (lat, lon) => ground.ElevationAt(lat, lon) ?? surface.ElevationAt(lat, lon);
             Func<double, double, double>? canopy = forest == null ? null
                 : (lat, lon) => forest(lat, lon) == true && ground.ElevationAt(lat, lon) != null ? LinkPredictor.ForestHeightM : 0;
-            return new PlanTerrain(elevation, canopy, Copernicus: surface != null, Ground: true);
+            return new PlanTerrain(elevation, canopy, Copernicus: surface != null, Ground: true, BareGround: ground.ElevationAt);
         }
         catch (Exception ex)
         {

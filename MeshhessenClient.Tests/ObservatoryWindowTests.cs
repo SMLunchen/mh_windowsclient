@@ -79,14 +79,15 @@ public class ObservatoryWindowTests : IDisposable
     }, HopLimit: 3, ShortHours: 6, LongDays: 7, new Dictionary<uint, string> { [R1] = "Relais Feldberg" });
 
     private MeshObservatoryWindow Window(Func<ObservatoryContext> context, Func<uint, bool>? requestPosition = null,
-        Func<double, double, bool?>? forest = null, PlanTerrain? fineTerrain = null)
+        Func<double, double, bool?>? forest = null, PlanTerrain? fineTerrain = null, BuildingMap? buildings = null)
     {
         // level ground at 200 m instead of the terrain tiles of the map server
         var win = new MeshObservatoryWindow(_db, context, () => null, windowDays: 7, onlineOn: false,
             terrainLoader: (_, _, _, _) => Task.FromResult<Func<double, double, double?>?>((_, _) => 200.0),
             requestPosition: requestPosition,
             forestLoader: forest == null ? null : (_, _, _, _) => Task.FromResult<Func<double, double, bool?>?>(forest),
-            planTerrainLoader: fineTerrain == null ? null : (_, _, _, _) => Task.FromResult<PlanTerrain?>(fineTerrain)) { Width = 1240, Height = 800 };
+            planTerrainLoader: fineTerrain == null ? null : (_, _, _, _) => Task.FromResult<PlanTerrain?>(fineTerrain),
+            buildingLoader: buildings == null ? null : (_, _) => Task.FromResult<BuildingMap?>(buildings)) { Width = 1240, Height = 800 };
         ModernWpf.Controls.Primitives.WindowHelper.SetUseModernWindowStyle(win, false);   // the test application has no theme
         return win;
     }
@@ -208,6 +209,42 @@ public class ObservatoryWindowTests : IDisposable
                 win.MapDataCleared();
                 Pump(() => Clear().Visibility == Visibility.Collapsed);
                 Assert.Contains(Texts(win), x => x.StartsWith("Aus. Das Observatory zeigt nur"));
+            }
+            finally { win.Close(); }
+        });
+    }
+
+    [Fact]
+    public void APlannedNodeAmongBuildingsLosesItsLinks_TheResultSaysWhatItRestsOn_AndTheSwitchTakesItOut()
+    {
+        WpfTestApp.Run(() =>
+        {
+            // a town around the site, most of it without heights, 14 m on record in its north; the node on an open square of 40 m
+            var (lat, lon) = ObservatoryBuiltTests.TileCentre(50.30, 8.60);
+            var town = ObservatoryBuiltTests.Town(lat, lon, (east, north) => Math.Sqrt(east * east + north * north) < 40 ? (byte)0
+                : north > 300 ? (byte)14 : VectorTileBuilt.UnknownHeight);
+            var win = Window(Context, buildings: town);
+            win.Show();
+            try
+            {
+                var done = win.RefreshAsync();
+                Pump(() => done.IsCompleted && Texts(win).Contains("Funkstrecken"));
+                win.SetLayer(ObservatoryLayer.Planning);
+                var plan = win.PlaceNodeAsync(lat, lon);
+                Pump(() => plan.IsCompleted);
+                win.UpdateLayout();
+                var texts = Texts(win);
+                Assert.Contains("Bebauung aus der Karte einrechnen", texts);
+                Assert.Contains("Bebauung um den Standort: zu einer Gegenstelle auf gleicher Höhe je nach Richtung bis 20 dB Abzug, im Mittel 20 dB. In 0 von 72 Richtungen ist der Weg frei. Zu höher gelegenen Gegenstellen ist es weniger.", texts);
+                Assert.Contains(texts, t => t.StartsWith("Gebäude aus der Karte im Umkreis von 1000 m.") && t.EndsWith("für sie gelten 14 m, die übliche Höhe der anderen."));
+                Assert.DoesNotContain(texts, t => t.StartsWith("Relais Feldberg ·") && t.Contains("plausibel"));   // 13 km from under the roofs
+                Assert.Contains(texts, t => t.Contains("Bebauung und Wald zählen nur an geplanten Standorten."));
+
+                // without the buildings the same site reaches the relay
+                var roofs = Find<CheckBox>(win, c => c.Content as string == "Bebauung aus der Karte einrechnen")!;
+                roofs.IsChecked = false;
+                Pump(() => Texts(win).Any(t => t.StartsWith("Relais Feldberg ·") && t.Contains("plausibel · Marge +")));
+                Assert.DoesNotContain(Texts(win), t => t.StartsWith("Bebauung um den Standort") || t.StartsWith("Keine Gebäudedaten"));
             }
             finally { win.Close(); }
         });

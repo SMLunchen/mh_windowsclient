@@ -39,6 +39,92 @@ public static class VectorTileWood
         }
     }
 
+    /// <summary>One polygon feature of a tile: its layer, the coordinate range of the layer, its attributes
+    /// (text, number as double, or truth value) and its rings.</summary>
+    internal sealed record TilePolygon(string Layer, int Extent, Dictionary<string, object?> Props, List<List<(int X, int Y)>> Rings);
+
+    /// <summary>Every polygon feature of the named layers. Null when the bytes are not a readable tile.</summary>
+    internal static List<TilePolygon>? Polygons(byte[] tile, params string[] layers)
+    {
+        try
+        {
+            if (tile.Length >= 2 && tile[0] == 0x1F && tile[1] == 0x8B)
+            {
+                using var gz = new GZipStream(new MemoryStream(tile), CompressionMode.Decompress);
+                using var plain = new MemoryStream();
+                gz.CopyTo(plain);
+                tile = plain.ToArray();
+            }
+            var list = new List<TilePolygon>();
+            foreach (var (field, wire, start, length, _) in Fields(tile, 0, tile.Length))
+                if (field == 3 && wire == 2) ReadLayer(tile, start, length, layers, list);
+            return list;
+        }
+        catch (Exception ex) when (ex is InvalidDataException or IndexOutOfRangeException or ArgumentException or OverflowException)
+        {
+            return null;
+        }
+    }
+
+    private static object? Value(byte[] b, int start, int length)
+    {
+        foreach (var f in Fields(b, start, length))
+        {
+            if (f.Field == 1 && f.Wire == 2) return Encoding.UTF8.GetString(b, f.Start, f.Length);
+            if (f.Field == 2 && f.Wire == 5) return (double)BitConverter.ToSingle(b, f.Start);
+            if (f.Field == 3 && f.Wire == 1) return BitConverter.ToDouble(b, f.Start);
+            if (f.Field == 4 && f.Wire == 0) return (double)(long)f.Value;
+            if (f.Field == 5 && f.Wire == 0) return (double)f.Value;
+            if (f.Field == 6 && f.Wire == 0) return (double)((long)(f.Value >> 1) ^ -(long)(f.Value & 1));
+            if (f.Field == 7 && f.Wire == 0) return f.Value != 0;
+        }
+        return null;
+    }
+
+    private static void ReadLayer(byte[] b, int start, int length, string[] layers, List<TilePolygon> list)
+    {
+        string name = string.Empty;
+        int extent = 4096;
+        var keys = new List<string>();
+        var values = new List<(int Start, int Length)>();
+        var features = new List<(int Start, int Length)>();
+        foreach (var (field, wire, s, l, v) in Fields(b, start, length))
+        {
+            if (field == 1 && wire == 2) name = Encoding.UTF8.GetString(b, s, l);
+            else if (field == 2 && wire == 2) features.Add((s, l));
+            else if (field == 3 && wire == 2) keys.Add(Encoding.UTF8.GetString(b, s, l));
+            else if (field == 4 && wire == 2) values.Add((s, l));
+            else if (field == 5 && wire == 0) extent = (int)Math.Clamp(v, 1, 1 << 20);
+        }
+        if (Array.IndexOf(layers, name) < 0) return;
+        var decoded = new object?[values.Count];
+        var known = new bool[values.Count];
+        foreach (var (fs, fl) in features)
+        {
+            bool polygon = false;
+            (int Start, int Length) geometry = (0, 0), tags = (0, 0);
+            foreach (var (field, wire, s, l, v) in Fields(b, fs, fl))
+            {
+                if (field == 2 && wire == 2) tags = (s, l);
+                else if (field == 3 && wire == 0) polygon = v == 3;
+                else if (field == 4 && wire == 2) geometry = (s, l);
+            }
+            if (!polygon || geometry.Length == 0) continue;
+            var props = new Dictionary<string, object?>();
+            int i = tags.Start, end = tags.Start + tags.Length;
+            while (i < end)
+            {
+                ulong k = Varint(b, ref i, end);
+                if (i >= end) break;
+                ulong val = Varint(b, ref i, end);
+                if (k >= (ulong)keys.Count || val >= (ulong)values.Count) continue;
+                if (!known[(int)val]) { decoded[(int)val] = Value(b, values[(int)val].Start, values[(int)val].Length); known[(int)val] = true; }
+                props[keys[(int)k]] = decoded[(int)val];
+            }
+            list.Add(new TilePolygon(name, extent, props, Rings(b, geometry.Start, geometry.Length)));
+        }
+    }
+
     private static ulong Varint(byte[] b, ref int i, int end)
     {
         ulong r = 0;
@@ -70,8 +156,8 @@ public static class VectorTileWood
                     yield return (field, wire, i, (int)len, 0);
                     i += (int)len;
                     break;
-                case 5: if (end - i < 4) throw new InvalidDataException("fixed32"); i += 4; break;
-                case 1: if (end - i < 8) throw new InvalidDataException("fixed64"); i += 8; break;
+                case 5: if (end - i < 4) throw new InvalidDataException("fixed32"); yield return (field, wire, i, 4, 0); i += 4; break;
+                case 1: if (end - i < 8) throw new InvalidDataException("fixed64"); yield return (field, wire, i, 8, 0); i += 8; break;
                 default: throw new InvalidDataException("wire type " + wire);
             }
         }
@@ -147,8 +233,11 @@ public static class VectorTileWood
         return rings;
     }
 
-    /// <summary>Even-odd scanline fill of one polygon feature: its inner rings are holes.</summary>
-    private static void Fill(List<List<(int X, int Y)>> rings, int extent, bool[] mask, int size)
+    private static void Fill(List<List<(int X, int Y)>> rings, int extent, bool[] mask, int size) => Fill(rings, extent, size, k => mask[k] = true);
+
+    /// <summary>Even-odd scanline fill of one polygon feature: its inner rings are holes. <paramref name="set"/>
+    /// is called with the index of every covered cell.</summary>
+    internal static void Fill(List<List<(int X, int Y)>> rings, int extent, int size, Action<int> set)
     {
         var crossings = new List<double>();
         double scale = (double)extent / size;
@@ -171,7 +260,7 @@ public static class VectorTileWood
             for (int k = 0; k + 1 < crossings.Count; k += 2)
             {
                 int from = (int)Math.Max(0, Math.Ceiling(crossings[k] / scale - 0.5)), to = (int)Math.Min(size - 1, Math.Floor(crossings[k + 1] / scale - 0.5));
-                for (int col = from; col <= to; col++) mask[row * size + col] = true;
+                for (int col = from; col <= to; col++) set(row * size + col);
             }
         }
     }

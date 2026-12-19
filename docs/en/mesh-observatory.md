@@ -203,7 +203,7 @@ The planning answers two questions: what does a node at this site bring? And whi
 
 ### Planning a node
 
-<img alt="Meshhessen Client – layer Planning: planned node with an antenna at 22 m, computed coverage and links to the nodes around it, on the right antenna height, gain, role, transmit power, cable and forest" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/observatory-planning.png" />
+<img alt="Meshhessen Client – layer Planning: planned node with an antenna at 22 m, computed coverage and links to the nodes around it, on the right antenna height, gain, role, transmit power, cable, forest and buildings" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/observatory-planning.png" />
 
 1. Switch to the layer **Planning**
 2. Click on the map. The planned node now stands there with its surface and the computed links
@@ -219,6 +219,7 @@ The planning answers two questions: what does a node at this site bring? And whi
 | **Transmit power** | 14, 17, 20, 22 or 27 dBm, default 22 dBm | Every dB shifts the margin by one dB |
 | **Cable** | 0, 1, 2, 3 or 5 dB | The loss between radio and antenna |
 | **Count forest from the map** | on or off | Switch it off for a clearing the map does not know, for example |
+| **Count buildings from the map** | on or off | Buildings around the site shadow the antenna as long as it is below the roofs |
 
 Below the settings are the coordinates of the site. **Copy coordinates** puts them on the clipboard as decimal degrees, **Remove the plan** takes the node away again.
 
@@ -228,15 +229,15 @@ Below the settings are the coordinates of the site. **Copy coordinates** puts th
 
 * How many links are plausible and how many possible
 * How many nodes become **newly reachable** from your node and which nodes are **no longer critical** because of it. Only the plausible links enter this comparison
-* The areas in km², whether forest counts at the site, and the link budget
+* The areas in km², whether forest or buildings count at the site, and the link budget
 * Every computed link with distance, class and margin. "coarse position" marks partners whose position is blurred
 * Which terrain the computation was based on
 
 ### Connecting two nodes
 
-You name two nodes, the client looks for the chains of nodes that would connect them. It makes up to three proposals, like a car navigation system.
+You name two nodes, the client looks for the chains of nodes that would connect them. It makes three proposals, like a car navigation system, where the corridor allows it.
 
-<img alt="Meshhessen Client – planned connection between two nodes: a chain of two new sites and one existing node, the coverage of the chain as a surface, the proposals on the right" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/observatory-route.png" />
+<img alt="Meshhessen Client – planned connection between two nodes: a chain of one new site and one existing node, the coverage of the chain as a surface, the proposals on the right" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/observatory-route.png" />
 
 1. On the layer Planning press **Connect two nodes …**
 2. Click the first node, then the second. The band above the map leads through the two clicks, **Esc** cancels
@@ -250,14 +251,14 @@ It works the same way with Ctrl+click on two nodes and **Plan a connection**.
 | **Fewest new nodes** | As few new sites as possible, existing nodes are used along the way |
 | **Largest margin** | Every computed link with as much margin as possible, for at most two nodes more |
 | **Without existing nodes** | A chain of its own that relies on nobody else's node |
-| **Other sites** | A way around, when the other proposals coincide |
+| **Other sites** | A way around, until there are three proposals |
 
 <img alt="Meshhessen Client – panel of a planned connection: the two ends with their antenna, the settings of the new nodes and three proposals with the number of new nodes, relays, length and margin" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/observatory-route-proposals.png" />
 
 **What the panel shows:**
 
 * **The connection at the top:** the distance as the crow flies and how the model rates the direct link. Below it the two ends with the antenna the computation uses. If there is no entry, the client assumes 2 m and 2 dBi and says so. A click on the line leads to the node, where the antenna can be entered
-* **New nodes:** antenna height, gain, transmit power, cable and whether forest counts. The defaults are 2 m and 2 dBi. A change computes the connection again. The same values apply to a single planned node
+* **New nodes:** antenna height, gain, transmit power, cable and whether forest and buildings count. The defaults are 2 m and 2 dBi. A change computes the connection again. The same values apply to a single planned node
 * **Per proposal:** the number of new nodes, the relays, the total length and the margin of the weakest computed link
 * **The selected proposal** lists every link with length, class and margin and every site with coordinates and ground height. Observed links between existing nodes are shown in blue with their SNR. Existing nodes of the chain carry the addition "exists already"
 * **Copy coordinates** takes the whole chain, from end to end, new sites and existing nodes
@@ -271,6 +272,9 @@ It works the same way with Ctrl+click on two nodes and **Plan a connection**.
 * Between existing nodes only observed links count. The client does not assume a link nobody has seen
 * If a proposal needs more relays than the chosen hop limit allows, it says so
 * If there is no chain of plausible links throughout, the client shows chains with links of the class "possible" and says so
+* **How the ways around come about:** the client closes what the proposals so far run over and searches again. First it closes only the surroundings of their new sites, then also the existing nodes they use. If no further plausible chain is found that way, it shows one with links of the class "possible" and marks it
+* **Fewer than three proposals** only occur when there is no further chain in the corridor, or when the direct link already carries. The panel then says why
+* **Buildings** count at new sites by the land-use class of the map: in residential and commercial areas a site loses up to 20 dB below the roofs. Single buildings are only computed for a single planned node
 
 ### Margin and link budget
 
@@ -281,7 +285,7 @@ It works the same way with Ctrl+click on two nodes and **Plan a connection**.
 * Existing nodes are computed with 22 dBm, because the client does not know their setting
 * The path loss behind it is not the free-space value of a textbook. That would leave dozens of dB on links that do not exist in the observed mesh. The margin therefore rests on the model that was fitted to observed links. The structure of the budget follows the [Meshtastic Site Planner](https://github.com/meshtastic/meshtastic-site-planner)
 
-### Terrain and forest
+### Terrain, forest and buildings
 
 **Fine terrain for the planning.** A planned node and a planned connection compute with the finest terrain the tile server has for the area. The result names the source.
 
@@ -305,6 +309,24 @@ The picture shows the same site in a forest twice: on the left with the antenna 
 
 **Ground model and forest.** Copernicus and SRTM are surface models, the tree crowns are partly contained in the height there. The ground model shows the bare ground. So that a wooded ridge does not count too low on it, the client puts the forest between the ends of a link on top of the ground model as 20 m of terrain. Within 400 m of an end it does not: there the forest already counts through the loss at the site.
 
+**Buildings count at planned sites.** If a planned node stands between houses, they shadow the antenna as long as it is below the roofs. The client loads the buildings of the map within 1 km of the site and computes by direction.
+
+<img alt="Meshhessen Client – the same planned site in a town with an antenna height of 2 m and of 30 m: below the roofs a small surface remains, above them the coverage reaches the router on the hill" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/observatory-buildings.png" />
+
+The result says what the computation rests on:
+
+<img alt="Meshhessen Client – result of a planned node between buildings: loss by direction, number of clear directions and the share of buildings without a height on record" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/observatory-buildings-result.png" />
+
+* **How much:** the diffraction over the roof edge that rises highest into the view of the antenna, 20 dB at most. In a town a signal also arrives by reflection and along the streets, hence the limit
+* **By direction:** across a square, a river or along a street the way is clear. A tower narrower than five degrees shadows only its share
+* **Elevation angle:** a roof counts with what it rises above the path to the other station. Towards a node at the same height, the row of houses 300 m away hides the horizon. Towards a router on a hill it lies below the path
+* **On a building:** if the site lies on a footprint, the client compares the antenna height with the height of the building. Below it the antenna counts as shadowed all around. For an antenna on the roof set the height above the height of the building, the result names it
+* **Building heights** come from OpenStreetMap, and they are often missing there: in the centre of Wiesbaden only about a sixth of the building area has a height, in the banking quarter of Frankfurt half of it. For buildings without a height the client takes the usual height of the buildings around that do have one, between 9 and 22 m. Where there are too few of those as well, 9 m counts. The result states the share and the value
+* **Slopes:** where the ground model is available, that is in Hesse, the client takes the terrain height under the buildings into account. A site on a slope then looks over the roofs below it
+* **Without building data** the client computes by the land-use class of the map: roofs of 9 m in residential areas, 15 m in commerce and industry. The connection planning computes that way as well
+* **For existing nodes** buildings do not count. Their position is often blurred, their links are measured, and the model was fitted to links of nodes that mostly stand in towns themselves
+* **What is missing:** street canyons, reflections and the shape of the roofs. The switch **Count buildings from the map** takes the buildings out
+
 ## Nodes without a position
 
 Nodes without a known position are not on the map. A node placed next to a neighbour would look like a site, and many of them make the map unreadable. They still count in every evaluation.
@@ -327,7 +349,7 @@ Antenna height and gain have a say in every computation. The client takes them i
 2. Otherwise the entry of the Hesse map
 3. Otherwise 2 m and 2 dBi. That is a node in the field with a common rod antenna
 
-The same assumption applies to the other station of the coverage. Buildings are not included.
+The same assumption applies to the other station of the coverage. Buildings count only around a planned site.
 
 <img alt="Meshhessen Client – entering an antenna: fields for height above ground and gain at the selected node" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/observatory-antenna-form.png" />
 
@@ -352,7 +374,7 @@ In the footer of the window an online source can be switched on: the node file o
 
 * **Observed is not complete.** A missing link only means that nobody reported it. That is why the window separates confirmed from open
 * **Blurred positions** are the largest source of error in the computation. From about 1.5 km of blur practically only the distance counts. The planning states how many nodes that affects
-* **Buildings** are not included, forest only at planned sites
+* **Buildings and forest** count only at planned sites. Building heights are often missing in the map and are then estimated
 * **Without terrain data** for the area the client computes with the distance only and says so
 * **Classes and margin** are estimates from a model that ranks links well. It promises no level
 * **Sites of the connection planning** are a preselection. Whether a mast may stand there and whether there is power, the map does not know
@@ -370,6 +392,9 @@ The antenna list arrives with the next download. **Load now** in the footer of t
 
 **The surface of a directional antenna does not follow the wedge.**
 Then terrain is in the way. For a planned node the result says so. The wedge shows the antenna, the surface shows what terrain and antenna leave together.
+
+**My planned node in a town reaches almost nothing.**
+At 2 m between houses that is to be expected: up to 20 dB less in every direction. Set the antenna height above the roofs and see how the surface opens up. If the site lies on a building, the result names its height.
 
 **Why does the planning compute with 2 m?**
 Because a node in the field rarely hangs higher, and an assumption of 10 m would flatter the result. If you know the height, set it: for new nodes in the planning, for existing ones through **Enter antenna …**.

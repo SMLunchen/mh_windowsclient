@@ -204,12 +204,16 @@ public static class LinkPredictor
 
     /// <summary>Links from a site to every node of the graph that has a position, best first. A node's
     /// own antenna height, gain and direction are used where the map knows them; the site's antenna may
-    /// be directional as well (<paramref name="beamAngle"/>, <paramref name="orientation"/>).</summary>
+    /// be directional as well (<paramref name="beamAngle"/>, <paramref name="orientation"/>).
+    /// <paramref name="clutter"/> = what the buildings around the site cost towards a compass bearing and
+    /// a slope of the path (tangent of its elevation angle), in dB.</summary>
     public static List<PredictedLink> Predict(MeshGraph g, Func<double, double, double?>? elev,
         double lat, double lon, double heightM, double gainDbi, uint exclude = 0, double? beamAngle = null, double? orientation = null,
-        Func<double, double, bool?>? forest = null, LinkSettings? budget = null, Func<double, double, double>? canopy = null)
+        Func<double, double, bool?>? forest = null, LinkSettings? budget = null, Func<double, double, double>? canopy = null,
+        Func<double, double, double>? clutter = null)
     {
         double settings = budget == null ? 0 : LinkBudget.OffsetDb(budget, true, false);    // a new node here, an existing one there
+        double? ground = clutter == null ? null : elev?.Invoke(lat, lon);
         var list = new List<PredictedLink>();
         foreach (var n in g.Nodes.Values)
         {
@@ -219,7 +223,11 @@ public static class LinkPredictor
                 n.Antenna?.HeightM ?? DefaultHeightM,
                 gainDbi - AntennaPattern.LossDb(beamAngle, orientation, AntennaPattern.Bearing(lat, lon, n.Lat.Value, n.Lon.Value)),
                 GainTowards(n.Antenna, n.Lat.Value, n.Lon.Value, lat, lon), canopy);
-            score += ForestLossDb(forest, lat, lon, heightM, AntennaPattern.Bearing(lat, lon, n.Lat.Value, n.Lon.Value));   // trees around the site
+            double bearing = AntennaPattern.Bearing(lat, lon, n.Lat.Value, n.Lon.Value);
+            score += ForestLossDb(forest, lat, lon, heightM, bearing);          // trees around the site
+            // buildings around the site, as far as they rise above the path to this node (see Clutter)
+            if (clutter != null)
+                score += clutter(bearing, Clutter.TanElevation(ground, heightM, elev?.Invoke(n.Lat.Value, n.Lon.Value), n.Antenna?.HeightM ?? DefaultHeightM, d));
             score += settings;                                // power, cable and modem setting against the reference
             list.Add(new PredictedLink(n.Id, d, loss, score, Classify(score), (n.PositionUncertaintyM ?? 0) > CoarsePositionM));
         }
@@ -233,8 +241,10 @@ public static class LinkPredictor
 /// <paramref name="GainDbi"/> is then the gain in that direction.</summary>
 /// <param name="InForest">The site is looked up in the forest data: trees around it cost what
 /// <see cref="LinkPredictor.ForestLossDb"/> says. Only for sites whose place is exact, a planned node.</param>
+/// <param name="Clutter">What the buildings around the site cost by bearing and by the slope of the
+/// path (see <see cref="SiteClutter"/>). Only for a planned node as well.</param>
 public sealed record CoverageSite(double Lat, double Lon, double HeightM, double GainDbi, double ScoreOffset = 0,
-    double? BeamAngle = null, double? Orientation = null, bool InForest = false);
+    double? BeamAngle = null, double? Orientation = null, bool InForest = false, SiteClutter? Clutter = null);
 
 /// <summary>Computed coverage of one or several sites: a square grid in Web-Mercator world pixels (at
 /// <see cref="Zoom"/>). <see cref="Scores"/> holds the best score of each cell over all sites
@@ -264,8 +274,8 @@ public static class CoverageCalculator
 {
     /// <summary>
     /// Where a node on a roof (<paramref name="receiverHeightM"/>) could have a link with the site, by the
-    /// same score as <see cref="LinkPredictor"/>. A computed picture: no buildings, no forest, and the
-    /// classes are those of node-to-node links, not of a handheld in the street.
+    /// same score as <see cref="LinkPredictor"/>. A computed picture: buildings and forest count only
+    /// around a planned site, and the classes are those of node-to-node links, not of a handheld in the street.
     /// </summary>
     public static CoverageRaster Compute(Func<double, double, double?>? elev, double lat, double lon, double heightM, double gainDbi,
         double radiusKm = 40, int size = 120, double receiverHeightM = LinkPredictor.DefaultHeightM, CancellationToken ct = default) =>
@@ -280,6 +290,7 @@ public static class CoverageCalculator
         // trees around a site, by direction in steps of five degrees
         var trees = sites.Select(s => s.InForest && forest != null
             ? Enumerable.Range(0, 72).Select(k => LinkPredictor.ForestLossDb(forest, s.Lat, s.Lon, s.HeightM, k * 5 + 2.5)).ToArray() : null).ToList();
+        var grounds = sites.Select(s => s.Clutter == null ? null : elev?.Invoke(s.Lat, s.Lon)).ToList();
         var world = sites.Select(s => Models.MapViewport.World(s.Lat, s.Lon, CoverageRaster.Zoom)).ToList();
         double midLat = sites.Average(s => s.Lat);
         double kmPerPx = 40075.016686 * Math.Cos(midLat * Math.PI / 180.0) / (Models.MapViewport.TileSize * Math.Pow(2, CoverageRaster.Zoom));
@@ -293,7 +304,8 @@ public static class CoverageCalculator
             for (int i = 0; i < size; i++)
             {
                 var (clat, clon) = Models.MapViewport.Geo(x0 + (i + 0.5) * cell, y0 + (j + 0.5) * cell, CoverageRaster.Zoom);
-                if (elev != null && elev(clat, clon) == null) continue;         // outside the terrain data: no statement
+                double? cellGround = elev?.Invoke(clat, clon);
+                if (elev != null && cellGround == null) continue;               // outside the terrain data: no statement
                 double best = double.PositiveInfinity;
                 for (int k = 0; k < sites.Count; k++)
                 {
@@ -301,8 +313,9 @@ public static class CoverageCalculator
                     if (TriangulationService.HaversineKm(s.Lat, s.Lon, clat, clon) > radiusKm) continue;
                     double bearing = AntennaPattern.Bearing(s.Lat, s.Lon, clat, clon);
                     double gain = s.GainDbi - AntennaPattern.LossDb(s.BeamAngle, s.Orientation, bearing);
-                    var (score, _, _) = LinkPredictor.Score(elev, s.Lat, s.Lon, s.HeightM, clat, clon, receiverHeightM, gain, canopy: canopy);
+                    var (score, km, _) = LinkPredictor.Score(elev, s.Lat, s.Lon, s.HeightM, clat, clon, receiverHeightM, gain, canopy: canopy);
                     if (trees[k] is { } bins) score += bins[(int)(bearing / 5) % 72];
+                    if (s.Clutter is { } roofs) score += roofs.LossDb(bearing, Clutter.TanElevation(grounds[k], s.HeightM, cellGround, receiverHeightM, km));
                     best = Math.Min(best, score - s.ScoreOffset);
                 }
                 scores[j * size + i] = (float)best;
@@ -329,7 +342,10 @@ public static class CoverageCalculator
 /// </summary>
 /// <param name="Copernicus">The 30 m model of Copernicus is part of it: its attribution is mandatory.</param>
 /// <param name="Ground">The ground model (ATKIS-DGM1 of Hesse) is part of it.</param>
-public sealed record PlanTerrain(Func<double, double, double?> Elevation, Func<double, double, double>? Canopy, bool Copernicus, bool Ground);
+/// <param name="BareGround">The ground model alone, null where there is none: the height the buildings
+/// around a site stand on (see <see cref="Clutter.FromBuildings"/>).</param>
+public sealed record PlanTerrain(Func<double, double, double?> Elevation, Func<double, double, double>? Canopy, bool Copernicus, bool Ground,
+    Func<double, double, double?>? BareGround = null);
 
 /// <summary>A node that does not exist yet. With a beam width and a main direction its antenna is
 /// directional, and <paramref name="GainDbi"/> is the gain in that direction.</summary>
@@ -349,11 +365,11 @@ public static class MeshPlanner
 
     public static PlanResult Evaluate(uint ownNodeId, IReadOnlyList<GraphNodeInput> nodes, IReadOnlyList<GraphLinkInput> links,
         PlannedNode plan, Func<double, double, double?>? elev, int hopLimit, DateTime nowUtc, Func<double, double, bool?>? forest = null,
-        LinkSettings? budget = null, Func<double, double, double>? canopy = null)
+        LinkSettings? budget = null, Func<double, double, double>? canopy = null, Func<double, double, double>? clutter = null)
     {
         var before = MeshGraph.Build(ownNodeId, nodes, links);
         var predicted = LinkPredictor.Predict(before, elev, plan.Lat, plan.Lon, plan.HeightM, plan.GainDbi,
-            beamAngle: plan.BeamAngle, orientation: plan.Orientation, forest: forest, budget: budget, canopy: canopy);
+            beamAngle: plan.BeamAngle, orientation: plan.Orientation, forest: forest, budget: budget, canopy: canopy, clutter: clutter);
 
         var nodes2 = nodes.Append(new GraphNodeInput(PlannedNodeId, "Planung", "PLAN", plan.Role, plan.Lat, plan.Lon, 32)).ToList();
         var links2 = links.ToList();
