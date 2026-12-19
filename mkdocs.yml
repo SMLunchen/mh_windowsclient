@@ -22,6 +22,7 @@ site_dir: site_handbuch
 # darf NICHT als Handbuch-Quelle eingesammelt werden.
 exclude_docs: |
   index.html
+  404.html
   changelog.html
   handbuch/
   en/
