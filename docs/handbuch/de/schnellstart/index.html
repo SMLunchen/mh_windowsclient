@@ -518,6 +518,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#datenspeicherung-datenschutz-und-weitergabe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Datenspeicherung, Datenschutz und Weitergabe
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#bekannte-einschrankungen" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -616,6 +627,33 @@
     
   
     Telemetrie & Funkanalyse
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mesh-observatory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mesh Observatory
   
 
     
@@ -1069,6 +1107,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#datenspeicherung-datenschutz-und-weitergabe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Datenspeicherung, Datenschutz und Weitergabe
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#bekannte-einschrankungen" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1132,7 +1181,7 @@
 <h3 id="windows-smartscreen">⚠️ Windows SmartScreen<a class="headerlink" href="#windows-smartscreen" title="Permanent link">&para;</a></h3>
 <p>Beim ersten Start kann Windows SmartScreen warnen („Unbekannter Herausgeber") — das ist bei unsignierten Open-Source-Downloads normal: Die EXE ist nicht mit einem (kostenpflichtigen) Code-Signing-Zertifikat signiert. <strong>„Weitere Informationen" → „Trotzdem ausführen"</strong> startet die App. Wer auf Nummer sicher gehen will, lädt nur aus den offiziellen <a href="https://github.com/SMLunchen/mh_windowsclient/releases">GitHub-Releases</a> und vergleicht die dort angegebene SHA-256-Prüfsumme (PowerShell: <code>Get-FileHash MeshhessenClient.exe</code>).</p>
 <h3 id="was-die-app-auf-die-platte-legt">Was die App auf die Platte legt<a class="headerlink" href="#was-die-app-auf-die-platte-legt" title="Permanent link">&para;</a></h3>
-<p>Alles bleibt im EXE-Verzeichnis (portabel, per USB-Stick mitnehmbar): <code>meshhessen-client.ini</code> (Einstellungen), <code>telemetry.db</code> (Telemetrie), <code>maptiles/</code> und <code>vectortiles/</code> (Kartencache), <code>logs/</code> (Nachrichten-Logs), <code>traceroutes/</code> (gespeicherte Traceroutes).</p>
+<p>Alles bleibt im EXE-Verzeichnis (portabel, per USB-Stick mitnehmbar): <code>meshhessen-client.ini</code> (Einstellungen), <code>telemetry.db</code> (Telemetrie), <code>maptiles/</code> und <code>vectortiles/</code> (Kartencache), <code>logs/</code> (Nachrichten-Logs), <code>traceroutes/</code> (gespeicherte Traceroutes). Was davon vertraulich ist, steht unter <a href="#datenspeicherung-datenschutz-und-weitergabe">Datenspeicherung, Datenschutz und Weitergabe</a>.</p>
 <h2 id="verbindungstypen">Verbindungstypen<a class="headerlink" href="#verbindungstypen" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1261,6 +1310,82 @@
 </ul>
 <p>Die Debug-Schalter auf der Seite „Debug“ der Einstellungen:
 <img alt="Meshhessen Client – Debug-Schalter in den Einstellungen, darunter Schlüssel und Passwörter ins Log schreiben" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/settings-debug.png" /></p>
+<h2 id="datenspeicherung-datenschutz-und-weitergabe">Datenspeicherung, Datenschutz und Weitergabe<a class="headerlink" href="#datenspeicherung-datenschutz-und-weitergabe" title="Permanent link">&para;</a></h2>
+<p>Der Client legt alles im EXE-Verzeichnis ab und <strong>verschlüsselt nichts davon</strong>. Wer den Ordner oder den USB-Stick in die Hand bekommt, liest alles mit. Vor dem Weitergeben einer Kopie, vor dem Verleihen des Sticks und vor dem Hochladen eines Logs deshalb aussortieren:</p>
+<table>
+<thead>
+<tr>
+<th>Datei oder Ordner</th>
+<th>Inhalt</th>
+<th>Schutzbedarf</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>firmware\backups\</code></td>
+<td>Konfigurations-Backups als JSON: Kanalschlüssel, privater Schlüssel des Nodes, WLAN-Passwort, MQTT-Zugangsdaten</td>
+<td>Sehr hoch. Wer diese Datei hat, kann den Node nachbauen und alle Kanäle mitlesen</td>
+</tr>
+<tr>
+<td><code>messages\</code></td>
+<td>Nachrichtenverlauf als Datenbank, auch entschlüsselte Direktnachrichten</td>
+<td>Hoch</td>
+</tr>
+<tr>
+<td><code>logs\</code></td>
+<td>Nachrichten-Logs als Text, je Kanal und je Gesprächspartner</td>
+<td>Hoch</td>
+</tr>
+<tr>
+<td><code>meshhessen-client.log</code> und ältere Log-Dateien</td>
+<td>Programm-Log. Ab 1.7.4.1 ohne Schlüssel und Passwörter, solange der Debug-Schalter dafür aus ist; Logs aus älteren Versionen können sie enthalten</td>
+<td>Je nach Inhalt hoch</td>
+</tr>
+<tr>
+<td><code>telemetry.db</code></td>
+<td>Telemetrie, Positionen und Positionsverlauf der Nodes, Traceroutes, Funkstrecken, Funk-Echo-Journal; bei eingeschalteter Online-Quelle des Mesh Observatory auch Nodes und Strecken aus der Hessen-Karte</td>
+<td>Standort- und Infrastrukturdaten, je nach Anwendung hoch</td>
+</tr>
+<tr>
+<td><code>locationlogs\</code></td>
+<td>Positions-Log je Node als CSV, wenn eingeschaltet</td>
+<td>Standortdaten</td>
+</tr>
+<tr>
+<td><code>traceroutes\</code></td>
+<td>Gespeicherte Traceroutes mit den beteiligten Nodes</td>
+<td>Infrastrukturdaten</td>
+</tr>
+<tr>
+<td><code>node_keys.csv</code></td>
+<td>Öffentliche Schlüssel der gehörten Nodes mit ihren Namen</td>
+<td>Die Schlüssel sind öffentlich, die Zuordnung zeigt aber, wen der Node kennt</td>
+</tr>
+<tr>
+<td><code>meshhessen-client.ini</code></td>
+<td>Einstellungen: eigene Kartenposition, zuletzt genutzte Adressen und Anschlüsse, Kiosk-Passwort als Hash</td>
+<td>Mittel</td>
+</tr>
+<tr>
+<td><code>dashboards.json</code>, <code>telemetry_polling.json</code></td>
+<td>Dashboards und Abfragepläne mit Node-Nummern</td>
+<td>Gering</td>
+</tr>
+<tr>
+<td><code>meshtasticd\</code></td>
+<td>Dateien des MeshStick-Assistenten</td>
+<td>Gering</td>
+</tr>
+<tr>
+<td><code>maptiles\</code>, <code>vectortiles\</code>, <code>webview2-data\</code>, <code>firmware\</code> ohne <code>backups</code></td>
+<td>Karten-, Browser- und Firmware-Cache</td>
+<td>Gering; zeigt, welche Gebiete angesehen wurden</td>
+</tr>
+</tbody>
+</table>
+<p>Die Schlüssel des verbundenen Nodes hält der Client nur im Arbeitsspeicher. Auf die Platte kommen sie allein über ein Konfigurations-Backup, oder über das Programm-Log, wenn der Debug-Schalter „Schlüssel und Passwörter ins Log schreiben“ an ist.</p>
+<p><strong>Eine saubere Kopie zum Weitergeben</strong> besteht aus der EXE allein. Beim ersten Start legt der Client alles andere neu an. Sollen Karten mitgehen, kommen <code>maptiles</code> und <code>vectortiles</code> dazu.</p>
+<p><strong>Auf einem USB-Stick im Einsatz</strong> gilt: Den Stick wie ein Funkgerät mit eingelegtem Schlüssel behandeln. Geht er verloren, ist der Nachrichtenverlauf in fremder Hand. Liegt ein Konfigurations-Backup darauf, gilt alles darin als bekannt: die Kanalschlüssel, der private Schlüssel des Nodes und die Zugangsdaten für WLAN und MQTT. Dann die Kanalschlüssel wechseln, am Node ein neues Schlüsselpaar erzeugen und die Passwörter für WLAN und MQTT ändern. War der Node als Admin anderer Nodes eingetragen, dort den alten öffentlichen Schlüssel aus den Admin-Schlüsseln entfernen. Mit Firmware 2.8 bekommt der Node mit dem neuen Schlüssel auch eine neue Nummer, und Gesprächspartner brauchen seinen neuen öffentlichen Schlüssel. Ein verschlüsselter Stick, zum Beispiel mit BitLocker To Go, nimmt dem Verlust die Schärfe.</p>
 <h2 id="bekannte-einschrankungen">Bekannte Einschränkungen<a class="headerlink" href="#bekannte-einschrankungen" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Getestet mit Firmware 2.x</li>

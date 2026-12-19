@@ -449,6 +449,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../mesh-observatory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mesh Observatory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../metrics/" class="md-nav__link">
         
   
@@ -978,7 +1005,7 @@
 <li>Protection against partial header loss (trailing 0x94 byte preserved on buffer clear)</li>
 <li>Stale-packet timeout: incomplete packets discarded after 5 s</li>
 <li>Device debug text (ANSI codes) is detected, stripped and logged separately</li>
-<li>Auto-recovery: sends wake-up + <code>want_config_id</code> if no protobuf packet was received for &gt;60 s</li>
+<li>Auto-recovery (serial): if the device delivers only debug text and no protobuf packet for 60 s, the client sends the wake-up sequence and <code>want_config_id</code> to bring it back into protobuf mode. This is independent of the keepalive above: the heartbeat keeps the device interface open, the link watchdog rebuilds a dead connection, and this recovery only acts when text arrives instead of protobuf</li>
 </ul>
 <h2 id="error-detection-device-logs">Error detection (device logs)<a class="headerlink" href="#error-detection-device-logs" title="Permanent link">&para;</a></h2>
 <table>
@@ -991,7 +1018,7 @@
 <tbody>
 <tr>
 <td>TxWatchdog</td>
-<td>Software bug while transmitting LoRa</td>
+<td>Transmit watchdog fired: a LoRa transmission was not completed. The firmware lists it as a software error, which does not settle the cause</td>
 </tr>
 <tr>
 <td>NoRadio</td>
@@ -999,7 +1026,7 @@
 </tr>
 <tr>
 <td>TransmitFailed</td>
-<td>Radio TX hardware failure</td>
+<td>The radio chip did not confirm a transmission. The firmware lists it as a hardware failure; a single occurrence does not prove a defect</td>
 </tr>
 <tr>
 <td>Brownout</td>

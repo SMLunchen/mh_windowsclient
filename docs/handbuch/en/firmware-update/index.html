@@ -442,6 +442,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../mesh-observatory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mesh Observatory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../metrics/" class="md-nav__link">
         
   
@@ -1001,7 +1028,7 @@
 <td><strong>📶 Wi-Fi OTA</strong></td>
 <td>ESP32 (Heltec V3/V4, T-Beam, T-Deck, Station G2 …)</td>
 <td>any; Wi-Fi must be configured on the node</td>
-<td>The node reboots into its OTA loader and receives the firmware on TCP port 3232. The loader's IP is found via UDP beacon (PC on the same network). The loader verifies the SHA-256 hash and activates the image only on a match. Fastest method.</td>
+<td>The node reboots into its OTA loader and receives the firmware on TCP port 3232. The loader's IP is found via UDP beacon (PC on the same network). The loader verifies the SHA-256 hash and activates the image only on a match. It erases the previous firmware right at the start of the transfer (see <a href="#recovery">Recovery</a>). Fastest method.</td>
 </tr>
 <tr>
 <td><strong>🔵 Bluetooth OTA</strong></td>
@@ -1019,7 +1046,7 @@
 <td><strong>💾 USB drive (UF2)</strong></td>
 <td>nRF52, RP2040</td>
 <td>any + USB cable</td>
-<td>The node reboots as a USB drive (bootloader); the client copies the <code>.uf2</code> automatically, the bootloader checks the chip family and reboots. The safest method.</td>
+<td>The node reboots as a USB drive (bootloader); the client copies the <code>.uf2</code> automatically, the bootloader checks the chip family and reboots. The most robust method: the device is on the cable, and the bootloader stays reachable even after an interruption.</td>
 </tr>
 </tbody>
 </table>
@@ -1033,7 +1060,7 @@
 <li><strong>Device &amp; catalog</strong> – shows hardware model, architecture, current firmware, build identifier (<code>pio_env</code>) and connection. The <strong>device catalog</strong> (api.meshtastic.org) is loaded and cached locally; offline the assistant works from the cache and says so when no validation is possible. Warnings: device no longer actively supported, bootloader upgrade required before the first BLE update (with a link to the guide). <strong>Bootloader version (nRF52, from firmware 2.8.3):</strong> when the device reports it, it is shown next to the latest Meshtastic bootloader release, for example "2.6.1 · latest release 2.6.3". A reading of 0.9.2 appears as "older than 2.6.0", because every earlier bootloader reports the same value. A newer bootloader is offered as a hint with a link to the guide; the reading never blocks an update. Once the device reports a bootloader from 2.6.0 on, the blanket warning before the first BLE update is dropped. Below that the <strong>active Bluetooth adapter</strong> – see the box below.</li>
 <li><strong>Transfer method</strong> – only the methods possible for device and connection are selectable; all others show the reason.</li>
 <li><strong>Choose firmware</strong> – <strong>Stable</strong> (recommended), <strong>Alpha</strong> (pre-releases, with a warning) or a <strong>local file</strong>. Release notes, version comparison (update / same version / ⚠ downgrade) and a check whether the release contains a build for your device at all. Local files: <code>.bin</code> (ESP32), <code>-ota.zip</code> (nRF52 DFU), <code>.uf2</code> (USB).</li>
-<li><strong>Pre-flight &amp; start</strong> – the firmware is downloaded (or read) and checked: manifest MD5/size, ESP image header with chip id against the device architecture, app descriptor (no factory image), UF2 family id, DFU manifest, file name against build identifier, battery level, transport hints. Optionally the <strong>device configuration is backed up as JSON</strong> first (<code>firmware\backups\</code> – contains channel keys, treat accordingly). Red items block the start.</li>
+<li><strong>Pre-flight &amp; start</strong> – the firmware is downloaded (or read) and checked: manifest MD5/size, ESP image header with chip id against the device architecture, app descriptor (no factory image), UF2 family id, DFU manifest, file name against build identifier, battery level, transport hints. Optionally the <strong>device configuration is backed up as JSON</strong> first (<code>firmware\backups\</code> – contains the channel keys, the private key of the node, the Wi-Fi password and the MQTT credentials; treat it like a password). Red items block the start. The MD5 checksum detects transfer errors and damaged files. It is not a check of origin: it comes from the same source as the firmware. That the file comes from the Meshtastic project rests on the HTTPS download from the chosen source; for a file you pick yourself the client does not check the origin.</li>
 <li><strong>Transfer</strong> – progress, phase and log. The client releases the mesh connection on purpose (no auto-reconnect) and connects to the loader or bootloader.</li>
 <li><strong>Done</strong> – result; "Reconnect" restores the connection and shows the new firmware version the device reports. After a <strong>Bluetooth OTA (ESP32)</strong> the client removes the device's Windows pairing automatically (see below) and pairs again on reconnect – Windows may ask for the node's PIN.</li>
 </ol>
@@ -1077,12 +1104,44 @@
 </tr>
 </tbody>
 </table>
-<p>The assistant checks the file regardless of its name: ESP image header with chip id against the device architecture and application descriptor (embedded version is shown), UF2 chip family, DFU manifest. A self-built <code>firmware.bin</code> therefore only produces the note "file name differs (your own build?)" – the chip and image checks are what counts. If you drop a manually downloaded release file named <code>firmware-&lt;target&gt;-&lt;version&gt;.&lt;ext&gt;</code> into <code>firmware\&lt;version&gt;\</code>, the assistant offers it automatically as 💾 available offline.</p>
+<p>The assistant checks the file regardless of its name: ESP image header with chip id against the device architecture and application descriptor (embedded version is shown), UF2 chip family, DFU manifest. A self-built <code>firmware.bin</code> therefore only produces the note "file name differs (your own build?)" – the chip and image checks are what counts. These checks establish the chip family, not the board: firmware for another device with the same chip passes them and can still leave the device unusable. With a local file, mind the right target in the file name. If you drop a manually downloaded release file named <code>firmware-&lt;target&gt;-&lt;version&gt;.&lt;ext&gt;</code> into <code>firmware\&lt;version&gt;\</code>, the assistant offers it automatically as 💾 available offline.</p>
 <h2 id="recovery">Recovery<a class="headerlink" href="#recovery" title="Permanent link">&para;</a></h2>
-<p>If an update is interrupted, an OTA/UF2 device simply keeps running the old firmware (the image is only activated after successful verification). An nRF52 stays in its bootloader after an interrupted DFU: open the assistant <strong>without</strong> a mesh connection – it then offers Bluetooth DFU (last Bluetooth address) or the UF2 drive with a local file. On nRF52/RP2040 a UF2 drive also appears manually by double-tapping the RESET button.</p>
+<p>An interrupted update does not make the device unusable: bootloader and OTA loader stay in place. The previous firmware does not survive in every case, though, and until the next successful update the node is then off the air.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>What applies after an interruption</th>
+<th>How to go on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ESP32 OTA, interrupted <strong>before</strong> the transfer starts</td>
+<td>The previous firmware is untouched. The node waits in the OTA loader</td>
+<td>A restart (reset button or a short power cut) brings the previous firmware back</td>
+</tr>
+<tr>
+<td>ESP32 OTA, interrupted <strong>during</strong> the transfer, or a wrong checksum</td>
+<td>The loader erased the firmware area at the start of the transfer. There is no bootable firmware any more, the node stays in the OTA loader, also after a restart</td>
+<td>Flash again over USB, for example with the <a href="https://flasher.meshtastic.org">web flasher</a>. The assistant needs a mesh connection for another attempt, and without firmware there is none</td>
+</tr>
+<tr>
+<td>nRF52, Bluetooth DFU</td>
+<td>The previous application may already be overwritten. The device stays in the bootloader</td>
+<td>Open the assistant <strong>without</strong> a mesh connection: it offers Bluetooth DFU via the last Bluetooth address or the UF2 drive with a local file</td>
+</tr>
+<tr>
+<td>UF2 (nRF52, RP2040)</td>
+<td>The application is overwritten while copying. After an interruption there may be no bootable firmware, the device stays in the bootloader</td>
+<td>Copy the file to the UF2 drive again. The drive appears by double-tapping the RESET button, on the RP2040 also by holding BOOTSEL while plugging in</td>
+</tr>
+</tbody>
+</table>
+<p>For nodes mounted out of reach this means: start an update over the air only when the device can be reached in an emergency.</p>
 <h2 id="typical-errors">Typical errors<a class="headerlink" href="#typical-errors" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>"Meshtastic service not found" when connecting after an update</strong> (Bluetooth): Windows stores the device's service table (GATT) per Bluetooth address and does not refresh it on its own for paired devices. After a Bluetooth OTA (the loader ran under the same address with a different table), or when a new firmware changes its Bluetooth services, the stored table no longer matches. The client checks this when connecting: if the node answers but the stored pairing no longer fits it (service table without the Meshtastic service, protocol error, access denied), a Yes/No dialog asks whether to remove the pairing and pair afresh (Windows may ask for the PIN). A node that is merely unreachable is never a pairing problem – the client simply keeps trying. It never removes a pairing without this question; the one exception is the "Done" step right after a Bluetooth OTA, when Windows demonstrably holds the OTA loader's table (reported there). Manually: Windows Settings → Bluetooth → remove the device, then connect again in the client.</li>
+<li><strong>"Meshtastic service not found" when connecting after an update</strong> (Bluetooth): Windows stores the device's service table (GATT) per Bluetooth address and does not refresh it on its own for paired devices. After a Bluetooth OTA (the loader ran under the same address with a different table), or when a new firmware changes its Bluetooth services, the stored table no longer matches. The client checks this when connecting: if the node answers but the stored pairing no longer fits it (service table without the Meshtastic service, protocol error, access denied), a Yes/No dialog asks whether to remove the pairing and pair afresh (Windows may ask for the PIN). If the node is not reachable at all, the client does not treat that as a pairing problem and keeps trying; a Bluetooth drop can have many causes, the pairing is only one of them. It never removes a pairing without this question; the one exception is the "Done" step right after a Bluetooth OTA, when Windows demonstrably holds the OTA loader's table (reported there). Manually: Windows Settings → Bluetooth → remove the device, then connect again in the client.</li>
 <li><strong>"Bluetooth OTA service unreachable"</strong> (ESP32): the OTA loader advertises on the same Bluetooth address as the mesh firmware but knows no encryption. The device stays in OTA mode until it is restarted (reset button); then try again.</li>
 <li><strong>"Bootloader not found"</strong> (nRF52): the device did not enter DFU mode – usually a stale Windows pairing blocks the trigger. Remove the device in Windows Bluetooth settings, pair again, retry.</li>
 <li><strong>"OTA loader unreachable"</strong> (Wi-Fi): PC and node on the same network? Firewall for UDP/TCP 3232? On first use Windows may ask to allow network access for the client.</li>

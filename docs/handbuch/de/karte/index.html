@@ -579,6 +579,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../mesh-observatory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mesh Observatory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../messwerte/" class="md-nav__link">
         
   
@@ -1042,7 +1069,7 @@
   * Layer-Auswahl in den Einstellungen und über den 🗂️-Button direkt auf der Karte; solange ein Layer aus ist, wird kein Byte dafür geladen
   * <strong>Automatischer Offline-Cache:</strong> online betrachtete Gebiete sind ohne Internet weiter nutzbar; zusätzlich <strong>Vektor-Offlinepaket-Downloader</strong> (Bundesland/eigene Bounding-Box, Topo-Extras und Zusatz-Layer als Opt-in)
   * Voller Funktionsumfang: Node-Pins, Traceroutes, Nachbar-Linien, Positionsverläufe und Rechtsklick-Menü auch auf der Vektorkarte
-  * <strong>⛰ 3D-Gelände</strong> – echtes Höhenmodell (SRTM; DEM-Abdeckung bis ca. 52° N) mit Schummerung, zuschaltbar über das 🗂️-Layer-Popup; Strg+Ziehen neigt die Karte, bei gedrehter/geneigter Ansicht erscheint ein Nordpfeil (Klick = einnorden); einmal betrachtete Gebiete funktionieren auch offline
+  * <strong>⛰ 3D-Gelände</strong> – echtes Höhenmodell mit Schummerung (SRTM-Daten vom Meshhessen-Höhenserver; der liefert Kacheln bis etwa 52° N, der SRTM-Datensatz selbst reicht bis etwa 60° N), zuschaltbar über das 🗂️-Layer-Popup; Strg+Ziehen neigt die Karte, bei gedrehter/geneigter Ansicht erscheint ein Nordpfeil (Klick = einnorden); einmal betrachtete Gebiete funktionieren auch offline
   * Benötigt die Microsoft-WebView2-Runtime (auf Windows 11 vorinstalliert); ohne sie fällt der Client automatisch auf Raster zurück</p>
 <p>Die Vektorkarte (MapLibre GL) – gestochen scharf in jeder Zoomstufe, mit Node-Pins:
 <img alt="Meshhessen Client – Vektorkarte (MapLibre GL) mit Meshtastic Node-Positionen unter Windows" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/vector_in_action.png" /></p>
@@ -1124,7 +1151,7 @@
 <li><strong>Alle HF-Links (Nachbarinfo, Traceroute)</strong> – zusätzlich die Funkstrecken zwischen anderen Stationen, wie sie aus Nachbarinfo-Antworten und -Broadcasts sowie Traceroute-Teilstrecken bekannt sind (letzte 24 h, mit „dauerhaft“ 30 Tage; je Paar eine Linie, Farbe = SNR). Mit „Informationen anfordern → Nachbarinfo“ lässt sich die Tabelle eines Nodes gezielt holen</li>
 <li>Option <strong>„Dauerhaft"</strong> zeigt alle je direkt gehörten Nachbarn (statt nur der letzten 24 h)</li>
 <li><strong>Wegpunkte (Waypoints)</strong> – empfangene Wegpunkte anzeigen; per Karte-Rechtsklick erstellen und senden</li>
-<li><strong>Umwelt- &amp; Funk-Overlay</strong> (🌡️-Button) – Messwert-Boxen an den Nodes und interpolierte Heatmap im Wetterdienst-Stil; neben allen Umweltmetriken (Temperatur, Feuchte, IAQ, Wind, Regen …) auch <strong>SNR, RSSI und Noise Floor</strong> als Flächen-Overlay</li>
+<li><strong>Umwelt- &amp; Funk-Overlay</strong> (🌡️-Button) – Messwert-Boxen an den Nodes und interpolierte Heatmap im Wetterdienst-Stil; neben allen Umweltmetriken (Temperatur, Feuchte, IAQ, Wind, Regen …) auch <strong>SNR, RSSI und Noise Floor</strong> als Flächen-Overlay. Die Funk-Flächen sind eine <strong>interpolierte Darstellung beobachteter Messwerte, keine Abdeckungskarte</strong>: SNR und RSSI gehören zu einer bestimmten Verbindung. Aufgetragen ist am Ort jedes Nodes, wie gut er hier empfangen wurde, und dazwischen wird geglättet. Ein Router mit guter Antenne, der aus 50 km mit +5 dB ankommt, sagt nichts darüber, wie ein Handgerät an derselben Stelle ankäme</li>
 </ul>
 <h3 id="umwelt-funk-overlay-in-bildern">Umwelt- &amp; Funk-Overlay in Bildern<a class="headerlink" href="#umwelt-funk-overlay-in-bildern" title="Permanent link">&para;</a></h3>
 <p>Temperatur – Isothermen, Zonen-Beschriftung und Legende:
@@ -1137,6 +1164,9 @@
 <img alt="Meshhessen Client – Mouse-Over-Messwert-Boxen des Umwelt-Overlays an den Meshtastic-Nodes" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/mouse-over-telemetry-environment-map.png" /></p>
 <h2 id="feuerwehr-rettungs-layer-vektorkarte">🚒 Feuerwehr-/Rettungs-Layer (Vektorkarte)<a class="headerlink" href="#feuerwehr-rettungs-layer-vektorkarte" title="Permanent link">&para;</a></h2>
 <p>Zuschaltbarer Fach-Layer für Feuerwehr, Rettungsdienst und Katastrophenschutz – gedacht als Unterstützung im Einsatz- und Übungsfall (z. B. „Wo ist der nächste Hydrant / Rettungspunkt?"). Die Daten kommen <strong>live aus OpenStreetMap</strong> (tägliche Updates auf dem Meshhessen-Server) – die Abdeckung hängt also vom lokalen Mapping-Stand ab. Farbkonvention wie im Feuerwehrplan: <strong>rot</strong> = Löschmittel/Meldung, <strong>blau</strong> = Löschwasser-Vorrat, <strong>grün</strong> = Rettung, <strong>orange</strong> = Katastrophenschutz.</p>
+<blockquote>
+<p>⚠️ <strong>Keine amtlichen Daten.</strong> Die Objekte stammen aus OpenStreetMap, sie sind von Freiwilligen erfasst und nicht behördlich geprüft. Der tägliche Abgleich auf dem Server übernimmt Änderungen aus OpenStreetMap, er prüft nichts vor Ort: Ein eingezeichneter Hydrant kann versetzt, stillgelegt oder nicht betriebsbereit sein, und ein fehlender Eintrag heißt nicht, dass dort keiner steht. Ohne Netz zeigt der Client den Stand, den er zuletzt geladen hat; ein Offline-Paket kann deutlich älter sein als der Bestand auf dem Server. Das Erfassungsdatum eines Objekts steht im Detail-Popup, soweit es in OpenStreetMap gepflegt ist. Im Einsatz gelten die Unterlagen der eigenen Organisation.</p>
+</blockquote>
 <table>
 <thead>
 <tr>

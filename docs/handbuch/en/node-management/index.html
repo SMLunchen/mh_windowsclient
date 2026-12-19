@@ -449,6 +449,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../mesh-observatory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mesh Observatory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../metrics/" class="md-nav__link">
         
   
@@ -1002,7 +1029,7 @@
 <p><a href="../">← Handbook home</a> · <a href="https://meshhessenclient.de/handbuch/de/node-verwaltung/">🇩🇪 Deutsche Version</a></p>
 <h2 id="node-overview">Node overview<a class="headerlink" href="#node-overview" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>All nodes in the mesh</strong> with SNR, battery, distance, hop count</li>
+<li><strong>All nodes known to the client</strong> with SNR, battery, distance, hop count</li>
 <li><strong>Tile view (Fancy View)</strong> – optionally enabled in Settings → Appearance: replaces the table with a responsive tile surface (column count grows/shrinks with the window width)<ul>
 <li>Per tile: ShortName badge in node color, 🔑/🔓 PKI status, full name, "X min ago", ⭐ favorite star, 📡 infrastructure, ☁ MQTT and 🚫 ignored icons; with firmware 2.8 also 📶 ("heard over the radio", any hop count, reported by the device) and 💬 with the node's status text</li>
 <li>Power (externally powered or battery + voltage), distance + altitude, hops, RSSI/SNR with color gradient, environment telemetry (🌡/💧/🌬), hardware model · device role · node ID</li>
@@ -1011,7 +1038,7 @@
 </li>
 <li><strong>SNR/RSSI only for direct reception</strong> – signal values are shown only when the node's last packet reached us directly (0 hops, no MQTT); for relayed nodes the column shows the hop count instead, for an unknown hop count (very old firmware without <code>hop_start</code>) "? Hops" – unknown does not count as direct, as in the Android app</li>
 <li><strong>Direct link from our own memory</strong> – whether a node counts as <em>direct</em> is not decided by the last packet heard but by what the client itself has seen: packets heard directly (0 hops, not via MQTT, with RSSI), packets heard over the radio with any hop count, MQTT copies, and neighbor-info/traceroute evidence that the node hears <em>us</em> directly (only for nodes we hear over the radio ourselves – an MQTT copy can never become a direct contact). Radio contacts count for <strong>48 hours</strong>: a copy heard via MQTT or a relay in between does not throw a neighbour out, a node that only arrives via MQTT rotates out after two days. This memory survives restarts (<code>telemetry.db</code>); the device's NodeDB, whose rows rotate out, is only a fallback when the client has nothing of its own. The SNR column keeps showing the path of the <em>last</em> packet ("7.5", "2 Hops", "4.5 / MQTT"); its tooltip (also on the tile's hop row) names the classification with age and source: "Heard directly 3 h ago (SNR 7.5)", "Hears us directly …", "Heard over the radio … (2 hops)", "MQTT only – last radio contact …"</li>
-<li><strong>Every decoded packet counts as a contact</strong> – "last seen", SNR and RSSI follow any packet from the node (text message, traceroute reply, ack …), as in the firmware's own NodeDB and the Android app; the direct-link SNR only from 0-hop, non-MQTT packets. "Last seen" takes the receive time from the packet (<code>rx_time</code>, as the firmware does), not the client's clock – packets arriving late via MQTT or store-and-forward do not set a node to "now"</li>
+<li><strong>Every decoded packet counts as a contact</strong> – "last seen", SNR and RSSI follow any packet from the node (text message, traceroute reply, ack …), as in the firmware's own NodeDB and the Android app; the direct-link SNR only from 0-hop, non-MQTT packets. "Last seen" takes the time at which your own radio received the packet (<code>rx_time</code>, as the firmware does), not the time at which the client processes it. That matters when the radio buffered packets, for example while the client was not connected: on connect those nodes do not jump to "now". <code>rx_time</code> is the receive time at your own radio, not the send time: a packet that arrives late via MQTT or as a store-and-forward replay carries the time of that arrival. If the radio reports no valid time, the client uses its own clock</li>
 <li><strong>Filters are kept</strong> – "Seen" (5 min … 60 days), "Hide MQTT", "Only favourites", "Only direct" and "Show ignored" are saved and applied again on the next start</li>
 <li><strong>Role column</strong> – the device role (Client, Router, Client Mute, Repeater, …) right after the ID, sortable (known roles first, then alphabetically) and included in the text filter; also a sort option in tile mode</li>
 <li><strong>Battery column</strong> – percent from the node's device telemetry; <strong>🔌</strong> means "externally powered or no battery" (the firmware reports level 101 for that) and sorts above 100 %. The value stays until a new reading arrives – a node info packet does not reset it – and is restored from the telemetry database after a restart. The battery of the <strong>connected</strong> node is also shown in the header next to the connection status (🔋 with percent, amber below 50 %, red below 20 %; tooltip with the voltage)</li>
@@ -1076,7 +1103,7 @@
 <li><strong>MQTT:</strong> server, credentials, TLS, JSON mode, root topic, proxy mode, map reporting with precision level (bits 10–19), MQTT proxy client</li>
 <li><strong>Telemetry:</strong> device, environment, air quality and power metric intervals</li>
 <li><strong>Bluetooth:</strong> enable, pairing mode, fixed PIN; <strong>change BT PIN</strong> directly from the client</li>
-<li><strong>Security:</strong> show public key (read-only), show/change private key, admin keys, managed mode, packet signature policy (firmware 2.8). It decides whether the device <strong>signs</strong> and what it <strong>accepts</strong>: <em>Compatible</em> (default) never signs and accepts unsigned packets; <em>Balanced</em> signs broadcasts, node info and position, still accepts unsigned packets, but no longer takes an unsigned name or role change from a node that has signed before; <em>Strict</em> signs and drops unsigned packets – except PKI direct messages, AEAD channels, acknowledgements, traceroutes and key verification ("Strict" therefore ignores packets from older nodes!). The signature costs 64 bytes; a message too long for it goes out unsigned. Recommendation: Compatible while relays with firmware older than 2.8 are on the mesh – they strip signatures when relaying</li>
+<li><strong>Security:</strong> show public key (read-only), show/change private key, admin keys, managed mode, packet signature policy (firmware 2.8). It decides whether the device <strong>signs</strong> and what it <strong>accepts</strong>: <em>Compatible</em> (default) never signs and accepts unsigned packets; <em>Balanced</em> signs broadcasts, node info and position, still accepts unsigned packets, but no longer takes an unsigned name or role change from a node that has signed before; <em>Strict</em> signs and drops unsigned packets – except PKI direct messages, AEAD channels, acknowledgements, traceroutes and key verification ("Strict" therefore ignores packets from older nodes!). The signature itself is 64 bytes, in the packet it costs 66 bytes with its field header; a message too long for it (text above 166 bytes) goes out unsigned. Recommendation: Compatible while relays with firmware older than 2.8 are on the mesh – they strip signatures when relaying</li>
 <li><strong>Channels:</strong> all 8 channels – role, name, uplink, downlink, position precision (bits 10–19, ~23 km to ~45 m). Channels with AEAD encryption enabled (firmware 2.8, experimental) carry a 🛡 icon in the channel list</li>
 <li><strong>Additional modules (full Android parity):</strong> neighbor info, store &amp; forward, external notification, canned messages, range test, serial (all modes incl. WS85, VE.Direct, MODBUS), audio (Codec2 voice), remote hardware, ambient lighting, detection sensor, paxcounter, TAK/ATAK (FW 2.8) and <strong>Mesh Beacon</strong> (FW 2.8: receive/broadcast beacons, message, channel/preset offer — careful: broadcasting on a foreign preset switches the radio over, with no reception on the primary preset meanwhile; unsuitable for routers). Mesh Beacon is also a dedicated tab in remote admin</li>
 </ul>

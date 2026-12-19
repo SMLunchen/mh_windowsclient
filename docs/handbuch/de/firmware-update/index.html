@@ -442,6 +442,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../mesh-observatory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mesh Observatory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../messwerte/" class="md-nav__link">
         
   
@@ -1028,7 +1055,7 @@
 <td><strong>📶 WLAN-OTA</strong></td>
 <td>ESP32 (Heltec V3/V4, T-Beam, T-Deck, Station G2 …)</td>
 <td>beliebig; WLAN muss auf dem Node konfiguriert sein</td>
-<td>Der Node startet in seinen OTA-Loader und nimmt die Firmware über TCP-Port 3232 entgegen. Die IP des Loaders wird per UDP-Beacon gefunden (PC im selben Netz). Der Loader prüft den SHA-256-Hash und aktiviert das Image nur bei Übereinstimmung. Schnellster Weg.</td>
+<td>Der Node startet in seinen OTA-Loader und nimmt die Firmware über TCP-Port 3232 entgegen. Die IP des Loaders wird per UDP-Beacon gefunden (PC im selben Netz). Der Loader prüft den SHA-256-Hash und aktiviert das Image nur bei Übereinstimmung. Die bisherige Firmware löscht er schon zu Beginn der Übertragung (siehe <a href="#wiederherstellung">Wiederherstellung</a>). Schnellster Weg.</td>
 </tr>
 <tr>
 <td><strong>🔵 Bluetooth-OTA</strong></td>
@@ -1046,7 +1073,7 @@
 <td><strong>💾 USB-Laufwerk (UF2)</strong></td>
 <td>nRF52, RP2040</td>
 <td>beliebig + USB-Kabel</td>
-<td>Der Node startet als USB-Laufwerk (Bootloader); der Client kopiert die <code>.uf2</code> automatisch, der Bootloader prüft die Chip-Familie und startet neu. Der sicherste Weg.</td>
+<td>Der Node startet als USB-Laufwerk (Bootloader); der Client kopiert die <code>.uf2</code> automatisch, der Bootloader prüft die Chip-Familie und startet neu. Der robusteste Weg: Das Gerät hängt am Kabel, und der Bootloader bleibt auch nach einem Abbruch erreichbar.</td>
 </tr>
 </tbody>
 </table>
@@ -1060,7 +1087,7 @@
 <li><strong>Gerät &amp; Katalog</strong> – zeigt Hardware-Modell, Architektur, aktuelle Firmware, Build-Kennung (<code>pio_env</code>) und Verbindung. Der <strong>Gerätekatalog</strong> (api.meshtastic.org) wird geladen und lokal gecacht; offline arbeitet der Assistent aus dem Cache und sagt es, wenn keine Validierung möglich ist. Warnungen: Gerät nicht mehr aktiv unterstützt, Bootloader-Upgrade vor dem ersten BLE-Update nötig (mit Anleitungslink). <strong>Bootloader-Version (nRF52, ab Firmware 2.8.3):</strong> Meldet das Gerät sie, steht sie neben der neuesten Meshtastic-Bootloader-Version, zum Beispiel „2.6.1 · neueste Version 2.6.3“. Die Angabe 0.9.2 erscheint als „älter als 2.6.0“, weil alle früheren Bootloader denselben Wert melden. Ein neuerer Bootloader wird als Hinweis mit Anleitungslink angeboten; die Angabe sperrt kein Update. Meldet das Gerät einen Bootloader ab 2.6.0, entfällt die pauschale Warnung vor dem ersten BLE-Update. Darunter der <strong>aktive Bluetooth-Adapter</strong> – siehe Kasten unten.</li>
 <li><strong>Übertragungsweg</strong> – nur die für Gerät und Verbindung möglichen Wege sind wählbar; alle anderen zeigen den Grund.</li>
 <li><strong>Firmware wählen</strong> – <strong>Stable</strong> (empfohlen), <strong>Alpha</strong> (Vorabversionen, mit Warnung) oder <strong>lokale Datei</strong>. Release-Notes, Versionsvergleich (Update / gleiche Version / ⚠ Downgrade) und die Prüfung, ob das Release überhaupt einen Build für dein Gerät enthält. Lokale Dateien: <code>.bin</code> (ESP32), <code>-ota.zip</code> (nRF52-DFU), <code>.uf2</code> (USB).</li>
-<li><strong>Prüfung &amp; Start</strong> – die Firmware wird heruntergeladen (oder gelesen) und geprüft: Manifest-MD5/Größe, ESP-Image-Header mit Chip-ID gegen die Gerätearchitektur, App-Deskriptor (kein Factory-Image), UF2-Family-ID, DFU-Manifest, Dateiname gegen Build-Kennung, Akkustand, Transporthinweise. Optional wird vorher die <strong>Gerätekonfiguration als JSON</strong> gesichert (<code>firmware\backups\</code> – enthält Kanal-Schlüssel, entsprechend behandeln). Rote Einträge blockieren den Start.</li>
+<li><strong>Prüfung &amp; Start</strong> – die Firmware wird heruntergeladen (oder gelesen) und geprüft: Manifest-MD5/Größe, ESP-Image-Header mit Chip-ID gegen die Gerätearchitektur, App-Deskriptor (kein Factory-Image), UF2-Family-ID, DFU-Manifest, Dateiname gegen Build-Kennung, Akkustand, Transporthinweise. Optional wird vorher die <strong>Gerätekonfiguration als JSON</strong> gesichert (<code>firmware\backups\</code> – enthält die Kanalschlüssel, den privaten Schlüssel des Nodes, das WLAN-Passwort und die MQTT-Zugangsdaten; wie ein Passwort behandeln). Rote Einträge blockieren den Start. Die MD5-Prüfsumme erkennt Übertragungsfehler und beschädigte Dateien. Eine Herkunftsprüfung ist sie nicht: Sie stammt aus derselben Quelle wie die Firmware. Dass die Datei vom Meshtastic-Projekt kommt, stützt sich auf den Download über HTTPS von der gewählten Quelle; bei einer selbst gewählten Datei prüft der Client die Herkunft nicht.</li>
 <li><strong>Übertragung</strong> – Fortschritt, Phase und Protokoll. Der Client trennt die Mesh-Verbindung absichtlich (kein Auto-Reconnect) und verbindet sich mit Loader bzw. Bootloader.</li>
 <li><strong>Fertig</strong> – Ergebnis; „Erneut verbinden" stellt die Verbindung wieder her und zeigt die vom Gerät gemeldete neue Firmware-Version. Nach einem <strong>Bluetooth-OTA (ESP32)</strong> entfernt der Client die Windows-Kopplung des Geräts automatisch (siehe unten) und koppelt beim Verbinden neu – Windows fragt dabei ggf. nach dem PIN des Nodes.</li>
 </ol>
@@ -1104,12 +1131,44 @@
 </tr>
 </tbody>
 </table>
-<p>Der Assistent prüft die Datei unabhängig vom Namen: ESP-Image-Header mit Chip-ID gegen die Gerätearchitektur und Anwendungs-Deskriptor (eingebettete Version wird angezeigt), UF2-Chipfamilie, DFU-Manifest. Ein selbst gebautes <code>firmware.bin</code> erzeugt deshalb nur den Hinweis „Dateiname weicht ab (eigener Build?)" – maßgeblich sind die Chip- und Image-Prüfung. Wer eine manuell heruntergeladene Release-Datei nach dem Schema <code>firmware-&lt;target&gt;-&lt;version&gt;.&lt;ext&gt;</code> in <code>firmware\&lt;version&gt;\</code> ablegt, bekommt sie im Assistenten automatisch als 💾 offline verfügbar angeboten.</p>
+<p>Der Assistent prüft die Datei unabhängig vom Namen: ESP-Image-Header mit Chip-ID gegen die Gerätearchitektur und Anwendungs-Deskriptor (eingebettete Version wird angezeigt), UF2-Chipfamilie, DFU-Manifest. Ein selbst gebautes <code>firmware.bin</code> erzeugt deshalb nur den Hinweis „Dateiname weicht ab (eigener Build?)" – maßgeblich sind die Chip- und Image-Prüfung. Diese Prüfung stellt die Chipfamilie fest, nicht das Board: Eine Firmware für ein anderes Gerät mit demselben Chip besteht sie und kann das Gerät trotzdem unbenutzbar machen. Bei einer lokalen Datei deshalb auf das richtige Ziel (Target) im Dateinamen achten. Wer eine manuell heruntergeladene Release-Datei nach dem Schema <code>firmware-&lt;target&gt;-&lt;version&gt;.&lt;ext&gt;</code> in <code>firmware\&lt;version&gt;\</code> ablegt, bekommt sie im Assistenten automatisch als 💾 offline verfügbar angeboten.</p>
 <h2 id="wiederherstellung">Wiederherstellung<a class="headerlink" href="#wiederherstellung" title="Permanent link">&para;</a></h2>
-<p>Bricht ein Update ab, startet ein OTA-/UF2-Gerät einfach mit der alten Firmware weiter (das Image wird erst nach erfolgreicher Prüfung aktiviert). Ein nRF52 bleibt nach abgebrochener DFU im Bootloader: Den Assistenten <strong>ohne</strong> Mesh-Verbindung öffnen – er bietet dann Bluetooth-DFU (letzte Bluetooth-Adresse) bzw. das UF2-Laufwerk mit einer lokalen Datei an. Ein UF2-Laufwerk erscheint bei nRF52/RP2040 auch manuell durch zweimaliges kurzes Drücken der RESET-Taste.</p>
+<p>Ein abgebrochenes Update macht das Gerät nicht unbrauchbar: Bootloader und OTA-Loader bleiben erhalten. Die bisherige Firmware bleibt aber nicht in jedem Fall erhalten, und bis zum nächsten gelungenen Update funkt der Node dann nicht.</p>
+<table>
+<thead>
+<tr>
+<th>Weg</th>
+<th>Was nach einem Abbruch gilt</th>
+<th>Wie es weitergeht</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ESP32-OTA, Abbruch <strong>vor</strong> Beginn der Übertragung</td>
+<td>Die bisherige Firmware ist unberührt. Der Node wartet im OTA-Loader</td>
+<td>Ein Neustart (Reset-Taste oder Strom kurz trennen) bringt die bisherige Firmware zurück</td>
+</tr>
+<tr>
+<td>ESP32-OTA, Abbruch <strong>während</strong> der Übertragung oder falsche Prüfsumme</td>
+<td>Der Loader hat den Speicherbereich der Firmware zu Beginn der Übertragung gelöscht. Es gibt keine startfähige Firmware mehr, der Node bleibt im OTA-Loader, auch nach einem Neustart</td>
+<td>Per USB neu flashen, zum Beispiel mit dem <a href="https://flasher.meshtastic.org">Web-Flasher</a>. Der Assistent braucht für einen neuen Versuch eine Mesh-Verbindung, und die gibt es ohne Firmware nicht</td>
+</tr>
+<tr>
+<td>nRF52, Bluetooth-DFU</td>
+<td>Die bisherige Anwendung kann schon überschrieben sein. Das Gerät bleibt im Bootloader</td>
+<td>Den Assistenten <strong>ohne</strong> Mesh-Verbindung öffnen: Er bietet Bluetooth-DFU über die letzte Bluetooth-Adresse oder das UF2-Laufwerk mit einer lokalen Datei an</td>
+</tr>
+<tr>
+<td>UF2 (nRF52, RP2040)</td>
+<td>Die Anwendung wird beim Kopieren überschrieben. Nach einem Abbruch startet unter Umständen keine Firmware mehr, das Gerät bleibt im Bootloader</td>
+<td>Die Datei erneut auf das UF2-Laufwerk kopieren. Das Laufwerk erscheint durch zweimaliges kurzes Drücken der RESET-Taste, beim RP2040 auch mit gedrückter BOOTSEL-Taste beim Einstecken</td>
+</tr>
+</tbody>
+</table>
+<p>Für abgesetzt montierte Nodes heißt das: Ein Update über Funk nur starten, wenn das Gerät im Notfall erreichbar ist.</p>
 <h2 id="typische-fehler">Typische Fehler<a class="headerlink" href="#typische-fehler" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>„Meshtastic-Dienst nicht gefunden" beim Verbinden nach einem Update</strong> (Bluetooth): Windows speichert pro Bluetooth-Adresse die Dienstetabelle (GATT) des Geräts und aktualisiert sie bei gekoppelten Geräten nicht von selbst. Nach einem Bluetooth-OTA (der Loader lief unter derselben Adresse mit einer anderen Tabelle) oder wenn eine neue Firmware ihre Bluetooth-Dienste ändert, passt die gespeicherte Tabelle nicht mehr. Der Client prüft das beim Verbinden: Antwortet der Node, passt aber die gespeicherte Kopplung nicht mehr zu ihm (Dienstetabelle ohne Meshtastic-Dienst, Protokollfehler, Zugriff verweigert), fragt er per Ja/Nein-Dialog, ob die Kopplung entfernt und neu aufgebaut werden soll (Windows fragt ggf. nach dem PIN). Ein gerade nicht erreichbarer Node ist dagegen nie ein Kopplungsproblem – da versucht der Client es einfach weiter. Ohne diese Rückfrage entfernt er eine Kopplung nie; einzige Ausnahme ist der Schritt „Fertig“ direkt nach einem Bluetooth-OTA, wenn Windows nachweislich die Tabelle des OTA-Loaders gespeichert hat (wird dort gemeldet). Manuell: Windows-Einstellungen → Bluetooth → Gerät entfernen, dann im Client erneut verbinden.</li>
+<li><strong>„Meshtastic-Dienst nicht gefunden" beim Verbinden nach einem Update</strong> (Bluetooth): Windows speichert pro Bluetooth-Adresse die Dienstetabelle (GATT) des Geräts und aktualisiert sie bei gekoppelten Geräten nicht von selbst. Nach einem Bluetooth-OTA (der Loader lief unter derselben Adresse mit einer anderen Tabelle) oder wenn eine neue Firmware ihre Bluetooth-Dienste ändert, passt die gespeicherte Tabelle nicht mehr. Der Client prüft das beim Verbinden: Antwortet der Node, passt aber die gespeicherte Kopplung nicht mehr zu ihm (Dienstetabelle ohne Meshtastic-Dienst, Protokollfehler, Zugriff verweigert), fragt er per Ja/Nein-Dialog, ob die Kopplung entfernt und neu aufgebaut werden soll (Windows fragt ggf. nach dem PIN). Ist der Node gerade gar nicht erreichbar, behandelt der Client das nicht als Kopplungsproblem und versucht es weiter; ein Bluetooth-Abbruch kann viele Ursachen haben, die Kopplung ist nur eine davon. Ohne diese Rückfrage entfernt er eine Kopplung nie; einzige Ausnahme ist der Schritt „Fertig“ direkt nach einem Bluetooth-OTA, wenn Windows nachweislich die Tabelle des OTA-Loaders gespeichert hat (wird dort gemeldet). Manuell: Windows-Einstellungen → Bluetooth → Gerät entfernen, dann im Client erneut verbinden.</li>
 <li><strong>„Bluetooth-OTA-Dienst nicht erreichbar"</strong> (ESP32): Der OTA-Loader meldet sich unter derselben Bluetooth-Adresse wie die Mesh-Firmware, kennt aber keine Verschlüsselung. Das Gerät bleibt bis zu einem Neustart (Reset-Taste) im OTA-Modus; danach erneut versuchen.</li>
 <li><strong>„Bootloader nicht gefunden"</strong> (nRF52): Das Gerät ist nicht in den DFU-Modus gestartet – meist blockiert eine veraltete Windows-Kopplung den Auslöser. Gerät in den Windows-Bluetooth-Einstellungen entfernen, neu koppeln, erneut versuchen.</li>
 <li><strong>„OTA-Loader nicht erreichbar"</strong> (WLAN): PC und Node im selben Netz? Firewall für UDP/TCP 3232? Bei der ersten Nutzung fragt Windows ggf. nach Netzwerkzugriff für den Client.</li>

@@ -447,6 +447,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../mesh-observatory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mesh Observatory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../metrics/" class="md-nav__link">
         
   
@@ -767,14 +794,14 @@
 <p><a href="../">← Handbook home</a> · <a href="https://meshhessenclient.de/handbuch/de/glossar/">🇩🇪 Deutsche Version</a></p>
 <dl>
 <dt><strong>SNR (signal-to-noise ratio, dB)</strong></dt>
-<dd>How far the signal sits above the noise. Thanks to spreading, LoRa decodes signals <em>below</em> the noise floor — depending on the modem preset down to about −7 dB (short presets) or −20 dB (Long Slow). Rule of thumb: &gt; 5 dB very good, around 0 dB solid, clearly negative = marginal.</dd>
+<dd>How far the wanted signal lies above the noise. Thanks to spreading, LoRa decodes signals <em>below</em> the noise, nominally down to −7.5 dB (SF7) or −20 dB (SF12) depending on the spreading factor of the modem preset. An SNR value therefore only means something together with the preset: what is rated is the reserve above the decoding limit, good from 10 dB, marginal below 5 dB (see <a href="../metrics/#snr-signal-to-noise-ratio">Metrics</a>).</dd>
 <dt><strong>RSSI (received signal strength indicator, dBm)</strong></dt>
-<dd>Absolute reception level. Typical LoRa values range from ≈ −60 dBm (very close/strong) to ≈ −125 dBm (reception limit). Unlike SNR it is independent of the noise level — both together tell the story.</dd>
+<dd>The received level of a packet as the radio chip reports it. Depending on the chip and its measuring method, noise and interference enter into the value. Typical LoRa values range from ≈ −60 dBm (very close/strong) to ≈ −120 dBm; where the reception limit lies depends on bandwidth, spreading factor and receiver. A high RSSI alone does not mean good reception, only RSSI and SNR together give the picture.</dd>
 <dt><strong>Noise floor (dBm)</strong></dt>
-<dd>Base noise at the receiver (environmental interference + receiver noise). Approximation: RSSI ≈ noise floor + SNR. Newer firmware reports it in LocalStats.</dd>
+<dd>Base noise at the receiver (environmental interference + receiver noise). As a rough orientation RSSI ≈ noise floor + SNR. That only holds when the RSSI really gives the level of the wanted signal and the noise floor was measured in a comparable way. For signals below the noise that is not the case on every radio chip, and the two values do not come from the same moment. Newer firmware reports it in LocalStats.</dd>
 <dt><strong>Hop</strong></dt>
 <dd>
-<p>One forward through a relay node (Meshtastic counting: <strong>direct = 0 hops</strong>). Every hop adds latency and airtime; the hop limit (default 3, max. 7) bounds a message's reach. Not to be confused with the number of radio legs:</p>
+<p>One forward through a relay node (Meshtastic counting: <strong>direct = 0 hops</strong>). Every hop adds latency and airtime. The hop limit (default 3, max. 7) bounds the number of forwards, not the distance as such: three hops can bridge 5 km or 150 km. Not to be confused with the number of radio legs:</p>
 <table>
 <thead>
 <tr>
@@ -805,31 +832,39 @@
 <dt><strong>Airtime</strong></dt>
 <dd>The time a transmission occupies the radio channel. A shared resource: the longer the modem preset and the more packets/hops, the less capacity remains for everyone else.</dd>
 <dt><strong>Channel utilization (%)</strong></dt>
-<dd>Share of time the channel is busy (own + foreign transmissions). Persistently above ~25–40 % gets critical — packets collide and get lost.</dd>
+<dd>Share of the last minute in which the <strong>physical radio channel</strong> was occupied as seen by the reporting radio: its own transmissions, validly received packets and bad receptions. The firmware computes it from the duration of the packets its radio sent and detected. It is no continuous measurement of the spectrum: an interferer that only produces noise does not raise the value. The value belongs to the frequency, not to a single Meshtastic channel; all channels with the same radio settings share the capacity. From 25 % on the firmware holds back telemetry and position packets, above that packets increasingly collide.</dd>
 <dt><strong>Modem preset (e.g. Short Slow, Long Fast)</strong></dt>
-<dd>Combination of bandwidth and spreading factor. "Short" presets = higher data rate, shorter airtime, less range; "long" presets the other way around. All nodes of a mesh must use the same preset.</dd>
+<dd>Combination of bandwidth, spreading factor and coding rate (error correction). "Short" presets = higher data rate, shorter airtime, less range; "Long" presets the other way round. All nodes of a mesh must use the same preset, so a change only works together.</dd>
 <dt><strong>MQTT</strong></dt>
-<dd>Internet bridge between mesh islands: gateways lift packets onto a broker and back. Great for reach — but a "neighbor via MQTT" is not a radio neighbor. That's why the client labels MQTT segments separately.</dd>
+<dd>Protocol by which gateways hand packets to a broker and from there back into the mesh. Mostly it links mesh islands over the internet; a broker in your own network without internet works just the same. Great for reach, but a "neighbor via MQTT" is not a radio neighbor. That is why the client labels MQTT segments separately.</dd>
 <dt><strong>Direct neighbors / real RF neighbors</strong></dt>
-<dd>Nodes provably heard <em>directly over radio</em> (0 hops, no MQTT) — proven by own direct reception, traceroute hop pairs or NeighborInfo packets.</dd>
+<dd>Nodes provably heard <em>directly over radio</em> (0 hops, no MQTT) — proven by own direct reception, traceroute hop pairs or NeighborInfo packets. Every piece of evidence has an age: the two directions of a link can have been measured at different times, so the table names time and source per direction.</dd>
 <dt><strong>NeighborInfo</strong></dt>
-<dd>Packet type with which a node itself reports whom it hears directly — one of the three evidence sources for real RF neighbors.</dd>
+<dd>Packet type with which a node itself reports whom it hears directly — one of the three evidence sources for real RF neighbors. The packet names node and SNR, but not when the node heard the neighbour. So the client shows the time of the report and calls it "reported", not "measured".</dd>
 <dt><strong>Traceroute</strong></dt>
-<dd>Diagnostic request that records the path to a target node: every station adds itself with per-hop SNR (outbound and return).</dd>
+<dd>Diagnostic request that records the path to a target node, on the way out and on the way back. Stations on the path add themselves with the SNR at which they heard the previous hop. Not every station can or has to add itself: unknown hops and segments without a reading are possible. If the answer stays away, that does not mean the request did not reach its target.</dd>
 <dt><strong>PKI (public key infrastructure)</strong></dt>
 <dd>Key pairs (X25519) for encrypted direct messages and admin access. The client decrypts PKI DMs client-side (AES-256-CCM) and manages known public keys in <code>node_keys.csv</code>.</dd>
 <dt><strong>NodeDB</strong></dt>
-<dd>A device's node database: every node ever heard, with names, positions, telemetry snapshots. The client loads it on connect and enriches it with its own telemetry history.</dd>
+<dd>The node database of a device: the nodes the device <strong>currently manages</strong>, with names, positions and telemetry states. Its memory is limited; when it is full, a new node displaces the one not heard for the longest time. The client loads the NodeDB on connect, enriches it with its own telemetry history and keeps names and keys of displaced nodes in its own store.</dd>
 <dt><strong>LocalStats</strong></dt>
-<dd>The firmware's statistics telemetry about its own radio: noise floor, RX total/bad/duplicates, TX/relay counters, nodes online. The firmware reports it every 15 minutes; the client also fetches it from your own node every five minutes, without using airtime. The basis for rates (packets/h), the radio overlays and the "Radio" LED.</dd>
+<dd>The firmware's statistics telemetry about its own radio: noise floor, RX total/bad/duplicates, TX/relay counters, nodes online. The firmware reports it every 15 minutes; the client also fetches it from your own node every five minutes, without using airtime. The counters run from the start of the radio. The client evaluates what was added between two reports and leaves a pair out when a reboot lay in between. The basis for rates (packets/h), the radio overlays and the "Radio" LED.</dd>
 <dt><strong>Bad packets (RX bad)</strong></dt>
-<dd>Received packets with a checksum error, as a share of all received. Caused by collisions and interference. Around 20 % is normal on a busy mesh; the "Radio" LED turns yellow above 30 %.</dd>
+<dd>Received packets the firmware counts as bad, as a share of all received: checksum errors, damaged packet headers and packets that violate the protocol. Collisions and interference drive the share up. In our long-term recordings even well-working sites sat around 20 %, which is an empirical value and depends on the site; the "Radio" LED turns yellow above 30 %.</dd>
+<dt><strong>Dropped transmissions (TX dropped)</strong></dt>
+<dd>Packets the firmware dropped because its transmit queue was full. A sign of overload, above all on relays on a full channel. The client rates what was added in the current window, not the counter reading since the start.</dd>
 <dt><strong>Decoding limit (SNR limit)</strong></dt>
-<dd>The SNR below which a LoRa receiver cannot read a signal any more. It depends on the spreading factor of the modem preset: −7.5 dB at SF7, −10 dB at SF8 (ShortSlow), −17.5 dB at SF11 (LongFast), −20 dB at SF12. The reserve above it determines the hop cost.</dd>
+<dd>The SNR below which a LoRa receiver as a rule cannot read a signal any more. It is a nominal value and no hard limit: just above it packets are already lost, just below it single ones still arrive. It depends on the spreading factor of the modem preset: −7.5 dB at SF7, −10 dB at SF8 (ShortSlow), −17.5 dB at SF11 (LongFast), −20 dB at SF12. The reserve above it determines the hop cost.</dd>
 <dt><strong>Duty cycle</strong></dt>
-<dd>Legal upper limit of your own transmit airtime per hour, 10 % in EU868. From half of it on the firmware holds back telemetry and position packets; the "Radio" LED then turns yellow.</dd>
+<dd>Legal upper limit of your own transmit time per hour. In the frequency range Meshtastic uses in the EU_868 region (869.4 to 869.65 MHz) it is 10 %; other sub-bands around 868 MHz have other limits. From half of it on the firmware holds back telemetry and position packets; the "Radio" LED then turns yellow.</dd>
 <dt><strong>Mesh Health</strong></dt>
-<dd>Overall score 0–100 % from six parts: hop cost, path changes, reception rate, channel utilization, radio and own transmit airtime. Details under <a href="../metrics/">Metrics</a>.</dd>
+<dd>Overall score 0–100 % made of six parts: hop cost, path changes, reception rate, channel utilization, radio and own airtime. It describes the radio surroundings the connected node observes, not the whole mesh. Next to it stands the data coverage: the share of the score that has readings behind it. The client names critical single conditions separately, and the LED is never better than they are: failed reception, airtime at the duty-cycle limit, an overflowing transmit queue. Details under <a href="../metrics/">Metrics</a>.</dd>
+<dt><strong>Regular neighbour</strong></dt>
+<dd>A node the client heard directly on at least three days of the last 30 and on at least 60 % of the days it was recording. Only for such neighbours does the client report "heard less often" or "radio contact lost" (see <a href="../metrics/#availability-of-the-neighbours">Metrics</a>).</dd>
+<dt><strong>Mesh Observatory</strong></dt>
+<dd>The window behind the Mesh Health score in the header: the observed radio links on the map, critical nodes, a list of what needs attention and a failure simulation. It shows what was observed; a missing link is not proven absent. Details under <a href="../mesh-observatory/">Mesh Observatory</a>.</dd>
+<dt><strong>Load-bearing node</strong></dt>
+<dd>A node that a larger part of the connections in the mesh runs over: without it at least 3 % of the pairs of nodes no longer reach each other with the chosen hop limit, 3 by default. Unlike with a critical node, mostly nobody is cut off entirely, the paths just get too long. Typical of routers on hills. The Mesh Observatory lists them in the layer "Critical infrastructure".</dd>
 <dt><strong>precision_bits (position precision)</strong></dt>
 <dd>Meshtastic can deliberately coarsen transmitted positions (e.g. 13 bits ≈ ±2.9 km). The client displays and accounts for this blur (for instance in position estimation).</dd>
 <dt><strong>Fresnel zone</strong></dt>

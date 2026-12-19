@@ -449,6 +449,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../mesh-observatory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mesh Observatory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../messwerte/" class="md-nav__link">
         
   
@@ -644,6 +671,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#sicherheit-nur-in-einem-netz-dem-du-vertraust" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sicherheit: nur in einem Netz, dem du vertraust
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#how-to-handy-app-uber-den-pc-verbinden" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -824,6 +862,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#sicherheit-nur-in-einem-netz-dem-du-vertraust" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sicherheit: nur in einem Netz, dem du vertraust
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#how-to-handy-app-uber-den-pc-verbinden" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -869,6 +918,21 @@
 <li><strong>Bidirektionale Sichtbarkeit:</strong> Nachrichten aus der App erscheinen im Client und in den anderen verbundenen Apps – und was am PC getippt wird (Kanalnachrichten, DMs, Reaktionen), spielt der Client als Kopie an alle verbundenen Apps, damit das Handy die ganze Unterhaltung samt Zustell-Haken zeigt (die Firmware selbst spiegelt eigene Pakete eines Clients nicht)</li>
 <li><strong>Multi-Client:</strong> mehrere Apps gleichzeitig verbindbar; Status und verbundene IPs werden im Tools-Tab angezeigt</li>
 </ul>
+<h2 id="sicherheit-nur-in-einem-netz-dem-du-vertraust">Sicherheit: nur in einem Netz, dem du vertraust<a class="headerlink" href="#sicherheit-nur-in-einem-netz-dem-du-vertraust" title="Permanent link">&para;</a></h2>
+<p>Der Virtual Node spricht das Meshtastic-Protokoll, so wie es ein echtes Gerät im WLAN tut. Dieses Protokoll kennt <strong>keine Anmeldung und keine Verschlüsselung der Verbindung</strong>. Der Client kann daran nichts ändern, sonst könnten sich die Meshtastic-Apps nicht mehr verbinden. Wer den Port erreicht, hat deshalb denselben Zugriff wie eine App direkt am Node:</p>
+<ul>
+<li><strong>Mitlesen:</strong> alle Nachrichten, die der Node empfängt, auch Direktnachrichten</li>
+<li><strong>Senden:</strong> Nachrichten und Anfragen im Namen deines Nodes</li>
+<li><strong>Konfiguration lesen:</strong> Die App erhält beim Verbinden die Gerätekonfiguration, darunter die Kanalschlüssel, den privaten Schlüssel des Nodes, das WLAN-Passwort und die MQTT-Zugangsdaten</li>
+<li><strong>Konfiguration ändern:</strong> solange „Admin-Befehle von Clients blockieren“ aus ist. Der Schalter sperrt das Ändern. Ein Zugriffsschutz ist er nicht: Mitlesen, Senden und das Lesen der Konfiguration bleiben möglich</li>
+</ul>
+<p>Der Server nimmt Verbindungen auf allen Netzwerkschnittstellen des PCs an (IPv4), und die Daten gehen unverschlüsselt über das Netz. Daraus folgt:</p>
+<ul>
+<li>Nur in einem Netz betreiben, in dem du allen Teilnehmern vertraust: das eigene Heimnetz oder ein eigener Hotspot. Nicht in Gäste-, Firmen- oder Veranstaltungsnetzen</li>
+<li><strong>Den Port nicht ins Internet freigeben</strong>, also keine Portweiterleitung am Router. Für den Zugriff von unterwegs ein VPN ins eigene Netz nutzen</li>
+<li>Die Regel in der Windows-Firewall auf das eigene Netz begrenzen: in den Eigenschaften der Regel unter „Bereich“ als Remote-IP-Adresse das eigene Subnetz eintragen und die Regel nur für das Profil „Privat“ gelten lassen</li>
+<li>Den Virtual Node ausschalten, wenn er nicht gebraucht wird</li>
+</ul>
 <h2 id="how-to-handy-app-uber-den-pc-verbinden">How-to: Handy-App über den PC verbinden<a class="headerlink" href="#how-to-handy-app-uber-den-pc-verbinden" title="Permanent link">&para;</a></h2>
 <p><strong>Ziel:</strong> Die Meshtastic-App auf dem Handy nutzt den am PC angeschlossenen Node mit — als wäre der Client ein eigenes Gerät im WLAN.</p>
 <ol>
@@ -880,12 +944,12 @@
 </ol>
 <p><strong>Typische Fehler:</strong></p>
 <ul>
-<li><em>App findet den PC nicht</em> → die Windows-Firewall fragt beim ersten Start nach der Freigabe — zulassen (oder eine eingehende Regel für Port 4404 anlegen); außerdem prüfen, ob Handy und PC wirklich im selben WLAN/Subnetz sind</li>
+<li><em>App findet den PC nicht</em> → die Windows-Firewall fragt beim ersten Start nach der Freigabe — zulassen (oder eine eingehende Regel für Port 4404 anlegen) und die Regel auf das eigene Subnetz und das Profil „Privat“ begrenzen, siehe <a href="#sicherheit-nur-in-einem-netz-dem-du-vertraust">Sicherheit</a>; außerdem prüfen, ob Handy und PC wirklich im selben WLAN/Subnetz sind</li>
 <li><em>Verbindung steht, aber keine Daten</em> → der Client selbst ist gerade nicht mit dem Node verbunden; die Reihenfolge ist Client ↔ Node, dann Handy ↔ Client</li>
 <li><em>Admin-Änderungen aus der App wirken nicht</em> → „Admin-Befehle von Clients blockieren“ ist aktiv (auch der gesperrte <a href="../kiosk/">Kiosk-Modus</a> blockiert sie zusätzlich)</li>
 </ul>
-<p>Der Abschnitt im Tools-Tab mit laufendem Virtual Node und einem verbundenen Client:
-<img alt="Meshhessen Client – Tools-Tab: Virtual Node aktiv auf Port 4404, Status läuft, ein verbundener Client mit Adresse" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/tools-virtual-node-connected.png" /></p>
+<p>Der Abschnitt im Tools-Tab mit dem Sicherheitshinweis, laufendem Virtual Node und einem verbundenen Client:
+<img alt="Meshhessen Client – Tools-Tab: Sicherheitshinweis, Virtual Node aktiv auf Port 4404, Status läuft, ein verbundener Client mit Adresse" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/tools-virtual-node-connected.png" /></p>
 
 
 

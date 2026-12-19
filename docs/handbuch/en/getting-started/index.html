@@ -518,6 +518,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#stored-data-privacy-and-passing-the-client-on" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stored data, privacy and passing the client on
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#known-limitations" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -616,6 +627,33 @@
     
   
     Telemetry & radio analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mesh-observatory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mesh Observatory
   
 
     
@@ -1042,6 +1080,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#stored-data-privacy-and-passing-the-client-on" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stored data, privacy and passing the client on
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#known-limitations" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1105,7 +1154,7 @@
 <h3 id="windows-smartscreen">⚠️ Windows SmartScreen<a class="headerlink" href="#windows-smartscreen" title="Permanent link">&para;</a></h3>
 <p>On first launch Windows SmartScreen may warn about an "unknown publisher" — normal for unsigned open-source downloads: the EXE is not signed with a (paid) code-signing certificate. <strong>"More info" → "Run anyway"</strong> starts the app. To be safe, download only from the official <a href="https://github.com/SMLunchen/mh_windowsclient/releases">GitHub releases</a> and compare the SHA-256 checksum published there (PowerShell: <code>Get-FileHash MeshhessenClient.exe</code>).</p>
 <h3 id="what-the-app-writes-to-disk">What the app writes to disk<a class="headerlink" href="#what-the-app-writes-to-disk" title="Permanent link">&para;</a></h3>
-<p>Everything stays in the EXE directory (portable, USB-stick friendly): <code>meshhessen-client.ini</code> (settings), <code>telemetry.db</code> (telemetry), <code>maptiles/</code> and <code>vectortiles/</code> (map cache), <code>logs/</code> (message logs), <code>traceroutes/</code> (saved traceroutes).</p>
+<p>Everything stays in the EXE directory (portable, USB-stick friendly): <code>meshhessen-client.ini</code> (settings), <code>telemetry.db</code> (telemetry), <code>maptiles/</code> and <code>vectortiles/</code> (map cache), <code>logs/</code> (message logs), <code>traceroutes/</code> (saved traceroutes). What of it is confidential is listed under <a href="#stored-data-privacy-and-passing-the-client-on">Stored data, privacy and passing the client on</a>.</p>
 <h2 id="connection-types">Connection types<a class="headerlink" href="#connection-types" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1234,6 +1283,82 @@
 </ul>
 <p>The debug switches on the "Debug" page of the settings:
 <img alt="Meshhessen Client – debug switches in the settings, among them writing keys and passwords to the log" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/settings-debug.png" /></p>
+<h2 id="stored-data-privacy-and-passing-the-client-on">Stored data, privacy and passing the client on<a class="headerlink" href="#stored-data-privacy-and-passing-the-client-on" title="Permanent link">&para;</a></h2>
+<p>The client keeps everything in the EXE directory and <strong>encrypts none of it</strong>. Whoever gets hold of the folder or the USB stick can read all of it. So sort things out before you pass a copy on, lend the stick or upload a log:</p>
+<table>
+<thead>
+<tr>
+<th>File or folder</th>
+<th>Content</th>
+<th>Sensitivity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>firmware\backups\</code></td>
+<td>Configuration backups as JSON: channel keys, private key of the node, Wi-Fi password, MQTT credentials</td>
+<td>Very high. Whoever has this file can clone the node and read all channels</td>
+</tr>
+<tr>
+<td><code>messages\</code></td>
+<td>Message history as a database, decrypted direct messages included</td>
+<td>High</td>
+</tr>
+<tr>
+<td><code>logs\</code></td>
+<td>Message logs as text, per channel and per conversation partner</td>
+<td>High</td>
+</tr>
+<tr>
+<td><code>meshhessen-client.log</code> and older log files</td>
+<td>Application log. From 1.7.4.1 on without keys and passwords as long as the debug switch for them is off; logs from older versions may contain them</td>
+<td>High, depending on content</td>
+</tr>
+<tr>
+<td><code>telemetry.db</code></td>
+<td>Telemetry, positions and position history of the nodes, traceroutes, radio links, the "Who's pinging us?" journal; with the online source of the Mesh Observatory switched on also nodes and links from the Hesse map</td>
+<td>Location and infrastructure data, high depending on the use</td>
+</tr>
+<tr>
+<td><code>locationlogs\</code></td>
+<td>Position log per node as CSV, when switched on</td>
+<td>Location data</td>
+</tr>
+<tr>
+<td><code>traceroutes\</code></td>
+<td>Saved traceroutes with the nodes involved</td>
+<td>Infrastructure data</td>
+</tr>
+<tr>
+<td><code>node_keys.csv</code></td>
+<td>Public keys of the nodes heard, with their names</td>
+<td>The keys are public, but the list shows whom the node knows</td>
+</tr>
+<tr>
+<td><code>meshhessen-client.ini</code></td>
+<td>Settings: your own map position, last used addresses and ports, kiosk password as a hash</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td><code>dashboards.json</code>, <code>telemetry_polling.json</code></td>
+<td>Dashboards and polling plans with node numbers</td>
+<td>Low</td>
+</tr>
+<tr>
+<td><code>meshtasticd\</code></td>
+<td>Files of the MeshStick assistant</td>
+<td>Low</td>
+</tr>
+<tr>
+<td><code>maptiles\</code>, <code>vectortiles\</code>, <code>webview2-data\</code>, <code>firmware\</code> without <code>backups</code></td>
+<td>Map, browser and firmware cache</td>
+<td>Low; shows which areas were looked at</td>
+</tr>
+</tbody>
+</table>
+<p>The client holds the keys of the connected node in memory only. They reach the disk solely through a configuration backup, or through the application log when the debug switch "Write keys and passwords to the log" is on.</p>
+<p><strong>A clean copy to pass on</strong> consists of the EXE alone. On first start the client creates everything else anew. If maps are to go along, add <code>maptiles</code> and <code>vectortiles</code>.</p>
+<p><strong>On a USB stick in the field:</strong> treat the stick like a radio with the key loaded. If it is lost, the message history is in someone else's hands. If a configuration backup is on it, everything in it counts as known: the channel keys, the private key of the node and the credentials for Wi-Fi and MQTT. Then change the channel keys, generate a new key pair on the node and change the passwords for Wi-Fi and MQTT. If the node was entered as an admin of other nodes, remove its old public key from their admin keys. With firmware 2.8 the node also gets a new number with the new key, and the people you talk to need its new public key. An encrypted stick, for example with BitLocker To Go, takes the edge off a loss.</p>
 <h2 id="known-limitations">Known limitations<a class="headerlink" href="#known-limitations" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Tested with firmware 2.x</li>

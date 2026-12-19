@@ -579,6 +579,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../mesh-observatory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mesh Observatory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../metrics/" class="md-nav__link">
         
   
@@ -1015,7 +1042,7 @@
   * Layer selection in the settings and via the 🗂️ button directly on the map; while a layer is off, not a single byte is loaded for it
   * <strong>Automatic offline cache:</strong> areas viewed online keep working without internet; plus a <strong>vector offline package downloader</strong> (federal state / custom bounding box, topo extras and extra layers as opt-in)
   * Full feature set: node pins, traceroutes, neighbor lines, position tracks and the right-click menu also work on the vector map
-  * <strong>⛰ 3D terrain</strong> – a real elevation model (SRTM; DEM coverage up to ~52° N) with hillshading, toggled via the 🗂️ layer popup; Ctrl+drag tilts the map, a north arrow appears while rotated/tilted (click to re-north); areas viewed once keep working offline
+  * <strong>⛰ 3D terrain</strong> – a real elevation model with hillshading (SRTM data from the Meshhessen elevation server; it serves tiles up to about 52° N, the SRTM data set itself reaches to about 60° N), toggled via the 🗂️ layer popup; Ctrl+drag tilts the map, a north arrow appears while rotated/tilted (click to re-north); areas viewed once keep working offline
   * Requires the Microsoft WebView2 runtime (pre-installed on Windows 11); without it the client falls back to raster automatically</p>
 <p>The vector map (MapLibre GL) – razor-sharp at every zoom level, with node pins:
 <img alt="Meshhessen Client – vector map (MapLibre GL) with Meshtastic node positions on Windows" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/vector_in_action.png" /></p>
@@ -1095,7 +1122,7 @@
 <li><strong>Direct neighbor lines</strong> – toggle in the legend box: lines to every node received <strong>directly over RF (0 hops, no MQTT)</strong>; gradient by <strong>SNR</strong> or <strong>age</strong>; a <strong>"Permanent"</strong> option shows every neighbor ever heard directly</li>
 <li><strong>All RF links (neighbor info, traceroute)</strong> – additionally the radio links between other stations as known from neighbor-info replies/broadcasts and traceroute legs (last 24 h, 30 days with "permanent"; one line per pair, colour = SNR). "Request information → Neighbor info" fetches a node's table on demand</li>
 <li><strong>Waypoints</strong> – show received waypoints; create and send via right-click on the map</li>
-<li><strong>Environment &amp; radio overlay</strong> (🌡️ button) – value boxes at the nodes and a weather-service-style interpolated heatmap; besides all environment metrics also <strong>SNR, RSSI and noise floor</strong> as surface overlays</li>
+<li><strong>Environment &amp; radio overlay</strong> (🌡️ button) – value boxes at the nodes and a weather-service-style interpolated heatmap; besides all environment metrics also <strong>SNR, RSSI and noise floor</strong> as surface overlays. The radio surfaces are an <strong>interpolated view of observed readings, not a coverage map</strong>: SNR and RSSI belong to one particular link. What is plotted at each node's place is how well it was received here, smoothed in between. A router with a good antenna that arrives with +5 dB from 50 km says nothing about how a handheld at the same spot would arrive</li>
 </ul>
 <h3 id="environment-radio-overlay-in-pictures">Environment &amp; radio overlay in pictures<a class="headerlink" href="#environment-radio-overlay-in-pictures" title="Permanent link">&para;</a></h3>
 <p>Temperature – isotherms, zone labels and legend:
@@ -1108,6 +1135,9 @@
 <img alt="Meshhessen Client – mouse-over value boxes of the environment overlay at the Meshtastic nodes" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/mouse-over-telemetry-environment-map.png" /></p>
 <h2 id="fire-service-rescue-layer-vector-map">🚒 Fire service / rescue layer (vector map)<a class="headerlink" href="#fire-service-rescue-layer-vector-map" title="Permanent link">&para;</a></h2>
 <p>An optional special-purpose layer for fire services, rescue services and civil protection – meant as support during operations and exercises ("where is the nearest hydrant / rescue point?"). Data comes <strong>live from OpenStreetMap</strong> (daily updates on the Meshhessen server) – coverage depends on the local mapping state. Colors follow fire-plan conventions: <strong>red</strong> = extinguishing/alerting, <strong>blue</strong> = water supply, <strong>green</strong> = rescue, <strong>orange</strong> = civil protection. Clicking an object opens a detail popup with all attributes maintained in OSM (type, couplings, flow, pressure, water source, operator, location description, survey date). Icons deliberately overlap ("during an operation you want to see every point"). Works offline for cached areas; while the layer is off, not a single byte is transferred.</p>
+<blockquote>
+<p>⚠️ <strong>Not official data.</strong> The objects come from OpenStreetMap; they are recorded by volunteers and not verified by an authority. The daily sync on the server takes over changes from OpenStreetMap, it checks nothing on site: a hydrant on the map may have been moved, shut down or be out of service, and a missing entry does not mean there is none. Without a network the client shows the state it loaded last; an offline package can be considerably older than the data on the server. The survey date of an object is shown in the detail popup as far as it is maintained in OpenStreetMap. During an operation the documents of your own organisation apply.</p>
+</blockquote>
 <p>Comparison: classic raster map – without the optional special-purpose layers:
 <img alt="Meshhessen Client – classic raster map without the fire service layer (comparison)" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/raster_wo_hydrant.png" /></p>
 <p>The same area as a vector map with the 🚒 fire service / rescue layer enabled (click shows details):

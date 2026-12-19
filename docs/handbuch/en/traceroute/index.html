@@ -449,6 +449,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../mesh-observatory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mesh Observatory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../metrics/" class="md-nav__link">
         
   
@@ -837,12 +864,22 @@
 <ul>
 <li><strong>Start traceroute</strong> – directly from the node context menu (node list, map, message list)</li>
 <li><strong>"RF only" mode</strong> – sends the request with the OK-to-MQTT bit cleared (pre-encrypted packet): MQTT gateways won't uplink it, the route runs over RF exclusively. Note: the <em>reply</em> may still come back via MQTT — that's up to the target node.</li>
-<li><strong>Honest MQTT badges:</strong> hops only get the MQTT badge when no radio measurement exists for that segment; the header badge "via MQTT" only means "the reply arrived via MQTT"</li>
+<li><strong>Labelling per segment:</strong> a missing radio reading is not proof of an MQTT bridge. The client therefore tells four cases apart:<ul>
+<li><strong>Radio</strong> – there is an SNR, the segment was measured by radio</li>
+<li><strong>MQTT</strong> (confirmed) – the firmware of your own node reports that the reply arrived at it over MQTT (the transport of the packet, from firmware 2.7.5 on). That can only be said for the last segment of the way back. The mark "passed MQTT" alone is not enough: it stays set when the reply passed MQTT earlier on its way and reached your node by radio</li>
+<li><strong>MQTT?</strong> (suspected) – the result holds an SNR of 0. That is how a station enters itself when it received the packet without a radio, usually over MQTT. A true reading of exactly 0 dB looks the same</li>
+<li><strong>SNR ?</strong> (unknown) – for stations that did not enter themselves the firmware enters "no reading". Whether it was radio or MQTT cannot be told from that</li>
+<li>The header badge "via MQTT" means: the reply passed MQTT somewhere along its way. The tooltip says whether it reached your own node by radio or over MQTT</li>
+</ul>
+</li>
 <li><strong>Dedicated window</strong> per target node with:</li>
-<li>Hop table in two sections like the Android app: <strong>"→ Towards destination (request)"</strong> (me → relays → target) and <strong>"← Back to us (reply)"</strong> (target → relays → me); per row node name, distance, SNR (in dB), MQTT indicator. A row's SNR is the value with which <em>that</em> node heard the previous hop – so the last row of the outbound leg is the target, the last row of the return leg is our own radio (the same value the node list shows afterwards)</li>
+<li>Hop table in two sections like the Android app: <strong>"→ Towards destination (request)"</strong> (me → relays → target) and <strong>"← Back to us (reply)"</strong> (target → relays → me); per row node name, distance, SNR (in dB) and the label of the segment. A row's SNR is the value with which <em>that</em> node heard the previous hop – so the last row of the outbound leg is the target, the last row of the return leg is our own radio. That last value is the SNR of the last relay, not of the target: only on a direct path without relays is it also the SNR the node list shows for the target. If the reply came over relays, the node list shows the hop count for the target and no SNR</li>
+<li><strong>Reserve line</strong> above the table: median of the reserve above the decoding limit of the modem preset, the weakest segment with its station, the number of marginal segments below 5 dB and the number of segments without a reading. A path is as good as its weakest segment; a good median says nothing about that</li>
+<li><strong>Weakest segment marked:</strong> its SNR is shown in bold with a ▼ in front. Every SNR is coloured by its reserve, and the tooltip names the reserve in dB. Where readings are missing, the truly weakest segment may be among the unknown ones; that is why the reserve line names their number</li>
 <li>Live status (waiting / received)</li>
 <li><strong>⛰ Elevation profile per hop</strong> – right-click a hop row to see the segment's terrain profile (SRTM, line of sight, Fresnel zone)</li>
-<li><strong>Map plotting</strong> – solid line where positions are known, dashed where missing; direction arrows; MQTT bridges as lightning zigzag; click a segment → SNR popup</li>
+<li><strong>Success rate:</strong> the client remembers every request it sends and whether an answer arrived within three minutes. The tooltip of the Path LED names how many were answered; with fewer than half the LED is at least yellow (see <a href="../metrics/#weakest-link-and-success-rate">Metrics</a>). No answer does not mean the request did not reach its target</li>
+<li><strong>Map plotting</strong> – solid line where positions are known, dashed where missing; direction arrows; suspected MQTT segments as lightning zigzag, segments without a reading as a grey line; click a segment → SNR popup</li>
 <li><strong>Multiple traceroutes at once</strong> on the map – each gets a unique color</li>
 <li><strong>Save &amp; Load</strong> – traceroutes are automatically saved to <code>traceroutes/</code> as JSON; compare routes over time, load multiple files, load historical traceroutes from the database</li>
 <li><strong>Time range filter</strong> – filter traceroutes by period (3d / 7d / 14d / 30d / 90d / All)</li>
@@ -850,8 +887,8 @@
 <li><strong>Map legend</strong> – shows all active traces with color and individual ✕ remove button</li>
 </ul>
 <h2 id="screenshots">Screenshots<a class="headerlink" href="#screenshots" title="Permanent link">&para;</a></h2>
-<p>Traceroute window with hop table, "RF only" checkbox and honest MQTT badges (only the bridged segment carries the badge):
-<img alt="Meshhessen Client – traceroute with hop table, RF-only mode and honest per-segment MQTT labeling" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/traceroute-true-mqtt-labeling.png" /></p>
+<p>Traceroute window with hop table, the reserve line and the weakest segment marked (▼). Plus the label per segment: "MQTT?" for a suspected MQTT segment, "SNR ?" for one without a reading and "MQTT" for the confirmed last segment of the way back. The stations in the picture are invented:
+<img alt="Meshhessen Client – traceroute with hop table for the way out and back, the reserve line, the weakest segment marked and the labels MQTT?, SNR ? and MQTT per segment" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/traceroute-true-mqtt-labeling.png" /></p>
 <p>A direct radio path in the dark theme, way there and way back with SNR:
 <img alt="Meshhessen Client – traceroute window with the way there and back between two directly connected nodes and SNR per direction" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/traceroute-window.png" /></p>
 <p>Traceroute path on the map:

@@ -449,6 +449,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../mesh-observatory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mesh Observatory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../messwerte/" class="md-nav__link">
         
   
@@ -864,14 +891,24 @@
 <ul>
 <li><strong>Traceroute starten</strong> – direkt aus dem Node-Kontextmenü (Nodes-Liste, Karte, Nachrichtenliste)</li>
 <li><strong>„Nur HF"-Modus</strong> – sendet die Anfrage mit gelöschtem OK-to-MQTT-Bit (vorverschlüsseltes Paket): MQTT-Gateways leiten sie nicht weiter, die Route läuft ausschließlich über Funk. Hinweis: Die <em>Antwort</em> kann trotzdem über MQTT zurückkommen — das bestimmt der Ziel-Node.</li>
-<li><strong>Ehrliche MQTT-Badges:</strong> Hops bekommen das MQTT-Badge nur, wenn für die Teilstrecke keine Funk-Messung vorliegt; das Kopf-Badge „via MQTT" bedeutet nur „die Antwort kam über MQTT an"</li>
+<li><strong>Kennzeichnung je Teilstrecke:</strong> Ein fehlender Funk-Messwert ist kein Beweis für eine MQTT-Brücke. Der Client unterscheidet deshalb vier Fälle:<ul>
+<li><strong>Funk</strong> – ein SNR liegt vor, die Teilstrecke wurde per Funk gemessen</li>
+<li><strong>MQTT</strong> (belegt) – die Firmware des eigenen Nodes meldet, dass die Antwort bei ihm über MQTT ankam (Transportweg des Pakets, ab Firmware 2.7.5). Das lässt sich nur für die letzte Teilstrecke des Rückwegs sagen. Das Kennzeichen „über MQTT gelaufen“ allein reicht dafür nicht: Es bleibt gesetzt, wenn die Antwort früher auf ihrem Weg über MQTT lief und beim eigenen Node per Funk ankam</li>
+<li><strong>MQTT?</strong> (vermutet) – im Ergebnis steht der SNR 0. So trägt sich eine Station ein, die das Paket ohne Funk erhalten hat, meist über MQTT. Ein echter Messwert von genau 0 dB sieht gleich aus</li>
+<li><strong>SNR ?</strong> (unbekannt) – die Firmware trägt für Stationen, die sich nicht selbst eingetragen haben, „kein Messwert“ ein. Ob Funk oder MQTT, lässt sich daraus nicht sagen</li>
+<li>Das Kopf-Badge „via MQTT" bedeutet: Die Antwort ist irgendwo auf ihrem Weg über MQTT gelaufen. Der Tooltip sagt, ob sie beim eigenen Node per Funk oder über MQTT ankam</li>
+</ul>
+</li>
 <li><strong>Eigenes Fenster</strong> pro Ziel-Node mit:</li>
-<li>Hop-Tabelle in zwei Abschnitten wie in der Android-App: <strong>„→ Hinweg (Anfrage)“</strong> (Ich → Relays → Ziel) und <strong>„← Rückweg (Antwort)“</strong> (Ziel → Relays → Ich); je Zeile Node-Name, Entfernung, SNR (in dB), MQTT-Indikator. Der SNR einer Zeile ist der Wert, mit dem <em>dieser</em> Node den vorherigen Hop gehört hat – die letzte Zeile des Hinwegs ist also das Ziel, die letzte Zeile des Rückwegs unser eigenes Funkgerät (derselbe Wert, der danach in der Node-Liste steht)</li>
+<li>Hop-Tabelle in zwei Abschnitten wie in der Android-App: <strong>„→ Hinweg (Anfrage)“</strong> (Ich → Relays → Ziel) und <strong>„← Rückweg (Antwort)“</strong> (Ziel → Relays → Ich); je Zeile Node-Name, Entfernung, SNR (in dB) und die Kennzeichnung der Teilstrecke. Der SNR einer Zeile ist der Wert, mit dem <em>dieser</em> Node den vorherigen Hop gehört hat – die letzte Zeile des Hinwegs ist also das Ziel, die letzte Zeile des Rückwegs unser eigenes Funkgerät. Dieser letzte Wert ist der SNR des letzten Weiterleiters, nicht der des Ziels: Nur bei einem direkten Weg ohne Relais ist es zugleich der SNR, den die Node-Liste für das Ziel zeigt. Kam die Antwort über Relais, zeigt die Node-Liste für das Ziel die Hop-Zahl und keinen SNR</li>
+<li><strong>Reserve-Zeile</strong> über der Tabelle: Median der Reserve über der Dekodiergrenze des Modem-Presets, die schwächste Teilstrecke mit ihrer Station, die Zahl der grenzwertigen Teilstrecken unter 5 dB und die Zahl der Teilstrecken ohne Messwert. Ein Weg ist so gut wie seine schwächste Teilstrecke, ein guter Median sagt darüber nichts</li>
+<li><strong>Schwächste Teilstrecke markiert:</strong> Ihr SNR steht fett mit einem ▼ davor. Jeder SNR ist nach seiner Reserve eingefärbt, der Tooltip nennt die Reserve in dB. Fehlen Messwerte, kann die wirklich schwächste Teilstrecke unter den unbekannten liegen; die Reserve-Zeile nennt deshalb deren Zahl</li>
 <li>Live-Status (Warten / Empfangen)</li>
 <li><strong>⛰ Höhenprofil pro Hop</strong> – Rechtsklick auf eine Hop-Zeile zeigt das Geländeprofil der Teilstrecke (SRTM, Sichtlinie, Fresnel-Zone)</li>
+<li><strong>Erfolgsquote:</strong> Der Client merkt sich jede Anfrage, die er stellt, und ob binnen drei Minuten eine Antwort kam. Der Tooltip der PS-LED nennt, wie viele beantwortet wurden; bei weniger als der Hälfte wird die LED mindestens gelb (siehe <a href="../messwerte/#schwachste-strecke-und-erfolgsquote">Messwerte</a>). Keine Antwort heißt nicht, dass die Anfrage das Ziel nicht erreicht hat</li>
 <li><strong>Karte:</strong> Route mit Linien plotten</li>
 <li>Durchgezogene Linie wo Positionen bekannt, gestrichelte wo Positionen fehlen</li>
-<li>Richtungspfeile auf Segmenten; MQTT-Brücken als Blitz-Zickzack</li>
+<li>Richtungspfeile auf Segmenten; vermutete MQTT-Teilstrecken als Blitz-Zickzack, Teilstrecken ohne Messwert als graue Linie</li>
 <li>Klick auf Segment → SNR-Popup für diesen Hop</li>
 <li>Fallback auf eingestellte Kartenposition wenn eigene GPS fehlt</li>
 <li><strong>Mehrere Traceroutes gleichzeitig</strong> auf der Karte – jede bekommt eine eindeutige Farbe</li>
@@ -883,8 +920,8 @@
 <li><strong>Karten-Legende</strong> – zeigt alle aktiven Traces mit Farbe und ✕-Button zum Entfernen</li>
 </ul>
 <h2 id="screenshots">Screenshots<a class="headerlink" href="#screenshots" title="Permanent link">&para;</a></h2>
-<p>Traceroute-Fenster mit Hop-Tabelle, „Nur HF"-Haken und ehrlichen MQTT-Badges (nur die gebrückte Teilstrecke trägt das Badge):
-<img alt="Meshhessen Client – Traceroute mit Hop-Tabelle, Nur-HF-Modus und ehrlicher MQTT-Kennzeichnung pro Teilstrecke" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/traceroute-true-mqtt-labeling.png" /></p>
+<p>Traceroute-Fenster mit Hop-Tabelle, der Reserve-Zeile und der markierten schwächsten Teilstrecke (▼). Dazu die Kennzeichnung je Teilstrecke: „MQTT?“ für eine vermutete MQTT-Teilstrecke, „SNR ?“ für eine ohne Messwert und „MQTT“ für die belegte letzte Teilstrecke des Rückwegs. Die Stationen im Bild sind erfunden:
+<img alt="Meshhessen Client – Traceroute mit Hop-Tabelle für Hin- und Rückweg, Reserve-Zeile, markierter schwächster Teilstrecke und den Kennzeichnungen MQTT?, SNR ? und MQTT je Teilstrecke" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/traceroute-true-mqtt-labeling.png" /></p>
 <p>Ein direkter Funkweg im dunklen Design, Hin- und Rückweg mit SNR:
 <img alt="Meshhessen Client – Traceroute-Fenster mit Hin- und Rückweg zwischen zwei direkt verbundenen Nodes und SNR je Richtung" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/traceroute-window.png" /></p>
 <p>Traceroute-Pfad auf der Karte:

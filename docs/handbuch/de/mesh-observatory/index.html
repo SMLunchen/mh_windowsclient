@@ -1,0 +1,2074 @@
+
+
+<!doctype html>
+<html lang="de" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Handbuch des Meshhessen Clients – dem kostenlosen Windows-Client für Meshtastic-Geräte.">
+      
+      
+      
+        <link rel="canonical" href="https://meshhessenclient.de/handbuch/de/mesh-observatory/">
+      
+      
+        <link rel="prev" href="../telemetrie/">
+      
+      
+        <link rel="next" href="../messwerte/">
+      
+      
+        
+          <link rel="alternate" href="https://meshhessenclient.de/handbuch/" hreflang="de">
+        
+          <link rel="alternate" href="https://meshhessenclient.de/handbuch/en/" hreflang="en">
+        
+      
+      
+      <link rel="icon" href="https://meshhessenclient.de/favicon.ico">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Mesh Observatory - Meshhessen Client – Handbuch</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  
+  
+  <style>
+    :root { --md-accent-fg-color: #20c997; }
+    [data-md-color-scheme="default"] { --md-typeset-a-color: #198754; }
+    [data-md-color-scheme="slate"]   { --md-typeset-a-color: #20c997; }
+    [data-md-color-primary="black"]  { --md-primary-fg-color: #161b22; }
+  </style>
+  <style>
+    .mh-flags { display: flex; align-items: center; gap: .45rem; padding: 0 .3rem; }
+    .mh-flag { display: inline-flex; line-height: 0; opacity: .5; transition: opacity .15s; }
+    .mh-flag svg { display: block; border-radius: 2px; box-shadow: 0 0 0 1px rgba(255,255,255,.35); }
+    .mh-flag:hover, .mh-flag:focus-visible { opacity: 1; }
+    .mh-flag--active { opacity: 1; }
+    .mh-flag--active svg { box-shadow: 0 0 0 1px rgba(255,255,255,.35), 0 2px 0 0 var(--md-accent-fg-color); }
+  </style>
+  
+  
+    
+    
+      <link rel="alternate" hreflang="de" href="https://meshhessenclient.de/handbuch/de/mesh-observatory/" />
+      <link rel="alternate" hreflang="en" href="https://meshhessenclient.de/handbuch/en/mesh-observatory/" />
+      <link rel="alternate" hreflang="x-default" href="https://meshhessenclient.de/handbuch/de/mesh-observatory/" />
+    
+  
+
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="black" data-md-color-accent="light-blue">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#mesh-observatory" class="md-skip">
+          Zum Inhalt
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Kopfzeile">
+    <a href="../.." title="Meshhessen Client – Handbuch" class="md-header__button md-logo" aria-label="Meshhessen Client – Handbuch" data-md-component="logo">
+      
+  <img src="https://meshhessenclient.de/favicon.ico" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Meshhessen Client – Handbuch
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Mesh Observatory
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="black" data-md-color-accent="light-blue"  aria-label="Helles Design"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Helles Design" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="black" data-md-color-accent="light-blue"  aria-label="Dunkles Design"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Dunkles Design" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      
+
+
+<div class="md-header__option">
+  <nav class="mh-flags" aria-label="Sprache wechseln">
+    
+      
+      
+      
+        <span class="mh-flag mh-flag--active" title="Deutsch">
+      
+      
+        <svg viewBox="0 0 5 3" width="21" height="13" role="img" aria-label="Deutsch"><rect width="5" height="1" y="0" fill="#000"/><rect width="5" height="1" y="1" fill="#D00"/><rect width="5" height="1" y="2" fill="#FFCE00"/></svg>
+      
+      </span>
+    
+      
+      
+      
+        <a class="mh-flag" href="https://meshhessenclient.de/handbuch/en/mesh-observatory/" hreflang="en" title="English">
+      
+      
+        <svg viewBox="0 0 60 30" width="26" height="13" role="img" aria-label="English"><clipPath id="mhuk"><path d="M0,0 v30 h60 v-30 z"/></clipPath><path d="M0,0 v30 h60 v-30 z" fill="#012169"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 L60,30 M60,0 L0,30" clip-path="url(#mhuk)" stroke="#C8102E" stroke-width="4"/><path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/><path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6"/></svg>
+      
+      </a>
+    
+  </nav>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Suche" placeholder="Suche" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Suche">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Zurücksetzen" aria-label="Zurücksetzen" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Suche wird initialisiert
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/SMLunchen/mh_windowsclient" title="Zum Repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    SMLunchen/mh_windowsclient
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Meshhessen Client – Handbuch" class="md-nav__button md-logo" aria-label="Meshhessen Client – Handbuch" data-md-component="logo">
+      
+  <img src="https://meshhessenclient.de/favicon.ico" alt="logo">
+
+    </a>
+    Meshhessen Client – Handbuch
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/SMLunchen/mh_windowsclient" title="Zum Repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    SMLunchen/mh_windowsclient
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handbuch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../schnellstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Schnellstart & Verbindung
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../karte/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Karte & Offline-Nutzung
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../nachrichten/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nachrichten & Kommunikation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../telemetrie/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Telemetrie & Funkanalyse
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mesh Observatory
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mesh Observatory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Inhaltsverzeichnis">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Inhaltsverzeichnis
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#offnen-und-aufbau" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Öffnen und Aufbau
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#woher-die-daten-kommen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Woher die Daten kommen
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#handlungsbedarf" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Handlungsbedarf
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#einen-node-ansehen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Einen Node ansehen
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ebene-topologie" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ebene Topologie
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ebene-kritische-infrastruktur" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ebene Kritische Infrastruktur
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Ebene Kritische Infrastruktur">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#kritisch-belegt-offen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Kritisch, belegt, offen
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tragende-nodes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tragende Nodes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ausfall-simulieren" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ausfall simulieren
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ebene-funkversorgung" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ebene Funkversorgung
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Ebene Funkversorgung">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#drei-klassen-statt-eines-pegels" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Drei Klassen statt eines Pegels
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ausrichtung-an-messungen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ausrichtung an Messungen
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#richtantennen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Richtantennen
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ebene-planung" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ebene Planung
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Ebene Planung">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#einen-node-planen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Einen Node planen
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#zwei-nodes-verbinden" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zwei Nodes verbinden
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#marge-und-leistungsbilanz" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Marge und Leistungsbilanz
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#gelande-und-wald" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Gelände und Wald
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#nodes-ohne-position" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Nodes ohne Position
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#antennendaten" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Antennendaten
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#daten-der-hessen-karte-auf-wunsch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Daten der Hessen-Karte, auf Wunsch
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#grenzen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Grenzen
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#haufige-fragen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Häufige Fragen
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../messwerte/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Messwerte verstehen
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../traceroute/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Traceroute
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../node-verwaltung/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Node-Verwaltung & Fernkonfiguration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../firmware-update/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Firmware-Update
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../meshstick/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MeshStick-Assistent
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../virtual-node/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Virtual Node
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../t-deck/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    T-Deck Karten-Assistent
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../kiosk/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kiosk-Modus
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../technik/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Technik & Protokoll
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architektur (Entwickler)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../glossar/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Glossar
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Inhaltsverzeichnis">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Inhaltsverzeichnis
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#offnen-und-aufbau" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Öffnen und Aufbau
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#woher-die-daten-kommen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Woher die Daten kommen
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#handlungsbedarf" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Handlungsbedarf
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#einen-node-ansehen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Einen Node ansehen
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ebene-topologie" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ebene Topologie
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ebene-kritische-infrastruktur" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ebene Kritische Infrastruktur
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Ebene Kritische Infrastruktur">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#kritisch-belegt-offen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Kritisch, belegt, offen
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tragende-nodes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tragende Nodes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ausfall-simulieren" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ausfall simulieren
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ebene-funkversorgung" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ebene Funkversorgung
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Ebene Funkversorgung">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#drei-klassen-statt-eines-pegels" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Drei Klassen statt eines Pegels
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ausrichtung-an-messungen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ausrichtung an Messungen
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#richtantennen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Richtantennen
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ebene-planung" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ebene Planung
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Ebene Planung">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#einen-node-planen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Einen Node planen
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#zwei-nodes-verbinden" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zwei Nodes verbinden
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#marge-und-leistungsbilanz" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Marge und Leistungsbilanz
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#gelande-und-wald" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Gelände und Wald
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#nodes-ohne-position" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Nodes ohne Position
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#antennendaten" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Antennendaten
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#daten-der-hessen-karte-auf-wunsch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Daten der Hessen-Karte, auf Wunsch
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#grenzen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Grenzen
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#haufige-fragen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Häufige Fragen
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/SMLunchen/mh_windowsclient/edit/master/docs/de/mesh-observatory.md" title="Seite editieren" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="mesh-observatory">🔭 Mesh Observatory<a class="headerlink" href="#mesh-observatory" title="Permanent link">&para;</a></h1>
+<p><a href="../../">← Handbuch-Übersicht</a> · <a href="https://meshhessenclient.de/handbuch/en/mesh-observatory/">🇬🇧 English version</a></p>
+<p>Das Mesh Observatory ist ein eigenes Fenster für den Zustand des Meshes, so weit es beobachtet wurde. <a href="../telemetrie/">Mesh Health</a> beschreibt deine eigene Station. Das Observatory zeigt dazu die Struktur und beantwortet drei Fragen:</p>
+<ul>
+<li><strong>Wie hängt das Mesh zusammen?</strong> Wer hört wen, über welche Strecken, mit wie viel Reserve</li>
+<li><strong>Wo sind die Schwachpunkte?</strong> Welche Nodes tragen andere, was passiert bei einem Ausfall, wo fehlt Beobachtung</li>
+<li><strong>Wo hilft ein neuer Node?</strong> Was ein geplanter Standort erreichen würde und welche Standorte zwei Nodes verbinden</li>
+</ul>
+<p>Der Client sendet für das Observatory nichts von selbst. Ein Traceroute und eine Positionsanfrage gehen nur auf deinen Klick hinaus. Alles andere ist Auswertung dessen, was schon aufgezeichnet ist.</p>
+<p><img alt="Meshhessen Client – Mesh Observatory mit Kennzahlen, Karte der Funkstrecken, Handlungsbedarf und einem gewählten Router mit seinen bekannten Strecken" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/mesh-observatory.png" /></p>
+<h2 id="offnen-und-aufbau">Öffnen und Aufbau<a class="headerlink" href="#offnen-und-aufbau" title="Permanent link">&para;</a></h2>
+<p>Ein Klick auf <strong>Mesh Health</strong> in der Kopfzeile des Hauptfensters öffnet das Observatory. Das Fenster hat sechs Bereiche:</p>
+<table>
+<thead>
+<tr>
+<th>Bereich</th>
+<th>Inhalt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Kopf</strong></td>
+<td><strong>Zeitraum</strong> der Auswertung: 24 Stunden, 7, 30 oder 90 Tage. <strong>Hop-Limit</strong> von 3 bis 7 für die Rechnungen zu tragenden Nodes und Ausfällen. <strong>Alles zeigen</strong> stellt die Karte auf das ganze Mesh, <strong>Aktualisieren</strong> wertet neu aus</td>
+</tr>
+<tr>
+<td><strong>Kennzahlen</strong></td>
+<td>Fünf Kacheln, siehe unten</td>
+</tr>
+<tr>
+<td><strong>Ebenen</strong></td>
+<td>Vier Knöpfe über der Karte: Topologie, Kritische Infrastruktur, Funkversorgung, Planung</td>
+</tr>
+<tr>
+<td><strong>Karte</strong></td>
+<td>Die Nodes und Strecken über der eingestellten Rasterkarte</td>
+</tr>
+<tr>
+<td><strong>Handlungsbedarf</strong> und <strong>Auswahl</strong></td>
+<td>Rechts: oben die Befunde, unten alles zum gewählten Node oder zur laufenden Planung</td>
+</tr>
+<tr>
+<td><strong>Fuß</strong></td>
+<td>Schalter für die Daten der Hessen-Karte, die Legende und der Stand der Auswertung</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Die Kennzahlen:</strong></p>
+<ul>
+<li><strong>Mesh Health</strong> der eigenen Station mit ihrer Datenabdeckung</li>
+<li><strong>Gehörte Nodes</strong>, getrennt nach Funk und nur MQTT, dazu die Nodes, die nur die Hessen-Karte kennt</li>
+<li><strong>Topologie-Abdeckung:</strong> der Anteil der gehörten Nodes, für die mindestens eine Funkstrecke bekannt ist. Über den Rest können die Strukturwerte nichts sagen</li>
+<li><strong>Funkstrecken</strong>, davon in beide Richtungen belegt</li>
+<li><strong>Kritische Nodes</strong>, getrennt in belegt und offen, dazu die Zahl der tragenden Nodes. Ein Klick auf die Kachel zeigt sie auf der Karte</li>
+</ul>
+<p><strong>Die Karte bedienen:</strong> Das Mausrad zoomt, Ziehen verschiebt, ein Klick wählt einen Node. <strong>Strg+Klick</strong> wählt weitere Nodes dazu oder nimmt sie wieder heraus.</p>
+<p><strong>Was die Zeichen bedeuten:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Zeichen</th>
+<th>Bedeutung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Grüner Punkt</td>
+<td>Dein Node</td>
+</tr>
+<tr>
+<td>Blauer Punkt</td>
+<td>Über Funk gehört</td>
+</tr>
+<tr>
+<td>Oranger Punkt</td>
+<td>Nur über MQTT gehört</td>
+</tr>
+<tr>
+<td>Grauer Punkt</td>
+<td>Nur aus der Hessen-Karte bekannt, nie selbst gehört</td>
+</tr>
+<tr>
+<td>Kurzer Strich am Punkt</td>
+<td>Richtantenne und ihre Hauptrichtung</td>
+</tr>
+<tr>
+<td>Roter Ring</td>
+<td>Kritischer Node, belegt</td>
+</tr>
+<tr>
+<td>Gelber gestrichelter Ring</td>
+<td>Kritischer Node, offen</td>
+</tr>
+<tr>
+<td>Violetter Ring</td>
+<td>Tragender Node</td>
+</tr>
+<tr>
+<td>Durchgezogene Linie</td>
+<td>Beobachtete Strecke, die Farbe folgt der SNR-Reserve ihrer schwächeren Richtung</td>
+</tr>
+<tr>
+<td>Gestrichelte Linie</td>
+<td>Strecke, die nur die Hessen-Karte kennt</td>
+</tr>
+<tr>
+<td>Grüne und gelbe Fläche</td>
+<td>Berechnete Funkversorgung: plausibel und möglich</td>
+</tr>
+</tbody>
+</table>
+<h2 id="woher-die-daten-kommen">Woher die Daten kommen<a class="headerlink" href="#woher-die-daten-kommen" title="Permanent link">&para;</a></h2>
+<p>Eine Strecke entsteht aus drei Quellen: eigenem Direktempfang, einer Teilstrecke eines Traceroutes oder einem NeighborInfo-Paket mit SNR. Was nie beobachtet wurde, fehlt im Bild. Das heißt nicht, dass es fehlt. Dieser Satz steht auch oben im Fenster, und alle Befunde achten darauf.</p>
+<p>Eine einzelne Station sieht nur einen Teil der Strecken. Auf Wunsch nimmt das Observatory deshalb die Daten der Hessen-Karte dazu, siehe <a href="#daten-der-hessen-karte-auf-wunsch">Daten der Hessen-Karte</a>. Ohne sie bleibt das Bild auf die eigenen Aufzeichnungen beschränkt.</p>
+<p>Gerechnet wird so, wie Meshtastic flutet: Jeder Node leitet weiter, außer in der Rolle Client Mute. Eine Strecke gilt als in beide Richtungen nutzbar, auch wenn nur eine Richtung beobachtet wurde, denn eine fehlende Gegenrichtung ist meist nur eine fehlende Meldung.</p>
+<h2 id="handlungsbedarf">Handlungsbedarf<a class="headerlink" href="#handlungsbedarf" title="Permanent link">&para;</a></h2>
+<p>Die Liste rechts oben ist nach Dringlichkeit sortiert. Sie übernimmt, was Mesh Health meldet, und ergänzt Befunde aus der Struktur. Ein Klick auf einen Eintrag zeigt die betroffenen Nodes auf der Karte.</p>
+<table>
+<thead>
+<tr>
+<th>Befund</th>
+<th>Was er sagt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Funkkontakt zu … verloren</strong></td>
+<td>Ein regelmäßiger Nachbar wird nicht mehr direkt gehört</td>
+</tr>
+<tr>
+<td><strong>… ist nur noch über andere Nodes erreichbar</strong></td>
+<td>Derselbe Nachbar hat auf einen Traceroute geantwortet: Der Node läuft, nur die direkte Strecke fehlt. Aus der Warnung wird ein Hinweis</td>
+</tr>
+<tr>
+<td><strong>Alle Nachbarn werden seltener gehört</strong></td>
+<td>Ein gemeinsamer Rückgang spricht für eine gemeinsame Ursache: die eigene Seite mit Antenne, Kabel und Standort oder eine Störquelle. Ein Hinweis, keine Diagnose</td>
+</tr>
+<tr>
+<td><strong>… ist der einzige bekannte Funknachbar deines Nodes</strong></td>
+<td>Dein Zugang zum Mesh hängt an einem Node</td>
+</tr>
+<tr>
+<td><strong>N Nodes hängen an diesem Node</strong></td>
+<td>Ein kritischer Node, belegt. Ein zweiter Funkweg oder eine sichere Stromversorgung lohnt hier</td>
+</tr>
+<tr>
+<td><strong>N Nodes nur über diesen Node beobachtet</strong></td>
+<td>Ein kritischer Node, offen. Der Eintrag bietet den Traceroute an, der die Frage klärt</td>
+</tr>
+<tr>
+<td><strong>… trägt X % der Verbindungen im Mesh</strong></td>
+<td>Ein tragender Node ab 10 %</td>
+</tr>
+<tr>
+<td><strong>Gruppen ohne bekannten Funkweg zu dir</strong></td>
+<td>Nodes, die sich untereinander hören, zu denen aber kein Weg von deinem Node beobachtet wurde</td>
+</tr>
+<tr>
+<td><strong>Nodes liegen hinter dem Hop-Limit</strong></td>
+<td>Über die bekannten Strecken wären mehr Weiterleitungen nötig, als dein Node erlaubt</td>
+</tr>
+<tr>
+<td><strong>Nodes kamen nur über MQTT an</strong></td>
+<td>Für sie ist kein Funkweg zu dir belegt</td>
+</tr>
+<tr>
+<td><strong>Nur N von M gehörten Nodes haben eine bekannte Funkstrecke</strong></td>
+<td>Die Strukturwerte sprechen nur über diesen Teil. Traceroutes zu einzelnen Nodes oder die Daten der Hessen-Karte füllen die Lücken</td>
+</tr>
+<tr>
+<td><strong>Dein eigener Node hat keine Position</strong></td>
+<td>Seine Funkstrecken fehlen auf der Karte. Der Eintrag bietet <strong>Standort setzen</strong> an</td>
+</tr>
+</tbody>
+</table>
+<p>Schlägt ein Eintrag einen Traceroute vor und du löst ihn aus, steht dort statt des Knopfs sofort der Stand: läuft, beantwortet oder ohne Antwort. Das gilt 24 Stunden lang.</p>
+<h2 id="einen-node-ansehen">Einen Node ansehen<a class="headerlink" href="#einen-node-ansehen" title="Permanent link">&para;</a></h2>
+<p>Ein Klick auf einen Node füllt das Feld <strong>Auswahl</strong>:</p>
+<ul>
+<li>Name, Kennung, Rolle und wie der Node gehört wurde</li>
+<li>Genauigkeit der Position. Koordinaten stehen dort nicht</li>
+<li>Was der Node trägt, falls er zu den tragenden Nodes zählt</li>
+<li>Die eingetragene Antenne: Art, Gewinn, Höhe, bei Richtantennen Öffnungswinkel und Richtung</li>
+<li>Die Zahl der Weiterleitungen bis zu deinem Node</li>
+<li><strong>Bekannte Strecken:</strong> jede Strecke mit Richtung, SNR, Quelle und Alter</li>
+</ul>
+<p>Darunter stehen die Knöpfe:</p>
+<table>
+<thead>
+<tr>
+<th>Knopf</th>
+<th>Wirkung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Node-Info</strong></td>
+<td>Öffnet das Node-Info-Fenster</td>
+</tr>
+<tr>
+<td><strong>Traceroute</strong></td>
+<td>Öffnet den Traceroute zu diesem Node</td>
+</tr>
+<tr>
+<td><strong>Ausfall simulieren</strong></td>
+<td>Nimmt den Node aus dem Netz, siehe <a href="#ausfall-simulieren">Ausfall simulieren</a></td>
+</tr>
+<tr>
+<td><strong>Standort setzen</strong></td>
+<td>Setzt den Standort von Hand, siehe <a href="#nodes-ohne-position">Nodes ohne Position</a></td>
+</tr>
+<tr>
+<td><strong>Antenne eintragen …</strong></td>
+<td>Trägt Höhe und Gewinn ein, siehe <a href="#antennendaten">Antennendaten</a></td>
+</tr>
+<tr>
+<td><strong>Position anfragen</strong></td>
+<td>Nur bei Nodes ohne Position: schickt eine einzelne Anfrage über Funk</td>
+</tr>
+</tbody>
+</table>
+<p>Sind mehrere Nodes gewählt, listet das Feld sie auf und bietet <strong>Gemeinsamen Ausfall simulieren</strong> und <strong>Auswahl aufheben</strong> an, bei genau zwei Nodes auch <strong>Verbindung planen</strong>.</p>
+<h2 id="ebene-topologie">Ebene Topologie<a class="headerlink" href="#ebene-topologie" title="Permanent link">&para;</a></h2>
+<p>Die Grundansicht: alle beobachteten Funkstrecken mit SNR-Reserve, Richtung und Alter. Hier siehst du, wo das Mesh dicht ist und wo es an einzelnen Strecken hängt. Ist ein Node gewählt, treten seine Strecken hervor, der Rest wird blass.</p>
+<h2 id="ebene-kritische-infrastruktur">Ebene Kritische Infrastruktur<a class="headerlink" href="#ebene-kritische-infrastruktur" title="Permanent link">&para;</a></h2>
+<p>Die Ebene zeigt, an welchen Nodes das Mesh hängt. Du erreichst sie über den Knopf oder mit einem Klick auf die Kachel <strong>Kritische Nodes</strong>.</p>
+<p><img alt="Meshhessen Client – Ebene Kritische Infrastruktur: kritische Nodes mit ihren abhängigen Flächen, violette Ringe an tragenden Nodes und rechts die Liste der kritischen Nodes" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/observatory-critical.png" /></p>
+<ul>
+<li>Zu jedem kritischen Node steht die Fläche, die an ihm hängt, und daneben die Zahl der abhängigen Nodes. Rot und durchgezogen heißt belegt, gelb und gestrichelt heißt offen</li>
+<li>Jeder Node gehört nur zu einer Fläche: Liegt ein kritischer Node hinter einem anderen, zählen seine Nodes für den näheren. Die Zahl nennt trotzdem die ganze Abhängigkeit</li>
+<li>Hängt fast alles, was du siehst, an einem einzigen Node, ist das dein eigener Zugang zum Mesh. Er behält Ring und Zahl, bekommt aber keine Fläche</li>
+<li>Violette Ringe markieren die tragenden Nodes mit ihrem Anteil. Ein Node in einer Router-Rolle unter der Schwelle trägt einen dünnen gepunkteten Ring</li>
+<li>Das Feld <strong>Auswahl</strong> listet erst die kritischen Nodes, die belegten zuerst, und darunter die tragenden. Ein Klick auf einen Eintrag spielt dessen Ausfall durch</li>
+</ul>
+<h3 id="kritisch-belegt-offen">Kritisch, belegt, offen<a class="headerlink" href="#kritisch-belegt-offen" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Begriff</th>
+<th>Bedeutung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Kritischer Node</strong></td>
+<td>Fällt er aus, verlieren mindestens zwei andere Nodes ihren bekannten Funkweg. Ein einzelnes Blatt hinter einem Node ist der Rand des Meshes und kein Schwachpunkt</td>
+</tr>
+<tr>
+<td><strong>Belegt</strong></td>
+<td>Mindestens die Hälfte der abhängigen Nodes meldet ihre Nachbarn selbst und nennt keinen anderen Weg. Dann sagt die fehlende Alternative etwas</td>
+</tr>
+<tr>
+<td><strong>Offen</strong></td>
+<td>Wer die abhängigen Nodes sonst noch hört, wurde nie gemeldet. Ein Traceroute liefert nur den einen Weg, den ein Paket nahm. Der Eintrag bietet deshalb den Traceroute an, der die Frage klärt</td>
+</tr>
+</tbody>
+</table>
+<h3 id="tragende-nodes">Tragende Nodes<a class="headerlink" href="#tragende-nodes" title="Permanent link">&para;</a></h3>
+<p>Kritisch und tragend sind zwei verschiedene Dinge. Kritisch ist ein Node, an dem andere ganz hängen. In einem dichten Mesh trifft das auf die Router auf den Bergen oft nicht zu, denn es bleibt fast immer irgendein Weg. Trotzdem tragen sie das Netz: Ohne sie braucht ein Paket mehr Weiterleitungen, als das Hop-Limit erlaubt, und kommt nicht mehr an. Das misst das Observatory gesondert.</p>
+<p><img alt="Meshhessen Client – Liste der tragenden Nodes mit ihrem Anteil an den Verbindungen und ihrer Rolle" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/observatory-load-bearing.png" /></p>
+<ul>
+<li><strong>Was ein Node trägt:</strong> Der Client zählt alle Node-Paare, die sich innerhalb des Hop-Limits erreichen, und zählt noch einmal ohne den Node. Der Anteil der Paare, die dann nicht mehr zusammenkommen, ist das, was er trägt</li>
+<li><strong>Tragend</strong> heißt ein Node ab 3 % der Verbindungen. Ab 10 % steht er als Warnung im Handlungsbedarf. Betrachtet werden Gruppen ab zwölf Nodes</li>
+<li><strong>Hop-Limit:</strong> Gerechnet wird mit dem Wert, den du oben im Fenster wählst, von 3 bis 7. Voreingestellt ist 3, die Voreinstellung der Firmware, denn das Hop-Limit der anderen Nodes kennt der Client nicht. Dein eigenes Hop-Limit sagt darüber nichts: Mit 7 ist jeder Umweg erlaubt, und kaum ein Node trägt noch etwas. Die Auswahl zeigt, wie sich das Bild mit jedem weiteren Hop ändert</li>
+<li><strong>Router-Rollen:</strong> Nodes in den Rollen Router, Router Late und Repeater stehen immer in der Liste, mit dem, was sie tragen. Ihr Betreiber hat sie als Infrastruktur eingerichtet: Sie leiten jedes Paket weiter, während jede andere Rolle ihre Weiterleitung verwirft, sobald sie eine fremde hört. Client Base tut das nur für seine Favoriten und zählt hier nicht als Router. Die Rolle allein macht einen Node nicht tragend, und ein tragender Node muss kein Router sein</li>
+<li>Die Schwelle von 3 % ist am hessischen Mesh gewählt und damit ein Startwert</li>
+</ul>
+<h3 id="ausfall-simulieren">Ausfall simulieren<a class="headerlink" href="#ausfall-simulieren" title="Permanent link">&para;</a></h3>
+<p><strong>Ausfall simulieren</strong> nimmt den gewählten Node aus dem Netz und zeigt die Folge. Gesendet wird dabei nichts.</p>
+<p><img alt="Meshhessen Client – simulierter Ausfall eines Routers: rot die Nodes ohne bekannten Funkweg, gelb die Nodes hinter dem Hop-Limit, rechts das Ergebnis in Worten" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/observatory-failure.png" /></p>
+<ol>
+<li>Wähle einen Node und drücke <strong>Ausfall simulieren</strong>. In der Ebene Kritische Infrastruktur reicht ein Klick auf einen kritischen Node</li>
+<li><strong>Rot</strong> sind die Nodes, die ihren bekannten Funkweg verlieren. Ihr Bereich ist rot schraffiert mit fester Kante</li>
+<li><strong>Gelb</strong> sind die Nodes, die verbunden bleiben, aber nur noch über mehr Weiterleitungen, als das gewählte Hop-Limit erlaubt. Ihr Bereich ist gestrichelt</li>
+<li>Das Feld <strong>Auswahl</strong> nennt die Zahlen, die betroffenen Nodes und ob das Ergebnis belegt ist</li>
+<li>
+<p><strong>Simulation beenden</strong> stellt das Bild wieder her</p>
+</li>
+<li>
+<p><strong>Hop-Limit:</strong> Stell oben ein anderes Hop-Limit ein und sieh, wie sich der gelbe Bereich ändert</p>
+</li>
+<li><strong>Der eigene Node</strong> lässt sich ebenfalls ausfallen lassen. Gesehen wird dann vom bestverbundenen Node aus, der bleibt</li>
+<li><strong>Mehrere Nodes:</strong> Mit Strg+Klick gewählte Nodes fallen über <strong>Gemeinsamen Ausfall simulieren</strong> zusammen aus. Das zeigt, was zwei Nodes gemeinsam tragen, auch wenn jeder für sich ersetzbar ist</li>
+</ol>
+<h2 id="ebene-funkversorgung">Ebene Funkversorgung<a class="headerlink" href="#ebene-funkversorgung" title="Permanent link">&para;</a></h2>
+<p>Die Ebene zeigt die <strong>berechnete</strong> Versorgung eines Nodes als Fläche und daneben seine <strong>gemessenen</strong> Strecken als Linien. Beides steht getrennt da: Die Fläche ist eine Rechnung, die Linien sind Beobachtung.</p>
+<p><img alt="Meshhessen Client – berechnete Funkversorgung eines Routers auf einem Berg: grüne Fläche plausibel, gelbe Fläche möglich, dazu die gemessenen Strecken als Linien" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/observatory-coverage.png" /></p>
+<ul>
+<li>Die Ebene beginnt mit deinem eigenen Node. Ein Klick wählt einen anderen, Strg+Klick mehrere für eine gemeinsame Fläche</li>
+<li>Grün heißt plausibel, gelb möglich. Beide Bereiche haben eine Linie als Kante</li>
+<li>Zum Rand der Rechnung hin blendet die Fläche aus: Dort endet die Rechnung, nicht das Signal. Gerechnet wird bis kurz hinter den fernsten Partner eines Nodes, mindestens 30 und höchstens 110 km</li>
+<li>Das Feld <strong>Auswahl</strong> nennt die Flächen in km², die Antenne, mit der gerechnet wurde, und was der Client an Messungen ausgerichtet hat</li>
+</ul>
+<h3 id="drei-klassen-statt-eines-pegels">Drei Klassen statt eines Pegels<a class="headerlink" href="#drei-klassen-statt-eines-pegels" title="Permanent link">&para;</a></h3>
+<p>Funkversorgung und Planung rechnen mit Entfernung und Gelände. Das Modell ist an den beobachteten Strecken des hessischen Meshes geprüft: Es ordnet echte Strecken zuverlässig vor andere Paare ein, den SNR einer Strecke kann es nicht vorhersagen. Das Ergebnis ist deshalb eine von drei Klassen und nie ein Pegel:</p>
+<table>
+<thead>
+<tr>
+<th>Klasse</th>
+<th>Bedeutung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>plausibel</strong></td>
+<td>In diesem Bereich liegt die Hälfte aller beobachteten Strecken, aber nur jedes zwölfte Node-Paar</td>
+</tr>
+<tr>
+<td><strong>möglich</strong></td>
+<td>Strecken kommen hier vor, sind aber deutlich seltener</td>
+</tr>
+<tr>
+<td><strong>unwahrscheinlich</strong></td>
+<td>Hier wurde nur etwa jedes hundertste Paar beobachtet</td>
+</tr>
+</tbody>
+</table>
+<h3 id="ausrichtung-an-messungen">Ausrichtung an Messungen<a class="headerlink" href="#ausrichtung-an-messungen" title="Permanent link">&para;</a></h3>
+<p>Hat ein Node mindestens drei gemessene Strecken zu Nodes mit genauer Position, richtet der Client seine Fläche daran aus und sagt, was er getan hat.</p>
+<ul>
+<li><strong>Zuerst die Standorthöhe:</strong> Eine vergröberte Position setzt den Node irgendwo in sein Raster, oft an einen Hang unterhalb des echten Standorts, und das Modell sieht dann in jeder Strecke einen Berg. Erklärt eine höhere Antenne die Strecken um mindestens 6 dB besser, rechnet der Client mit der niedrigsten Höhe, die dafür reicht, bis 130 m</li>
+<li><strong>Danach die Reichweite:</strong> Liegt die bessere Hälfte der Strecken immer noch jenseits von „plausibel“, verschiebt er die Fläche um diesen Betrag, höchstens um 12 dB</li>
+<li>Schlechter als das Modell wird ein Node dadurch nie gerechnet</li>
+</ul>
+<h3 id="richtantennen">Richtantennen<a class="headerlink" href="#richtantennen" title="Permanent link">&para;</a></h3>
+<p>Ist eine Antenne als Richtantenne mit Öffnungswinkel und Ausrichtung eingetragen, gilt ihr Gewinn nur in der Hauptrichtung voll. Ein gewählter Node zeigt seinen Sektor als Keil auf der Karte.</p>
+<p><img alt="Meshhessen Client – Funkversorgung eines Nodes mit Richtantenne: der Keil zeigt Öffnungswinkel und Ausrichtung, die Fläche reicht in der Hauptrichtung am weitesten" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/observatory-directional.png" /></p>
+<ul>
+<li>Zur Seite fällt der Gewinn ab: beim halben Öffnungswinkel um 3 dB, beim ganzen um 12 dB</li>
+<li>Nach hinten rechnet der Client je nach Öffnungswinkel mit 15 bis 25 dB weniger: 15 dB ab 90°, 25 dB bei 30° und schmaler</li>
+<li>Das gilt für die Fläche, für die Strecken der Planung und für die Ausrichtung an Messungen, an beiden Enden einer Strecke</li>
+<li>Zeigt die Antenne eines geplanten Nodes gegen einen Hang, sagt das Ergebnis das dazu. Die Fläche folgt dann nicht dem Keil</li>
+<li>Nebenkeulen und der Einfluss von Mast oder Wand stecken nicht in zwei Zahlen. Fehlt die Ausrichtung, rechnet der Client rundum</li>
+</ul>
+<h2 id="ebene-planung">Ebene Planung<a class="headerlink" href="#ebene-planung" title="Permanent link">&para;</a></h2>
+<p>Die Planung beantwortet zwei Fragen: Was bringt ein Node an diesem Standort? Und welche Standorte verbinden zwei Nodes? Ein Band über der Karte nennt jeweils den nächsten Schritt. Gesendet wird nichts, geplante Nodes existieren nur in diesem Fenster.</p>
+<h3 id="einen-node-planen">Einen Node planen<a class="headerlink" href="#einen-node-planen" title="Permanent link">&para;</a></h3>
+<p><img alt="Meshhessen Client – Ebene Planung: geplanter Node mit einer Antenne auf 22 m, berechneter Funkversorgung und Strecken zu den Nodes der Umgebung, rechts Antennenhöhe, Gewinn, Rolle, Sendeleistung, Kabel und Wald" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/observatory-planning.png" /></p>
+<ol>
+<li>Wechsle in die Ebene <strong>Planung</strong></li>
+<li>Klicke auf die Karte. Dort steht jetzt der geplante Node mit seiner Fläche und den gerechneten Strecken</li>
+<li>Stelle rechts ein, was du aufhängen willst. Jede Änderung rechnet neu</li>
+<li>Lies das Ergebnis im Feld darunter</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Einstellung</th>
+<th>Auswahl</th>
+<th>Hinweis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Antennenhöhe über Grund</strong></td>
+<td>2 bis 40 m, voreingestellt 2 m</td>
+<td>Ein Node im Gelände hängt selten höher. Ab 20 m gilt die Antenne als über den Baumkronen</td>
+</tr>
+<tr>
+<td><strong>Antennengewinn</strong></td>
+<td>2, 3, 5, 8, 10 oder 13 dBi, voreingestellt 2 dBi</td>
+<td>2 bis 3 dBi entsprechen einer üblichen Stabantenne</td>
+</tr>
+<tr>
+<td><strong>Rolle</strong></td>
+<td>Router, Client, Client Mute</td>
+<td>Client Mute leitet nicht weiter und ändert deshalb nichts an der Erreichbarkeit anderer</td>
+</tr>
+<tr>
+<td><strong>Richtantenne</strong></td>
+<td>Öffnungswinkel 30, 45, 60, 90 oder 120°, Ausrichtung in 5°-Schritten</td>
+<td>Der Keil auf der Karte zeigt den Sektor</td>
+</tr>
+<tr>
+<td><strong>Sendeleistung</strong></td>
+<td>14, 17, 20, 22 oder 27 dBm, voreingestellt 22 dBm</td>
+<td>Jedes dB verschiebt die Marge um ein dB</td>
+</tr>
+<tr>
+<td><strong>Kabel</strong></td>
+<td>0, 1, 2, 3 oder 5 dB</td>
+<td>Die Dämpfung zwischen Funkgerät und Antenne</td>
+</tr>
+<tr>
+<td><strong>Wald aus der Karte einrechnen</strong></td>
+<td>ein oder aus</td>
+<td>Ausschalten etwa für eine Lichtung, die die Karte nicht kennt</td>
+</tr>
+</tbody>
+</table>
+<p>Unter den Einstellungen stehen die Koordinaten des Standorts. <strong>Koordinaten kopieren</strong> legt sie als Dezimalgrad in die Zwischenablage, <strong>Planung entfernen</strong> nimmt den Node wieder weg.</p>
+<p><strong>Das Ergebnis</strong> nennt:</p>
+<p><img alt="Meshhessen Client – Ergebnis eines geplanten Nodes: Zahl der plausiblen und möglichen Strecken, Flächen, Leistungsbilanz und die Strecken mit Entfernung, Klasse und Marge" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/observatory-planning-result.png" /></p>
+<ul>
+<li>Wie viele Strecken plausibel und wie viele möglich sind</li>
+<li>Wie viele Nodes von deinem Node aus <strong>neu erreichbar</strong> werden und welche Nodes dadurch <strong>nicht mehr kritisch</strong> sind. In diesen Vergleich gehen nur die plausiblen Strecken ein</li>
+<li>Die Flächen in km², ob am Standort Wald zählt und die Leistungsbilanz</li>
+<li>Jede gerechnete Strecke mit Entfernung, Klasse und Marge. „Position grob“ markiert Gegenstellen, deren Position vergröbert ist</li>
+<li>Welches Gelände der Rechnung zugrunde lag</li>
+</ul>
+<h3 id="zwei-nodes-verbinden">Zwei Nodes verbinden<a class="headerlink" href="#zwei-nodes-verbinden" title="Permanent link">&para;</a></h3>
+<p>Du gibst zwei Nodes vor, der Client sucht die Ketten von Nodes, die beide verbinden würden. Er macht bis zu drei Vorschläge, wie ein Navi.</p>
+<p><img alt="Meshhessen Client – geplante Verbindung zwischen zwei Nodes: Kette aus zwei neuen Standorten und einem bestehenden Node, die Funkversorgung der Kette als Fläche, rechts die Vorschläge" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/observatory-route.png" /></p>
+<ol>
+<li>Drücke in der Ebene Planung <strong>Zwei Nodes verbinden …</strong></li>
+<li>Klicke den ersten Node an, danach den zweiten. Das Band über der Karte führt durch die zwei Klicks, <strong>Esc</strong> bricht ab</li>
+<li>Der Client rechnet und zeigt die Vorschläge. Der erste ist gewählt und steht auf der Karte</li>
+<li>Ein Klick auf einen anderen Vorschlag zeigt dessen Kette</li>
+</ol>
+<p>Genauso geht es mit Strg+Klick auf zwei Nodes und <strong>Verbindung planen</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Vorschlag</th>
+<th>Was er bevorzugt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Wenigste neue Nodes</strong></td>
+<td>So wenige neue Standorte wie möglich, bestehende Nodes werden mitbenutzt</td>
+</tr>
+<tr>
+<td><strong>Größte Marge</strong></td>
+<td>Jede gerechnete Strecke mit möglichst viel Marge, für höchstens zwei Nodes mehr</td>
+</tr>
+<tr>
+<td><strong>Ohne bestehende Nodes</strong></td>
+<td>Eine eigene Kette, die auf keinen fremden Node angewiesen ist</td>
+</tr>
+<tr>
+<td><strong>Andere Standorte</strong></td>
+<td>Eine Ausweichroute, wenn sich die anderen Vorschläge decken</td>
+</tr>
+</tbody>
+</table>
+<p><img alt="Meshhessen Client – Feld einer geplanten Verbindung: die beiden Enden mit ihrer Antenne, die Einstellungen der neuen Nodes und drei Vorschläge mit Zahl der neuen Nodes, Weiterleitungen, Länge und Marge" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/observatory-route-proposals.png" /></p>
+<p><strong>Was im Feld steht:</strong></p>
+<ul>
+<li><strong>Oben die Verbindung:</strong> die Luftlinie und wie das Modell die direkte Strecke einschätzt. Darunter die beiden Enden mit der Antenne, mit der gerechnet wird. Fehlt ein Eintrag, nimmt der Client 2 m und 2 dBi an und sagt das dazu. Ein Klick auf die Zeile führt zum Node, dort lässt sich die Antenne eintragen</li>
+<li><strong>Neue Nodes:</strong> Antennenhöhe, Gewinn, Sendeleistung, Kabel und ob Wald zählt. Voreingestellt sind 2 m und 2 dBi. Eine Änderung rechnet die Verbindung neu. Dieselben Werte gelten für einen geplanten Einzelnode</li>
+<li><strong>Je Vorschlag:</strong> die Zahl der neuen Nodes, die Weiterleitungen, die Gesamtlänge und die Marge der schwächsten gerechneten Strecke</li>
+<li><strong>Der gewählte Vorschlag</strong> listet jede Strecke mit Länge, Klasse und Marge und jeden Standort mit Koordinaten und Geländehöhe. Beobachtete Strecken zwischen bestehenden Nodes stehen in Blau mit ihrem SNR. Bestehende Nodes der Kette tragen den Zusatz „besteht schon“</li>
+<li><strong>Koordinaten kopieren</strong> nimmt die ganze Kette mit, von Ende zu Ende, neue Standorte und bestehende Nodes</li>
+</ul>
+<p><strong>Auf der Karte:</strong> Neue Standorte sind Rauten mit der Nummer aus der Liste. Gerechnete Strecken sind grün, wenn sie plausibel sind, und gelb, wenn sie nur möglich sind. Beobachtete Strecken sind blau. Die Funkversorgung aller Nodes zwischen den beiden Enden erscheint von selbst als Fläche, bestehende Nodes der Kette sind hervorgehoben.</p>
+<p><strong>Gut zu wissen:</strong></p>
+<ul>
+<li>Eine geplante Verbindung bleibt stehen, bis du sie mit <strong>Verbindungsplanung entfernen</strong> wegnimmst. Ein Klick daneben führt nur zu ihr zurück</li>
+<li>Neue Standorte sind die höchsten Punkte eines Rasters über dem Korridor zwischen den beiden Nodes. Das ist eine Vorauswahl nach Gelände und Wald, kein geprüfter Bauplatz</li>
+<li>Zwischen bestehenden Nodes zählen nur beobachtete Strecken. Eine Strecke, die niemand gesehen hat, nimmt der Client nicht an</li>
+<li>Braucht ein Vorschlag mehr Weiterleitungen, als das gewählte Hop-Limit erlaubt, steht das dabei</li>
+<li>Gibt es keine Kette aus durchweg plausiblen Strecken, zeigt er Ketten mit Strecken der Klasse „möglich“ und sagt das dazu</li>
+</ul>
+<h3 id="marge-und-leistungsbilanz">Marge und Leistungsbilanz<a class="headerlink" href="#marge-und-leistungsbilanz" title="Permanent link">&para;</a></h3>
+<p><strong>Marge</strong> heißt: dB über der Grenze, an der Strecken in der Praxis enden. Bei 0 dB kommt kaum noch eine Strecke zustande, ab +15 dB gilt sie als plausibel. Die Marge ist eine Schätzung, kein gemessener Pegel und keine Zusage.</p>
+<ul>
+<li>In die Marge gehen Sendeleistung und Kabeldämpfung der neuen Nodes ein, dazu die Antennengewinne und die Empfindlichkeit der Modem-Einstellung deines Nodes</li>
+<li>Eine Strecke muss in beide Richtungen tragen: Mehr Leistung an nur einem Ende hilft ihr nicht, weniger schadet</li>
+<li>Bestehende Nodes rechnet der Client mit 22 dBm, denn ihre Einstellung kennt er nicht</li>
+<li>Der Pfadverlust dahinter ist nicht der Freiraumwert eines Lehrbuchs. Der ließe auf Strecken, die es im beobachteten Mesh nicht gibt, noch Dutzende dB übrig. Die Marge steht deshalb auf dem Modell, das an beobachteten Strecken angepasst ist. Der Aufbau der Bilanz folgt dem <a href="https://github.com/meshtastic/meshtastic-site-planner">Meshtastic Site Planner</a></li>
+</ul>
+<h3 id="gelande-und-wald">Gelände und Wald<a class="headerlink" href="#gelande-und-wald" title="Permanent link">&para;</a></h3>
+<p><strong>Feines Gelände für die Planung.</strong> Ein geplanter Node und eine geplante Verbindung rechnen mit dem feinsten Gelände, das der Kachelserver für das Gebiet hat. Das Ergebnis nennt die Quelle.</p>
+<table>
+<thead>
+<tr>
+<th>Gelände</th>
+<th>Gebiet</th>
+<th>Art</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>ATKIS-DGM1</strong></td>
+<td>Hessen</td>
+<td>Bodenmodell der Landesvermessung, der nackte Boden</td>
+</tr>
+<tr>
+<td><strong>Copernicus, 30 m</strong></td>
+<td>Deutschland, Österreich, Schweiz</td>
+<td>Oberflächenmodell</td>
+</tr>
+<tr>
+<td><strong>SRTM, 90 m</strong></td>
+<td>wo beides fehlt, und für das bestehende Mesh</td>
+<td>Oberflächenmodell</td>
+</tr>
+</tbody>
+</table>
+<p>Das bestehende Mesh bleibt beim 90-m-Raster: Bei vergröberten Positionen ändert feineres Gelände dort nichts, das hat eine Probe gezeigt. Für geplante Standorte dagegen schon: Von neun auf 90 m geplanten Ketten verloren fünf auf 30 m an Marge, zwei davon 15 und 19 dB.</p>
+<p><strong>Wald zählt an geplanten Standorten.</strong> Der Client liest aus der Vektorkarte, ob ein geplanter Standort im Wald steht.</p>
+<ul>
+<li>Liegt die Antenne unter 20 m, verliert sie je nach Richtung bis zu 29 dB: viel, wo es weit durch die Bäume geht, wenig zum nahen Waldrand hin</li>
+<li>Ab 20 m gilt sie als über den Baumkronen, der Abzug entfällt. Baumhöhen stehen nicht in der Karte, die 20 m sind eine Annahme</li>
+<li>Bei bestehenden Nodes zählt Wald nicht: Ihre Position ist oft vergröbert, und ihre Strecken sind gemessen</li>
+</ul>
+<p>Das Bild zeigt denselben Standort im Wald zweimal: links mit der Antenne auf 12 m unter den Kronen, rechts auf 22 m darüber.</p>
+<p><img alt="Meshhessen Client – derselbe geplante Standort im Wald mit 12 m und mit 22 m Antennenhöhe: unter den Baumkronen bleibt eine kleine Fläche, darüber reicht die Funkversorgung weit" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/observatory-forest.png" /></p>
+<p><strong>Bodenmodell und Wald.</strong> Copernicus und SRTM sind Oberflächenmodelle, die Baumkronen stecken dort teilweise schon in der Höhe. Das Bodenmodell zeigt den nackten Boden. Damit ein bewaldeter Rücken darauf nicht zu niedrig zählt, setzt der Client auf dem Bodenmodell den Wald zwischen den Enden einer Strecke als 20 m Gelände obenauf. Im Umkreis von 400 m um ein Ende tut er das nicht: Dort zählt der Wald schon über den Abzug am Standort.</p>
+<h2 id="nodes-ohne-position">Nodes ohne Position<a class="headerlink" href="#nodes-ohne-position" title="Permanent link">&para;</a></h2>
+<p>Nodes ohne bekannte Position stehen nicht auf der Karte. Ein Node neben einem Nachbarn sähe aus wie ein Standort, und viele davon machen die Karte unlesbar. In allen Auswertungen zählen sie weiter mit.</p>
+<p><img alt="Meshhessen Client – Liste der Nodes ohne Position und das Feld eines solchen Nodes mit den Knöpfen Position anfragen, Standort setzen und Antenne eintragen" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/observatory-unlocated.png" /></p>
+<p>Der Hinweis <strong>Nodes ohne Position · Liste zeigen</strong> unten links in der Karte öffnet ihre Liste. Ein Klick auf einen Eintrag zeigt den Node. Dort gibt es drei Wege zu einer Position:</p>
+<ul>
+<li><strong>Position anfragen</strong> schickt dem Node eine einzelne Anfrage über Funk, nur auf deinen Klick. Der Stand steht danach im Feld: angefragt, oder nach drei Minuten ohne Antwort. Ein Node antwortet nur, wenn er eine Position hat und sie auf dem Kanal freigibt. Kommt die Antwort, steht er kurz darauf auf der Karte</li>
+<li><strong>Online-Quelle einschalten:</strong> Kennt die Hessen-Karte den Node, übernimmt der Client dessen Position von dort</li>
+<li><strong>Standort setzen</strong>, wenn du weißt, wo er steht: Knopf drücken, auf die Karte klicken. Der gesetzte Standort gilt vor jeder gemeldeten Position und zählt als genau. Er wird nur lokal in der <code>telemetry.db</code> gespeichert und nirgends gesendet. <strong>Gesetzten Standort entfernen</strong> nimmt ihn zurück</li>
+</ul>
+<p>Hat dein <strong>eigener Node</strong> keine Position, fehlen seine Funkstrecken auf der Karte. Der Handlungsbedarf nennt das und bietet <strong>Standort setzen</strong> an. Sonst nimmt das Observatory für den eigenen Node die Position, die das Gerät gerade meldet.</p>
+<h2 id="antennendaten">Antennendaten<a class="headerlink" href="#antennendaten" title="Permanent link">&para;</a></h2>
+<p>Antennenhöhe und Gewinn entscheiden mit über jede Rechnung. Der Client nimmt sie in dieser Reihenfolge:</p>
+<ol>
+<li>Was du am Node eingetragen hast</li>
+<li>Sonst den Eintrag der Hessen-Karte</li>
+<li>Sonst 2 m und 2 dBi. Das ist ein Node im Gelände mit einer üblichen Stabantenne</li>
+</ol>
+<p>Dieselbe Annahme gilt für die Gegenstelle der Funkversorgung. Bebauung ist nicht enthalten.</p>
+<p><img alt="Meshhessen Client – Antenne eintragen: Felder für Höhe über Grund und Gewinn am gewählten Node" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/observatory-antenna-form.png" /></p>
+<ul>
+<li><strong>Antenne eintragen …</strong> am gewählten Node öffnet zwei Felder: Höhe über Grund von 0 bis 300 m und Gewinn von −10 bis 30 dBi. <strong>Speichern</strong> übernimmt den Eintrag, <strong>Eintrag entfernen</strong> nimmt ihn zurück</li>
+<li>Der Eintrag gilt nur in diesem Client und geht vor dem der Karte. Art und Richtung einer Richtantenne kommen weiter von der Karte</li>
+<li>Die Hessen-Karte liefert Antennen für MQTT-Gateways und für Nodes, deren Besitzer sie dort eingetragen haben: Art, Gewinn, Höhe und Montageort, bei Richtantennen Öffnungswinkel und Ausrichtung</li>
+<li><strong>Deine neuen Nodes</strong> stellst du in der Planung ein, nicht hier</li>
+</ul>
+<h2 id="daten-der-hessen-karte-auf-wunsch">Daten der Hessen-Karte, auf Wunsch<a class="headerlink" href="#daten-der-hessen-karte-auf-wunsch" title="Permanent link">&para;</a></h2>
+<p>Im Fuß des Fensters lässt sich eine Online-Quelle einschalten: die Knotendatei von map.meshhessen.de. Sie ist aus, bis du sie einschaltest, und der Client fragt vorher nach.</p>
+<ul>
+<li><strong>Reichweite:</strong> Hessen, genauer alles, was die hessischen MQTT-Systeme erreicht. Für andere Regionen bringt sie nichts</li>
+<li><strong>Was geladen wird:</strong> Namen, Rollen und Positionen der Nodes dort und die Liste „wer hört wen“ mit SNR. Die Strecken stammen aus NeighborInfo, Traceroutes und direktem Empfang an einem Gateway. Dazu kommt die Antennenliste der Karte, eine einzige Abfrage je Abruf. Ein neuer oder geänderter Eintrag kommt so mit dem nächsten Laden an</li>
+<li><strong>Was gesendet wird:</strong> nichts außer der Abfrage selbst, etwa alle 30 Minuten. Der Client verbindet sich nicht mit MQTT. <strong>Jetzt laden</strong> holt die Daten sofort</li>
+<li><strong>Wo es landet:</strong> in eigenen Tabellen der <code>telemetry.db</code>, bis 90 Tage nach der letzten Sichtung. Die Daten erscheinen nur im Observatory. „Direktverbindung“, die echten HF-Nachbarn und die Netz-LEDs bleiben bei den eigenen Aufzeichnungen</li>
+<li><strong>Auf der Karte:</strong> Strecken, die nur die Online-Quelle kennt, sind gestrichelt. Nodes, die der Client nie selbst gehört hat, sind grau</li>
+<li><strong>Ausschalten:</strong> beendet das Laden und blendet die Kartendaten aus. Gelöscht wird dabei nichts: Beim nächsten Einschalten sind sie sofort wieder da, samt der gesammelten Historie, und der Client fragt nicht noch einmal</li>
+<li><strong>Löschen</strong> ist ein eigener Knopf: <strong>Gespeicherte Kartendaten löschen …</strong> erscheint, solange die Quelle aus ist, und fragt vorher nach</li>
+</ul>
+<h2 id="grenzen">Grenzen<a class="headerlink" href="#grenzen" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Beobachtet ist nicht vollständig.</strong> Eine fehlende Strecke heißt nur, dass sie niemand gemeldet hat. Deshalb trennt das Fenster belegt von offen</li>
+<li><strong>Vergröberte Positionen</strong> sind die größte Fehlerquelle der Rechnung. Ab etwa 1,5 km Unschärfe zählt praktisch nur noch die Entfernung. Die Planung nennt, wie viele Nodes das betrifft</li>
+<li><strong>Bebauung</strong> ist nicht enthalten, Wald nur an geplanten Standorten</li>
+<li><strong>Ohne Geländedaten</strong> für das Gebiet rechnet der Client nur mit der Entfernung und sagt das dazu</li>
+<li><strong>Klassen und Marge</strong> sind Schätzungen aus einem Modell, das Strecken gut einordnet. Einen Pegel verspricht es nicht</li>
+<li><strong>Standorte der Verbindungsplanung</strong> sind eine Vorauswahl. Ob dort ein Mast stehen darf und Strom liegt, weiß die Karte nicht</li>
+</ul>
+<h2 id="haufige-fragen">Häufige Fragen<a class="headerlink" href="#haufige-fragen" title="Permanent link">&para;</a></h2>
+<p><strong>Warum steht ein Router auf dem Berg nicht unter den kritischen Nodes?</strong>
+Weil in einem dichten Mesh fast immer ein anderer Weg bleibt. Kritisch heißt: Andere verlieren ihren Funkweg ganz. Was ein solcher Router leistet, zeigt die Liste der tragenden Nodes und die Ausfallsimulation mit Hop-Limit 3.</p>
+<p><strong>Warum steht mein Node nicht auf der Karte?</strong>
+Er hat keine bekannte Position. Sieh in der Liste <strong>Nodes ohne Position</strong> nach und setze den Standort oder frage die Position an.</p>
+<p><strong>Eine Antenne ist auf der Hessen-Karte eingetragen, das Observatory zeigt sie nicht.</strong>
+Die Antennenliste kommt mit dem nächsten Abruf. <strong>Jetzt laden</strong> im Fuß des Fensters holt sie sofort.</p>
+<p><strong>Die Fläche einer Richtantenne folgt nicht dem Keil.</strong>
+Dann steht Gelände im Weg. Bei einem geplanten Node sagt das Ergebnis das dazu. Der Keil zeigt die Antenne, die Fläche zeigt, was Gelände und Antenne zusammen übrig lassen.</p>
+<p><strong>Warum rechnet die Planung mit 2 m?</strong>
+Weil ein Node im Gelände selten höher hängt und eine Annahme von 10 m das Ergebnis schönt. Kennst du die Höhe, stell sie ein: für neue Nodes in der Planung, für bestehende über <strong>Antenne eintragen …</strong>.</p>
+<p><strong>Die Meldung „Funkkontakt verloren“ bleibt nach einem beantworteten Traceroute stehen.</strong>
+Sie wird zum Hinweis „nur noch über andere Nodes erreichbar“. Der Node läuft, direkt gehört wird er weiterhin nicht. Hört dein Node ihn wieder direkt, verschwindet der Eintrag.</p>
+<p><strong>Wird für das Observatory etwas gesendet?</strong>
+Nur auf Klick: ein Traceroute oder eine Positionsanfrage. Die Online-Quelle ist eine Abfrage im Internet, kein Funkverkehr und kein MQTT.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Zurück zum Seitenanfang
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Fußzeile" >
+        
+          
+          <a href="../telemetrie/" class="md-footer__link md-footer__link--prev" aria-label="Zurück: Telemetrie &amp; Funkanalyse">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Zurück
+              </span>
+              <div class="md-ellipsis">
+                Telemetrie & Funkanalyse
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../messwerte/" class="md-footer__link md-footer__link--next" aria-label="Weiter: Messwerte verstehen">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Weiter
+              </span>
+              <div class="md-ellipsis">
+                Messwerte verstehen
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Made with ❤ by the Meshhessen Community · <a href="https://meshhessenclient.de/">meshhessenclient.de</a>
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.action.edit"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "In Zwischenablage kopiert", "clipboard.copy": "In Zwischenablage kopieren", "search.result.more.one": "1 weiteres Suchergebnis auf dieser Seite", "search.result.more.other": "# weitere Suchergebnisse auf dieser Seite", "search.result.none": "Keine Suchergebnisse", "search.result.one": "1 Suchergebnis", "search.result.other": "# Suchergebnisse", "search.result.placeholder": "Suchbegriff eingeben", "search.result.term.missing": "Es fehlt", "select.version": "Version ausw\u00e4hlen"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>

@@ -449,6 +449,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../mesh-observatory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mesh Observatory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../messwerte/" class="md-nav__link">
         
   
@@ -868,10 +895,11 @@
 <li><strong>Schritt 3 – Formatierung:</strong></li>
 <li>Empfiehlt <strong>exFAT mit 4096-Byte-Zuordnungseinheiten</strong> (T-Deck-optimal; kleine Tiles ≈ 100 Bytes → kleine AU spart erheblich Speicher — Details zur <a href="../karte/">Speicherplanung in „Karte &amp; Offline-Nutzung“</a>)</li>
 <li>Formatierung per UAC-elevated PowerShell direkt aus dem Client; zwei Bestätigungsdialoge</li>
+<li>⚠️ <strong>Formatieren löscht den gewählten Datenträger vollständig.</strong> Alle Daten darauf sind danach weg. Vor dem Bestätigen den Laufwerksbuchstaben prüfen und Dateien sichern, die noch gebraucht werden. Der Schritt lässt sich überspringen, wenn die Karte schon passend formatiert ist</li>
 <li><strong>Schritt 4 – Bereich:</strong> Nach Bundesland (Checkboxen), ganz Deutschland, oder <strong>Freestyle</strong> (ein oder mehrere Rechtecke auf der interaktiven Karte — verwendet wird die umschließende Hülle)</li>
 <li><strong>Schritt 5 – Zoom &amp; Kartentyp:</strong> Max-Zoom in festen Stufen 8/10/12/14/16/17 (übertragen wird immer ab Zoom 1), Warnhinweise ab Stufe 14 bzw. 16; OSM / OSM Dark / OpenTopoMap. Der Assistent schätzt Kachelzahl und Datenmenge (~15 KB/Kachel) und warnt, wenn der freie SD-Platz nicht reicht</li>
 <li><strong>Schritt 6 – Transfer:</strong> Additiv – SD-Tile vorhanden → skip; lokal vorhanden → kopieren; sonst → vom Tile-Server laden + lokal cachen</li>
-<li><strong>SD-Verzeichnisstruktur:</strong> <code>{Laufwerk}:\maps\OSM\{z}\{x}\{y}.png</code> (T-Deck-kompatibel, Langklick auf Faltkartenicon schaltet zwischen Kartendiensten um)</li>
+<li><strong>SD-Verzeichnisstruktur:</strong> je Kartenstil ein Ordner unter <code>maps</code>: <code>{Laufwerk}:\maps\OSM\{z}\{x}\{y}.png</code> für OSM, <code>maps\OSMDark\…</code> für OSM Dark und <code>maps\OpenTopo\…</code> für OpenTopoMap (T-Deck-kompatibel, Langklick auf Faltkartenicon schaltet zwischen den Stilen um)</li>
 <li><strong>ZIP-Export</strong> – lokale Tiles als ZIP exportieren (nach Kartentyp filterbar)</li>
 <li>Vollständig mehrsprachig (Deutsch/Englisch)</li>
 </ul>

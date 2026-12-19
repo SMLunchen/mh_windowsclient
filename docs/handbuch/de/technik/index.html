@@ -449,6 +449,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../mesh-observatory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mesh Observatory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../messwerte/" class="md-nav__link">
         
   
@@ -1005,7 +1032,7 @@
 <li>Schutz vor partiellem Header-Verlust (letztes Byte 0x94 wird bei Buffer-Clear bewahrt)</li>
 <li>Stale-Packet-Timeout: unvollständige Pakete werden nach 5s verworfen</li>
 <li>Device-Debug-Text (ANSI-Codes) wird erkannt, ANSI-Codes gestrippt, separat geloggt</li>
-<li>Auto-Recovery: sendet Wakeup + <code>want_config_id</code> wenn &gt;60s kein Protobuf-Paket empfangen wurde</li>
+<li>Auto-Recovery (seriell): Liefert das Gerät 60 s lang nur Debug-Text und kein Protobuf-Paket, sendet der Client die Wakeup-Sequenz und <code>want_config_id</code>, um es in den Protobuf-Modus zurückzuholen. Das ist unabhängig vom Keepalive oben: Der Heartbeat hält die Schnittstelle des Geräts offen, der Verbindungswächter baut eine tote Verbindung neu auf, und diese Recovery greift nur, wenn Text statt Protobuf ankommt</li>
 </ul>
 <h2 id="fehler-erkennung-gerate-logs">Fehler-Erkennung (Geräte-Logs)<a class="headerlink" href="#fehler-erkennung-gerate-logs" title="Permanent link">&para;</a></h2>
 <table>
@@ -1018,7 +1045,7 @@
 <tbody>
 <tr>
 <td>TxWatchdog</td>
-<td>Software-Bug beim LoRa-Senden</td>
+<td>Sende-Watchdog ausgelöst: ein LoRa-Sendevorgang wurde nicht abgeschlossen. Die Firmware führt das als Softwarefehler, die Ursache ist damit nicht bestimmt</td>
 </tr>
 <tr>
 <td>NoRadio</td>
@@ -1026,7 +1053,7 @@
 </tr>
 <tr>
 <td>TransmitFailed</td>
-<td>Radio-Sendehardware-Fehler</td>
+<td>Der Funkchip hat einen Sendevorgang nicht bestätigt. Die Firmware führt das als Hardwarefehler; ein einzelnes Auftreten beweist noch keinen Defekt</td>
 </tr>
 <tr>
 <td>Brownout</td>
