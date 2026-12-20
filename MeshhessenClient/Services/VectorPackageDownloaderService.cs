@@ -8,11 +8,12 @@ namespace MeshhessenClient.Services;
 /// Downloads a vector offline package for a bounding box into the same
 /// vectortiles/ cache the live map uses (see VectorTileCacheService):
 ///   - basemap MVT tiles (one download serves all three map styles)
-///   - optionally contours + hillshade (OpenTopo extras)
+///   - optionally contours, hillshade, relief and the detail layers of the styles (topo option)
 ///   - optionally overlay sources from MapOverlayRegistry (e.g. emergency)
 ///   - always: the three styles, TileJSON, Noto Sans glyphs, sprites
-/// Already-cached tiles (including known-empty ".missing" markers) are skipped,
-/// so re-running a download only fetches what is new.
+/// Already-cached tiles are skipped, and so are tiles the server called empty within the last
+/// days (".missing" notes), so re-running a download only fetches what is new. A tile the server
+/// did not find (404) is not noted and is asked for again next time.
 /// </summary>
 public static class VectorPackageDownloaderService
 {
@@ -35,6 +36,26 @@ public static class VectorPackageDownloaderService
 
     public record SourcePlan(string TileSource, int MinZoom, int MaxZoom);
 
+    /// <summary>
+    /// What the styles of the tile server have gained since the package was first built, with the zoom
+    /// range each source has there (styles/osm.json and styles/opentopo.json, read on 2026-12-20). They
+    /// belong to the topo option: the relief of the OpenTopo style, and the detail layers both the OSM
+    /// and the OpenTopo style draw. A list by hand on purpose, like the rest of the plan: when a style
+    /// gains a source, it has to be added here, or an offline map lacks that layer.
+    /// </summary>
+    public static readonly IReadOnlyList<SourcePlan> TopoDetailSources = new SourcePlan[]
+    {
+        new("relief", 5, 11),
+        new("extras_polys", 8, 17),
+        new("labels", 10, 17),
+        new("forest", 11, 17),
+        new("extras", 12, 17),
+        new("extras_lines", 12, 17),
+        new("boundaries", 12, 17),
+        new("details", 12, 17),
+        new("barriers", 14, 17),
+    };
+
     /// <summary>Tile source plans for the chosen options (bounded by maxDetailZoom).</summary>
     public static List<SourcePlan> BuildPlans(int maxDetailZoom, bool includeTopo, IEnumerable<MapOverlayDef> overlays)
     {
@@ -46,7 +67,10 @@ public static class VectorPackageDownloaderService
         {
             plans.Add(new SourcePlan("contours", 11, Math.Min(maxDetailZoom, 17)));
             plans.Add(new SourcePlan("hillshade", 1, Math.Min(maxDetailZoom, BasemapMaxZoom)));
+            foreach (var extra in TopoDetailSources)
+                plans.Add(extra with { MaxZoom = Math.Min(maxDetailZoom, extra.MaxZoom) });
         }
+        plans.RemoveAll(p => p.MaxZoom < p.MinZoom);      // a source that only begins above the chosen zoom
         foreach (var o in overlays)
             plans.Add(new SourcePlan(o.TileSource, o.MinZoom, Math.Min(Math.Max(maxDetailZoom, o.MinZoom), o.MaxZoom)));
         return plans;
@@ -147,16 +171,22 @@ public static class VectorPackageDownloaderService
         // Styles/TileJSON always refreshed (small, may change); tiles/fonts/sprites skip existing
         var isStyleOrTileJson = uri.AbsolutePath.StartsWith("/styles/", StringComparison.OrdinalIgnoreCase)
                              || uri.Segments.Length <= 2;
-        if (!isStyleOrTileJson && (File.Exists(cachePath) || File.Exists(missingMarker)))
+        if (!isStyleOrTileJson && (File.Exists(cachePath) || VectorTileCacheService.EmptyNoteCounts(missingMarker, false, DateTime.UtcNow)))
             return FetchResult.Skipped;
 
         using var response = await _http.GetAsync(uri, ct);
 
-        if (response.StatusCode is HttpStatusCode.NoContent or HttpStatusCode.NotFound)
+        if (response.StatusCode == HttpStatusCode.NoContent)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(cachePath)!);
             await File.WriteAllBytesAsync(missingMarker, Array.Empty<byte>(), ct);
             return FetchResult.Downloaded;
+        }
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            // not there today (a zoom the source does not have, or a server that has a problem): not noted, asked again next time
+            if (File.Exists(missingMarker)) File.Delete(missingMarker);
+            return FetchResult.Skipped;
         }
 
         if (!response.IsSuccessStatusCode)

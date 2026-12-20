@@ -63,6 +63,10 @@ The vector map (MapLibre GL) – razor-sharp at every zoom level, with node pins
 * **Blank areas outside the DACH region** → the Meshhessen server covers Germany, Austria and Switzerland; use the OSM online mode (viewing only, no bulk download) elsewhere
 * **Download gets huge** → lower the zoom cap or shrink the bounding box — going from zoom 14 to 15 alone quadruples the data
 
+**What a vector offline package contains.** Always the base map up to zoom 14, plus the three map styles, fonts and symbols. The option **Topo and detail layers** loads everything else the OSM and the OpenTopo style draw: contour lines, hillshade and relief, forest, labels, boundaries and further details. Without it an offline map shows the base map only. The package always comes from the Meshhessen map server. With a style server of your own there is no package; there, what you looked at online stays usable offline.
+
+**Empty tiles.** If the server says "no content" for a tile, the client remembers that for seven days and asks again afterwards. A "not found" it does not remember at all: a server also answers that while a layer is missing or faulty, and the tile should still arrive later.
+
 **How much storage?** Rough raster-map figures: Hesse up to zoom 14 ≈ 2–4 GB per map style; all of Germany up to zoom 14 ≈ 20–30 GB. The vector map is far more compact — a vector offline package for a federal state is usually below 1 GB.
 
 > ⚠️ **On SD cards, factor in the allocation unit size** (e.g. for the T-Deck): many tiles are only a few hundred bytes but each occupies a full cluster. With the default formatting of large cards (often 128 KB clusters) the real usage multiplies compared to the figures above. Format exFAT with **4096-byte allocation units** — the [T-Deck assistant](t-deck.md) recommends and does exactly that.

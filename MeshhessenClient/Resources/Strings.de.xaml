@@ -331,8 +331,8 @@
     <sys:String x:Key="StrVdDoc">Lädt Vektorkacheln, Kartenstile, Schriften und Symbole für das gewählte Gebiet in den Offline-Speicher. Ein Basemap-Download deckt alle drei Kartenstile (OSM, Dark, OpenTopo) ab – OpenTopo benötigt zusätzlich die Topo-Extras (Höhenlinien + Relief). Bereits vorhandene Kacheln werden übersprungen, ein erneuter Lauf lädt nur Fehlendes nach.</sys:String>
     <sys:String x:Key="StrVdMaxZoom">Max. Detail-Zoom (12–17):</sys:String>
     <sys:String x:Key="StrVdMaxZoomHint">14 = Standard (Basiskarte vollständig, kleine Downloads – höhere Zoomstufen werden aus z14 gerechnet). 15–17 nur nötig für Detail-Layer wie Hydranten und Höhenlinien-Beschriftung; deutlich größere Downloads.</sys:String>
-    <sys:String x:Key="StrVdTopoExtras">OpenTopo-Extras (Höhenlinien + Relief)</sys:String>
-    <sys:String x:Key="StrVdTopoExtrasHint">Nur für den OpenTopo-Kartenstil nötig. Höhenlinien ab Zoom 11, Relief-Schummerung.</sys:String>
+    <sys:String x:Key="StrVdTopoExtras">Topo- und Detail-Layer (Höhenlinien, Relief, Wald, Beschriftungen, Details)</sys:String>
+    <sys:String x:Key="StrVdTopoExtrasHint">Für den OpenTopo-Stil nötig; die Detail-Layer zeichnet auch der OSM-Stil. Höhenlinien ab Zoom 11, Schummerung und Relief, dazu Wald, Beschriftungen, Grenzen und weitere Details ab Zoom 8. Deutlich mehr Kacheln.</sys:String>
     <sys:String x:Key="StrVdOverlays">Zusatz-Layer mitladen:</sys:String>
     <sys:String x:Key="StrVdEstimate">Geschätzt: {0} Kacheln</sys:String>
     <sys:String x:Key="StrVdInvalidParams">Bitte gültige Koordinaten und einen Detail-Zoom zwischen 12 und 17 eingeben.</sys:String>

@@ -63,6 +63,10 @@ Die Vektorkarte (MapLibre GL) – gestochen scharf in jeder Zoomstufe, mit Node-
 * **Leere Flächen außerhalb der DACH-Region** → der Meshhessen-Server liefert Deutschland, Österreich und die Schweiz; für andere Gebiete den OSM-Online-Modus (nur Betrachten, kein Bulk-Download) nutzen
 * **Download wird riesig** → Zoom-Obergrenze senken oder die Bounding Box verkleinern — Zoom 14 → 15 allein vervierfacht die Datenmenge
 
+**Was im Vektor-Offlinepaket steckt.** Immer die Basiskarte bis Zoom 14, dazu die drei Kartenstile, Schriften und Symbole. Die Option **Topo- und Detail-Layer** lädt alles Weitere, was der OSM- und der OpenTopo-Stil zeichnen: Höhenlinien, Schummerung und Relief, Wald, Beschriftungen, Grenzen und weitere Details. Ohne sie zeigt eine Offline-Karte nur die Basiskarte. Das Paket kommt immer vom Meshhessen-Kartenserver. Mit einem eigenen Style-Server gibt es kein Paket; dort bleibt offline nutzbar, was du online angesehen hast.
+
+**Leere Kacheln.** Sagt der Server zu einer Kachel „kein Inhalt“, merkt sich der Client das sieben Tage lang und fragt danach wieder nach. Ein „nicht gefunden“ merkt er sich gar nicht: So antwortet ein Server auch, während eine Ebene fehlt oder gestört ist, und die Kachel soll später noch ankommen.
+
 **Wieviel Speicher brauche ich?** Grobe Richtwerte für die Rasterkarte: Hessen bis Zoom 14 ≈ 2–4 GB je Kartenstil; ganz Deutschland bis Zoom 14 ≈ 20–30 GB. Die Vektorkarte ist deutlich kompakter — das Vektor-Offlinepaket für ein Bundesland liegt meist unter 1 GB.
 
 > ⚠️ **Auf SD-Karten die Zuordnungseinheit mitdenken** (z. B. fürs T-Deck): Viele Tiles sind nur wenige hundert Bytes groß, belegen aber je einen vollen Cluster. Mit Standard-Formatierung großer Karten (oft 128-KB-Cluster) vervielfacht sich der tatsächliche Platzbedarf gegenüber den Richtwerten oben. Deshalb exFAT mit **4096-Byte-Zuordnungseinheiten** formatieren — der [T-Deck-Assistent](t-deck.md) empfiehlt und erledigt genau das.

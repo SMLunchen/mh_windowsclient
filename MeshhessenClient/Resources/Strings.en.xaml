@@ -331,8 +331,8 @@
     <sys:String x:Key="StrVdDoc">Downloads vector tiles, map styles, fonts and sprites for the selected area into the offline store. One basemap download covers all three map styles (OSM, Dark, OpenTopo) – OpenTopo additionally needs the topo extras (contour lines + hillshade). Existing tiles are skipped; re-running only fetches what is missing.</sys:String>
     <sys:String x:Key="StrVdMaxZoom">Max. detail zoom (12–17):</sys:String>
     <sys:String x:Key="StrVdMaxZoomHint">14 = default (complete base map, small downloads – higher zoom levels are rendered from z14). 15–17 only needed for detail layers such as hydrants and contour labels; much larger downloads.</sys:String>
-    <sys:String x:Key="StrVdTopoExtras">OpenTopo extras (contour lines + hillshade)</sys:String>
-    <sys:String x:Key="StrVdTopoExtrasHint">Only needed for the OpenTopo map style. Contour lines from zoom 11, hillshade relief.</sys:String>
+    <sys:String x:Key="StrVdTopoExtras">Topo and detail layers (contour lines, relief, forest, labels, details)</sys:String>
+    <sys:String x:Key="StrVdTopoExtrasHint">Needed for the OpenTopo style; the OSM style draws the detail layers as well. Contour lines from zoom 11, hillshade and relief, plus forest, labels, boundaries and further details from zoom 8. Considerably more tiles.</sys:String>
     <sys:String x:Key="StrVdOverlays">Include overlay layers:</sys:String>
     <sys:String x:Key="StrVdEstimate">Estimated: {0} tiles</sys:String>
     <sys:String x:Key="StrVdInvalidParams">Please enter valid coordinates and a detail zoom between 12 and 17.</sys:String>

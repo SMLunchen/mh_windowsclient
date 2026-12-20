@@ -67,6 +67,8 @@ Dritte fachliche Durchsicht von außen, diesmal mit dem Blick auf die Funkdiagno
 
 ### 🔧 Geändert
 
+- **Vektor-Offlinepaket lädt alle Ebenen der Stile:** Der Kartenserver hat seit dem ersten Paket neun Quellen dazubekommen (Relief, Wald, Beschriftungen, Grenzen und weitere Details). Der Paket-Downloader kannte sie nicht, eine Offline-Karte zeigte deshalb nur die Basiskarte. Die Option heißt jetzt „Topo- und Detail-Layer“ und lädt sie mit, jede über ihre eigenen Zoomstufen. Das Paket wird dadurch deutlich größer.
+- **„Nicht gefunden“ wird nicht mehr gemerkt:** Bisher legte der Client für jede Kachel, die der Server mit 404 beantwortete, eine bleibende Notiz an und fragte sie nie wieder an. Hatte der Server gerade ein Problem oder kam eine Ebene erst später dazu, fehlten diese Kacheln für immer. Jetzt merkt sich der Client nur noch „kein Inhalt“ (204), und auch das nur sieben Tage, solange der Server erreichbar ist. Offline gilt die Notiz weiter. Der Preis: mehr 404-Anfragen am Kartenserver, etwa für Schummerung jenseits von Zoom 11 bei jedem Paket-Download.
 - **Tooltip der Einstellung „Strahlung in µSv/h“:** Die Umrechnung mit 100 µR/h je µSv/h ist als grobe Näherung benannt.
 
 ### 📖 Handbuch und Doku
@@ -82,6 +84,7 @@ Dritte fachliche Durchsicht von außen, diesmal mit dem Blick auf die Funkdiagno
 
 ### 🧪 Tests
 
+- **Vektor-Offlinepaket:** 5 Tests für die Quellen und Zoomstufen des Pakets und dafür, was der Cache von einer leeren Antwort behält.
 - **Bebauung und Vorschlagssuche:** 15 Tests für den Leser der Flächenklassen und Gebäude mit ganzen Zahlen, Gleitkommawerten und fehlenden Höhen, die geschätzte Gebäudehöhe, die Abschattung je Richtung und Höhenwinkel, schmale Hochhäuser, Standorte auf einem Dach und am Hang, die Wirkung auf Strecken, Fläche und Verbindungsplanung, das Fenster samt Schalter, und die Ausweichrouten.
 - **Mesh Observatory:** rund 70 Tests für Graph, Vorhersage, Funkversorgung, Planung, Strukturanalyse, Befunde, den Leser der Knotendatei mit fremden und beschädigten Eingaben, den lokalen Speicher, die Kartenzeichnung als Pixeltest und das Fenster samt Ausfallsimulation.
 - **Störungsbilder als Testreihen:** 29 Tests bauen je eine Woche Normalbetrieb und brechen dann eine Sache: Antennenschaden, lokale Störquelle, gleichmäßiger Empfangsverlust, einzelner Nachbarausfall, kompletter Empfangsausfall, MQTT verdeckt einen Funkausfall, überlasteter Weiterleiter, Neustart, Aufzeichnungslücke, schleichender Ausfall, neuer aktiver Node, unbeantwortete Traceroutes, veraltete Meldung, Normalbetrieb.

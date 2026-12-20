@@ -63,6 +63,27 @@ public class VectorTileCacheService
 
     public bool IsHandledHost(Uri uri) => _handledHosts.Contains(uri.Host);
 
+    /// <summary>How long "this tile is empty" is believed while the server can be asked. After that the
+    /// tile is asked for again: a layer the server gained later, or an answer given during a fault, must
+    /// not stay hidden for good. Offline the note holds as long as it is there.</summary>
+    public static readonly TimeSpan EmptyTileRecheck = TimeSpan.FromDays(7);
+
+    /// <summary>
+    /// Whether an answer is remembered as "empty tile". Only "no content" (204) is: the server says there
+    /// is nothing in this tile. "Not found" (404) is never remembered: it also is what a server answers
+    /// while a layer is missing, being rebuilt or broken, and a client that kept it would never ask again.
+    /// The price is that such a tile is asked for anew each time.
+    /// </summary>
+    public static bool IsRememberedAsEmpty(HttpStatusCode status) => status == HttpStatusCode.NoContent;
+
+    /// <summary>Whether the note "empty tile" still counts. <paramref name="anyAge"/> = the server cannot
+    /// be asked (offline mode, or the request just failed): then the age does not matter.</summary>
+    public static bool EmptyNoteCounts(string missingMarker, bool anyAge, DateTime nowUtc)
+    {
+        try { return File.Exists(missingMarker) && (anyAge || nowUtc - File.GetLastWriteTimeUtc(missingMarker) < EmptyTileRecheck); }
+        catch { return false; }
+    }
+
     public record VectorResponse(int StatusCode, string ReasonPhrase, string Headers, byte[]? Body);
 
     public async Task<VectorResponse> GetResponseAsync(string url)
@@ -77,7 +98,7 @@ public class VectorTileCacheService
 
         if (!networkFirst || OfflineMode)
         {
-            var cached = TryReadCache(cachePath, missingMarker);
+            var cached = TryReadCache(cachePath, missingMarker, anyAge: OfflineMode);
             if (cached != null) return cached;
             if (OfflineMode)
                 return new VectorResponse(404, "Not Found (offline)", CorsHeaders(null), null);
@@ -89,16 +110,26 @@ public class VectorTileCacheService
 
             if (response.StatusCode is HttpStatusCode.NoContent or HttpStatusCode.NotFound)
             {
-                // Empty tile: remember it so offline mode gives the same answer without a request
-                Directory.CreateDirectory(Path.GetDirectoryName(cachePath)!);
-                try { await File.WriteAllBytesAsync(missingMarker, Array.Empty<byte>()); } catch { }
+                try
+                {
+                    if (IsRememberedAsEmpty(response.StatusCode))
+                    {
+                        // Empty tile: remember it so offline mode gives the same answer without a request
+                        Directory.CreateDirectory(Path.GetDirectoryName(cachePath)!);
+                        await File.WriteAllBytesAsync(missingMarker, Array.Empty<byte>());
+                    }
+                    else if (File.Exists(missingMarker)) File.Delete(missingMarker);    // 404 is not kept, and takes an old note with it
+                }
+                catch { }
+                // a tile that was loaded earlier stays what it is: the server not finding it now does not undo it
+                if (response.StatusCode == HttpStatusCode.NotFound && TryReadCache(cachePath, missingMarker, anyAge: true) is { } kept) return kept;
                 return new VectorResponse(204, "No Content", CorsHeaders(null), null);
             }
 
             if (!response.IsSuccessStatusCode)
             {
                 Logger.Warn($"[VectorTile] HTTP {(int)response.StatusCode} for {url}");
-                var stale = TryReadCache(cachePath, missingMarker);
+                var stale = TryReadCache(cachePath, missingMarker, anyAge: true);
                 return stale ?? new VectorResponse((int)response.StatusCode, response.ReasonPhrase ?? "Error", CorsHeaders(null), null);
             }
 
@@ -119,16 +150,16 @@ public class VectorTileCacheService
         {
             Logger.Warn($"[VectorTile] Fetch error {url}: {ex.Message}");
             // Stale-on-error: a cached copy beats a blank map when the network is down
-            var stale = TryReadCache(cachePath, missingMarker);
+            var stale = TryReadCache(cachePath, missingMarker, anyAge: true);
             return stale ?? new VectorResponse(504, "Gateway Timeout", CorsHeaders(null), null);
         }
     }
 
-    private VectorResponse? TryReadCache(string cachePath, string missingMarker)
+    private VectorResponse? TryReadCache(string cachePath, string missingMarker, bool anyAge)
     {
         try
         {
-            if (File.Exists(missingMarker))
+            if (EmptyNoteCounts(missingMarker, anyAge, DateTime.UtcNow))
                 return new VectorResponse(204, "No Content", CorsHeaders(null), null);
             if (File.Exists(cachePath))
             {
