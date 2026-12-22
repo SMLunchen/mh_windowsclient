@@ -3010,4 +3010,6 @@ Your own records are not touched. The next time you switch the source on the cli
     <sys:String x:Key="StrObsRouteFewer">Only {0} proposals: there is no further chain in the corridor, not even with links of the class "possible".</sys:String>
     <sys:String x:Key="StrObsRouteFewerOne">Only one proposal: there is no further chain in the corridor, not even with links of the class "possible".</sys:String>
     <sys:String x:Key="StrObsRouteFewerDirect">Only one proposal: by the model the direct link already carries. There is nothing to go around.</sys:String>
+    <sys:String x:Key="StrMapStackHeader">{0} nodes at this location</sys:String>
+    <sys:String x:Key="StrEnvBoxMore">+{0} more</sys:String>
 </ResourceDictionary>

@@ -192,12 +192,8 @@ public class MessageDbManager : IDisposable
         try
         {
             // Only existing files are read (no empty DB is created just for a read)
-            return ChannelDbsForIndex(channelIndex)
-                .SelectMany(db => db.LoadBefore(beforeUnixSeconds, count))
-                .OrderByDescending(e => e.Timestamp)
-                .Take(count)
-                .OrderBy(e => e.Timestamp)
-                .ToList();
+            return MessageHistory.NewestCompleteSeconds(
+                ChannelDbsForIndex(channelIndex).SelectMany(db => db.LoadBefore(beforeUnixSeconds, count)), count);
         }
         catch (Exception ex)
         {
@@ -206,30 +202,38 @@ public class MessageDbManager : IDisposable
         }
     }
 
-    /// <summary>Newest <paramref name="count"/> messages of every channel_*.db, regardless of age — the floor a
-    /// channel starts with so a quiet channel is not empty (and the lazy loader has something to scroll from).</summary>
+    /// <summary>
+    /// Newest <paramref name="count"/> messages of every channel, regardless of age: the floor a channel
+    /// starts with so a quiet channel is not empty (and the lazy loader has something to scroll from).
+    /// Per channel INDEX, not per file. A channel usually has two files (see <see cref="ChannelDbsForIndex"/>),
+    /// and the newest messages of each file are not the newest of the channel: the old ones out of
+    /// "channel_0_Kanal_0.db" sat weeks before the rest, the history in between was never paged in
+    /// (the pager continues below the oldest message on screen), and what came instead was the very
+    /// beginning of the history.
+    /// </summary>
     public List<MessageDbEntry> LoadAllChannelMessagesNewest(int count)
     {
         var result = new List<MessageDbEntry>();
         try
         {
-            foreach (var path in Directory.EnumerateFiles(_baseDir, "channel_*.db"))
-            {
-                var key = Path.GetFileNameWithoutExtension(path)["channel_".Length..];
-                MessageDatabaseService svc;
-                lock (_lock)
-                {
-                    if (!_channelDbs.TryGetValue(key, out svc!))
-                    {
-                        svc = new MessageDatabaseService(path);
-                        _channelDbs[key] = svc;
-                    }
-                }
-                result.AddRange(svc.LoadNewest(count));
-            }
+            foreach (var files in Directory.EnumerateFiles(_baseDir, "channel_*.db")
+                         .GroupBy(p => ChannelIndexOfFile(p)).Where(g => g.Key >= 0))
+                result.AddRange(MessageHistory.NewestCompleteSeconds(
+                    files.SelectMany(p => ChannelDbForFile(p).LoadNewest(count)), count));
         }
         catch (Exception ex) { Logger.Error($"[MsgDB] LoadAllChannelsNewest: {ex.Message}"); }
         return result;
+    }
+
+    /// <summary>The channel index out of "channel_{index}_{name}.db", or -1 for a file that is not named so.</summary>
+    public static int ChannelIndexOfFile(string path)
+    {
+        var name = Path.GetFileNameWithoutExtension(path);
+        if (!name.StartsWith("channel_", StringComparison.Ordinal)) return -1;
+        var rest = name["channel_".Length..];
+        int cut = rest.IndexOf('_');
+        return cut > 0 && int.TryParse(rest[..cut], System.Globalization.NumberStyles.None,
+                                       System.Globalization.CultureInfo.InvariantCulture, out var index) ? index : -1;
     }
 
     public List<MessageDbEntry> LoadDmMessagesSince(long sinceUnixSeconds)

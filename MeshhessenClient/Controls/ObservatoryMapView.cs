@@ -448,6 +448,24 @@ public sealed class ObservatoryMapView : FrameworkElement
         NodeClicked?.Invoke(hit, (Keyboard.Modifiers & ModifierKeys.Control) != 0);
     }
 
+    /// <summary>
+    /// The nodes that stand on exactly the same spot as <paramref name="id"/>, itself included, the one
+    /// on top first. Reduced position precision puts every node of a grid cell onto the same coordinates;
+    /// a click can only reach the one on top, so the window asks which of them is meant (issue #128).
+    /// </summary>
+    public IReadOnlyList<uint> StackAt(uint id)
+    {
+        if (id == 0) return Array.Empty<uint>();
+        if (_graph == null || !_graph.Nodes.TryGetValue(id, out var n) || !n.HasPosition) return new[] { id };
+        var place = NodeStacks.PlaceOf(n.Lat!.Value, n.Lon!.Value);
+        return StackOrder(_graph.Nodes.Values.Where(o => o.HasPosition && NodeStacks.PlaceOf(o.Lat!.Value, o.Lon!.Value) == place));
+    }
+
+    /// <summary>Who is on top of a spot: a selected node, then a critical one, then the better connected.</summary>
+    private List<uint> StackOrder(IEnumerable<GraphNode> stack)
+        => stack.OrderByDescending(o => _selected.Contains(o.Id)).ThenByDescending(o => _critical.ContainsKey(o.Id))
+                .ThenByDescending(o => o.Partners.Count).ThenBy(o => o.Id).Select(o => o.Id).ToList();
+
     private uint HitTest(Point p)
     {
         // Blurred positions put several nodes on exactly the same spot. The one the user sees is the one
@@ -643,6 +661,16 @@ public sealed class ObservatoryMapView : FrameworkElement
 
         // nodes
         var partnersOfSelection = _selected.Where(_graph.Nodes.ContainsKey).SelectMany(s => _graph.Nodes[s].Partners).ToHashSet();
+        // Nodes on exactly the same spot get one label together: the name of the one on top and how many
+        // more there are. Each with its own label gave a heap of letters nobody could read.
+        var stackOf = new Dictionary<uint, List<uint>>();
+        foreach (var spot in _graph.Nodes.Values.Where(n => n.HasPosition)
+                     .GroupBy(n => NodeStacks.PlaceOf(n.Lat!.Value, n.Lon!.Value)).Where(g => g.Skip(1).Any()))
+        {
+            var order = StackOrder(spot);
+            foreach (uint member in order) stackOf[member] = order;
+        }
+        var stackLabels = new Dictionary<List<uint>, (int Rank, Point P, string Name, string Extras, bool Strong, bool Left)>();
         foreach (var n in _graph.Nodes.Values.OrderBy(n => n.Partners.Count))
         {
             if (!_screen.TryGetValue(n.Id, out var p) || !Visible(p, w, h)) continue;
@@ -710,12 +738,22 @@ public sealed class ObservatoryMapView : FrameworkElement
             {
                 // the name stands to the right of the dot; where a directional antenna points that way, to the left
                 bool left = n.Antenna is { IsDirectional: true } aim && aim.Orientation is > 20 and < 160;
-                labels.Add((new Point(left ? p.X - r - 4 : p.X + r + 4, p.Y - 7),
-                    (string.IsNullOrEmpty(n.ShortName) ? n.Name : n.ShortName) + (spofLabel ? $"  {crit!.CutOff.Count}" : string.Empty)
-                        + (loadLabel ? (spofLabel ? " · " : "  ") + (load!.Share * 100).ToString("0", CultureInfo.CurrentCulture) + " %" : string.Empty),
-                    sel && n.Id == SelectedNode || n.IsOwn || spofLabel || loadLabel, left));
+                var anchor = new Point(left ? p.X - r - 4 : p.X + r + 4, p.Y - 7);
+                string name = string.IsNullOrEmpty(n.ShortName) ? n.Name : n.ShortName;
+                string extras = (spofLabel ? $"  {crit!.CutOff.Count}" : string.Empty)
+                        + (loadLabel ? (spofLabel ? " · " : "  ") + (load!.Share * 100).ToString("0", CultureInfo.CurrentCulture) + " %" : string.Empty);
+                bool strong = sel && n.Id == SelectedNode || n.IsOwn || spofLabel || loadLabel;
+                if (stackOf.TryGetValue(n.Id, out var stack))
+                {
+                    int rank = stack.IndexOf(n.Id);
+                    if (!stackLabels.TryGetValue(stack, out var best) || rank < best.Rank)
+                        stackLabels[stack] = (rank, anchor, name, extras, strong, left);
+                }
+                else labels.Add((anchor, name + extras, strong, left));
             }
         }
+        foreach (var (stack, l) in stackLabels)
+            labels.Add((l.P, NodeStacks.Label(l.Name, stack.Count) + l.Extras, l.Strong, l.Left));
 
         // proposed chains between two nodes: the others thin, the chosen one in full with its new sites numbered
         if (_routes.Count > 0)

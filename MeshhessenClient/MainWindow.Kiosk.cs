@@ -537,12 +537,16 @@ public partial class MainWindow
                     if (!dmEntries.Any(x => x.Id == e.Id)) dmEntries.Add(e);
             if (entries.Count == 0 && dmEntries.Count == 0) return;
 
-            // Sort by timestamp
-            entries.Sort((a, b) => a.Timestamp.CompareTo(b.Timestamp));
-            dmEntries.Sort((a, b) => a.Timestamp.CompareTo(b.Timestamp));
+            // Oldest first, rows of one second in the order they were stored
+            entries = Models.MessageHistory.InTimeOrder(entries);
+            dmEntries = Models.MessageHistory.InTimeOrder(dmEntries);
 
             Dispatcher.BeginInvoke(() =>
             {
+                // From here the pager continues, per conversation (see HistoryCursors)
+                _historyCursors.Loaded(entries);
+                _historyCursors.Loaded(dmEntries);
+
                 foreach (var entry in entries)
                 {
                     // Skip if already present (same PacketId + timestamp guard)
@@ -556,10 +560,6 @@ public partial class MainWindow
                     _allMessages.Add(msg);
                     if (entry.PacketId != 0)
                         _messageById[entry.PacketId] = msg;
-
-                    // Track oldest timestamp
-                    if (entry.Timestamp < _dbOldestTimestamp)
-                        _dbOldestTimestamp = entry.Timestamp;
                 }
 
                 foreach (var entry in dmEntries)
@@ -582,9 +582,9 @@ public partial class MainWindow
     private const int HistoryFloor = 20;
     private bool _lazyLoading;
 
-    /// <summary>Load 50 messages before the oldest displayed of the OPEN context — the inline DM conversation or
-    /// every channel, each with its own oldest timestamp (the former global oldest skipped a conversation whose
-    /// history was newer than another's). Called when the user scrolls to the top.</summary>
+    /// <summary>Load the next 50 older messages of the OPEN conversation: the inline DM, the selected channel,
+    /// or every channel in the "all channels" view. Each conversation continues where its own history was read
+    /// to (<see cref="Models.HistoryCursors"/>). Called when the user scrolls to the top.</summary>
     private void LazyLoadOlderMessages()
     {
         if (_messageDbManager == null || _lazyLoading) return;
@@ -593,15 +593,7 @@ public partial class MainWindow
         finally { _lazyLoading = false; }
     }
 
-    private long OldestLoadedUnix(Func<Models.MessageItem, bool> inContext)
-    {
-        DateTime? oldest = null;
-        foreach (var m in _allMessages)
-            if (inContext(m) && (oldest == null || m.SortTime < oldest.Value)) oldest = m.SortTime;
-        return oldest == null
-            ? DateTimeOffset.UtcNow.ToUnixTimeSeconds()
-            : new DateTimeOffset(DateTime.SpecifyKind(oldest.Value, DateTimeKind.Local)).ToUnixTimeSeconds();
-    }
+    private readonly Models.HistoryCursors _historyCursors = new();
 
     private void LazyLoadOlderMessagesCore()
     {
@@ -609,27 +601,35 @@ public partial class MainWindow
 
         if (_currentDmPartner != 0)
         {
-            long before = OldestLoadedUnix(m => IsDmWithPartner(m, _currentDmPartner));
+            long before = _historyCursors.Before(Models.HistoryCursors.Dm(_currentDmPartner));
             allEntries.AddRange(_messageDbManager!.LoadDmConversationBefore(_currentDmPartner, before, 50));
         }
         else
         {
+            // Only the channel that is open. Paging every channel made a click on a short channel (which
+            // gets one fill page) pull another 50 messages of the busy one, every time.
+            bool oneChannel = _messageChannelFilter != null && _messageChannelFilter.Index != 999;
             foreach (var channel in _channels)
             {
-                long before = OldestLoadedUnix(m => !IsDmMessage(m) && uint.TryParse(m.Channel, out var ci) && ci == (uint)channel.Index);
+                if (oneChannel && channel.Index != _messageChannelFilter!.Index) continue;
+                long before = _historyCursors.Before(Models.HistoryCursors.Channel(channel.Index));
                 allEntries.AddRange(_messageDbManager!.LoadChannelMessagesBefore(channel.Index, channel.Name, before, 50));
             }
         }
 
         if (allEntries.Count == 0) return;
 
-        allEntries.Sort((a, b) => a.Timestamp.CompareTo(b.Timestamp));
+        _historyCursors.Loaded(allEntries);
+        allEntries = Models.MessageHistory.InTimeOrder(allEntries);
 
         // Prepend to message collections while preserving scroll position
         var firstVisible = _messages.Count > 0 ? _messages[0] : null;
 
-        foreach (var entry in allEntries)
+        // Newest first, each to the front: the page ends up in front of everything else, oldest first.
+        // (Walking it oldest first put every page into the list backwards.)
+        for (int i = allEntries.Count - 1; i >= 0; i--)
         {
+            var entry = allEntries[i];
             if (entry.PacketId != 0 && _messageById.ContainsKey(entry.PacketId)) continue;
             if (entry.PartnerId != 0) { RestoreInlineDm(entry, prepend: true); continue; }
             var msg = DbEntryToMessageItem(entry);
@@ -637,13 +637,8 @@ public partial class MainWindow
             var senderNodeB = _allNodes.FirstOrDefault(n => n.NodeId == msg.FromId);
             if (senderNodeB != null) msg.SenderShortName = senderNodeB.ShortName;
 
-            // Insert at start of _allMessages (before first live entry)
-            int insertIdx = 0;
-            _allMessages.Insert(insertIdx++, msg);
+            _allMessages.Insert(0, msg);
             if (entry.PacketId != 0) _messageById[entry.PacketId] = msg;
-
-            if (entry.Timestamp < _dbOldestTimestamp)
-                _dbOldestTimestamp = entry.Timestamp;
         }
 
         RefreshChannelNames();
@@ -734,7 +729,6 @@ public partial class MainWindow
         NoteUnhiddenMessage(entry.PartnerId, msg);
         if (prepend) _allMessages.Insert(0, msg); else _allMessages.Add(msg);
         if (entry.PacketId != 0) _messageById[entry.PacketId] = msg;
-        if (entry.Timestamp < _dbOldestTimestamp) _dbOldestTimestamp = entry.Timestamp;
 
         if (msg.IsEncrypted && msg.PkiCipher is { Length: > 0 } && !msg.IsOwnMessage)
         {
@@ -755,6 +749,10 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>Fills the visible chat from everything in memory: the open conversation only, in time order.
+    /// The ONLY place that does so. Three handlers used to copy the list themselves without sorting, and
+    /// the list in memory is not in time order (history pages go to the front, late deliveries to the end):
+    /// a click on a channel showed whole blocks of the history in the wrong place.</summary>
     private void RebuildVisibleMessages()
     {
         _messages.Clear();
@@ -1086,28 +1084,7 @@ public partial class MainWindow
             _messageChannelFilter = MessageChannelFilterComboBox.SelectedItem as ChannelInfo;
 
             // Reload messages with new filter from ALL messages
-            _messages.Clear();
-
-            foreach (var msg in _allMessages)
-            {
-                // Apply filter
-                if (_messageChannelFilter == null || _messageChannelFilter.Index == 999)
-                {
-                    // "Alle Kanäle" ausgewählt - zeige alle
-                    _messages.Add(msg);
-                }
-                else
-                {
-                    // Spezifischer Kanal ausgewählt - nur diesen zeigen
-                    if (uint.TryParse(msg.Channel, out uint channelIndex))
-                    {
-                        if (channelIndex == _messageChannelFilter.Index)
-                        {
-                            _messages.Add(msg);
-                        }
-                    }
-                }
-            }
+            RebuildVisibleMessages();
 
             // Send-channel now follows the sidebar selection (ActiveChannelComboBox removed).
             if (_messageChannelFilter != null && _messageChannelFilter.Index != 999)

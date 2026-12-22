@@ -269,15 +269,28 @@ public partial class MainWindow
         if (UseVectorMap)
         {
             ClearEnvRasterLayer();
-            var arr = items.Select(it => new
+            // One box per spot (nodes on the same coordinates share it, as they share the pin). "ids" are all
+            // nodes of the spot: the pin carries the number of whichever was heard last, and hovering it has
+            // to find the box whatever that number is.
+            var spotOf = new Dictionary<uint, uint[]>();
+            foreach (var stack in Models.NodeStacks.Group(_allNodes))
             {
-                id    = it.n.NodeId,
-                lon   = it.n.Longitude!.Value,
-                lat   = it.n.Latitude!.Value,
-                title = EnvNodeTitle(it.n),
-                lines = BuildEnvLines(it.r),
-                time  = it.r.Timestamp.ToString("dd.MM. HH:mm"),
-                dark
+                var ids = stack.Select(n => n.NodeId).ToArray();
+                foreach (uint id in ids) spotOf[id] = ids;
+            }
+            var arr = Models.NodeStacks.Group(items, it => it.n).Select(spot =>
+            {
+                var (sections, more) = EnvSections(spot);
+                return new
+                {
+                    id    = spot[0].n.NodeId,
+                    ids   = spotOf.TryGetValue(spot[0].n.NodeId, out var all) ? all : new[] { spot[0].n.NodeId },
+                    lon   = spot[0].n.Longitude!.Value,
+                    lat   = spot[0].n.Latitude!.Value,
+                    sections = sections.Select(s => new { title = s.Title, lines = s.Lines, time = s.Time }),
+                    more,
+                    dark
+                };
             });
             PushEnvBoxesToVector(JsonSerializer.Serialize(arr), mode);
         }
@@ -291,8 +304,8 @@ public partial class MainWindow
             if (mode == "hover")
             {
                 // Show only the box of the node currently hovered (if still present).
-                if (_envHoverNodeId != 0 && _envRasterBoxData.TryGetValue(_envHoverNodeId, out var hov))
-                    BuildEnvRasterBoxes(new List<(TelemetryDatabaseService.EnvReading, NodeInfo)> { hov }, dark);
+                if (_envHoverNodeId != 0 && _envRasterBoxData.ContainsKey(_envHoverNodeId))
+                    BuildEnvRasterBoxes(EnvItemsAtSpotOf(_envHoverNodeId), dark);
                 else
                     ClearEnvRasterLayer();
             }
@@ -324,31 +337,53 @@ public partial class MainWindow
         if (hit == 0) { ClearEnvRasterLayer(); return; }
 
         bool dark = ModernWpf.ThemeManager.Current.ActualApplicationTheme == ModernWpf.ApplicationTheme.Dark;
-        BuildEnvRasterBoxes(new List<(TelemetryDatabaseService.EnvReading, NodeInfo)> { _envRasterBoxData[hit] }, dark);
+        BuildEnvRasterBoxes(EnvItemsAtSpotOf(hit), dark);
+    }
+
+    /// <summary>The readings of every node that stands on the same spot as <paramref name="nodeId"/>: the pin
+    /// under the pointer belongs to all of them.</summary>
+    private List<(TelemetryDatabaseService.EnvReading r, NodeInfo n)> EnvItemsAtSpotOf(uint nodeId)
+    {
+        var hit = _envRasterBoxData[nodeId];
+        var place = Models.NodeStacks.PlaceOf(hit.n.Latitude!.Value, hit.n.Longitude!.Value);
+        return _envRasterBoxData.Values
+            .Where(it => Models.NodeStacks.PlaceOf(it.n.Latitude!.Value, it.n.Longitude!.Value) == place).ToList();
+    }
+
+    /// <summary>What the value box of one spot says: the nodes heard last spelled out, the rest as a count.
+    /// Boxes of nodes on the same coordinates used to lie on top of each other, readable was none.</summary>
+    private (List<Models.MapBoxSection> Sections, string? More) EnvSections(List<(TelemetryDatabaseService.EnvReading r, NodeInfo n)> spot)
+    {
+        var sections = spot.Take(Models.NodeStacks.MaxBoxSections)
+            .Select(it => new Models.MapBoxSection(EnvNodeTitle(it.n), BuildEnvLines(it.r), it.r.Timestamp.ToString("dd.MM. HH:mm")))
+            .ToList();
+        int hidden = spot.Count - sections.Count;
+        return (sections, hidden > 0 ? string.Format(Loc("StrEnvBoxMore"), hidden) : null);
     }
 
     private void BuildEnvRasterBoxes(List<(TelemetryDatabaseService.EnvReading r, NodeInfo n)> items, bool dark)
     {
         _envFeatures.Clear();
         var boxFill = new Mapsui.Styles.Brush(new Mapsui.Styles.Color(255, 250, 205, 235)); // light yellow
-        foreach (var (r, n) in items)
+        // one box per spot: nodes on the same coordinates share it, as they share the pin
+        foreach (var spot in Models.NodeStacks.Group(items, it => it.n))
         {
+            var n = spot[0].n;
             var pos = SphericalMercator.FromLonLat(n.Longitude!.Value, n.Latitude!.Value);
             var feature = new PointFeature(new MPoint(pos.x, pos.y));
-
-            var sb = new StringBuilder(EnvNodeTitle(n));
-            foreach (var line in BuildEnvLines(r)) sb.Append('\n').Append(line);
-            sb.Append('\n').Append(r.Timestamp.ToString("dd.MM. HH:mm"));
+            var (sections, more) = EnvSections(spot);
 
             feature.Styles.Add(new LabelStyle
             {
-                Text = sb.ToString(),
+                Text = Models.NodeStacks.BoxText(sections, more),
                 Font = new Mapsui.Styles.Font { FontFamily = "Segoe UI", Size = 11 },
                 ForeColor = Mapsui.Styles.Color.Black,   // dark text on the light-yellow box = high contrast
                 BackColor = boxFill,
                 HorizontalAlignment = LabelStyle.HorizontalAlignmentEnum.Center,
-                VerticalAlignment = LabelStyle.VerticalAlignmentEnum.Bottom,
-                Offset = new Offset(0, 22)
+                // hangs below the pin, as on the vector map. (Bottom put the lower edge under the pin: the box
+                // grew upwards over the pin and its name, and a box for several nodes ran out of the map.)
+                VerticalAlignment = LabelStyle.VerticalAlignmentEnum.Top,
+                Offset = new Offset(0, 12)
             });
             _envFeatures.Add(feature);
         }

@@ -200,6 +200,14 @@ public sealed class MeshGraph
         _ => role!.Trim(),
     };
 
+    /// <summary>
+    /// Whether a number can be a node at all. 0 is "none" and 0xFFFFFFFF is the broadcast address; the
+    /// firmware also writes the latter into a traceroute for a hop that did not enter itself
+    /// (TraceRouteModule::insertUnknownHops). Such a hop is unknown, not a node: it appeared in the
+    /// Observatory as "!ffffffff" with links to everything that was ever reached through an unknown hop.
+    /// </summary>
+    public static bool IsNodeId(uint id) => id != 0 && id != 0xFFFFFFFF;
+
     public static MeshGraph Build(uint ownNodeId, IEnumerable<GraphNodeInput> nodes, IEnumerable<GraphLinkInput> links)
     {
         var map = new Dictionary<uint, GraphNode>();
@@ -212,7 +220,7 @@ public sealed class MeshGraph
         }
 
         // The client's own knowledge first, then the online source for what is still missing.
-        foreach (var input in nodes.Where(n => n.Id != 0).OrderBy(n => n.External))
+        foreach (var input in nodes.Where(n => IsNodeId(n.Id)).OrderBy(n => n.External))
         {
             var n = Node(input.Id);
             bool placeholderName = n.Name.StartsWith('!');
@@ -252,7 +260,7 @@ public sealed class MeshGraph
         var linkMap = new Dictionary<(uint, uint), GraphLink>();
         foreach (var input in links)
         {
-            if (input.Observer == 0 || input.Neighbor == 0 || input.Observer == input.Neighbor || input.Evidence == LinkSources.None) continue;
+            if (!IsNodeId(input.Observer) || !IsNodeId(input.Neighbor) || input.Observer == input.Neighbor || input.Evidence == LinkSources.None) continue;
             var key = (input.Observer, input.Neighbor);
             if (!linkMap.TryGetValue(key, out var l))
             {
@@ -286,7 +294,7 @@ public sealed class MeshGraph
             if (l.Evidence.HasLocal()) { knownLocally.Add(l.Observer); knownLocally.Add(l.Neighbor); }
         }
 
-        if (ownNodeId != 0)
+        if (IsNodeId(ownNodeId))
         {
             var own = Node(ownNodeId);
             own.IsOwn = true;

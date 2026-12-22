@@ -116,6 +116,8 @@ public partial class MainWindow : Window
     private readonly List<IFeature> _nodeFeatures = new();
     private readonly List<IFeature> _myPosFeatures = new();
     private readonly Dictionary<uint, MPoint> _nodePinPositions = new();
+    /// <summary>The spot each node's pin stands on; nodes on the same spot share one pin (Models.NodeStacks).</summary>
+    private readonly Dictionary<uint, Models.NodeStacks.Place> _nodePlace = new();
     private readonly Dictionary<uint, MPoint> _waypointPinPositions = new();
     private readonly Dictionary<uint, MemoryLayer> _pathLayers = new();
     // Placeholder until LoadSettings() runs in the constructor; all record defaults apply
@@ -125,7 +127,6 @@ public partial class MainWindow : Window
 
     // Message DB
     private Services.MessageDbManager? _messageDbManager;
-    private long _dbOldestTimestamp = long.MaxValue; // Oldest timestamp currently in memory (for lazy load)
 
     // Traceroute + Reactions
     private readonly Dictionary<uint, TracerouteWindow> _tracerouteWindows = new();
@@ -852,16 +853,8 @@ public partial class MainWindow : Window
         _messageChannelFilter = ch;
         ch.Unread = 0; // opening the conversation marks it read
 
-        // Rebuild the visible chat to only this channel's messages. DMs ride on a
-        // channel index too (usually 0), so they must be excluded explicitly or an
-        // incoming DM stored while the inline view was open leaks into the channel.
-        _messages.Clear();
-        foreach (var msg in _allMessages)
-        {
-            if (IsDmMessage(msg)) continue;
-            if (uint.TryParse(msg.Channel, out uint ci) && ci == ch.Index)
-                _messages.Add(msg);
-        }
+        // Rebuild the visible chat to only this channel's messages (in time order, without DMs).
+        RebuildVisibleMessages();
 
         // Sending now targets the sidebar-selected channel.
         _activeChannelIndex = ch.Index;
@@ -880,13 +873,8 @@ public partial class MainWindow : Window
         if (ConversationList.SelectedItem != null) ConversationList.SelectedItem = null;
         dm.Unread = 0;
 
-        // Rebuild the visible chat to only this DM's messages (both directions).
-        _messages.Clear();
-        foreach (var msg in _allMessages)
-        {
-            if (IsDmWithPartner(msg, dm.PartnerId))
-                _messages.Add(msg);
-        }
+        // Rebuild the visible chat to only this DM's messages (both directions, in time order).
+        RebuildVisibleMessages();
         BeginFreshHighlightFade(dm.PartnerId);
         ScrollMessagesToBottom();
     }
@@ -2468,8 +2456,8 @@ public partial class MainWindow : Window
                     _messages.Clear();
                     _allMessages.Clear();
                     _messageById.Clear();
-                    _dbOldestTimestamp = long.MaxValue;
                     _historyExhausted.Clear();
+                    _historyCursors.Clear();
                     // The inline DM sidebar mirrors the (now cleared) message list — drop it too, or its
                     // entries stay behind with nothing in them. Ready → LoadMessagesFromDbAsync rebuilds
                     // it from dm.db together with the channel history.

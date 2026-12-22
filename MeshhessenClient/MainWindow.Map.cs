@@ -125,12 +125,15 @@ public partial class MainWindow
             // another copy and one right-click opens the context menu several times.
             MapControl.MouseRightButtonUp -= MapControl_RightClick;
             MapControl.PreviewMouseLeftButtonDown -= MapControl_LeftClick_Preview;
+            MapControl.PreviewMouseLeftButtonUp -= MapControl_NodeClick;
             MapControl.MouseMove -= MapControl_MouseMoveSegmentHover;
             MapControl.MouseMove -= MapControl_EnvHover;
             MapControl.MouseRightButtonUp += MapControl_RightClick;
             // PreviewMouseLeftButtonDown fires before Mapsui starts pan tracking.
             // Mark handled on segment hit ? Mapsui never starts pan, map stays put.
             MapControl.PreviewMouseLeftButtonDown += MapControl_LeftClick_Preview;
+            // A release on the spot of the press is a click on a node (a drag pans the map)
+            MapControl.PreviewMouseLeftButtonUp += MapControl_NodeClick;
             // MouseMove: cursor feedback when hovering near a segment
             MapControl.MouseMove += MapControl_MouseMoveSegmentHover;
             // MouseMove: show env value box for the hovered node (box mode "hover")
@@ -670,12 +673,7 @@ public partial class MainWindow
                 case "nodeclick":
                 {
                     var node = FindNodeFromMessage(root);
-                    if (node?.Latitude != null && node.Longitude != null)
-                    {
-                        var km = HaversineKm(OwnLat, OwnLon,
-                                             node.Latitude.Value, node.Longitude.Value);
-                        MapStatusText.Text = string.Format(Loc("StrNodeDistanceStatus"), node.ShortName, node.Id, km, node.LastSeen);
-                    }
+                    if (node != null) OnMapNodeClicked(node, VectorMapView);
                     break;
                 }
 
@@ -943,6 +941,8 @@ public partial class MainWindow
     private void ClearAllNodePinsFromMap()
     {
         _nodeFeatures.Clear();
+        _nodePinPositions.Clear();
+        _nodePlace.Clear();
         if (_nodeLayer != null)
         {
             _nodeLayer.Features = _nodeFeatures;
@@ -956,8 +956,9 @@ public partial class MainWindow
     /// deleted from the NodeDB (#103).</summary>
     private void RemoveNodePinFromMap(uint nodeId)
     {
-        _nodeFeatures.RemoveAll(f => f["nodeid"] is uint id && id == nodeId);
         _nodePinPositions.Remove(nodeId);
+        // the pin may be shared with other nodes on the same spot: redraw it for those that stay
+        if (_nodePlace.Remove(nodeId, out var place)) RebuildPlacePin(place);
         if (_nodeLayer != null)
         {
             _nodeLayer.Features = _nodeFeatures;
@@ -1001,17 +1002,16 @@ public partial class MainWindow
     private void PushNodePinsToVectorMap()
     {
         if (!_vectorMapReady || !UseVectorMap) return;
-        var nodes = _allNodes
-            .Where(n => n.Latitude.HasValue && n.Longitude.HasValue)
-            .Select(n => new
+        // One pin per spot: nodes on the same coordinates share it (Models.NodeStacks), the click lists them.
+        var nodes = Models.NodeStacks.Group(_allNodes)
+            .Select(stack => new
             {
-                id = n.NodeId,
-                lon = n.Longitude!.Value,
-                lat = n.Latitude!.Value,
-                color = CssColorFromHex(n.ColorHex, "#e53935"),
-                label = (string.IsNullOrEmpty(n.ShortName) ? n.Id : n.ShortName)
-                      + (string.IsNullOrEmpty(n.Note) ? "" : $" ({n.Note})"),
-                hasEnv = _currentSettings.ShowEnvironmentData && _envNodeIds.Contains(n.NodeId)
+                id = stack[0].NodeId,
+                lon = stack[0].Longitude!.Value,
+                lat = stack[0].Latitude!.Value,
+                color = CssColorFromHex(stack[0].ColorHex, "#e53935"),
+                label = Models.NodeStacks.Label(Models.NodeStacks.PinLabel(stack[0]), stack.Count),
+                hasEnv = _currentSettings.ShowEnvironmentData && stack.Any(n => _envNodeIds.Contains(n.NodeId))
             })
             .ToList();
         ExecVectorScript($"setNodes({JsonSerializer.Serialize(nodes)})");
@@ -1172,11 +1172,43 @@ public partial class MainWindow
         var mPoint = new MPoint(pos.x, pos.y);
         _nodePinPositions[node.NodeId] = mPoint;
 
-        // Alten Pin entfernen
-        _nodeFeatures.RemoveAll(f => f["nodeid"] is uint id && id == node.NodeId);
+        // The pin belongs to the spot, not to the node: nodes on the same coordinates share one
+        // (Models.NodeStacks). A node that moved leaves its old spot to the others.
+        var place = Models.NodeStacks.PlaceOf(node.Latitude.Value, node.Longitude.Value);
+        bool moved = _nodePlace.TryGetValue(node.NodeId, out var before) && before != place;
+        _nodePlace[node.NodeId] = place;
+        if (moved) RebuildPlacePin(before);
+        RebuildPlacePin(place, node);
 
+        if (_nodeLayer != null)
+        {
+            _nodeLayer.Features = _nodeFeatures;
+            _nodeLayer.DataHasChanged();
+            MapControl.Refresh();
+        }
+        // Outside the layer guard: in vector-only mode _nodeLayer is null,
+        // but neighbor lines still need refreshing (DrawNeighborLines pushes to the vector map)
+        if (_showNeighborLines) DrawNeighborLines();
+        ScheduleNodePinPushToVectorMap();
+    }
+
+    /// <summary>Draws the one pin of a spot anew: colour and name of the node heard last, the number of the
+    /// others behind the name. <paramref name="known"/> is a node that belongs to the spot even if the node
+    /// list does not hold it yet.</summary>
+    private void RebuildPlacePin(Models.NodeStacks.Place place, NodeInfo? known = null)
+    {
+        _nodeFeatures.RemoveAll(f => f["place"] is Models.NodeStacks.Place p && p == place);
+
+        var members = _allNodes.Where(n => _nodePlace.TryGetValue(n.NodeId, out var p) && p == place).ToList();
+        if (known != null && !members.Any(n => n.NodeId == known.NodeId)) members.Add(known);
+        var stack = Models.NodeStacks.Ordered(members.Where(n => n.Latitude.HasValue && n.Longitude.HasValue));
+        if (stack.Count == 0) return;
+        var node = stack[0];
+
+        var pos = SphericalMercator.FromLonLat(node.Longitude!.Value, node.Latitude!.Value);
         var feature = new PointFeature(new MPoint(pos.x, pos.y));
         feature["nodeid"] = node.NodeId;
+        feature["place"] = place;
 
         // Determine pin color
         Mapsui.Styles.Color pinColor = Mapsui.Styles.Color.Red; // Default
@@ -1194,7 +1226,7 @@ public partial class MainWindow
         }
 
         // Green outline signals the node reports environment data (when the feature is on).
-        bool hasEnv = _currentSettings.ShowEnvironmentData && _envNodeIds.Contains(node.NodeId);
+        bool hasEnv = _currentSettings.ShowEnvironmentData && stack.Any(n => _envNodeIds.Contains(n.NodeId));
         var outlineColor = hasEnv ? new Mapsui.Styles.Color(46, 204, 64) : Mapsui.Styles.Color.White;
         feature.Styles.Add(new SymbolStyle
         {
@@ -1204,12 +1236,8 @@ public partial class MainWindow
             SymbolScale = 0.5
         });
 
-        // Build label text with note if available
-        var labelText = string.IsNullOrEmpty(node.ShortName) ? node.Id : node.ShortName;
-        if (!string.IsNullOrEmpty(node.Note))
-        {
-            labelText += $" ({node.Note})";
-        }
+        // Short name with the note; "+3" behind it when three more nodes stand on this spot
+        var labelText = Models.NodeStacks.Label(Models.NodeStacks.PinLabel(node), stack.Count);
 
         feature.Styles.Add(new LabelStyle
         {
@@ -1222,16 +1250,6 @@ public partial class MainWindow
             Offset = new Offset(0, -20)
         });
         _nodeFeatures.Add(feature);
-        if (_nodeLayer != null)
-        {
-            _nodeLayer.Features = _nodeFeatures;
-            _nodeLayer.DataHasChanged();
-            MapControl.Refresh();
-        }
-        // Outside the layer guard: in vector-only mode _nodeLayer is null,
-        // but neighbor lines still need refreshing (DrawNeighborLines pushes to the vector map)
-        if (_showNeighborLines) DrawNeighborLines();
-        ScheduleNodePinPushToVectorMap();
     }
 
     private void MapControl_RightClick(object sender, MouseButtonEventArgs e)
@@ -1285,10 +1303,15 @@ public partial class MainWindow
     /// and the vector map bridge (nodecontext/waypointcontext/mapcontext).</summary>
     private void ShowMapContextMenu(NodeInfo? hitNode,
         TelemetryDatabaseService.WaypointEntry? hitWaypoint,
-        double clickLat, double clickLon, UIElement placementTarget)
+        double clickLat, double clickLon, UIElement placementTarget, bool chosenFromStack = false)
     {
         try
         {
+            // Several nodes on this spot: which one is meant comes first
+            if (hitNode != null && hitWaypoint == null && !chosenFromStack
+                && ShowNodeStackChooser(hitNode, clickLat, clickLon, placementTarget))
+                return;
+
             var menu = new ContextMenu();
 
             if (hitNode != null)
@@ -1463,12 +1486,93 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>
+    /// The list "nodes at this location" for a spot that several nodes share (issue #128): every node with
+    /// its names and when it was heard, the one heard last on top. Choosing one opens its usual map menu.
+    /// False when the node stands alone; then nothing is shown.
+    /// </summary>
+    private bool ShowNodeStackChooser(NodeInfo hitNode, double clickLat, double clickLon, UIElement placementTarget)
+    {
+        var stack = Models.NodeStacks.At(hitNode, _allNodes);
+        if (stack.Count < 2) return false;
+
+        MapStatusText.Text = string.Format(Loc("StrMapStackHeader"), stack.Count);   // the names are in the list
+
+        var menu = new ContextMenu();
+        menu.Items.Add(new MenuItem { Header = string.Format(Loc("StrMapStackHeader"), stack.Count), IsEnabled = false });
+        menu.Items.Add(new Separator());
+        foreach (var node in stack)
+        {
+            var captured = node;
+            var item = new MenuItem { Header = NodeStackLine(node) };
+            // The second menu only after this one has closed, or it closes together with it
+            item.Click += (_, _) => Dispatcher.BeginInvoke(
+                () => ShowMapContextMenu(captured, null, captured.Latitude ?? clickLat, captured.Longitude ?? clickLon, placementTarget, chosenFromStack: true),
+                System.Windows.Threading.DispatcherPriority.Input);
+            menu.Items.Add(item);
+        }
+        menu.PlacementTarget = placementTarget;
+        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
+        menu.IsOpen = true;
+        return true;
+    }
+
+    /// <summary>One line of the list: short name, long name, last heard. Underscores doubled, a single one
+    /// would be taken as the menu's access key.</summary>
+    private static string NodeStackLine(NodeInfo n)
+    {
+        string shortName = string.IsNullOrEmpty(n.ShortName) ? n.Id : n.ShortName;
+        string line = string.IsNullOrEmpty(n.Name) || n.Name == shortName ? shortName : $"{shortName}  ·  {n.Name}";
+        if (!string.IsNullOrEmpty(n.LastSeen) && n.LastSeen != "-") line += $"  ·  {n.LastSeen}";
+        return line.Replace("_", "__");
+    }
+
+    /// <summary>A plain click on a node of the raster map (not a drag): its distance in the status line, or
+    /// the list of nodes when several share the spot. The vector map reports the same as "nodeclick".</summary>
+    private void MapControl_NodeClick(object sender, MouseButtonEventArgs e)
+    {
+        try
+        {
+            if (MapControl.Map == null || _mapPressAt is not { } pressed) return;
+            _mapPressAt = null;
+            var screenPos = e.GetPosition(MapControl);
+            if (Math.Abs(screenPos.X - pressed.X) > 4 || Math.Abs(screenPos.Y - pressed.Y) > 4) return;   // the map was dragged
+
+            NodeInfo? hitNode = null;
+            double minDist = 20;
+            foreach (var (nodeId, pinWorld) in _nodePinPositions)
+            {
+                var pinScreen = MapControl.Map.Navigator.Viewport.WorldToScreen(pinWorld);
+                var dist = Math.Sqrt(Math.Pow(screenPos.X - pinScreen.X, 2) + Math.Pow(screenPos.Y - pinScreen.Y, 2));
+                if (dist < minDist && _allNodes.FirstOrDefault(n => n.NodeId == nodeId) is { } candidate)
+                {
+                    hitNode = candidate;
+                    minDist = dist;
+                }
+            }
+            if (hitNode != null) OnMapNodeClicked(hitNode, MapControl);
+        }
+        catch (Exception ex) { Services.Logger.Error($"ERROR map node click: {ex.Message}"); }
+    }
+
+    private System.Windows.Point? _mapPressAt;
+
+    /// <summary>What a left click on a node does, on both maps.</summary>
+    private void OnMapNodeClicked(NodeInfo node, UIElement map)
+    {
+        if (!node.Latitude.HasValue || !node.Longitude.HasValue) return;
+        if (ShowNodeStackChooser(node, node.Latitude.Value, node.Longitude.Value, map)) return;
+        var km = HaversineKm(OwnLat, OwnLon, node.Latitude.Value, node.Longitude.Value);
+        MapStatusText.Text = string.Format(Loc("StrNodeDistanceStatus"), node.ShortName, node.Id, km, node.LastSeen);
+    }
+
     // Fires on PreviewMouseLeftButtonDown – before Mapsui starts pan tracking.
     // If a segment is hit, mark e.Handled = true so Mapsui never pans the map.
     private void MapControl_LeftClick_Preview(object sender, MouseButtonEventArgs e)
     {
         try
         {
+            _mapPressAt = e.GetPosition(MapControl);     // where the button went down: a release on the same spot is a click
             if (MapControl.Map == null || _tracerouteSegmentHits.Count == 0) return;
             var screenPos = e.GetPosition(MapControl);
             var viewport = MapControl.Map.Navigator.Viewport;
@@ -1489,6 +1593,7 @@ public partial class MainWindow
             if (hitSeg != null)
             {
                 e.Handled = true; // Prevent Mapsui from starting pan
+                _mapPressAt = null; // the click belongs to the segment, not to a node next to it
                 ShowTracerouteSegmentPopup(hitSeg);
             }
         }
@@ -1534,67 +1639,6 @@ public partial class MainWindow
             MapControl.Cursor = Cursors.Arrow;
         }
         catch { }
-    }
-
-    private void MapControl_LeftClick(object sender, MouseButtonEventArgs e)
-    {
-        try
-        {
-            var screenPos = e.GetPosition(MapControl);
-            if (MapControl.Map == null) return;
-
-            NodeInfo? hitNode = null;
-            double minDist = 20;
-
-            foreach (var (nodeId, pinWorld) in _nodePinPositions)
-            {
-                var pinScreen = MapControl.Map.Navigator.Viewport.WorldToScreen(pinWorld);
-                var dist = Math.Sqrt(Math.Pow(screenPos.X - pinScreen.X, 2) + Math.Pow(screenPos.Y - pinScreen.Y, 2));
-                if (dist < minDist)
-                {
-                    hitNode = _allNodes.FirstOrDefault(n => n.NodeId == nodeId);
-                    minDist = dist;
-                }
-            }
-
-            if (hitNode != null && hitNode.Latitude.HasValue && hitNode.Longitude.HasValue)
-            {
-                var km = HaversineKm(OwnLat, OwnLon,
-                                     hitNode.Latitude.Value, hitNode.Longitude.Value);
-                MapStatusText.Text = string.Format(Loc("StrNodeDistanceStatus"), hitNode.ShortName, hitNode.Id, km, hitNode.LastSeen);
-                return;
-            }
-
-            // T3: Check for traceroute segment hits (world-space comparison, DPI-independent)
-            SegmentHitTarget? hitSeg = null;
-            double minSegDist = double.MaxValue;
-            var viewport = MapControl.Map.Navigator.Viewport;
-            var worldClick = viewport.ScreenToWorld(screenPos.X, screenPos.Y);
-            // Convert 40px threshold to world units using current resolution
-            double thresholdWorld = 40.0 * viewport.Resolution;
-            foreach (var segs in _tracerouteSegmentHits.Values)
-            {
-                foreach (var seg in segs)
-                {
-                    var dx = worldClick.X - seg.Midpoint.X;
-                    var dy = worldClick.Y - seg.Midpoint.Y;
-                    var d = Math.Sqrt(dx * dx + dy * dy);
-                    if (d < thresholdWorld && d < minSegDist) { hitSeg = seg; minSegDist = d; }
-                }
-            }
-
-            if (hitSeg != null)
-            {
-                ShowTracerouteSegmentPopup(hitSeg);
-                return;
-            }
-
-            MapStatusText.Text = string.Empty;
-        }
-        catch (Exception ex)
-        {
-            Services.Logger.Error($"ERROR map left-click: {ex.Message}");
-        }
     }
 
     private void ShowTracerouteSegmentPopup(SegmentHitTarget seg)

@@ -3010,4 +3010,6 @@ Deine eigenen Aufzeichnungen bleiben unberührt. Beim nächsten Einschalten frag
     <sys:String x:Key="StrObsRouteFewer">Nur {0} Vorschläge: Eine weitere Kette gibt es im Korridor nicht, auch nicht mit Strecken der Klasse „möglich“.</sys:String>
     <sys:String x:Key="StrObsRouteFewerOne">Nur ein Vorschlag: Eine weitere Kette gibt es im Korridor nicht, auch nicht mit Strecken der Klasse „möglich“.</sys:String>
     <sys:String x:Key="StrObsRouteFewerDirect">Nur ein Vorschlag: Nach dem Modell trägt schon die direkte Strecke. Es gibt nichts zu umgehen.</sys:String>
+    <sys:String x:Key="StrMapStackHeader">{0} Knoten an diesem Standort</sys:String>
+    <sys:String x:Key="StrEnvBoxMore">+{0} weitere</sys:String>
 </ResourceDictionary>

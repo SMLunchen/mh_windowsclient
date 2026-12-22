@@ -104,6 +104,8 @@ Below that are the buttons:
 
 With several nodes selected the panel lists them and offers **Simulate their joint failure** and **Clear the selection**, with exactly two nodes also **Plan a connection**.
 
+Where several nodes stand on exactly the same point, the click first asks which one is meant. That happens often: reduced position precision puts all nodes of a grid cell onto the same coordinates. On the map the point then carries one name and the number of the other nodes, for example “MHR7 +2”. On top is the selected node, otherwise a critical one, otherwise the one with the most links.
+
 ## Layer Topology
 
 The basic view: all observed radio links with SNR reserve, direction and age. Here you see where the mesh is dense and where it hangs on single links. With a node selected its links stand out and the rest fades.

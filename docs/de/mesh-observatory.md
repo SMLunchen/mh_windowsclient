@@ -104,6 +104,8 @@ Darunter stehen die Knöpfe:
 
 Sind mehrere Nodes gewählt, listet das Feld sie auf und bietet **Gemeinsamen Ausfall simulieren** und **Auswahl aufheben** an, bei genau zwei Nodes auch **Verbindung planen**.
 
+Stehen mehrere Nodes auf genau demselben Punkt, fragt der Klick zuerst, welcher gemeint ist. Das kommt oft vor: Eine verringerte Positionsgenauigkeit setzt alle Nodes eines Rasterfelds auf dieselben Koordinaten. Auf der Karte trägt der Punkt dann einen Namen und die Zahl der weiteren Nodes, etwa „MHR7 +2“. Oben liegt der gewählte Node, sonst ein kritischer, sonst der mit den meisten Strecken.
+
 ## Ebene Topologie
 
 Die Grundansicht: alle beobachteten Funkstrecken mit SNR-Reserve, Richtung und Alter. Hier siehst du, wo das Mesh dicht ist und wo es an einzelnen Strecken hängt. Ist ein Node gewählt, treten seine Strecken hervor, der Rest wird blass.

@@ -2375,12 +2375,10 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="10,5">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0" Orientation="Horizontal">
+                    <StackPanel Grid.Row="0" Margin="10,3,10,2">
+                        <!-- A WrapPanel: in vector mode the buttons are wider than the window and the last one was
+                             cut off. Now what does not fit goes to a second line. -->
+                        <WrapPanel ItemHeight="32">
                             <!-- Zoom -->
                             <Button Content="+" Width="32" Height="32" Margin="0,0,4,0"
                                     Click="MapZoomIn_Click" ToolTip="Zoom In"/>
@@ -2489,9 +2487,14 @@
                                     </StackPanel>
                                 </Border>
                             </Popup>
-                        </StackPanel>
-                        <TextBlock x:Name="MapStatusText" Grid.Column="1" VerticalAlignment="Center" Foreground="Gray" FontStyle="Italic"/>
-                    </Grid>
+                        </WrapPanel>
+                        <!-- Status of the map on a line of its own, always there. Behind the buttons it had no room
+                             (in vector mode none at all), and a line that only appears with its text would push the
+                             map down under the pointer at every click. Too long: ellipsis, the whole text as tooltip -->
+                        <TextBlock x:Name="MapStatusText" Height="16" FontSize="11" Foreground="Gray" FontStyle="Italic"
+                                   Margin="2,0,0,0" TextTrimming="CharacterEllipsis"
+                                   ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                    </StackPanel>
                     <Grid Grid.Row="1" x:Name="MapAreaGrid">
                         <mapsui:MapControl x:Name="MapControl"/>
 

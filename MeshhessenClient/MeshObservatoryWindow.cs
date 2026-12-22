@@ -299,7 +299,7 @@ public sealed class MeshObservatoryWindow : Window
         _map.IsDark = _isDark;
         _map.SetTileSource(tileSource);
         _map.NewSiteFormat = Loc("StrObsRouteNewName");
-        _map.NodeClicked += OnNodeClicked;
+        _map.NodeClicked += OnMapNodeClicked;
         _map.MapClicked += OnMapClicked;
         var mapArea = new Grid();
         mapArea.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -872,6 +872,40 @@ public sealed class MeshObservatoryWindow : Window
 
     /// <summary>A click on a node of the map, as the map reports it.</summary>
     public void PickNode(uint id) => OnNodeClicked(id, false);
+
+    /// <summary>A click on a node of the map. Where several nodes stand on exactly the same spot (reduced
+    /// position precision puts every node of a grid cell there) only the one on top can be hit, so the
+    /// click first lists them all (issue #128).</summary>
+    private void OnMapNodeClicked(uint id, bool additive)
+    {
+        if (id != 0 && _pinNode == 0 && _graph != null && _map.StackAt(id) is { Count: > 1 } stack)
+        {
+            var menu = new ContextMenu { PlacementTarget = _map, Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint };
+            menu.Items.Add(new MenuItem { Header = string.Format(Loc("StrMapStackHeader"), stack.Count), IsEnabled = false });
+            menu.Items.Add(new Separator());
+            foreach (uint member in stack)
+            {
+                if (!_graph.Nodes.TryGetValue(member, out var n)) continue;
+                uint captured = member;
+                var item = new MenuItem { Header = StackLine(n) };
+                item.Click += (_, _) => OnNodeClicked(captured, additive);
+                menu.Items.Add(item);
+            }
+            menu.IsOpen = true;
+            return;
+        }
+        OnNodeClicked(id, additive);
+    }
+
+    /// <summary>One line of the list of nodes on a spot: short name, long name, role. Underscores doubled,
+    /// a single one would be taken as the menu's access key.</summary>
+    public static string StackLine(GraphNode n)
+    {
+        string line = string.IsNullOrEmpty(n.ShortName) || n.ShortName == n.Name ? n.Name : $"{n.ShortName}  ·  {n.Name}";
+        string role = MeshGraph.RoleLabel(n.Role);
+        if (!string.IsNullOrEmpty(role)) line += $"  ·  {role}";
+        return line.Replace("_", "__");
+    }
 
     private void OnNodeClicked(uint id, bool additive)
     {

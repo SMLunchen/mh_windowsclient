@@ -381,11 +381,14 @@ CREATE INDEX IF NOT EXISTS idx_trreq_time ON traceroute_requests(source_node, ti
         // Earlier versions recorded such bridge segments as real 0 dB links — delete them;
         // the pair may never have heard each other over RF at all. For other sources the
         // LINK is real (own 0-hop reception / NeighborInfo), only the value is bogus → NULL.
+        // The same for links to 0xFFFFFFFF: the unknown hop of a traceroute, recorded as a node before.
         using var fix = con.CreateCommand();
         fix.CommandText = @"
 DELETE FROM rf_links WHERE source = 'traceroute' AND snr = 0;
 UPDATE rf_links SET snr = NULL WHERE snr = 0;
-DELETE FROM rf_link_obs WHERE snr = 0;";
+DELETE FROM rf_link_obs WHERE snr = 0;
+DELETE FROM rf_links    WHERE observer = 4294967295 OR neighbor = 4294967295;
+DELETE FROM rf_link_obs WHERE observer = 4294967295 OR neighbor = 4294967295;";
         fix.ExecuteNonQuery();
     }
 
@@ -935,6 +938,9 @@ FROM local_stats WHERE node_id=$n ORDER BY timestamp DESC LIMIT 1";
     public void UpsertRfLink(uint observer, uint neighbor, float? snr, string source, DateTime timestamp)
     {
         if (observer == 0 || neighbor == 0 || observer == neighbor) return;
+        // 0xFFFFFFFF is not a node: the broadcast address, and in a traceroute the firmware's mark for a hop
+        // that did not enter itself. A link to it is a link to nobody.
+        if (observer == 0xFFFFFFFF || neighbor == 0xFFFFFFFF) return;
         // SNR exactly 0 = "no measurement" in Meshtastic evidence (proto3 default /
         // rx_snr of a non-RF reception) — keep the link row, drop the bogus value.
         if (snr == 0f) snr = null;

@@ -2685,6 +2685,9 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                     for (int i = 0; i + 1 < path.Count; i++)
                     {
                         if (i >= snrs.Count || Models.TracerouteResult.IsNonRfSnr(snrs[i])) continue;
+                        // An unknown hop (the firmware writes the broadcast address for a relay that did not
+                        // enter itself) is nobody: the node after it measured a real SNR, but not of whom.
+                        if (path[i] == 0xFFFFFFFF || path[i + 1] == 0xFFFFFFFF) continue;
                         _db?.UpsertRfLink(observer: path[i + 1], neighbor: path[i],
                             snr: snrs[i] / 4f, source: "traceroute", timestamp: heardAt.ToUniversalTime());
                         // Legs touching our own node are neighbour evidence: the leg INTO us was measured by
