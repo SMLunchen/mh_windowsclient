@@ -112,11 +112,13 @@ public class DmPersistenceTests : IDisposable
     {
         // Two conversations: an old one (no message in the 24 h window) and a busy one
         const uint Old = 0x11111111;
+        // (each at its own time: rows of one second always come together, see MessageOrderTests)
+        var t0 = DateTime.Now.AddHours(-1);
         for (int i = 0; i < 5; i++)
-            _mgr.InsertDmMessage(Partner, new MessageItem { Id = (uint)(100 + i), FromId = Partner, ToId = Me, Message = $"busy {i}" });
-        _mgr.InsertDmMessage(Old, new MessageItem { Id = 200, FromId = Old, ToId = Me, Message = "long ago" });
+            _mgr.InsertDmMessage(Partner, new MessageItem { Id = (uint)(100 + i), FromId = Partner, ToId = Me, Message = $"busy {i}", SortTime = t0.AddSeconds(i) });
+        _mgr.InsertDmMessage(Old, new MessageItem { Id = 200, FromId = Old, ToId = Me, Message = "long ago", SortTime = t0.AddDays(-30) });
         for (int i = 0; i < 4; i++)
-            _mgr.InsertChannelMessage(0, "LongFast", new MessageItem { Id = (uint)(300 + i), FromId = Partner, ToId = 0xFFFFFFFF, Message = $"chan {i}" });
+            _mgr.InsertChannelMessage(0, "LongFast", new MessageItem { Id = (uint)(300 + i), FromId = Partner, ToId = 0xFFFFFFFF, Message = $"chan {i}", SortTime = t0.AddSeconds(i) });
 
         var perPartner = _mgr.LoadDmNewestPerPartner(2);
         Assert.Equal(2, perPartner.Count(e => e.PartnerId == Partner));   // capped per conversation

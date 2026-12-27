@@ -203,18 +203,24 @@ VALUES
             using var cmd = con.CreateCommand();
             if (partnerId.HasValue)
             {
-                cmd.CommandText = "SELECT * FROM messages WHERE timestamp >= $ts AND partner_id = $pid ORDER BY timestamp ASC";
+                cmd.CommandText = "SELECT * FROM messages WHERE timestamp >= $ts AND partner_id = $pid ORDER BY timestamp ASC, id ASC";
                 cmd.Parameters.AddWithValue("$pid", (long)partnerId.Value);
             }
             else
             {
-                cmd.CommandText = "SELECT * FROM messages WHERE timestamp >= $ts ORDER BY timestamp ASC";
+                cmd.CommandText = "SELECT * FROM messages WHERE timestamp >= $ts ORDER BY timestamp ASC, id ASC";
             }
             cmd.Parameters.AddWithValue("$ts", sinceUnixSeconds);
             return ReadAll(cmd);
         }
     }
 
+    /// <summary>
+    /// The newest <paramref name="count"/> rows before a point in time, oldest first. The second the page
+    /// ends in always comes complete, so the page can be longer than asked for: the next page starts with
+    /// "older than the oldest second of this one", and a second cut in half lost its other rows for good.
+    /// Reconnect backlogs put a dozen rows into one second.
+    /// </summary>
     public List<MessageDbEntry> LoadBefore(long beforeUnixSeconds, int count, uint? partnerId = null)
     {
         lock (_lock)
@@ -224,19 +230,23 @@ VALUES
             if (partnerId.HasValue)
             {
                 cmd.CommandText = @"
-SELECT * FROM (
-    SELECT * FROM messages WHERE timestamp < $ts AND partner_id = $pid
-    ORDER BY timestamp DESC LIMIT $lim
-) ORDER BY timestamp ASC";
+SELECT * FROM messages
+WHERE timestamp < $ts AND partner_id = $pid
+  AND timestamp >= IFNULL((SELECT MIN(timestamp) FROM (
+        SELECT timestamp FROM messages WHERE timestamp < $ts AND partner_id = $pid
+        ORDER BY timestamp DESC LIMIT $lim)), 0)
+ORDER BY timestamp ASC, id ASC";
                 cmd.Parameters.AddWithValue("$pid", (long)partnerId.Value);
             }
             else
             {
                 cmd.CommandText = @"
-SELECT * FROM (
-    SELECT * FROM messages WHERE timestamp < $ts
-    ORDER BY timestamp DESC LIMIT $lim
-) ORDER BY timestamp ASC";
+SELECT * FROM messages
+WHERE timestamp < $ts
+  AND timestamp >= IFNULL((SELECT MIN(timestamp) FROM (
+        SELECT timestamp FROM messages WHERE timestamp < $ts
+        ORDER BY timestamp DESC LIMIT $lim)), 0)
+ORDER BY timestamp ASC, id ASC";
             }
             cmd.Parameters.AddWithValue("$ts",  beforeUnixSeconds);
             cmd.Parameters.AddWithValue("$lim", count);
@@ -248,7 +258,8 @@ SELECT * FROM (
     public List<MessageDbEntry> LoadNewest(int count) => LoadBefore(long.MaxValue, count);
 
     /// <summary>Newest <paramref name="perPartner"/> rows of every conversation (partner_id ≠ 0), oldest first —
-    /// the sidebar lists every conversation from this, however old its last message is.</summary>
+    /// the sidebar lists every conversation from this, however old its last message is. As in
+    /// <see cref="LoadBefore"/> the last second comes complete (RANK counts rows of one second as one place).</summary>
     public List<MessageDbEntry> LoadNewestPerPartner(int perPartner)
     {
         lock (_lock)
@@ -257,9 +268,9 @@ SELECT * FROM (
             using var cmd = con.CreateCommand();
             cmd.CommandText = @"
 SELECT * FROM (
-    SELECT *, ROW_NUMBER() OVER (PARTITION BY partner_id ORDER BY timestamp DESC, id DESC) AS rn
+    SELECT *, RANK() OVER (PARTITION BY partner_id ORDER BY timestamp DESC) AS rn
     FROM messages WHERE partner_id <> 0
-) WHERE rn <= $n ORDER BY timestamp ASC";
+) WHERE rn <= $n ORDER BY timestamp ASC, id ASC";
             cmd.Parameters.AddWithValue("$n", perPartner);
             return ReadAll(cmd);
         }

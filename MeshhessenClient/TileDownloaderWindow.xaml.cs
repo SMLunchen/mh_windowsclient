@@ -100,7 +100,7 @@ public partial class TileDownloaderWindow : Window
     {
         if (!TryGetParams(out var n, out var s, out var east, out var w, out var minZ, out var maxZ))
         {
-            MessageBox.Show("Bitte gültige Koordinaten und Zoom-Stufen eingeben.", "Fehler", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Loc("StrTdInvalidParams"), Loc("StrError"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -125,25 +125,25 @@ public partial class TileDownloaderWindow : Window
         var progress = new Progress<(int done, int total, string status)>(p =>
         {
             DownloadProgress.Value = p.done;
-            StatusText.Text = $"{p.done} von {p.total} heruntergeladen — {p.status}";
+            StatusText.Text = string.Format(Loc("StrTdProgress"), p.done, p.total, p.status);
         });
 
         try
         {
             await TileDownloaderService.DownloadTilesAsync(mapSource, n, s, east, w, minZ, maxZ, TileDir, progress, _cts.Token);
-            var msg = _cts.Token.IsCancellationRequested ? "Abgebrochen." : "Download abgeschlossen!";
+            var msg = _cts.Token.IsCancellationRequested ? Loc("StrTDeckCancelled") : Loc("StrTdDone");
             StatusText.Text = msg;
             Services.Logger.Info($"Tile-Download: {msg}");
         }
         catch (OperationCanceledException)
         {
-            StatusText.Text = "Abgebrochen.";
+            StatusText.Text = Loc("StrTDeckCancelled");
             Services.Logger.Info("Tile-Download: Abgebrochen.");
         }
         catch (Exception ex)
         {
             Services.Logger.Error($"Tile-Download FEHLER: {ex.Message}");
-            MessageBox.Show($"Fehler: {ex.Message}", "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(string.Format(Loc("StrErrorDetail"), ex.Message), Loc("StrError"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {

@@ -63,6 +63,47 @@
                             <SolidColorBrush x:Key="NcFgConfig" Color="#1976D2"/>
                             <SolidColorBrush x:Key="NcFgModule" Color="#388E3C"/>
                             <SolidColorBrush x:Key="NcFgWarn" Color="#F57C00"/>
+                            <!-- ── Colour vocabulary of the client (Mh…). Everything that is not a control of the UI library
+                                 takes its colours from here; the designs set the same keys (Services/ColorSchemes.cs).
+                                 Bg/Surface/SurfaceHigh/Border: areas. Text/TextMuted/TextFaint: lettering.
+                                 Ok/Warn/Alert/Info: lettering and lines of a state. …Fill: solid areas that carry
+                                 OnFill lettering. Led…: dots. …Soft: tinted boxes. Glass: a panel lying on a map. -->
+                            <SolidColorBrush x:Key="MhBg" Color="#FFFFFF"/>
+                            <SolidColorBrush x:Key="MhSurface" Color="#F2F2F2"/>
+                            <SolidColorBrush x:Key="MhSurfaceHigh" Color="#E6E6E6"/>
+                            <SolidColorBrush x:Key="MhBorder" Color="#D0D7DE"/>
+                            <SolidColorBrush x:Key="MhBorderStrong" Color="#8C959F"/>
+                            <SolidColorBrush x:Key="MhText" Color="#000000"/>
+                            <SolidColorBrush x:Key="MhTextMuted" Color="#57606A"/>
+                            <SolidColorBrush x:Key="MhTextFaint" Color="#8C959F"/>
+                            <SolidColorBrush x:Key="MhOverlay" Color="#14000000"/>
+                            <SolidColorBrush x:Key="MhOverlayStrong" Color="#26000000"/>
+                            <SolidColorBrush x:Key="MhGlass" Color="#E6FFFFFF"/>
+                            <SolidColorBrush x:Key="MhScrim" Color="#99000000"/>
+                            <SolidColorBrush x:Key="MhOk" Color="#1A7F37"/>
+                            <SolidColorBrush x:Key="MhWarn" Color="#9A6700"/>
+                            <SolidColorBrush x:Key="MhAlert" Color="#CF222E"/>
+                            <SolidColorBrush x:Key="MhInfo" Color="#0969DA"/>
+                            <SolidColorBrush x:Key="MhOkFill" Color="#2E7D32"/>
+                            <SolidColorBrush x:Key="MhWarnFill" Color="#B26500"/>
+                            <SolidColorBrush x:Key="MhAlertFill" Color="#C62828"/>
+                            <SolidColorBrush x:Key="MhInfoFill" Color="#1E6AB8"/>
+                            <SolidColorBrush x:Key="MhOffFill" Color="#6E7781"/>
+                            <SolidColorBrush x:Key="MhOnFill" Color="#FFFFFF"/>
+                            <SolidColorBrush x:Key="MhLedOk" Color="#4CAF50"/>
+                            <SolidColorBrush x:Key="MhLedWarn" Color="#FFC107"/>
+                            <SolidColorBrush x:Key="MhLedAlert" Color="#F44336"/>
+                            <SolidColorBrush x:Key="MhLedInfo" Color="#2196F3"/>
+                            <SolidColorBrush x:Key="MhLedOff" Color="#BDBDBD"/>
+                            <SolidColorBrush x:Key="MhOkSoft" Color="#26198754"/>
+                            <SolidColorBrush x:Key="MhWarnSoft" Color="#33E0A800"/>
+                            <SolidColorBrush x:Key="MhAlertSoft" Color="#1FCF222E"/>
+                            <SolidColorBrush x:Key="MhInfoSoft" Color="#261E6AB8"/>
+                            <SolidColorBrush x:Key="MhBrand" Color="#198754"/>
+                            <!-- Accent as an area with lettering (header band, active step). Stand-ins: ThemeService
+                                 sets both from the accent in use (of the design, or the one set in Windows). -->
+                            <SolidColorBrush x:Key="MhAccentFill" Color="#0078D4"/>
+                            <SolidColorBrush x:Key="MhOnAccent" Color="#FFFFFF"/>
                         </ResourceDictionary>
                         <ResourceDictionary x:Key="Dark">
                             <!-- Bubble backgrounds -->
@@ -126,6 +167,45 @@
                             <SolidColorBrush x:Key="NcFgConfig" Color="#64B5F6"/>
                             <SolidColorBrush x:Key="NcFgModule" Color="#81C784"/>
                             <SolidColorBrush x:Key="NcFgWarn" Color="#FFB74D"/>
+                            <!-- ── Colour vocabulary of the client (Mh…). Everything that is not a control of the UI library
+                                 takes its colours from here; the designs set the same keys (Services/ColorSchemes.cs).
+                                 Bg/Surface/SurfaceHigh/Border: areas. Text/TextMuted/TextFaint: lettering.
+                                 Ok/Warn/Alert/Info: lettering and lines of a state. …Fill: solid areas that carry
+                                 OnFill lettering. Led…: dots. …Soft: tinted boxes. Glass: a panel lying on a map. -->
+                            <SolidColorBrush x:Key="MhBg" Color="#000000"/>
+                            <SolidColorBrush x:Key="MhSurface" Color="#2B2B2B"/>
+                            <SolidColorBrush x:Key="MhSurfaceHigh" Color="#333333"/>
+                            <SolidColorBrush x:Key="MhBorder" Color="#3A3A3A"/>
+                            <SolidColorBrush x:Key="MhBorderStrong" Color="#6E7781"/>
+                            <SolidColorBrush x:Key="MhText" Color="#FFFFFF"/>
+                            <SolidColorBrush x:Key="MhTextMuted" Color="#9AA4AE"/>
+                            <SolidColorBrush x:Key="MhTextFaint" Color="#6E7781"/>
+                            <SolidColorBrush x:Key="MhOverlay" Color="#1FFFFFFF"/>
+                            <SolidColorBrush x:Key="MhOverlayStrong" Color="#33FFFFFF"/>
+                            <SolidColorBrush x:Key="MhGlass" Color="#CC1E1E1E"/>
+                            <SolidColorBrush x:Key="MhScrim" Color="#99000000"/>
+                            <SolidColorBrush x:Key="MhOk" Color="#56D364"/>
+                            <SolidColorBrush x:Key="MhWarn" Color="#E3B341"/>
+                            <SolidColorBrush x:Key="MhAlert" Color="#FF7B72"/>
+                            <SolidColorBrush x:Key="MhInfo" Color="#79C0FF"/>
+                            <SolidColorBrush x:Key="MhOkFill" Color="#2E7D32"/>
+                            <SolidColorBrush x:Key="MhWarnFill" Color="#B26500"/>
+                            <SolidColorBrush x:Key="MhAlertFill" Color="#C62828"/>
+                            <SolidColorBrush x:Key="MhInfoFill" Color="#1E6AB8"/>
+                            <SolidColorBrush x:Key="MhOffFill" Color="#6E7781"/>
+                            <SolidColorBrush x:Key="MhOnFill" Color="#FFFFFF"/>
+                            <SolidColorBrush x:Key="MhLedOk" Color="#4CAF50"/>
+                            <SolidColorBrush x:Key="MhLedWarn" Color="#FFC107"/>
+                            <SolidColorBrush x:Key="MhLedAlert" Color="#F44336"/>
+                            <SolidColorBrush x:Key="MhLedInfo" Color="#2196F3"/>
+                            <SolidColorBrush x:Key="MhLedOff" Color="#757575"/>
+                            <SolidColorBrush x:Key="MhOkSoft" Color="#2620C997"/>
+                            <SolidColorBrush x:Key="MhWarnSoft" Color="#33FFB74D"/>
+                            <SolidColorBrush x:Key="MhAlertSoft" Color="#33F85149"/>
+                            <SolidColorBrush x:Key="MhInfoSoft" Color="#2658A6FF"/>
+                            <SolidColorBrush x:Key="MhBrand" Color="#20C997"/>
+                            <SolidColorBrush x:Key="MhAccentFill" Color="#0078D4"/>
+                            <SolidColorBrush x:Key="MhOnAccent" Color="#FFFFFF"/>
                         </ResourceDictionary>
                         <ResourceDictionary x:Key="HighContrast">
                             <SolidColorBrush x:Key="MsgBubbleOtherBg"     Color="{x:Static SystemColors.ControlColor}"/>
@@ -169,6 +249,41 @@
                             <SolidColorBrush x:Key="NcFgConfig" Color="{x:Static SystemColors.ControlTextColor}"/>
                             <SolidColorBrush x:Key="NcFgModule" Color="{x:Static SystemColors.ControlTextColor}"/>
                             <SolidColorBrush x:Key="NcFgWarn" Color="{x:Static SystemColors.ControlTextColor}"/>
+                            <!-- Colour vocabulary of the client (Mh…): system colours -->
+                            <SolidColorBrush x:Key="MhBg" Color="{x:Static SystemColors.WindowColor}"/>
+                            <SolidColorBrush x:Key="MhSurface" Color="{x:Static SystemColors.ControlColor}"/>
+                            <SolidColorBrush x:Key="MhSurfaceHigh" Color="{x:Static SystemColors.ControlColor}"/>
+                            <SolidColorBrush x:Key="MhBorder" Color="{x:Static SystemColors.WindowTextColor}"/>
+                            <SolidColorBrush x:Key="MhBorderStrong" Color="{x:Static SystemColors.WindowTextColor}"/>
+                            <SolidColorBrush x:Key="MhText" Color="{x:Static SystemColors.WindowTextColor}"/>
+                            <SolidColorBrush x:Key="MhTextMuted" Color="{x:Static SystemColors.WindowTextColor}"/>
+                            <SolidColorBrush x:Key="MhTextFaint" Color="{x:Static SystemColors.GrayTextColor}"/>
+                            <SolidColorBrush x:Key="MhOverlay" Color="{x:Static SystemColors.ControlColor}"/>
+                            <SolidColorBrush x:Key="MhOverlayStrong" Color="{x:Static SystemColors.ControlColor}"/>
+                            <SolidColorBrush x:Key="MhGlass" Color="{x:Static SystemColors.WindowColor}"/>
+                            <SolidColorBrush x:Key="MhScrim" Color="{x:Static SystemColors.WindowColor}"/>
+                            <SolidColorBrush x:Key="MhOk" Color="{x:Static SystemColors.WindowTextColor}"/>
+                            <SolidColorBrush x:Key="MhWarn" Color="{x:Static SystemColors.WindowTextColor}"/>
+                            <SolidColorBrush x:Key="MhAlert" Color="{x:Static SystemColors.WindowTextColor}"/>
+                            <SolidColorBrush x:Key="MhInfo" Color="{x:Static SystemColors.HotTrackColor}"/>
+                            <SolidColorBrush x:Key="MhOkFill" Color="{x:Static SystemColors.HighlightColor}"/>
+                            <SolidColorBrush x:Key="MhWarnFill" Color="{x:Static SystemColors.HighlightColor}"/>
+                            <SolidColorBrush x:Key="MhAlertFill" Color="{x:Static SystemColors.HighlightColor}"/>
+                            <SolidColorBrush x:Key="MhInfoFill" Color="{x:Static SystemColors.HighlightColor}"/>
+                            <SolidColorBrush x:Key="MhOffFill" Color="{x:Static SystemColors.ControlColor}"/>
+                            <SolidColorBrush x:Key="MhOnFill" Color="{x:Static SystemColors.HighlightTextColor}"/>
+                            <SolidColorBrush x:Key="MhLedOk" Color="{x:Static SystemColors.WindowTextColor}"/>
+                            <SolidColorBrush x:Key="MhLedWarn" Color="{x:Static SystemColors.WindowTextColor}"/>
+                            <SolidColorBrush x:Key="MhLedAlert" Color="{x:Static SystemColors.WindowTextColor}"/>
+                            <SolidColorBrush x:Key="MhLedInfo" Color="{x:Static SystemColors.WindowTextColor}"/>
+                            <SolidColorBrush x:Key="MhLedOff" Color="{x:Static SystemColors.GrayTextColor}"/>
+                            <SolidColorBrush x:Key="MhOkSoft" Color="{x:Static SystemColors.ControlColor}"/>
+                            <SolidColorBrush x:Key="MhWarnSoft" Color="{x:Static SystemColors.ControlColor}"/>
+                            <SolidColorBrush x:Key="MhAlertSoft" Color="{x:Static SystemColors.ControlColor}"/>
+                            <SolidColorBrush x:Key="MhInfoSoft" Color="{x:Static SystemColors.ControlColor}"/>
+                            <SolidColorBrush x:Key="MhBrand" Color="{x:Static SystemColors.WindowTextColor}"/>
+                            <SolidColorBrush x:Key="MhAccentFill" Color="{x:Static SystemColors.HighlightColor}"/>
+                            <SolidColorBrush x:Key="MhOnAccent" Color="{x:Static SystemColors.HighlightTextColor}"/>
                         </ResourceDictionary>
                     </ui:ThemeResources.ThemeDictionaries>
                 </ui:ThemeResources>

@@ -66,7 +66,7 @@ public partial class MainWindow
             _                   => Loc("StrConnecting"),
         };
         string interval = s.IntervalMs is int i
-            ? $"{i} ms" + (s.Latency is int l && l > 0 ? $", Latenz {l}" : "") + (s.LinkTimeoutMs is int t ? $", Timeout {t} ms" : "")
+            ? $"{i} ms" + (s.Latency is int l && l > 0 ? string.Format(Loc("StrBleLatency"), l) : "") + (s.LinkTimeoutMs is int t ? string.Format(Loc("StrBleLinkTimeout"), t) : "")
             : Loc("StrBleIntervalUnknown");
         string up = s.Uptime.TotalHours >= 1 ? s.Uptime.ToString(@"h\:mm\:ss") : s.Uptime.ToString(@"m\:ss");
         string notify = s.NotifySubscribed ? Loc("StrBleYes") : Loc("StrBleNo");

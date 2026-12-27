@@ -8,9 +8,33 @@ public enum PskMismatchAction { Warn = 0, Overwrite = 1, Ask = 2 }
 // Init-only properties with defaults instead of a 44-parameter positional record:
 // construction via object initializer (named, order-independent), `with` still works,
 // and the defaults live here once – no duplicated default block at the call sites.
+/// <summary>Colour scheme of the client (#130).</summary>
+public static class ThemeModes
+{
+    public const string Light = "light";
+    public const string Dark = "dark";
+    public const string System = "system";
+
+    /// <summary>The stored choice, or what the old "Dark Mode" switch meant: checked was dark, unchecked
+    /// left the choice to Windows (the client never forced light at start).</summary>
+    public static string Resolve(string? mode, bool legacyDarkMode) =>
+        ColorSchemes.ByKey(mode)?.Key ?? (legacyDarkMode ? Dark : System);
+
+    /// <summary>What an older client version, which only knows its "Dark Mode" switch, makes of a scheme.</summary>
+    public static bool IsDark(string mode) => ColorSchemes.ByKey(mode)?.Dark == true;
+}
+
 public record AppSettings
 {
+    /// <summary>Written for older client versions, which only know this switch. Read <see cref="Theme"/>.</summary>
     public bool DarkMode { get; init; } = false;
+    /// <summary>Colour scheme as stored: a key of <see cref="ColorSchemes.All"/> ("light", "dark", "system"
+    /// for follow Windows, or one of the designs), or empty in a file written before the choice existed (#130).</summary>
+    public string ThemeMode { get; init; } = string.Empty;
+    /// <summary>The colour scheme that applies, one of the <see cref="ThemeModes"/> constants.</summary>
+    public string Theme => ThemeModes.Resolve(ThemeMode, DarkMode);
+    /// <summary>Text size of the whole client in percent, one of <see cref="UiScales.Steps"/>.</summary>
+    public int UiScalePercent { get; init; } = UiScales.Default;
     public string StationName { get; init; } = string.Empty;
     public bool ShowEncryptedMessages { get; init; } = false;
     public double MyLatitude { get; init; } = 50.9;
@@ -56,6 +80,9 @@ public record AppSettings
     public string FunkEchoTone { get; init; } = "casual";      // Funk-Echo message style: "casual" or "factual"
     public bool FunkEchoToasts { get; init; } = false;         // Windows toast on incoming requests
     public bool FunkEchoQuiet { get; init; } = false;          // quiet mode: no pulse/flyout/toast (badge + journal keep running)
+    public bool ObservatoryOnlineSource { get; init; } = false; // Mesh Observatory: also load the node file of map.meshhessen.de (Hesse only); OFF unless the user switches it on
+    public int ObservatoryWindowDays { get; init; } = 7;       // Mesh Observatory: how far back links count (1, 7, 30 or 90 days)
+    public int ObservatoryHopLimit { get; init; } = 3;         // Mesh Observatory: hop limit the load of a node and the failure simulation are computed with (3 to 7)
     public bool RadiationInSievert { get; init; } = false;     // display radiation as µSv/h (1 µSv/h = 100 µR/h); storage stays µR/h
     public string Language { get; init; } = "de";              // UI language: "de" or "en"
     public bool EnableLocationLogging { get; init; } = false;   // Log GPS positions to locationlogs/
@@ -94,6 +121,7 @@ public record AppSettings
     public string VectorStyleTopoUrl { get; init; } = "https://vectortile.meshhessenclient.de/styles/opentopo.json";
     public string VectorStyleDarkUrl { get; init; } = "https://vectortile.meshhessenclient.de/styles/dark.json";
     public string MapOverlays { get; init; } = string.Empty;   // CSV of active vector overlay keys (MapOverlayRegistry)
+    public bool MapLegendVisible { get; init; } = true;        // legend of the map shown (its button stays down)
     public bool Terrain3D { get; init; } = false;              // 3D terrain + hillshading on the vector map (raster-dem)
 
     // ── Environment data on the map (opt-in) ──────────────────────────────────
@@ -263,6 +291,8 @@ public static class SettingsService
             return new AppSettings
             {
                 DarkMode = values.TryGetValue("DarkMode", out var dm) && bool.TryParse(dm, out var dmBool) ? dmBool : defaults.DarkMode,
+                ThemeMode = values.TryGetValue("ThemeMode", out var thm) ? thm : defaults.ThemeMode,
+                UiScalePercent = values.TryGetValue("UiScalePercent", out var usp) && int.TryParse(usp, out var uspInt) ? UiScales.Normalize(uspInt) : defaults.UiScalePercent,
                 StationName = values.TryGetValue("StationName", out var sn) ? sn : defaults.StationName,
                 ShowEncryptedMessages = values.TryGetValue("ShowEncryptedMessages", out var se) && bool.TryParse(se, out var seBool) && seBool,
                 MyLatitude = values.TryGetValue("MyLatitude", out var lat) && double.TryParse(lat, NumberStyles.Float, CultureInfo.InvariantCulture, out var latVal) ? latVal : defaults.MyLatitude,
@@ -301,6 +331,9 @@ public static class SettingsService
                 FunkEchoTone = values.TryGetValue("FunkEchoTone", out var fet) && fet == "factual" ? "factual" : "casual",
                 FunkEchoToasts = values.TryGetValue("FunkEchoToasts", out var fto) && bool.TryParse(fto, out var ftoBool) && ftoBool,
                 FunkEchoQuiet = values.TryGetValue("FunkEchoQuiet", out var fq) && bool.TryParse(fq, out var fqBool) && fqBool,
+                ObservatoryOnlineSource = values.TryGetValue("ObservatoryOnlineSource", out var oos) && bool.TryParse(oos, out var oosBool) && oosBool,
+                ObservatoryWindowDays = values.TryGetValue("ObservatoryWindowDays", out var owd) && int.TryParse(owd, out var owdInt) && owdInt is 1 or 7 or 30 or 90 ? owdInt : defaults.ObservatoryWindowDays,
+                ObservatoryHopLimit = values.TryGetValue("ObservatoryHopLimit", out var ohl) && int.TryParse(ohl, out var ohlInt) && ohlInt is >= 3 and <= 7 ? ohlInt : defaults.ObservatoryHopLimit,
                 RadiationInSievert = values.TryGetValue("RadiationInSievert", out var ris) && bool.TryParse(ris, out var risBool) && risBool,
                 Language = values.TryGetValue("Language", out var lang) && !string.IsNullOrEmpty(lang) ? lang : defaults.Language,
                 EnableLocationLogging = values.TryGetValue("EnableLocationLogging", out var ell) && bool.TryParse(ell, out var ellBool) && ellBool,
@@ -339,6 +372,7 @@ public static class SettingsService
                 VectorStyleTopoUrl = values.TryGetValue("VectorStyleTopoUrl", out var vst) && !string.IsNullOrWhiteSpace(vst) ? vst : defaults.VectorStyleTopoUrl,
                 VectorStyleDarkUrl = values.TryGetValue("VectorStyleDarkUrl", out var vsd) && !string.IsNullOrWhiteSpace(vsd) ? vsd : defaults.VectorStyleDarkUrl,
                 MapOverlays = values.TryGetValue("MapOverlays", out var mov) ? mov : defaults.MapOverlays,
+                MapLegendVisible = values.TryGetValue("MapLegendVisible", out var mlv) && bool.TryParse(mlv, out var mlvBool) ? mlvBool : defaults.MapLegendVisible,
                 Terrain3D = values.TryGetValue("Terrain3D", out var t3d) && bool.TryParse(t3d, out var t3dBool) ? t3dBool : defaults.Terrain3D,
                 ShowEnvironmentData = values.TryGetValue("ShowEnvironmentData", out var sed) && bool.TryParse(sed, out var sedBool) && sedBool,
                 EnvBoxMode = values.TryGetValue("EnvBoxMode", out var ebm) && !string.IsNullOrEmpty(ebm) ? ebm : defaults.EnvBoxMode,
@@ -405,7 +439,9 @@ public static class SettingsService
             var lines = new List<string>
             {
                 "[App]",
-                $"DarkMode={settings.DarkMode}",
+                $"DarkMode={ThemeModes.IsDark(settings.Theme)}",
+                $"ThemeMode={settings.Theme}",
+                $"UiScalePercent={UiScales.Normalize(settings.UiScalePercent)}",
                 $"StationName={settings.StationName}",
                 $"ShowEncryptedMessages={settings.ShowEncryptedMessages}",
                 $"MyLatitude={settings.MyLatitude.ToString("F7", ci)}",
@@ -439,6 +475,9 @@ public static class SettingsService
                 $"FunkEchoTone={settings.FunkEchoTone}",
                 $"FunkEchoToasts={settings.FunkEchoToasts}",
                 $"FunkEchoQuiet={settings.FunkEchoQuiet}",
+                $"ObservatoryOnlineSource={settings.ObservatoryOnlineSource}",
+                $"ObservatoryWindowDays={settings.ObservatoryWindowDays}",
+                $"ObservatoryHopLimit={settings.ObservatoryHopLimit}",
                 $"RadiationInSievert={settings.RadiationInSievert}",
                 $"Language={settings.Language}",
                 $"EnableLocationLogging={settings.EnableLocationLogging}",
@@ -474,6 +513,7 @@ public static class SettingsService
                 $"VectorStyleTopoUrl={settings.VectorStyleTopoUrl}",
                 $"VectorStyleDarkUrl={settings.VectorStyleDarkUrl}",
                 $"MapOverlays={settings.MapOverlays}",
+                $"MapLegendVisible={settings.MapLegendVisible}",
                 $"Terrain3D={settings.Terrain3D}",
                 $"ShowEnvironmentData={settings.ShowEnvironmentData}",
                 $"EnvBoxMode={settings.EnvBoxMode}",

@@ -219,7 +219,7 @@ public partial class MainWindow
         var pwBox = new PasswordBox { Margin = new Thickness(0, 0, 0, 10) };
         panel.Children.Add(pwBox);
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        var ok = new Button { Content = "OK", Width = 80, Margin = new Thickness(0, 0, 8, 0), IsDefault = true };
+        var ok = new Button { Content = Loc("StrOk"), Width = 80, Margin = new Thickness(0, 0, 8, 0), IsDefault = true };
         var cancel = new Button { Content = Loc("StrCancel"), Width = 80, IsCancel = true };
         ok.Click += (_, _) => { dialog.DialogResult = true; };
         buttons.Children.Add(ok);
@@ -262,23 +262,22 @@ public partial class MainWindow
 
         if (isGlobal)
         {
-            StationNameLabel.Foreground = System.Windows.Media.Brushes.Red;
+            StationNameLabel.SetResourceReference(TextBlock.ForegroundProperty, Theme.Alert);
             StationNameLabel.ToolTip = Loc("StrStationNameGlobalTooltip");
         }
         else if (isNode)
         {
-            StationNameLabel.Foreground = new System.Windows.Media.SolidColorBrush(
-                System.Windows.Media.Color.FromRgb(0xFF, 0x80, 0x00));
+            StationNameLabel.SetResourceReference(TextBlock.ForegroundProperty, Theme.Warn);
             StationNameLabel.ToolTip = Loc("StrStationNameNodeTooltip");
         }
         else if (_myNodeId != 0)
         {
-            StationNameLabel.Foreground = System.Windows.Media.Brushes.Gray;
+            StationNameLabel.SetResourceReference(TextBlock.ForegroundProperty, Theme.TextMuted);
             StationNameLabel.ToolTip = Loc("StrStationNameAutoTooltip");
         }
         else
         {
-            StationNameLabel.Foreground = System.Windows.Media.Brushes.Red;
+            StationNameLabel.SetResourceReference(TextBlock.ForegroundProperty, Theme.Alert);
             StationNameLabel.ToolTip = null;
         }
     }
@@ -338,13 +337,13 @@ public partial class MainWindow
         string? result = null;
         var ok = new System.Windows.Controls.Button
         {
-            Content = "OK", Width = 80,
+            Content = Loc("StrOk"), Width = 80,
             Margin = new System.Windows.Thickness(0, 0, 8, 0),
             IsDefault = true
         };
         var cancel = new System.Windows.Controls.Button
         {
-            Content = "Abbrechen", Width = 80,
+            Content = Loc("StrCancel"), Width = 80,
             IsCancel = true
         };
         ok.Click += (_, _) => { result = textBox.Text; dialog.DialogResult = true; };
@@ -379,12 +378,12 @@ public partial class MainWindow
             var text = DebugLogTextBox.Text;
             if (string.IsNullOrEmpty(text))
             {
-                UpdateStatusBar("Log ist leer");
+                UpdateStatusBar(Loc("StrLogEmpty"));
                 return;
             }
 
             CopyLogButton.IsEnabled = false;
-            UpdateStatusBar("Kopiere Log...");
+            UpdateStatusBar(Loc("StrLogCopying"));
 
             // Clipboard operation im Hintergrund
             await Task.Run(() =>
@@ -413,12 +412,12 @@ public partial class MainWindow
                 }
             });
 
-            UpdateStatusBar("Log kopiert");
+            UpdateStatusBar(Loc("StrLogCopied"));
             CopyLogButton.IsEnabled = true;
         }
         catch (Exception ex)
         {
-            UpdateStatusBar($"Fehler: {ex.Message}");
+            UpdateStatusBar(string.Format(Loc("StrErrorDetail"), ex.Message));
             CopyLogButton.IsEnabled = true;
         }
     }
@@ -435,16 +434,16 @@ public partial class MainWindow
                     FileName = logPath,
                     UseShellExecute = true
                 });
-                UpdateStatusBar($"Log-Datei geöffnet: {logPath}");
+                UpdateStatusBar(string.Format(Loc("StrLogFileOpened"), logPath));
             }
             else
             {
-                MessageBox.Show("Log-Datei wurde nicht gefunden.", "Fehler", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Loc("StrLogFileNotFound"), Loc("StrError"), MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Fehler beim Öffnen der Log-Datei: {ex.Message}", "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(string.Format(Loc("StrLogFileOpenError"), ex.Message), Loc("StrError"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -455,26 +454,30 @@ public partial class MainWindow
         RefreshSignalAnalysis();
     }
 
+    /// <summary>The lamp next to the connection state, in a lamp colour of the scheme (Theme.Led…).</summary>
+    private void SetStatusLamp(string ledKey) =>
+        StatusIndicator.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, ledKey);
+
     private void SetConnectionStatus(ConnectionStatus status)
     {
         _connectionStatus = status;   // read by the MeshStick wizard (IMeshStickHost.IsReady)
         switch (status)
         {
             case ConnectionStatus.Disconnected:
-                StatusIndicator.Fill = new SolidColorBrush(Colors.Gray);
+                SetStatusLamp(Theme.LedOff);
                 StatusText.Text = Loc("StrDisconnected");
                 if (_db != null) _db.ListeningSinceUtc = null;
                 break;
             case ConnectionStatus.Connecting:
-                StatusIndicator.Fill = new SolidColorBrush(Colors.Yellow);
+                SetStatusLamp(Theme.LedWarn);
                 StatusText.Text = Loc("StrConnecting");
                 break;
             case ConnectionStatus.Initializing:
-                StatusIndicator.Fill = new SolidColorBrush(Colors.Orange);
+                SetStatusLamp(Theme.LedWarn);
                 StatusText.Text = Loc("StrInitializing");
                 break;
             case ConnectionStatus.Ready:
-                StatusIndicator.Fill = new SolidColorBrush(Colors.LimeGreen);
+                SetStatusLamp(Theme.LedOk);
                 StatusText.Text = Loc("StrConnected");
                 // From here on packets reach telemetry.db: the reception rate may count silence as silence.
                 if (_db != null) _db.ListeningSinceUtc = DateTime.UtcNow;
@@ -501,11 +504,11 @@ public partial class MainWindow
                     _ = Task.Run(LoadMessagesFromDbAsync);
                 break;
             case ConnectionStatus.Disconnecting:
-                StatusIndicator.Fill = new SolidColorBrush(Colors.Orange);
+                SetStatusLamp(Theme.LedWarn);
                 StatusText.Text = Loc("StrDisconnecting");
                 break;
             case ConnectionStatus.Error:
-                StatusIndicator.Fill = new SolidColorBrush(Colors.Red);
+                SetStatusLamp(Theme.LedAlert);
                 StatusText.Text = Loc("StrError");
                 break;
         }
@@ -537,12 +540,16 @@ public partial class MainWindow
                     if (!dmEntries.Any(x => x.Id == e.Id)) dmEntries.Add(e);
             if (entries.Count == 0 && dmEntries.Count == 0) return;
 
-            // Sort by timestamp
-            entries.Sort((a, b) => a.Timestamp.CompareTo(b.Timestamp));
-            dmEntries.Sort((a, b) => a.Timestamp.CompareTo(b.Timestamp));
+            // Oldest first, rows of one second in the order they were stored
+            entries = Models.MessageHistory.InTimeOrder(entries);
+            dmEntries = Models.MessageHistory.InTimeOrder(dmEntries);
 
             Dispatcher.BeginInvoke(() =>
             {
+                // From here the pager continues, per conversation (see HistoryCursors)
+                _historyCursors.Loaded(entries);
+                _historyCursors.Loaded(dmEntries);
+
                 foreach (var entry in entries)
                 {
                     // Skip if already present (same PacketId + timestamp guard)
@@ -553,13 +560,11 @@ public partial class MainWindow
                     msg.IsOwnMessage = (MyNodeIdOrLive != 0 && msg.FromId == MyNodeIdOrLive);
                     var senderNodeA = _allNodes.FirstOrDefault(n => n.NodeId == msg.FromId);
                     if (senderNodeA != null) msg.SenderShortName = senderNodeA.ShortName;
+                    // The colour the user gave the node wins over the one stored with the message
+                    if (!string.IsNullOrEmpty(senderNodeA?.ColorHex) && !msg.IsOwnMessage) msg.SenderColorHex = senderNodeA.ColorHex;
                     _allMessages.Add(msg);
                     if (entry.PacketId != 0)
                         _messageById[entry.PacketId] = msg;
-
-                    // Track oldest timestamp
-                    if (entry.Timestamp < _dbOldestTimestamp)
-                        _dbOldestTimestamp = entry.Timestamp;
                 }
 
                 foreach (var entry in dmEntries)
@@ -582,9 +587,9 @@ public partial class MainWindow
     private const int HistoryFloor = 20;
     private bool _lazyLoading;
 
-    /// <summary>Load 50 messages before the oldest displayed of the OPEN context — the inline DM conversation or
-    /// every channel, each with its own oldest timestamp (the former global oldest skipped a conversation whose
-    /// history was newer than another's). Called when the user scrolls to the top.</summary>
+    /// <summary>Load the next 50 older messages of the OPEN conversation: the inline DM, the selected channel,
+    /// or every channel in the "all channels" view. Each conversation continues where its own history was read
+    /// to (<see cref="Models.HistoryCursors"/>). Called when the user scrolls to the top.</summary>
     private void LazyLoadOlderMessages()
     {
         if (_messageDbManager == null || _lazyLoading) return;
@@ -593,15 +598,7 @@ public partial class MainWindow
         finally { _lazyLoading = false; }
     }
 
-    private long OldestLoadedUnix(Func<Models.MessageItem, bool> inContext)
-    {
-        DateTime? oldest = null;
-        foreach (var m in _allMessages)
-            if (inContext(m) && (oldest == null || m.SortTime < oldest.Value)) oldest = m.SortTime;
-        return oldest == null
-            ? DateTimeOffset.UtcNow.ToUnixTimeSeconds()
-            : new DateTimeOffset(DateTime.SpecifyKind(oldest.Value, DateTimeKind.Local)).ToUnixTimeSeconds();
-    }
+    private readonly Models.HistoryCursors _historyCursors = new();
 
     private void LazyLoadOlderMessagesCore()
     {
@@ -609,41 +606,45 @@ public partial class MainWindow
 
         if (_currentDmPartner != 0)
         {
-            long before = OldestLoadedUnix(m => IsDmWithPartner(m, _currentDmPartner));
+            long before = _historyCursors.Before(Models.HistoryCursors.Dm(_currentDmPartner));
             allEntries.AddRange(_messageDbManager!.LoadDmConversationBefore(_currentDmPartner, before, 50));
         }
         else
         {
+            // Only the channel that is open. Paging every channel made a click on a short channel (which
+            // gets one fill page) pull another 50 messages of the busy one, every time.
+            bool oneChannel = _messageChannelFilter != null && _messageChannelFilter.Index != 999;
             foreach (var channel in _channels)
             {
-                long before = OldestLoadedUnix(m => !IsDmMessage(m) && uint.TryParse(m.Channel, out var ci) && ci == (uint)channel.Index);
+                if (oneChannel && channel.Index != _messageChannelFilter!.Index) continue;
+                long before = _historyCursors.Before(Models.HistoryCursors.Channel(channel.Index));
                 allEntries.AddRange(_messageDbManager!.LoadChannelMessagesBefore(channel.Index, channel.Name, before, 50));
             }
         }
 
         if (allEntries.Count == 0) return;
 
-        allEntries.Sort((a, b) => a.Timestamp.CompareTo(b.Timestamp));
+        _historyCursors.Loaded(allEntries);
+        allEntries = Models.MessageHistory.InTimeOrder(allEntries);
 
         // Prepend to message collections while preserving scroll position
         var firstVisible = _messages.Count > 0 ? _messages[0] : null;
 
-        foreach (var entry in allEntries)
+        // Newest first, each to the front: the page ends up in front of everything else, oldest first.
+        // (Walking it oldest first put every page into the list backwards.)
+        for (int i = allEntries.Count - 1; i >= 0; i--)
         {
+            var entry = allEntries[i];
             if (entry.PacketId != 0 && _messageById.ContainsKey(entry.PacketId)) continue;
             if (entry.PartnerId != 0) { RestoreInlineDm(entry, prepend: true); continue; }
             var msg = DbEntryToMessageItem(entry);
             msg.IsOwnMessage = (MyNodeIdOrLive != 0 && msg.FromId == MyNodeIdOrLive);
             var senderNodeB = _allNodes.FirstOrDefault(n => n.NodeId == msg.FromId);
             if (senderNodeB != null) msg.SenderShortName = senderNodeB.ShortName;
+            if (!string.IsNullOrEmpty(senderNodeB?.ColorHex) && !msg.IsOwnMessage) msg.SenderColorHex = senderNodeB.ColorHex;
 
-            // Insert at start of _allMessages (before first live entry)
-            int insertIdx = 0;
-            _allMessages.Insert(insertIdx++, msg);
+            _allMessages.Insert(0, msg);
             if (entry.PacketId != 0) _messageById[entry.PacketId] = msg;
-
-            if (entry.Timestamp < _dbOldestTimestamp)
-                _dbOldestTimestamp = entry.Timestamp;
         }
 
         RefreshChannelNames();
@@ -734,7 +735,6 @@ public partial class MainWindow
         NoteUnhiddenMessage(entry.PartnerId, msg);
         if (prepend) _allMessages.Insert(0, msg); else _allMessages.Add(msg);
         if (entry.PacketId != 0) _messageById[entry.PacketId] = msg;
-        if (entry.Timestamp < _dbOldestTimestamp) _dbOldestTimestamp = entry.Timestamp;
 
         if (msg.IsEncrypted && msg.PkiCipher is { Length: > 0 } && !msg.IsOwnMessage)
         {
@@ -755,6 +755,10 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>Fills the visible chat from everything in memory: the open conversation only, in time order.
+    /// The ONLY place that does so. Three handlers used to copy the list themselves without sorting, and
+    /// the list in memory is not in time order (history pages go to the front, late deliveries to the end):
+    /// a click on a channel showed whole blocks of the history in the wrong place.</summary>
     private void RebuildVisibleMessages()
     {
         _messages.Clear();
@@ -1033,16 +1037,60 @@ public partial class MainWindow
         }
     }
 
-    private void DarkMode_Changed(object sender, RoutedEventArgs e)
+    // ── Colour scheme: light, dark or as Windows has it (#130) ──
+
+    private string SelectedThemeMode =>
+        (ThemeModeComboBox?.SelectedItem as ComboBoxItem)?.Tag as string ?? Services.ThemeModes.System;
+
+    private void SelectThemeMode(string mode)
     {
+        if (ThemeModeComboBox.Items.Count == 0)
+            foreach (var scheme in Services.ColorSchemes.All)
+            {
+                var entry = new ComboBoxItem { Tag = scheme.Key };
+                entry.SetResourceReference(ContentControl.ContentProperty, scheme.LabelKey);
+                ThemeModeComboBox.Items.Add(entry);
+            }
+        foreach (ComboBoxItem item in ThemeModeComboBox.Items)
+            if ((item.Tag as string) == mode) { ThemeModeComboBox.SelectedItem = item; return; }
+    }
+
+    /// <summary>Light, dark, "follow Windows" (the UI library then switches along when Windows does) or one
+    /// of the designs, see <see cref="Services.ThemeService"/>.</summary>
+    private static void ApplyThemeMode(string mode) => Services.ThemeService.Apply(mode);
+
+    // ── Text size ──
+
+    private int SelectedUiScale =>
+        (UiScaleComboBox?.SelectedItem as ComboBoxItem)?.Tag is int percent ? percent : Services.UiScales.Default;
+
+    private void SelectUiScale(int percent)
+    {
+        if (UiScaleComboBox.Items.Count == 0)
+            foreach (int step in Services.UiScales.Steps)
+            {
+                var entry = new ComboBoxItem { Tag = step };
+                entry.SetResourceReference(ContentControl.ContentProperty, $"StrUiScale{step}");
+                UiScaleComboBox.Items.Add(entry);
+            }
+        percent = Services.UiScales.Normalize(percent);
+        foreach (ComboBoxItem item in UiScaleComboBox.Items)
+            if (item.Tag is int step && step == percent) { UiScaleComboBox.SelectedItem = item; return; }
+    }
+
+    private void UiScale_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (UiScaleComboBox?.SelectedItem == null) return;
+        Services.UiScale.Set(SelectedUiScale);
+    }
+
+    private void ThemeMode_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (ThemeModeComboBox?.SelectedItem == null) return;
         try
         {
-            var isDarkMode = DarkModeCheckBox.IsChecked == true;
-            ModernWpf.ThemeManager.Current.ApplicationTheme = isDarkMode
-                ? ModernWpf.ApplicationTheme.Dark
-                : ModernWpf.ApplicationTheme.Light;
-
-            Services.Logger.Info($"Theme changed to: {(isDarkMode ? "Dark" : "Light")}");
+            ApplyThemeMode(SelectedThemeMode);
+            Services.Logger.Info($"Theme changed to: {SelectedThemeMode}");
         }
         catch (Exception ex)
         {
@@ -1072,7 +1120,7 @@ public partial class MainWindow
         catch (Exception ex)
         {
             Services.Logger.Error($"ERROR opening DM window: {ex.Message}");
-            MessageBox.Show($"Fehler beim Öffnen des DM-Fensters: {ex.Message}", "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(string.Format(Loc("StrDmWindowOpenError"), ex.Message), Loc("StrError"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -1086,28 +1134,7 @@ public partial class MainWindow
             _messageChannelFilter = MessageChannelFilterComboBox.SelectedItem as ChannelInfo;
 
             // Reload messages with new filter from ALL messages
-            _messages.Clear();
-
-            foreach (var msg in _allMessages)
-            {
-                // Apply filter
-                if (_messageChannelFilter == null || _messageChannelFilter.Index == 999)
-                {
-                    // "Alle Kanäle" ausgewählt - zeige alle
-                    _messages.Add(msg);
-                }
-                else
-                {
-                    // Spezifischer Kanal ausgewählt - nur diesen zeigen
-                    if (uint.TryParse(msg.Channel, out uint channelIndex))
-                    {
-                        if (channelIndex == _messageChannelFilter.Index)
-                        {
-                            _messages.Add(msg);
-                        }
-                    }
-                }
-            }
+            RebuildVisibleMessages();
 
             // Send-channel now follows the sidebar selection (ActiveChannelComboBox removed).
             if (_messageChannelFilter != null && _messageChannelFilter.Index != 999)
@@ -1129,7 +1156,7 @@ public partial class MainWindow
             var selectedNode = SelectedNodeForMenu;
             if (selectedNode == null)
             {
-                MessageBox.Show("Bitte wählen Sie einen Knoten aus.", "Hinweis", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(Loc("StrSelectNodeFirst"), Loc("StrHint"), MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 
@@ -1150,7 +1177,7 @@ public partial class MainWindow
         catch (Exception ex)
         {
             Services.Logger.Error($"ERROR in SendDmToNode_Click: {ex.Message}");
-            MessageBox.Show($"Fehler beim Öffnen des Chats: {ex.Message}", "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(string.Format(Loc("StrChatOpenError"), ex.Message), Loc("StrError"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 

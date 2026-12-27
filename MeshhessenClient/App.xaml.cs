@@ -22,6 +22,11 @@ public partial class App : Application
             a.SetObserved();
         };
 
+        // Text size: the zoom has to be in place before the first window loads
+        UiScale.Hook();
+        try { UiScale.Set(SettingsService.Load().UiScalePercent); }
+        catch (Exception ex) { Logger.Error($"[UiScale] settings not readable: {ex.Message}"); }
+
         // Show tooltips faster (system default is ~400ms; 150ms feels much more responsive)
         ToolTipService.InitialShowDelayProperty.OverrideMetadata(
             typeof(UIElement),

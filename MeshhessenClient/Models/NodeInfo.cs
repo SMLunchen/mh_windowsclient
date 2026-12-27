@@ -1,5 +1,7 @@
 ﻿namespace MeshhessenClient.Models;
 
+using DataColors = MeshhessenClient.Services.DataColors;
+
 /// <summary>How a node reaches us, from OUR OWN evidence (see <see cref="NodeInfo.Link"/>).</summary>
 public enum LinkClass
 {
@@ -230,45 +232,51 @@ public class NodeInfo
     public string TimeAgoDisplay => LastSeenDateTime switch
     {
         null                                                    => "-",
-        DateTime dt when (DateTime.Now - dt).TotalSeconds < 60 => "gerade",
+        DateTime dt when (DateTime.Now - dt).TotalSeconds < 60 => Loc("StrTimeAgoNow"),
         DateTime dt when (DateTime.Now - dt).TotalMinutes < 60 => $"{(int)(DateTime.Now - dt).TotalMinutes} min",
         DateTime dt when (DateTime.Now - dt).TotalHours   < 24 => $"{(int)(DateTime.Now - dt).TotalHours} h",
         DateTime dt                                             => $"{(int)(DateTime.Now - dt).TotalDays} d",
     };
 
     public string PkiStatusIcon  => PkiKeyKnown ? "🔑" : "🔓";
-    public string PkiStatusColor => PkiKeyKnown ? "#4CAF50" : "#FFC107";
+    public string PkiStatusColor => PkiKeyKnown ? DataColors.ScaleVeryGood : DataColors.ScaleMiddle;
 
     // Tile color: node color wins; SNR colour only for a direct RF neighbour (own memory, see Link)
     public string TileColor =>
         !string.IsNullOrEmpty(ColorHex) ? ColorHex :
         (FancyColorful && ShowSignalColors && IsDirectLink && !string.IsNullOrEmpty(SignalQualityColor)) ? SignalQualityColor :
-        "#546E7A";
+        DataColors.NodeNeutral;
 
     // Gradient color helpers. SNR: red at the decoding limit of the mesh's modem preset, yellow at
     // 7.5 dB reserve, green from 15 dB (SignalRating). Shared with MessageItem for per-message display.
     public static string SnrToColor(float snr)  => SignalGradient(SignalRating.Scale(snr));
     public static string RssiToColor(int rssi)  => SignalGradient(Math.Clamp((rssi + 130f) / 50f, 0f, 1f));
 
+    // The ends and the middle of the gradient are those of the quality scale (DataColors).
+    private static readonly (int R, int G, int B) GradientBad = Channels(DataColors.ScaleBad),
+        GradientMiddle = Channels(DataColors.ScaleMiddle), GradientGood = Channels(DataColors.ScaleVeryGood);
+
+    private static (int R, int G, int B) Channels(string hex) =>
+        (Convert.ToInt32(hex.Substring(1, 2), 16), Convert.ToInt32(hex.Substring(3, 2), 16), Convert.ToInt32(hex.Substring(5, 2), 16));
+
     private static string SignalGradient(float t)
     {
         t = Math.Clamp(t, 0f, 1f);
-        int r, g, b;
-        if (t < 0.5f) { float u = t * 2f;       r=(int)(244+(255-244)*u); g=(int)( 67+(193- 67)*u); b=(int)(54+(7 -54)*u); }
-        else           { float u = (t-0.5f)*2f;  r=(int)(255+( 76-255)*u); g=(int)(193+(175-193)*u); b=(int)( 7+(80- 7)*u); }
+        var (from, to, u) = t < 0.5f ? (GradientBad, GradientMiddle, t * 2f) : (GradientMiddle, GradientGood, (t - 0.5f) * 2f);
+        int r = (int)(from.R + (to.R - from.R) * u), g = (int)(from.G + (to.G - from.G) * u), b = (int)(from.B + (to.B - from.B) * u);
         return $"#{r:X2}{g:X2}{b:X2}";
     }
 
     public string SnrGradientColor =>
         SnrValue.HasValue
             ? SignalGradient(SignalRating.Scale(SnrValue.Value))
-            : "#9E9E9E";
+            : DataColors.ScaleNone;
 
     public string RssiGradientColor
     {
         get
         {
-            if (!int.TryParse(Rssi.Replace(" ", ""), out int rssi) || rssi == 0) return "#9E9E9E";
+            if (!int.TryParse(Rssi.Replace(" ", ""), out int rssi) || rssi == 0) return DataColors.ScaleNone;
             return SignalGradient(Math.Clamp((rssi + 130f) / 50f, 0f, 1f));
         }
     }
@@ -318,16 +326,16 @@ public class NodeInfo
     public string AvatarColor =>
         !string.IsNullOrEmpty(ColorHex) ? ColorHex :
         (ShowSignalColors && IsDirectLink && !string.IsNullOrEmpty(SignalQualityColor)) ? SignalQualityColor :
-        "#546E7A";
+        DataColors.NodeNeutral;
 
     // Status dot colour based on how recently the node was last heard
     public string LastSeenStatusColor => LastSeenDateTime switch
     {
-        null                                                          => "#9E9E9E",
-        DateTime dt when (DateTime.Now - dt).TotalMinutes < 15       => "#4CAF50",
-        DateTime dt when (DateTime.Now - dt).TotalHours   < 2        => "#8BC34A",
-        DateTime dt when (DateTime.Now - dt).TotalHours   < 24       => "#FFC107",
-        _                                                             => "#9E9E9E"
+        null                                                          => DataColors.ScaleNone,
+        DateTime dt when (DateTime.Now - dt).TotalMinutes < 15       => DataColors.ScaleVeryGood,
+        DateTime dt when (DateTime.Now - dt).TotalHours   < 2        => DataColors.ScaleGood,
+        DateTime dt when (DateTime.Now - dt).TotalHours   < 24       => DataColors.ScaleMiddle,
+        _                                                             => DataColors.ScaleNone
     };
 
     // Truncated ShortName for avatar circle (max 4 chars)
@@ -366,8 +374,8 @@ public class NodeInfo
     public string BatteryStatusColor => BatteryValue switch
     {
         null    => string.Empty,
-        >= 50f  => "#4CAF50",
-        >= 20f  => "#FFC107",
-        _       => "#F44336"
+        >= 50f  => DataColors.ScaleVeryGood,
+        >= 20f  => DataColors.ScaleMiddle,
+        _       => DataColors.ScaleBad
     };
 }

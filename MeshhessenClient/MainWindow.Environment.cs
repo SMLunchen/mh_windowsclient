@@ -53,11 +53,12 @@ public partial class MainWindow
     public void ApplyEnvironmentUi()
     {
         bool on = _currentSettings.ShowEnvironmentData;
-        if (EnvBtn != null) EnvBtn.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        // The environment controls are a section of the map's Layers popup
+        if (MapEnvSection != null) MapEnvSection.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        UpdateMapLegend();      // the legend explains the green ring only while it can appear
 
         if (!on)
         {
-            if (EnvPopup != null) EnvPopup.IsOpen = false;
             ClearEnvRasterLayer();
             ClearEnvRasterSurface();
             ClearEnvVector();
@@ -65,8 +66,6 @@ public partial class MainWindow
         }
 
         EnsureEnvControlsBuilt();
-        if (EnvHeatmapRasterHint != null)
-            EnvHeatmapRasterHint.Visibility = Visibility.Collapsed;   // heatmap now works on the raster map too
         RefreshEnvironmentData();
     }
 
@@ -84,6 +83,9 @@ public partial class MainWindow
             }
             _envControlsBuilt = true;
             _envLoading = false;
+            // The value boxes are drawn in the colours of the theme at the time. Windows can switch it
+            // under us now ("follow Windows", #130), and so can the settings.
+            ModernWpf.ThemeManager.Current.ActualApplicationThemeChanged += (_, _) => ScheduleEnvRefresh();
         }
         SyncEnvControlStates();
     }
@@ -113,12 +115,6 @@ public partial class MainWindow
     {
         _currentSettings = mutate(_currentSettings);
         SettingsService.Save(_currentSettings);
-    }
-
-    private void EnvBtn_Click(object sender, RoutedEventArgs e)
-    {
-        EnvPopup.IsOpen = !EnvPopup.IsOpen;
-        if (EnvPopup.IsOpen) RefreshEnvironmentData();
     }
 
     private void EnvBoxModeCombo_Changed(object sender, SelectionChangedEventArgs e)
@@ -178,6 +174,7 @@ public partial class MainWindow
         {
             ClearEnvRasterLayer();
             ClearEnvVector();
+            ShowEnvHeatmapEmptyHint(null);
             return;
         }
 
@@ -229,6 +226,7 @@ public partial class MainWindow
         if (_currentSettings.EnvShowHeatmap)
         {
             var metric = Services.EnvironmentMetricInfo.ByKey(_currentSettings.EnvMetric);
+            int sensors;
             if (metric is { Virtual: true })
             {
                 // Radio metrics (SNR/RSSI/noise floor) don't come from environment
@@ -237,15 +235,31 @@ public partial class MainWindow
                 var radioNodes = nodeById.Values
                     .Where(n => !_envDisabledNodes.Contains(n.NodeId))
                     .ToList();
-                PushEnvSurface(radioNodes);
+                sensors = PushEnvSurface(radioNodes);
             }
             else
             {
-                PushEnvSurface(active.Select(c => c.n).ToList());
+                sensors = PushEnvSurface(active.Select(c => c.n).ToList());
             }
+            // An empty heatmap looks like a broken one: the value boxes show a node's last reading whatever
+            // its age, the field only takes readings of the last days. Say so where the heatmap is switched on.
+            ShowEnvHeatmapEmptyHint(sensors == 0 ? metric ?? EnvironmentMetricInfo.All[0] : null);
         }
         else
+        {
             ClearEnvSurfaceBoth();
+            ShowEnvHeatmapEmptyHint(null);
+        }
+    }
+
+    /// <summary>Hint under the heatmap checkbox: no node delivered the chosen value within the heatmap's
+    /// time window. <c>null</c> hides it.</summary>
+    private void ShowEnvHeatmapEmptyHint(EnvMetric? metric)
+    {
+        if (EnvHeatmapEmptyHint == null) return;
+        if (metric == null) { EnvHeatmapEmptyHint.Visibility = Visibility.Collapsed; return; }
+        EnvHeatmapEmptyHint.Text = string.Format(Loc("StrEnvHeatmapNoData"), Loc(metric.LabelKey), EnvHeatmapDays);
+        EnvHeatmapEmptyHint.Visibility = Visibility.Visible;
     }
 
     // ── Info boxes ────────────────────────────────────────────────────────────
@@ -264,20 +278,33 @@ public partial class MainWindow
 
     private void PushEnvBoxes(List<(TelemetryDatabaseService.EnvReading r, NodeInfo n)> items, string mode)
     {
-        bool dark = ModernWpf.ThemeManager.Current.ActualApplicationTheme == ModernWpf.ApplicationTheme.Dark;
+        bool dark = Theme.IsDark;
 
         if (UseVectorMap)
         {
             ClearEnvRasterLayer();
-            var arr = items.Select(it => new
+            // One box per spot (nodes on the same coordinates share it, as they share the pin). "ids" are all
+            // nodes of the spot: the pin carries the number of whichever was heard last, and hovering it has
+            // to find the box whatever that number is.
+            var spotOf = new Dictionary<uint, uint[]>();
+            foreach (var stack in Models.NodeStacks.Group(_allNodes))
             {
-                id    = it.n.NodeId,
-                lon   = it.n.Longitude!.Value,
-                lat   = it.n.Latitude!.Value,
-                title = EnvNodeTitle(it.n),
-                lines = BuildEnvLines(it.r),
-                time  = it.r.Timestamp.ToString("dd.MM. HH:mm"),
-                dark
+                var ids = stack.Select(n => n.NodeId).ToArray();
+                foreach (uint id in ids) spotOf[id] = ids;
+            }
+            var arr = Models.NodeStacks.Group(items, it => it.n).Select(spot =>
+            {
+                var (sections, more) = EnvSections(spot);
+                return new
+                {
+                    id    = spot[0].n.NodeId,
+                    ids   = spotOf.TryGetValue(spot[0].n.NodeId, out var all) ? all : new[] { spot[0].n.NodeId },
+                    lon   = spot[0].n.Longitude!.Value,
+                    lat   = spot[0].n.Latitude!.Value,
+                    sections = sections.Select(s => new { title = s.Title, lines = s.Lines, time = s.Time }),
+                    more,
+                    dark
+                };
             });
             PushEnvBoxesToVector(JsonSerializer.Serialize(arr), mode);
         }
@@ -291,8 +318,8 @@ public partial class MainWindow
             if (mode == "hover")
             {
                 // Show only the box of the node currently hovered (if still present).
-                if (_envHoverNodeId != 0 && _envRasterBoxData.TryGetValue(_envHoverNodeId, out var hov))
-                    BuildEnvRasterBoxes(new List<(TelemetryDatabaseService.EnvReading, NodeInfo)> { hov }, dark);
+                if (_envHoverNodeId != 0 && _envRasterBoxData.ContainsKey(_envHoverNodeId))
+                    BuildEnvRasterBoxes(EnvItemsAtSpotOf(_envHoverNodeId), dark);
                 else
                     ClearEnvRasterLayer();
             }
@@ -323,32 +350,54 @@ public partial class MainWindow
         _envHoverNodeId = hit;
         if (hit == 0) { ClearEnvRasterLayer(); return; }
 
-        bool dark = ModernWpf.ThemeManager.Current.ActualApplicationTheme == ModernWpf.ApplicationTheme.Dark;
-        BuildEnvRasterBoxes(new List<(TelemetryDatabaseService.EnvReading, NodeInfo)> { _envRasterBoxData[hit] }, dark);
+        bool dark = Theme.IsDark;
+        BuildEnvRasterBoxes(EnvItemsAtSpotOf(hit), dark);
+    }
+
+    /// <summary>The readings of every node that stands on the same spot as <paramref name="nodeId"/>: the pin
+    /// under the pointer belongs to all of them.</summary>
+    private List<(TelemetryDatabaseService.EnvReading r, NodeInfo n)> EnvItemsAtSpotOf(uint nodeId)
+    {
+        var hit = _envRasterBoxData[nodeId];
+        var place = Models.NodeStacks.PlaceOf(hit.n.Latitude!.Value, hit.n.Longitude!.Value);
+        return _envRasterBoxData.Values
+            .Where(it => Models.NodeStacks.PlaceOf(it.n.Latitude!.Value, it.n.Longitude!.Value) == place).ToList();
+    }
+
+    /// <summary>What the value box of one spot says: the nodes heard last spelled out, the rest as a count.
+    /// Boxes of nodes on the same coordinates used to lie on top of each other, readable was none.</summary>
+    private (List<Models.MapBoxSection> Sections, string? More) EnvSections(List<(TelemetryDatabaseService.EnvReading r, NodeInfo n)> spot)
+    {
+        var sections = spot.Take(Models.NodeStacks.MaxBoxSections)
+            .Select(it => new Models.MapBoxSection(EnvNodeTitle(it.n), BuildEnvLines(it.r), it.r.Timestamp.ToString("dd.MM. HH:mm")))
+            .ToList();
+        int hidden = spot.Count - sections.Count;
+        return (sections, hidden > 0 ? string.Format(Loc("StrEnvBoxMore"), hidden) : null);
     }
 
     private void BuildEnvRasterBoxes(List<(TelemetryDatabaseService.EnvReading r, NodeInfo n)> items, bool dark)
     {
         _envFeatures.Clear();
-        var boxFill = new Mapsui.Styles.Brush(new Mapsui.Styles.Color(255, 250, 205, 235)); // light yellow
-        foreach (var (r, n) in items)
+        var boxFill = new Mapsui.Styles.Brush(Theme.Map(DataColors.EnvBoxFill)); // light yellow
+        // one box per spot: nodes on the same coordinates share it, as they share the pin
+        foreach (var spot in Models.NodeStacks.Group(items, it => it.n))
         {
+            var n = spot[0].n;
             var pos = SphericalMercator.FromLonLat(n.Longitude!.Value, n.Latitude!.Value);
             var feature = new PointFeature(new MPoint(pos.x, pos.y));
-
-            var sb = new StringBuilder(EnvNodeTitle(n));
-            foreach (var line in BuildEnvLines(r)) sb.Append('\n').Append(line);
-            sb.Append('\n').Append(r.Timestamp.ToString("dd.MM. HH:mm"));
+            var (sections, more) = EnvSections(spot);
 
             feature.Styles.Add(new LabelStyle
             {
-                Text = sb.ToString(),
+                Text = Models.NodeStacks.BoxText(sections, more),
                 Font = new Mapsui.Styles.Font { FontFamily = "Segoe UI", Size = 11 },
-                ForeColor = Mapsui.Styles.Color.Black,   // dark text on the light-yellow box = high contrast
+                ForeColor = Theme.Map(DataColors.EnvBoxText),   // dark text on the light-yellow box = high contrast
                 BackColor = boxFill,
                 HorizontalAlignment = LabelStyle.HorizontalAlignmentEnum.Center,
-                VerticalAlignment = LabelStyle.VerticalAlignmentEnum.Bottom,
-                Offset = new Offset(0, 22)
+                // hangs below the pin, as on the vector map. (Bottom put the lower edge under the pin: the box
+                // grew upwards over the pin and its name, and a box for several nodes ran out of the map.)
+                VerticalAlignment = LabelStyle.VerticalAlignmentEnum.Top,
+                Offset = new Offset(0, 12)
             });
             _envFeatures.Add(feature);
         }
@@ -358,7 +407,8 @@ public partial class MainWindow
 
     // ── Interpolated value field / heatmap (vector map + raster map) ──────────
 
-    private void PushEnvSurface(List<NodeInfo> nodes)
+    /// <returns>Number of nodes that delivered the chosen value within the time window (0 = nothing drawn).</returns>
+    private int PushEnvSurface(List<NodeInfo> nodes)
     {
         var metric = EnvironmentMetricInfo.ByKey(_currentSettings.EnvMetric) ?? EnvironmentMetricInfo.All[0];
         var now = DateTime.Now;
@@ -382,12 +432,12 @@ public partial class MainWindow
         Services.Logger.Debug($"[Env] surface push: metric={metric.Key} sensors={sensors.Count} " +
                                   $"disabled=[{string.Join(",", _envDisabledNodes)}] " +
                                   $"grid={(grid == null ? "none" : $"{grid.Nx}x{grid.Ny}")} vector={UseVectorMap}");
-        if (grid == null) { ClearEnvSurfaceBoth(); return; }
+        if (grid == null) { ClearEnvSurfaceBoth(); return 0; }
 
         // Discrete colour bands so the fill colour changes exactly at the isotherm lines.
         int nBands = Math.Max(1, (int)Math.Round((metric.HeatMax - metric.HeatMin) / metric.Step));
         var img = EnvironmentRaster.Render(grid, RgbBytesAt, metric.HeatMin, metric.HeatMax, maxOpacity: 0.6, bandCount: nBands);
-        if (img == null) { ClearEnvSurfaceBoth(); return; }
+        if (img == null) { ClearEnvSurfaceBoth(); return sensors.Count; }
 
         // Contour lines at the interior band boundaries (5° etc.).
         var levels = new List<double>();
@@ -446,6 +496,7 @@ public partial class MainWindow
             DrawEnvSurfaceRaster(img, segs, border, labels);
             UpdateEnvLegendWpf(metric);
         }
+        return sensors.Count;
     }
 
     private void ClearEnvSurfaceBoth()
@@ -470,11 +521,11 @@ public partial class MainWindow
         if (_envFillLayer != null) { _envFillLayer.Features = _envFillFeatures; _envFillLayer.DataHasChanged(); }
 
         _envLineFeatures.Clear();
-        AddEnvLineSegs(contours, new Mapsui.Styles.Color(40, 40, 40, 128), 1.0);
-        AddEnvLineSegs(border,   new Mapsui.Styles.Color(30, 30, 30, 217), 1.8);
+        AddEnvLineSegs(contours, Theme.Map(DataColors.EnvContourLine), 1.0);
+        AddEnvLineSegs(border,   Theme.Map(DataColors.EnvBorderLine), 1.8);
 
         // Isotherm value labels (weather-report style): white number on a solid red box.
-        var lblFill = new Mapsui.Styles.Brush(new Mapsui.Styles.Color(198, 40, 40, 235));
+        var lblFill = new Mapsui.Styles.Brush(Theme.Map(DataColors.EnvValueLabelFill));
         foreach (var lp in labels)
         {
             var pos = SphericalMercator.FromLonLat(lp.lon, lp.lat);
@@ -483,7 +534,7 @@ public partial class MainWindow
             {
                 Text = lp.t,
                 Font = new Mapsui.Styles.Font { FontFamily = "Segoe UI", Size = 11 },
-                ForeColor = Mapsui.Styles.Color.White,
+                ForeColor = Theme.Map(DataColors.EnvValueLabelText),
                 BackColor = lblFill,
                 HorizontalAlignment = LabelStyle.HorizontalAlignmentEnum.Center,
                 VerticalAlignment = LabelStyle.VerticalAlignmentEnum.Center
@@ -536,16 +587,15 @@ public partial class MainWindow
         for (int i = bands.Count - 1; i >= 0; i--)   // hottest band on top
         {
             var b = bands[i];
-            var p = b.Rgb.Split(',');
             var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 1, 0, 1) };
-            row.Children.Add(new System.Windows.Shapes.Rectangle
+            var swatch = new System.Windows.Shapes.Rectangle
             {
                 Width = 15, Height = 11,
-                Stroke = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(80, 0, 0, 0)),
                 StrokeThickness = 1,
-                Fill = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(
-                    byte.Parse(p[0]), byte.Parse(p[1]), byte.Parse(p[2])))
-            });
+                Fill = new System.Windows.Media.SolidColorBrush(DataColors.FromRgbList(b.Rgb))
+            };
+            swatch.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, Theme.OverlayStrong);
+            row.Children.Add(swatch);
             row.Children.Add(new TextBlock
             {
                 Text = $" {b.Lo:0.#}–{b.Hi:0.#}",
@@ -580,10 +630,10 @@ public partial class MainWindow
             var tb = new TextBlock
             {
                 FontStyle = FontStyles.Italic,
-                Foreground = System.Windows.Media.Brushes.Gray,
                 FontSize = 11,
                 TextWrapping = TextWrapping.Wrap
             };
+            tb.SetResourceReference(TextBlock.ForegroundProperty, Theme.TextMuted);
             tb.SetResourceReference(TextBlock.TextProperty, "StrEnvNoNodes");
             EnvNodesPanel.Children.Add(tb);
             _envLoading = false;

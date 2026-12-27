@@ -19,7 +19,7 @@ public class HexToColorConverter : IValueConverter
             catch { }
         }
         // No data → neutral gray, visible in both light and dark mode
-        return new SolidColorBrush(Color.FromRgb(0xBD, 0xBD, 0xBD));
+        return new SolidColorBrush((Color)ColorConverter.ConvertFromString(MeshhessenClient.Services.DataColors.Unreadable));
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
@@ -54,11 +54,34 @@ public class HexToTintBrushConverter : IValueConverter
             try
             {
                 var color = (Color)ColorConverter.ConvertFromString(hex);
-                return new SolidColorBrush(Color.FromArgb(50, color.R, color.G, color.B));
+                return new SolidColorBrush(MeshhessenClient.Services.ColorSchemes.WithAlpha(color, 50));
             }
             catch { }
         }
         return Brushes.Transparent;
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        => throw new NotImplementedException();
+}
+
+/// <summary>Text colour for lettering on an area filled with the given colour (a node colour, a signal
+/// colour): black or white, whichever reads better. The fill is the user's choice and stays; the
+/// lettering follows it, in every colour scheme.</summary>
+public class HexToTextOnBrushConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (value is string hex && !string.IsNullOrEmpty(hex))
+        {
+            try
+            {
+                var fill = (Color)ColorConverter.ConvertFromString(hex);
+                return MeshhessenClient.Services.ColorSchemes.TextOn(fill) == Colors.Black ? Brushes.Black : Brushes.White;   // colour-ok: computed for contrast
+            }
+            catch { }
+        }
+        return Brushes.Black;   // colour-ok: computed for contrast, on the neutral grey HexToColorConverter falls back to
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)

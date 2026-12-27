@@ -70,6 +70,7 @@
   .env-box.dark { border-color: #ffffff; }
   .env-box .env-title { font-weight: 600; }
   .env-box .env-time { opacity: 0.65; font-size: 10px; }
+  .env-box .env-next { margin-top: 3px; padding-top: 3px; border-top: 1px solid rgba(0,0,0,0.25); }
   /* Weather-style legend for the interpolated value field */
   #env-legend {
     position: absolute; left: 10px; bottom: 12px; z-index: 5; display: none;
@@ -80,6 +81,24 @@
   .env-legend-title { font-weight: 600; margin-bottom: 4px; }
   .env-legend-row { display: flex; align-items: center; gap: 6px; line-height: 15px; font-variant-numeric: tabular-nums; }
   .env-legend-sw { width: 15px; height: 12px; border: 1px solid rgba(0,0,0,0.3); border-radius: 2px; flex: none; }
+  /* Legend of the map. Content and colours come from the client (setLegend); the pictograms of the
+     extra layers that are on are added here, from the pictures of the style. */
+  #mh-legend {
+    position: absolute; top: 8px; right: 50px; z-index: 6; display: none;
+    max-width: 240px; max-height: calc(100% - 70px); overflow: auto;
+    border: 1px solid; border-radius: 6px; padding: 6px 8px;
+    font: 10px 'Segoe UI', sans-serif; line-height: 14px; user-select: none;
+  }
+  .mh-leg-head { display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 11px; }
+  .mh-leg-close { cursor: pointer; border: none; background: transparent; color: inherit; font-size: 10px; padding: 0 2px; margin-left: 10px; }
+  .mh-leg-title { font-weight: 600; margin-top: 4px; }
+  .mh-leg-rule { border-top: 1px solid; margin: 6px 0 2px 0; }
+  .mh-leg-row { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+  .mh-leg-mark { min-width: 30px; flex: none; display: flex; justify-content: center; align-items: center; white-space: nowrap; }
+  .mh-leg-hint { font-size: 9px; margin-top: 3px; }
+  .mh-leg-icon { height: 15px; width: auto; }
+  .mh-leg-scale { width: 130px; height: 5px; margin-top: 3px; }
+  .mh-leg-scale-labels { width: 130px; display: flex; justify-content: space-between; font-size: 9px; margin-top: 1px; }
 </style>
 <script src="maplibre-gl.js"></script>
 </head>
@@ -177,6 +196,9 @@ function initMap(styleUrl, lon, lat, zoom, attribution, lang) {
   map.on('load', updateCompassVis);
 
   map.on('load', function () { post('ready'); });
+  // the legend lists the pictograms that are in view
+  map.on('moveend', scheduleLegend);
+  map.on('idle', scheduleLegend);
   map.on('error', function (e) {
     post('maperror', { message: (e && e.error && e.error.message) || 'unknown' });
   });
@@ -275,15 +297,23 @@ const envBoxMarkers = new Map();   // id -> rendered marker
 function makeEnvBoxEl(it) {
   const el = document.createElement('div');
   el.className = 'env-box' + (it.dark ? ' dark' : '');
-  const title = document.createElement('div');
-  title.className = 'env-title'; title.textContent = it.title || '';
-  el.appendChild(title);
-  (it.lines || []).forEach(function (ln) {
-    const d = document.createElement('div'); d.textContent = ln; el.appendChild(d);
+  // One section per node; several nodes on the same coordinates share one box.
+  const sections = it.sections || [{ title: it.title, lines: it.lines, time: it.time }];
+  sections.forEach(function (s, i) {
+    const title = document.createElement('div');
+    title.className = 'env-title' + (i > 0 ? ' env-next' : ''); title.textContent = s.title || '';
+    el.appendChild(title);
+    (s.lines || []).forEach(function (ln) {
+      const d = document.createElement('div'); d.textContent = ln; el.appendChild(d);
+    });
+    if (s.time) {
+      const tm = document.createElement('div'); tm.className = 'env-time'; tm.textContent = s.time;
+      el.appendChild(tm);
+    }
   });
-  if (it.time) {
-    const tm = document.createElement('div'); tm.className = 'env-time'; tm.textContent = it.time;
-    el.appendChild(tm);
+  if (it.more) {
+    const more = document.createElement('div'); more.className = 'env-time env-next'; more.textContent = it.more;
+    el.appendChild(more);
   }
   return el;
 }
@@ -300,7 +330,8 @@ function setEnvBoxes(items, mode) {
   if (!map) return;
   envBoxMode = mode || 'always';
   envBoxById.clear();
-  (items || []).forEach(function (it) { envBoxById.set(it.id, it); });
+  // every node of a spot leads to the spot's one box (the pin may carry any of their numbers)
+  (items || []).forEach(function (it) { (it.ids || [it.id]).forEach(function (k) { envBoxById.set(k, it); }); });
   clearEnvBoxMarkers();
   if (envBoxMode === 'always') envBoxById.forEach(function (it) { addEnvBoxMarker(it); });
 }
@@ -308,7 +339,7 @@ function envBoxHoverShow(id) {
   if (envBoxMode === 'hover') { const it = envBoxById.get(id); if (it) addEnvBoxMarker(it); }
 }
 function envBoxHoverHide(id) {
-  if (envBoxMode === 'hover') { const m = envBoxMarkers.get(id); if (m) { m.remove(); envBoxMarkers.delete(id); } }
+  if (envBoxMode === 'hover') { const it = envBoxById.get(id); const m = it && envBoxMarkers.get(it.id); if (m) { m.remove(); envBoxMarkers.delete(it.id); } }
 }
 
 // ── Environment value field (smooth raster image + contour lines) ─────────
@@ -317,6 +348,183 @@ function envBoxHoverHide(id) {
 // contour lines mark the band boundaries. Re-added after a style(data) reload.
 let envSurf = null;
 let envImgDims = null; // "WxH" of the texture currently held by the image source
+// ── Legend ────────────────────────────────────────────────────────────────
+// The client describes the legend (title, sections, rows, colours of the colour scheme) and this page
+// draws it on the map, top right. For every extra layer that is switched on the page adds a section of
+// its own: the pictograms that are in view, with their names. Only the page has those pictures.
+let legendModel = null;
+let legendTimer = null;
+let legendOverlaySig = '';
+const legendIconCache = {};
+
+function setLegend(model) {
+  legendModel = model || null;
+  if (model && model.lang) uiLang = (model.lang === 'en') ? 'en' : 'de';
+  renderLegend();
+}
+
+function scheduleLegend() {
+  if (!legendModel || !legendModel.overlays || !legendModel.overlays.length) return;
+  if (legendTimer) clearTimeout(legendTimer);
+  legendTimer = setTimeout(function () {
+    legendTimer = null;
+    // draw again only when the pictograms in view changed (the map goes idle often)
+    const sig = JSON.stringify((legendModel.overlays || []).map(legendOverlayRows));
+    if (sig !== legendOverlaySig) renderLegend();
+  }, 250);
+}
+
+// Picture of a style image as a data URL, or null while the sprite is not there yet.
+function legendIcon(name) {
+  if (!name) return null;
+  if (legendIconCache[name]) return legendIconCache[name];
+  try {
+    const img = (map && map.getImage) ? map.getImage(name) : null;
+    const d = img && img.data;
+    if (!d || !d.width || !d.height || !d.data) return null;
+    const c = document.createElement('canvas');
+    c.width = d.width; c.height = d.height;
+    const px = new ImageData(new Uint8ClampedArray(d.data.buffer, d.data.byteOffset, d.width * d.height * 4), d.width, d.height);
+    c.getContext('2d').putImageData(px, 0, 0);
+    legendIconCache[name] = c.toDataURL();
+    return legendIconCache[name];
+  } catch (e) { return null; }
+}
+
+// ["match", ["get", key], v1, r1, …, default] with plain values, as the hydrant layer uses it
+function legendMatch(expr, props) {
+  try {
+    if (expr[0] !== 'match' || !Array.isArray(expr[1]) || expr[1][0] !== 'get') return null;
+    const v = props[expr[1][1]];
+    for (let i = 2; i + 1 < expr.length; i += 2) {
+      const c = expr[i];
+      if (Array.isArray(c) ? c.indexOf(v) >= 0 : c === v) return expr[i + 1];
+    }
+    return expr[expr.length - 1];
+  } catch (e) { return null; }
+}
+
+// What an extra layer shows in the part of the map in view: {hint, rows: [{icon, text}]}
+function legendOverlayRows(ov) {
+  if (!map) return { hint: null, rows: [] };
+  let layers;
+  try { layers = ((map.getStyle() || {}).layers || []).filter(function (l) { return l.id.indexOf(ov.prefix) === 0; }); }
+  catch (e) { return { hint: null, rows: [] }; }
+  if (!layers.length) return { hint: null, rows: [] };
+  const minZoom = Math.min.apply(null, layers.map(function (l) { return l.minzoom || 0; }));
+  if (map.getZoom() < minZoom) return { hint: ov.zoomHint, rows: [] };
+
+  const raw = {};
+  layers.forEach(function (l) { raw[l.id] = (l.layout || {})['icon-image']; });
+  let feats = [];
+  try { feats = map.queryRenderedFeatures({ layers: layers.map(function (l) { return l.id; }) }); } catch (e) { }
+  const t = EM_I18N[uiLang] || EM_I18N.de;
+  const seen = {};
+  const rows = [];
+  feats.forEach(function (f) {
+    const p = f.properties || {};
+    let icon = raw[f.layer.id];
+    if (Array.isArray(icon)) icon = legendMatch(icon, p);
+    if (typeof icon !== 'string') icon = null;
+    const cls = p['class'] || '';
+    let text = (t.classes && t.classes[cls]) || cls || f.layer.id;
+    if (cls === 'hydrant' && p.type && t.types && t.types[p.type]) text += ' (' + t.types[p.type] + ')';
+    const key = (icon || '') + '|' + text;
+    if (seen[key]) return;
+    seen[key] = 1;
+    rows.push({ icon: icon, text: text });
+  });
+  rows.sort(function (a, b) { return a.text.localeCompare(b.text); });
+  return { hint: rows.length ? null : ov.none, rows: rows };
+}
+
+function legendDiv(cls, text) {
+  const d = document.createElement('div');
+  d.className = cls;
+  if (text != null) d.textContent = text;
+  return d;
+}
+
+function legendRow(row, colors) {
+  if (row.kind === 'gradient') {
+    const box = legendDiv('', null);
+    const bar = legendDiv('mh-leg-scale', null);
+    bar.style.background = 'linear-gradient(to right, ' + (row.stops || []).join(', ') + ')';
+    box.appendChild(bar);
+    const labels = legendDiv('mh-leg-scale-labels', null);
+    labels.style.color = colors.muted;
+    [row.left, row.middle, row.right].forEach(function (s) { labels.appendChild(legendDiv('', s || '')); });
+    box.appendChild(labels);
+    return box;
+  }
+  const el = legendDiv('mh-leg-row', null);
+  const mark = legendDiv('mh-leg-mark', null);
+  if (row.kind === 'line') {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('width', '30'); svg.setAttribute('height', '10');
+    const line = document.createElementNS(ns, 'line');
+    line.setAttribute('x1', '0'); line.setAttribute('y1', '5'); line.setAttribute('x2', '30'); line.setAttribute('y2', '5');
+    line.setAttribute('stroke', row.color || '#9E9E9E'); line.setAttribute('stroke-width', '2');
+    if (row.dash) line.setAttribute('stroke-dasharray', row.dash.map(function (v) { return v * 2; }).join(','));
+    svg.appendChild(line);
+    mark.appendChild(svg);
+  } else if (row.kind === 'pin') {
+    const pin = legendDiv('', null);
+    pin.style.cssText = 'width:8px;height:8px;border-radius:50%;border:2px solid ' + (row.ring || '#fff') + ';background:' + (row.color || '#e53935');
+    mark.appendChild(pin);
+  } else if (row.kind === 'sample') {
+    const s = legendDiv('', row.sample || '');
+    s.style.cssText = 'font-size:9px;padding:0 3px;border-radius:2px;background:' + colors.labelBack + ';color:' + colors.labelText;
+    mark.appendChild(s);
+  } else if (row.kind === 'icon') {
+    const url = legendIcon(row.icon);
+    if (url) { const img = document.createElement('img'); img.className = 'mh-leg-icon'; img.src = url; mark.appendChild(img); }
+  } else {
+    const dot = legendDiv('', null);
+    dot.style.cssText = 'width:9px;height:9px;border-radius:50%;background:' + (row.color || '#9E9E9E');
+    mark.appendChild(dot);
+  }
+  el.appendChild(mark);
+  el.appendChild(legendDiv('', row.text || ''));
+  return el;
+}
+
+function renderLegend() {
+  let el = document.getElementById('mh-legend');
+  if (!legendModel) { if (el) el.style.display = 'none'; return; }
+  if (!el) { el = document.createElement('div'); el.id = 'mh-legend'; document.body.appendChild(el); }
+  const m = legendModel, c = m.colors || {};
+  el.style.display = 'block';
+  el.style.background = c.bg; el.style.color = c.text; el.style.borderColor = c.rule;
+  el.style.zoom = m.scale || 1;
+  el.textContent = '';
+
+  const head = legendDiv('mh-leg-head', null);
+  head.appendChild(legendDiv('', m.title || ''));
+  const close = document.createElement('button');
+  close.className = 'mh-leg-close'; close.textContent = '\u2715'; close.title = m.hideTip || '';
+  close.addEventListener('click', function () { post('legendclose'); });
+  head.appendChild(close);
+  el.appendChild(head);
+
+  function section(title, rows, hint, first) {
+    if (!first) { const r = legendDiv('mh-leg-rule', null); r.style.borderColor = c.rule; el.appendChild(r); }
+    if (title) el.appendChild(legendDiv('mh-leg-title', title));
+    (rows || []).forEach(function (row) { el.appendChild(legendRow(row, c)); });
+    if (hint) { const h = legendDiv('mh-leg-hint', hint); h.style.color = c.muted; el.appendChild(h); }
+  }
+  (m.sections || []).forEach(function (s, i) { section(s.title, s.rows, s.hint, i === 0); });
+
+  // extra layers that are on: their pictograms in view
+  const perOverlay = (m.overlays || []).map(legendOverlayRows);
+  legendOverlaySig = JSON.stringify(perOverlay);
+  (m.overlays || []).forEach(function (ov, i) {
+    const r = perOverlay[i];
+    section(ov.title, r.rows.map(function (x) { return { kind: 'icon', icon: x.icon, text: x.text }; }), r.hint, false);
+  });
+}
+
 const ENV_IMG_SRC = 'env-img-src';
 const ENV_IMG_LYR = 'env-img-layer';
 const ENV_CONT_SRC = 'env-cont-src';
@@ -751,6 +959,7 @@ function applyOverlays() {
       }
     });
   });
+  scheduleLegend();     // the legend lists the pictograms of the layers that are on
 }
 </script>
 </body>

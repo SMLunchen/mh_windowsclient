@@ -18,12 +18,6 @@ Dark Mode passend zur restlichen Galerie.
 |---|---|---|---|---|
 | 8 | `handbuch-hero.png` | Handbuch-Startseite | Neues Handbuch live mit Logo/Favicon und Dark Mode (für README/Website) | README / `docs/index.html` |
 
-## Neu aufzunehmen
-
-| Datei | Was sich geändert hat | Seite |
-|---|---|---|
-| `net-leds.png` | Die erste LED heißt jetzt „ST-SNR“ statt „Weather/ST“; der Mesh-Health-Tooltip hat die Zeile zur Datenbasis | Messwerte DE/EN |
-
 ## Erledigt ✅
 
 | Datei (`img/…`) | Motiv | Eingebaut in |
@@ -56,9 +50,35 @@ Dark Mode passend zur restlichen Galerie.
 | `channels-from-list.png` | Fenster „Kanäle aus Liste“ im neuen Stil, mit markierten Kanälen des Geräts | Nachrichten DE/EN |
 | `settings-pages.png` | Einstellungen mit Navigation, Seite Allgemein | Schnellstart DE/EN |
 | `net-leds.png` | LED-Leiste „Netz“ mit der neuen LED „Funk“, Tooltips der Pfad-LED und der Funk-LED | Messwerte DE/EN |
-| `net-leds.png` (2026-12-17 neu, v1.7.4.2) | Dazu der Tooltip des Mesh-Health-Werts mit Datenabdeckung; Montage aus drei Aufnahmen am RAK | Messwerte DE/EN |
+| `net-leds.png` (2026-12-17 neu, v1.7.4.3) | LED-Leiste mit der umbenannten LED „ST-SNR“; Tooltips von Pfad-LED, Funk-LED und Mesh-Health-Wert mit Datenabdeckung und Datenbasis; Montage aus drei Aufnahmen am RAK | Messwerte DE/EN |
 | `traceroute-true-mqtt-labeling.png` (neu, v1.7.4.2) | Traceroute mit allen vier Kennzeichnungen: Funk, „MQTT?“, „SNR ?“ und „MQTT“. Erfundene Stationen an einer Demo-Gegenstelle auf dem eigenen PC, kein Funkverkehr | Traceroute DE/EN |
 | `elevation-profile.png` (neu, v1.7.4.2) | Höhenprofil mit der Zeile zu Frequenz und Antennenhöhen; Strecke zwischen zwei erfundenen Stationen, echtes Gelände. Das Bild steht auch in README und Website | Telemetrie DE/EN |
 | `tools-virtual-node-connected.png` (neu, v1.7.4.2) | Virtual Node mit Sicherheitshinweis, laufend, ein Client von 127.0.0.1 | Virtual Node DE/EN |
+| `net-leds.png` (2026-12-17 neu, dritte Durchsicht) | Dieselbe Montage mit den neuen Tooltip-Zeilen: Neustarts und Alter der letzten Meldung beim Funkgerät, Kanalauslastung je Node als Median mit Zahl und Alter der Meldungen; die Trendpfeile neben den LEDs sind wieder Pfeile | Messwerte DE/EN |
+| `traceroute-true-mqtt-labeling.png` (2026-12-17 neu, dritte Durchsicht) | Traceroute-Fenster mit Reserve-Zeile und markierter schwächster Teilstrecke (▼), dazu die vier Kennzeichnungen. Erfundene Stationen an der Demo-Gegenstelle | Traceroute DE/EN |
+| `mesh-observatory.png` | Mesh Observatory: Kennzahlen, Karte, Handlungsbedarf und ein gewählter Router mit seinen Strecken (war Nr. 11). Testinstanz am RAK mit Daten der Hessen-Karte, Fenster 1560 x 1040 | Mesh Observatory DE/EN, Telemetrie DE/EN |
+| `observatory-critical.png`, `observatory-failure.png`, `observatory-load-bearing.png` | Ebene Kritische Infrastruktur, simulierter Ausfall eines Routers mit Hop-Limit 3, Liste der tragenden Nodes (aus mehreren Aufnahmen zusammengesetzt) | Mesh Observatory DE/EN |
+| `observatory-coverage.png`, `observatory-directional.png` | Berechnete Funkversorgung eines Routers und eines Nodes mit Richtantenne samt Keil | Mesh Observatory DE/EN |
+| `observatory-planning.png`, `observatory-planning-result.png`, `observatory-forest.png` | Geplanter Node im Vogelsberg mit Einstellungen und Fläche, dazu das Ergebnisfeld und ein Vergleich desselben Waldstandorts mit 12 m und 22 m Antennenhöhe (Montage aus zwei Aufnahmen). Der Ausschnitt liegt bewusst östlich von Frankfurt: Eine erste Aufnahme zeigte die Labels eigener Nodes und wurde ersetzt | Mesh Observatory DE/EN |
+| `observatory-route.png`, `observatory-route-proposals.png` | Geplante Verbindung zwischen zwei Community-Nodes mit zwei neuen Standorten und einem bestehenden Node; das Feld mit den drei Vorschlägen ist aus mehreren Aufnahmen zusammengesetzt | Mesh Observatory DE/EN |
+| `observatory-buildings.png`, `observatory-buildings-result.png` (2026-12-19) | Bebauung: derselbe Standort in Fulda mit 2 m und 30 m Antennenhöhe (Montage aus zwei Aufnahmen), dazu das Ergebnisfeld mit den Zeilen zur Bebauung. Fulda statt Wiesbaden, damit keine eigenen Nodes im Ausschnitt liegen | Mesh Observatory DE/EN |
+| `observatory-planning.png`, `observatory-planning-result.png`, `observatory-route.png`, `observatory-route-proposals.png` (2026-12-19 neu) | Neu aufgenommen mit dem Schalter „Bebauung“ und den neuen Zeilen; die Verbindung zeigt jetzt Vorschlag 3 mit einem neuen Standort und einem bestehenden Node | Mesh Observatory DE/EN |
+| `observatory-unlocated.png`, `observatory-antenna-form.png` | Liste der Nodes ohne Position mit dem Feld eines solchen Nodes (Montage aus zwei Aufnahmen), Formular „Antenne eintragen“ | Mesh Observatory DE/EN |
+| `designs.png`, `designs-chat.png`, `text-size.png` (2026-12-27, v1.7.4.5) | Sechs Designs am Reiter Nodes, Chat in Hellblau und Orange, Schriftgröße 100 % und 150 % (Montagen); Demo-Node mit erfundenen Stationen um Fulda | Schnellstart DE/EN |
+| `settings-pages.png` (2026-12-27 neu) | Einstellungen → Allgemein mit aufgeklappter Auswahl des Farbschemas | Schnellstart DE/EN |
+| `node-telemetry-sensors.png` (2026-12-27) | Telemetrie-Fenster, Tab „Messwerte“ nach „Jetzt abfragen“ | Telemetrie DE/EN |
+| `map-layers-menu.png`, `map-traceroutes-menu.png`, `map-stacked-nodes.png` (2026-12-27) | Menü „Layer“ auf der Vektorkarte mit Legende und Feuerwehr-Piktogrammen, Menü „Traceroutes“ auf der Rasterkarte, Pin „CLB1 +2“ mit Liste (Fenster und Menü je einzeln aufgenommen und zusammengesetzt) | Karte DE/EN |
+| `map-own-window.png` (2026-12-27 neu) | Karte im eigenen Fenster mit der neuen Werkzeugleiste und Legende | Karte DE/EN |
 
 Die neuen Aufnahmen zeigen die englische Oberfläche im dunklen Design, wie die beiden Mirror-Bilder.
+
+## Nicht im Bild (dritte Durchsicht)
+
+Diese Anzeigen brauchen einen Zustand, den die Testgeräte nicht hergeben. Sie sind über Tests abgesichert, ein Bild fehlt:
+
+| Anzeige | Was dafür nötig wäre |
+|---|---|
+| ⚠ hinter dem Mesh-Health-Wert und der kritische Zustand im Tooltip | Ein Node mit ausgefallenem Empfang, Sendezeit an der Duty-Cycle-Grenze oder überlaufender Sendewarteschlange |
+| „Funkkontakt verloren“ und „seltener gehört“ im Tooltip der NB-LED | Eine Station mit mehreren regelmäßigen Nachbarn und mindestens zwei Tagen Aufzeichnung |
+| Hinweise aus der Kombination der Werte | Je nach Hinweis: voller Kanal, überlasteter Weiterleiter, unbeantwortete Traceroutes |
+| „Echte HF-Nachbarn“ mit Zeitpunkt und Quelle je Richtung | Ein Node mit belegten Strecken in beide Richtungen; `node_neighbors.png` zeigt noch die alte Tabelle |

@@ -29,14 +29,14 @@ public static class EmojiPickerPopup
 
         var border = new Border
         {
-            Background = Res("SystemControlBackgroundChromeMediumLowBrush") ?? Brushes.White,
-            BorderBrush = Res("SystemControlForegroundBaseLowBrush") ?? Brushes.Gray,
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(6),
             Padding = new Thickness(8),
             Effect = new DropShadowEffect { BlurRadius = 10, ShadowDepth = 2, Opacity = 0.3 },
             Width = 436,
         };
+        border.SetResourceReference(Border.BackgroundProperty, "SystemControlBackgroundChromeMediumLowBrush");
+        border.SetResourceReference(Border.BorderBrushProperty, "SystemControlForegroundBaseLowBrush");
 
         var root = new DockPanel();
         var search = new TextBox { Margin = new Thickness(0, 0, 0, 6), ToolTip = loc("StrEmojiSearch") };
@@ -122,8 +122,6 @@ public static class EmojiPickerPopup
         Recent.Insert(0, emoji);
         if (Recent.Count > MaxRecent) Recent.RemoveRange(MaxRecent, Recent.Count - MaxRecent);
     }
-
-    private static Brush? Res(string key) => Application.Current?.TryFindResource(key) as Brush;
 
     private static string NameOf(string emoji) =>
         Emoji.Wpf.EmojiData.LookupByText.TryGetValue(emoji, out var e) ? e.Name : emoji;

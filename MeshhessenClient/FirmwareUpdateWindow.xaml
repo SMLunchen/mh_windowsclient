@@ -23,16 +23,16 @@
             <Setter Property="Margin" Value="0,0,0,10"/>
         </Style>
         <Style x:Key="FwWarnBox" TargetType="Border">
-            <Setter Property="Background" Value="#33E0A800"/>
-            <Setter Property="BorderBrush" Value="#E0A800"/>
+            <Setter Property="Background" Value="{DynamicResource MhWarnSoft}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource MhWarn}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="4"/>
             <Setter Property="Padding" Value="10,8"/>
             <Setter Property="Margin" Value="0,0,0,10"/>
         </Style>
         <Style x:Key="FwInfoBox" TargetType="Border">
-            <Setter Property="Background" Value="#261E6AB8"/>
-            <Setter Property="BorderBrush" Value="#1E6AB8"/>
+            <Setter Property="Background" Value="{DynamicResource MhInfoSoft}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource MhInfo}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="4"/>
             <Setter Property="Padding" Value="10,8"/>
@@ -57,14 +57,14 @@
         </Grid.RowDefinitions>
 
         <!-- ── HEADER ── -->
-        <Border Grid.Row="0" Background="#1E3A5F" Padding="16,10">
+        <Border Grid.Row="0" Background="{DynamicResource MhAccentFill}" Padding="16,10">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock x:Name="StepTitleText" Foreground="White" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                <TextBlock x:Name="StepIndicatorText" Grid.Column="1" Foreground="#A0C4E8" FontSize="12" VerticalAlignment="Center"/>
+                <TextBlock x:Name="StepTitleText" Foreground="{DynamicResource MhOnAccent}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                <TextBlock x:Name="StepIndicatorText" Grid.Column="1" Foreground="{DynamicResource MhOnAccent}" Opacity="0.75" FontSize="12" VerticalAlignment="Center"/>
             </Grid>
         </Border>
 
@@ -205,7 +205,7 @@
                         <Button x:Name="ReleasePageBtn" Grid.Column="2" Content="{DynamicResource StrFwOpenReleasePage}" Margin="8,0,0,0" Padding="8,4" Click="ReleasePage_Click"/>
                         <Button x:Name="PrefetchBtn" Grid.Column="3" Content="{DynamicResource StrFwPrefetchBtn}" ToolTip="{DynamicResource StrFwPrefetchTip}" Margin="8,0,0,0" Padding="8,4" Click="Prefetch_Click"/>
                     </Grid>
-                    <TextBlock x:Name="OfflineHintText" Text="{DynamicResource StrFwOfflineHint}" Foreground="#1E6AB8" TextWrapping="Wrap" Margin="0,0,0,6" Visibility="Collapsed"/>
+                    <TextBlock x:Name="OfflineHintText" Text="{DynamicResource StrFwOfflineHint}" Foreground="{DynamicResource MhInfo}" TextWrapping="Wrap" Margin="0,0,0,6" Visibility="Collapsed"/>
                     <Border x:Name="AlphaWarnBox" Style="{StaticResource FwWarnBox}" Visibility="Collapsed">
                         <TextBlock Text="{DynamicResource StrFwAlphaWarn}" TextWrapping="Wrap"/>
                     </Border>

@@ -38,7 +38,7 @@
                     Margin="8,0,0,0"/>
             <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="8,0,0,0">
                 <Ellipse x:Name="StatusDot" Width="12" Height="12"
-                         Fill="#9E9E9E" VerticalAlignment="Center"/>
+                         Fill="{DynamicResource MhLedOff}" VerticalAlignment="Center"/>
                 <TextBlock x:Name="StatusLabel" Text="{DynamicResource StrRemoteAdminWaiting}"
                            VerticalAlignment="Center" Margin="6,0,0,0" FontSize="12"/>
             </StackPanel>
@@ -162,9 +162,9 @@
                                 <TextBlock Text="{DynamicResource StrRaPosGpsMode}" FontSize="12"
                                            Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
                                 <ComboBox x:Name="PosGpsMode" Margin="0,4,0,0" HorizontalAlignment="Stretch">
-                                    <ComboBoxItem Tag="0" Content="Disabled"/>
-                                    <ComboBoxItem Tag="1" Content="Enabled"/>
-                                    <ComboBoxItem Tag="2" Content="Not Present"/>
+                                    <ComboBoxItem Tag="0" Content="{DynamicResource StrNcGpsDisabled}"/>
+                                    <ComboBoxItem Tag="1" Content="{DynamicResource StrNcGpsActive}"/>
+                                    <ComboBoxItem Tag="2" Content="{DynamicResource StrNcGpsNotPresent}"/>
                                 </ComboBox>
                             </StackPanel>
                             <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,10">
@@ -300,9 +300,9 @@
                                    Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
                         <ComboBox x:Name="BtModeCombo" Margin="0,4,0,12" Width="180"
                                   HorizontalAlignment="Left">
-                            <ComboBoxItem Tag="0" Content="Random PIN"/>
-                            <ComboBoxItem Tag="1" Content="Fixed PIN"/>
-                            <ComboBoxItem Tag="2" Content="No PIN"/>
+                            <ComboBoxItem Tag="0" Content="{DynamicResource StrNcBtRandomPin}"/>
+                            <ComboBoxItem Tag="1" Content="{DynamicResource StrNcBtFixedPin}"/>
+                            <ComboBoxItem Tag="2" Content="{DynamicResource StrNcBtNoPin}"/>
                         </ComboBox>
                         <TextBlock Text="{DynamicResource StrRaBtPin}" FontSize="12"
                                    Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
@@ -350,8 +350,8 @@
                                    Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
                         <ComboBox x:Name="DisplayUnitsCombo" Margin="0,4,0,12" Width="150"
                                   HorizontalAlignment="Left">
-                            <ComboBoxItem Tag="0" Content="Metric"/>
-                            <ComboBoxItem Tag="1" Content="Imperial"/>
+                            <ComboBoxItem Tag="0" Content="{DynamicResource StrNcMetric}"/>
+                            <ComboBoxItem Tag="1" Content="{DynamicResource StrNcImperial}"/>
                         </ComboBox>
                         <TextBlock Text="{DynamicResource StrRaDisplayOledType}" FontSize="12"
                                    Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
@@ -450,12 +450,12 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="12,12,12,8">
                         <TextBlock x:Name="RaMbUnsupportedText" Text="{DynamicResource StrNcMbUnsupported}"
-                                   Foreground="#FF9800" TextWrapping="Wrap" Margin="0,0,0,10"
+                                   Foreground="{DynamicResource MhWarn}" TextWrapping="Wrap" Margin="0,0,0,10"
                                    Visibility="Collapsed"/>
                         <CheckBox x:Name="RaMbListen" Content="{DynamicResource StrNcMbListen}" Margin="0,0,0,8"/>
                         <CheckBox x:Name="RaMbBroadcast" Content="{DynamicResource StrNcMbBroadcast}" Margin="0,0,0,4"/>
                         <TextBlock Text="{DynamicResource StrNcMbRadioSwitchWarn}"
-                                   Foreground="#FF9800" TextWrapping="Wrap" FontSize="11" Margin="0,0,0,8"/>
+                                   Foreground="{DynamicResource MhWarn}" TextWrapping="Wrap" FontSize="11" Margin="0,0,0,8"/>
                         <CheckBox x:Name="RaMbLegacySplit" Content="{DynamicResource StrNcMbLegacySplit}" Margin="0,0,0,12"/>
 
                         <TextBlock Text="{DynamicResource StrNcMbMessage}" FontSize="12"
@@ -516,7 +516,7 @@
                         <Separator Margin="0,8,0,8"/>
                         <TextBlock Text="{DynamicResource StrRaNodeDbReset}"
                                    TextWrapping="Wrap" Margin="0,0,0,8"
-                                   Foreground="OrangeRed"/>
+                                   Foreground="{DynamicResource MhWarn}"/>
                         <Button x:Name="NodeDbResetButton" Content="{DynamicResource StrRaNodeDbResetBtn}"
                                 Width="200" HorizontalAlignment="Left"
                                 Click="NodeDbResetButton_Click"/>

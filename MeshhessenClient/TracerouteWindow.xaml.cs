@@ -73,6 +73,8 @@ public partial class TracerouteWindow : Window
         var hops = BuildHopList(result);
         var backHops = BuildBackHopList(result);
 
+        ShowReserveSummary(hops, backHops);
+
         StatusText.Text = $"{Loc("StrTrResultReceived")} {result.ReceivedAt:HH:mm:ss}";
         LastResultText.Text = $"{Loc("StrTrLastResult")} {result.ReceivedAt:HH:mm:ss}";
         // The header badge: the reply passed MQTT somewhere. The tooltip says what is known about where.
@@ -208,9 +210,38 @@ public partial class TracerouteWindow : Window
         return hops;
     }
 
+    /// <summary>
+    /// A path is as good as its weakest segment, and an average over several good ones hides a bad one.
+    /// So below the header: the median reserve above the decoding limit, the smallest one with the hop
+    /// it belongs to, how many segments are marginal and how many have no reading at all (that share
+    /// says how far the numbers can be trusted). The weakest row is marked in the table.
+    /// </summary>
+    private void ShowReserveSummary(List<TracerouteHopItem> hops, List<TracerouteHopItem> backHops)
+    {
+        // Row 0 of a leg is its sender; every further row stands for the segment into that hop.
+        var segments = hops.Skip(1).Concat(backHops.Skip(1)).ToList();
+        var measured = segments.Where(h => h.SnrDb.HasValue).ToList();
+        if (measured.Count == 0)
+        {
+            ReserveSummaryText.Visibility = Visibility.Collapsed;
+            return;
+        }
+        float Reserve(TracerouteHopItem h) => SignalRating.ReserveDb(h.SnrDb!.Value);
+        var sorted  = measured.Select(Reserve).OrderBy(v => v).ToList();
+        float median = sorted.Count % 2 == 1 ? sorted[sorted.Count / 2] : (sorted[sorted.Count / 2 - 1] + sorted[sorted.Count / 2]) / 2f;
+        var weakest = measured.OrderBy(Reserve).First();
+        if (measured.Count >= 2) weakest.IsWeakest = true;
+        int marginal = measured.Count(h => Reserve(h) < SignalRating.SufficientReserveDb);
+
+        ReserveSummaryText.Text = string.Format(Loc("StrTrReserveSummary"),
+            median, Reserve(weakest), weakest.NodeName, marginal, segments.Count - measured.Count, segments.Count);
+        ReserveSummaryText.Visibility = Visibility.Visible;
+    }
+
     private static void ApplySegmentSnr(TracerouteHopItem hop, int snrScaled, bool reachedUsViaMqtt = false)
     {
         hop.Segment = TracerouteResult.SegmentKind(snrScaled, reachedUsViaMqtt);
+        hop.SnrDb = hop.Segment == TraceSegmentKind.Rf ? snrScaled / 4f : null;
         hop.SnrDisplay = hop.Segment switch
         {
             TraceSegmentKind.Rf      => FormatSnr(snrScaled),
@@ -346,18 +377,28 @@ public partial class TracerouteWindow : Window
     /// rule and a gap above it so the two directions read as two tables, not one long list.</summary>
     private void AddLegHeader(string text, string tip, bool returnLeg)
     {
-        var accent = TryFindResource("SystemControlHighlightAccentBrush") as Brush
-                     ?? new SolidColorBrush(Color.FromRgb(0x19, 0x87, 0x54));
-        HopsPanel.Children.Add(new Border
+        var band = new Border
         {
-            BorderBrush = accent,
             BorderThickness = new Thickness(0, returnLeg ? 4 : 0, 0, 1),
-            Background = new SolidColorBrush(Color.FromArgb(0x1A, 0x20, 0xC9, 0x97)),   // alpha tint: works in both themes
             Padding = new Thickness(10, 5, 10, 5),
             Margin = new Thickness(0, returnLeg ? 12 : 0, 0, 0),
             ToolTip = tip,
             Child = new TextBlock { Text = text, FontSize = 12, FontWeight = FontWeights.SemiBold },
-        });
+        };
+        // Rule in the accent colour, band in the soft green tint: both by key, so they follow the colour scheme
+        band.SetResourceReference(Border.BorderBrushProperty, "SystemControlHighlightAccentBrush");
+        band.SetResourceReference(Border.BackgroundProperty, Theme.OkSoft);
+        HopsPanel.Children.Add(band);
+    }
+
+    /// <summary>Fills a badge: a solid area of the colour vocabulary with the lettering that belongs on it.</summary>
+    private static Border Badge(string text, string fillKey, Border badge)
+    {
+        var label = new TextBlock { Text = text, FontSize = 9, FontWeight = FontWeights.Bold };
+        label.SetResourceReference(TextBlock.ForegroundProperty, Theme.OnFill);
+        badge.SetResourceReference(Border.BackgroundProperty, fillKey);
+        badge.Child = label;
+        return badge;
     }
 
     private void AddLegRows(List<TracerouteHopItem> hops)
@@ -372,10 +413,11 @@ public partial class TracerouteWindow : Window
                 Padding = new Thickness(8, 6, 8, 6),
                 BorderThickness = new Thickness(0, 0, 0, isLast ? 0 : 1),
                 BorderBrush = (Brush)FindResource("SystemControlForegroundBaseLowBrush"),
-                Background = hop.IsSource || hop.IsDestination
-                    ? new SolidColorBrush(Color.FromArgb(20, 100, 150, 255))
-                    : Brushes.Transparent,
+                Background = Brushes.Transparent,
             };
+            // Both ends of the route lie on a soft blue tint
+            if (hop.IsSource || hop.IsDestination)
+                rowBorder.SetResourceReference(Border.BackgroundProperty, Theme.InfoSoft);
 
             // Fixed widths for distance, SNR and the badge column: with an Auto badge column the distance
             // and SNR values jumped left on rows that carried a badge and sat flush against the scrollbar
@@ -425,7 +467,15 @@ public partial class TracerouteWindow : Window
 
             // SNR column
             var snrStack = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(4, 0, 4, 0) };
-            snrStack.Children.Add(new TextBlock { Text = hop.SnrDisplay, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Right });
+            var snrText = new TextBlock { Text = hop.SnrDisplay, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Right };
+            if (hop.SnrDb is float snrDb)
+            {
+                // Coloured by the reserve above the decoding limit of the mesh's preset, like the node list.
+                snrText.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString(SignalRating.ColorHex(snrDb)));
+                snrText.ToolTip = string.Format(Loc(hop.IsWeakest ? "StrTrReserveWeakestTip" : "StrTrReserveTip"), SignalRating.ReserveDb(snrDb));
+                if (hop.IsWeakest) { snrText.Text = "▼ " + hop.SnrDisplay; snrText.FontWeight = FontWeights.Bold; }
+            }
+            snrStack.Children.Add(snrText);
             snrStack.Children.Add(new TextBlock { Text = Loc("StrTrSnr"), FontSize = 9, Opacity = 0.5, HorizontalAlignment = HorizontalAlignment.Right });
             Grid.SetColumn(snrStack, 3);
             grid.Children.Add(snrStack);
@@ -433,36 +483,33 @@ public partial class TracerouteWindow : Window
             // Badges column, per incoming segment: "MQTT" only where the firmware said so, "MQTT?"
             // where the reading looks like a reception without radio, "SNR ?" where nothing is known.
             var badgeStack = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(4, 0, 0, 0) };
-            var (badgeText, badgeTip, badgeColor) = hop.Segment switch
+            // The third value is the key of the badge's fill in the colour vocabulary
+            var (badgeText, badgeTip, badgeFill) = hop.Segment switch
             {
-                TraceSegmentKind.MqttConfirmed => ("MQTT",  "StrTrMqttConfirmedTip", Color.FromRgb(0xFF, 0x80, 0x00)),
-                TraceSegmentKind.MqttSuspected => ("MQTT?", "StrTrMqttBridgeTip",    Color.FromRgb(0xC9, 0x8A, 0x1A)),
-                TraceSegmentKind.Unknown       => ("SNR ?", "StrTrUnknownSegmentTip", Color.FromRgb(0x88, 0x88, 0x88)),
-                _ => (string.Empty, string.Empty, Colors.Transparent),
+                TraceSegmentKind.MqttConfirmed => ("MQTT",  "StrTrMqttConfirmedTip", Theme.WarnFill),
+                TraceSegmentKind.MqttSuspected => ("MQTT?", "StrTrMqttBridgeTip",    Theme.WarnFill),
+                TraceSegmentKind.Unknown       => ("SNR ?", "StrTrUnknownSegmentTip", Theme.OffFill),
+                _ => (string.Empty, string.Empty, string.Empty),
             };
             bool hasSegmentBadge = badgeText.Length > 0;
             if (hasSegmentBadge)
             {
-                badgeStack.Children.Add(new Border
+                badgeStack.Children.Add(Badge(badgeText, badgeFill, new Border
                 {
-                    Background = new SolidColorBrush(badgeColor),
                     CornerRadius = new CornerRadius(3),
                     Padding = new Thickness(4, 1, 4, 1),
                     ToolTip = Loc(badgeTip),
-                    Child = new TextBlock { Text = badgeText, FontSize = 9, Foreground = Brushes.White, FontWeight = FontWeights.Bold }
-                });
+                }));
             }
             if (!hop.HasPosition && !hop.IsSource)
             {
-                badgeStack.Children.Add(new Border
+                badgeStack.Children.Add(Badge("?", Theme.OffFill, new Border
                 {
-                    Background = new SolidColorBrush(Color.FromRgb(0x88, 0x88, 0x88)),
                     CornerRadius = new CornerRadius(3),
                     Padding = new Thickness(4, 1, 4, 1),
                     Margin = new Thickness(0, hasSegmentBadge ? 2 : 0, 0, 0),
                     ToolTip = Loc("StrTrNoData"),
-                    Child = new TextBlock { Text = "?", FontSize = 9, Foreground = Brushes.White, FontWeight = FontWeights.Bold }
-                });
+                }));
             }
             Grid.SetColumn(badgeStack, 4);
             grid.Children.Add(badgeStack);
@@ -510,6 +557,7 @@ public partial class TracerouteWindow : Window
         RequestButton.IsEnabled = false;
         StatusText.Text = Loc("StrTrNoRequest");
         HopCountText.Text = string.Empty;
+        ReserveSummaryText.Visibility = Visibility.Collapsed;
         MqttIndicator.Visibility = Visibility.Collapsed;
         HopsPanel.Children.Clear();
 

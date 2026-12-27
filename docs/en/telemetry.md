@@ -19,6 +19,14 @@
   * **Fullscreen mode (F11)** for wall monitors; window placement and last active dashboard are remembered
   * **Automatic telemetry polling (📥):** up to 4 nodes are actively polled for LocalStats/environment/device data (mesh-friendly: LocalStats at most 1×/h, others every 30 min max); counter deltas yield packets/h rates. If the radio rebooted between two reports (the uptime falls back or the counter stands lower), that interval yields no value
   * Persisted in `dashboards.json`, theme-adaptive incl. live Windows theme switching; independent window for a second monitor
+* **Telemetry window of a node** (right-click a node → "Telemetry") – tabs for signal, power, airtime, routing, sensors and neighbours:
+  * **"Sensors" tab:** every sensor value the node has reported, grouped by kind: environment, air quality, soil and water, power channels, health and host. Each value shows its newest reading with the time, and minimum, maximum and average within the chosen period. From temperature and humidity the client computes the **dew point**
+  * **"🔄 Request now" on every tab:** asks the node directly for the current values of that tab: signal and routing for the LocalStats, power and airtime for the device metrics, neighbours for the neighbour table, and each group on the "Sensors" tab. The button shows when the request went out and when the answer came. If none comes within 90 seconds it says so: the node does not have these values, cannot be reached or answers later
+  * **Ten seconds' pause:** the radio accepts only one telemetry request from the client every ten seconds. The buttons therefore pause together after each request. If the device refuses one anyway, for example because the client itself has just polled, the reason is shown next to the button
+  * Your **own node** can be asked the same way. The radio answers the client directly and transmits nothing
+
+The "Sensors" tab after a click on "Request now". Next to the button it says from when the new values are. The other buttons pause for ten seconds:
+<img alt="Meshhessen Client – telemetry window of a node, Sensors tab: environment and air quality values with the current reading, time, minimum, maximum and average, and the Request now button with its feedback" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/node-telemetry-sensors.png" />
 
 **📊 Telemetry dashboard** – freely configurable widgets with threshold alerts, auto-refresh and fullscreen:
 <img alt="Meshhessen Client – telemetry dashboard with configurable widgets: gauges, heatmaps, mesh health and threshold alerts" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/telemetry-dashboard.png" />

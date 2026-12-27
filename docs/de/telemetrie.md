@@ -19,7 +19,15 @@
   * **Vollbild-Modus (F11)** für Wandmonitore; Fensterposition und zuletzt aktives Dashboard werden gemerkt
   * **Automatische Telemetrie-Abfragen (📥):** bis zu 4 Nodes werden aktiv nach LocalStats/Umwelt-/Gerätedaten gefragt (mesh-schonend: LocalStats max. 1×/h, anderes max. alle 30 min); aus den Zähler-Deltas entstehen Raten in Pakete/h. Lag zwischen zwei Meldungen ein Neustart des Funkgeräts (die Betriebszeit fällt zurück oder der Zähler steht niedriger), liefert dieses Intervall keinen Wert
   * Dark & Light Mode, Theme-adaptiv, folgt Windows-Theme-Wechseln live; Persistenz in `dashboards.json`
+* **Telemetrie-Fenster eines Nodes** (Rechtsklick auf einen Node → „Telemetrie“) – Tabs für Signal, Power, Airtime, Routing, Messwerte und Nachbarn:
+  * **Tab „Messwerte“:** alle Sensorwerte, die der Node gemeldet hat, nach Art gruppiert: Umwelt, Luftqualität, Boden und Wasser, Strom-Messkanäle, Gesundheit und Host. Je Wert stehen der jüngste Stand mit Uhrzeit und Minimum, Maximum und Mittel im gewählten Zeitraum. Aus Temperatur und Luftfeuchte errechnet der Client den **Taupunkt**
+  * **„🔄 Jetzt abfragen“ in jedem Tab:** fragt den Node direkt nach den aktuellen Werten des Tabs: Signal und Routing nach den LocalStats, Power und Airtime nach den Gerätedaten, Nachbarn nach der Nachbartabelle, im Tab „Messwerte“ je Gruppe. Der Knopf zeigt, wann gefragt wurde und wann die Antwort kam. Bleibt sie 90 Sekunden aus, steht das dort: Der Node hat diese Werte nicht, ist nicht erreichbar oder antwortet später
+  * **Zehn Sekunden Pause:** Das Funkgerät nimmt vom Client nur eine Telemetrie-Abfrage alle zehn Sekunden an. Die Knöpfe pausieren deshalb nach jeder Abfrage gemeinsam. Lehnt das Gerät doch eine ab, etwa weil der Client selbst gerade abgefragt hat, steht der Grund neben dem Knopf
+  * Auch der **eigene Node** lässt sich so abfragen. Das Funkgerät antwortet dem Client direkt, gesendet wird dabei nichts
   * **Unabhängiges Fenster** – kann auf einem zweiten Monitor platziert werden
+
+Der Tab „Messwerte“ nach einem Klick auf „Jetzt abfragen“. Neben dem Knopf steht, von wann die neuen Werte sind. Die übrigen Knöpfe pausieren zehn Sekunden:
+<img alt="Meshhessen Client – Telemetrie-Fenster eines Nodes, Tab Messwerte: Umwelt- und Luftqualitätswerte mit aktuellem Stand, Uhrzeit, Minimum, Maximum und Mittel, dazu der Knopf Jetzt abfragen mit Rückmeldung" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/node-telemetry-sensors.png" />
 
 **📊 Telemetrie-Dashboard** – frei konfigurierbare Widgets mit Schwellwert-Alarmen, Auto-Refresh und Vollbild:
 <img alt="Meshhessen Client – Telemetrie-Dashboard mit konfigurierbaren Widgets: Gauges, Heatmaps, Mesh-Health und Schwellwert-Alarmen" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/telemetry-dashboard.png" />

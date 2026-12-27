@@ -19,7 +19,7 @@ Alle drei Stile gibt es auf der Raster- wie auf der Vektorkarte. Die **Vektorkar
 * **Vektorkarten** (umschaltbar in den Einstellungen, Raster bleibt Standard):
   * Gestochen scharf in jeder Zoomstufe (MapLibre GL), deutlich kleinere Offline-Daten, Kartenstil-Updates ohne Client-Update
   * **🚒 Feuerwehr-/Rettungs-Layer** zuschaltbar (siehe unten)
-  * Layer-Auswahl in den Einstellungen und über den 🗂️-Button direkt auf der Karte; solange ein Layer aus ist, wird kein Byte dafür geladen
+  * Layer-Auswahl in den Einstellungen und über „🗂️ Layer“ direkt auf der Karte; solange ein Layer aus ist, wird kein Byte dafür geladen
   * **Automatischer Offline-Cache:** online betrachtete Gebiete sind ohne Internet weiter nutzbar; zusätzlich **Vektor-Offlinepaket-Downloader** (Bundesland/eigene Bounding-Box, Topo-Extras und Zusatz-Layer als Opt-in)
   * Voller Funktionsumfang: Node-Pins, Traceroutes, Nachbar-Linien, Positionsverläufe und Rechtsklick-Menü auch auf der Vektorkarte
   * **⛰ 3D-Gelände** – echtes Höhenmodell mit Schummerung (SRTM-Daten vom Meshhessen-Höhenserver; der liefert Kacheln bis etwa 52° N, der SRTM-Datensatz selbst reicht bis etwa 60° N), zuschaltbar über das 🗂️-Layer-Popup; Strg+Ziehen neigt die Karte, bei gedrehter/geneigter Ansicht erscheint ein Nordpfeil (Klick = einnorden); einmal betrachtete Gebiete funktionieren auch offline
@@ -63,6 +63,10 @@ Die Vektorkarte (MapLibre GL) – gestochen scharf in jeder Zoomstufe, mit Node-
 * **Leere Flächen außerhalb der DACH-Region** → der Meshhessen-Server liefert Deutschland, Österreich und die Schweiz; für andere Gebiete den OSM-Online-Modus (nur Betrachten, kein Bulk-Download) nutzen
 * **Download wird riesig** → Zoom-Obergrenze senken oder die Bounding Box verkleinern — Zoom 14 → 15 allein vervierfacht die Datenmenge
 
+**Was im Vektor-Offlinepaket steckt.** Immer die Basiskarte bis Zoom 14, dazu die drei Kartenstile, Schriften und Symbole. Die Option **Topo- und Detail-Layer** lädt alles Weitere, was der OSM- und der OpenTopo-Stil zeichnen: Höhenlinien, Schummerung und Relief, Wald, Beschriftungen, Grenzen und weitere Details. Ohne sie zeigt eine Offline-Karte nur die Basiskarte. Das Paket kommt immer vom Meshhessen-Kartenserver. Mit einem eigenen Style-Server gibt es kein Paket; dort bleibt offline nutzbar, was du online angesehen hast.
+
+**Leere Kacheln.** Sagt der Server zu einer Kachel „kein Inhalt“, merkt sich der Client das sieben Tage lang und fragt danach wieder nach. Ein „nicht gefunden“ merkt er sich gar nicht: So antwortet ein Server auch, während eine Ebene fehlt oder gestört ist, und die Kachel soll später noch ankommen.
+
 **Wieviel Speicher brauche ich?** Grobe Richtwerte für die Rasterkarte: Hessen bis Zoom 14 ≈ 2–4 GB je Kartenstil; ganz Deutschland bis Zoom 14 ≈ 20–30 GB. Die Vektorkarte ist deutlich kompakter — das Vektor-Offlinepaket für ein Bundesland liegt meist unter 1 GB.
 
 > ⚠️ **Auf SD-Karten die Zuordnungseinheit mitdenken** (z. B. fürs T-Deck): Viele Tiles sind nur wenige hundert Bytes groß, belegen aber je einen vollen Cluster. Mit Standard-Formatierung großer Karten (oft 128-KB-Cluster) vervielfacht sich der tatsächliche Platzbedarf gegenüber den Richtwerten oben. Deshalb exFAT mit **4096-Byte-Zuordnungseinheiten** formatieren — der [T-Deck-Assistent](t-deck.md) empfiehlt und erledigt genau das.
@@ -75,15 +79,34 @@ Die Vektorkarte (MapLibre GL) – gestochen scharf in jeder Zoomstufe, mit Node-
 
 <img alt="Meshhessen Client – Karte in einem eigenen Fenster mit Werkzeugleiste, Node-Positionen und Legende" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/map-own-window.png" />
 
+* **Werkzeugleiste der Karte** – auf Raster- und Vektorkarte dieselben drei Knöpfe neben dem Zoom:
+  * **🗂️ Layer** – alles, was sich auf der Karte schalten lässt: Nachbar-Linien mit ihren Optionen, Umweltdaten (Messwert-Boxen, Heatmap, Messgröße, Auswahl der Nodes) und auf der Vektorkarte die Zusatz-Layer samt 3D-Gelände
+  * **📡 Traceroutes** – Traceroutes aus der Datenbank (mit Zeitraum, wahlweise ohne Duplikate) oder aus einer Datei auf die Karte laden; darunter die Liste der Traceroutes auf der Karte, jede einzeln oder alle zusammen entfernbar
+  * **🧭 Legende** – liegt auf beiden Karten als Feld oben rechts auf der Karte und ist von Haus aus eingeblendet. Der Knopf bleibt gedrückt, solange sie zu sehen ist; das Kreuz im Feld blendet sie ebenfalls aus. Sie erklärt nur, zu schalten gibt es darin nichts:
+    * die Pins der Nodes: Farbe des Nodes (rot ohne eigene Farbe), **grüner Rand** für Nodes, die Umweltdaten melden, der eigene Standort und die Beschriftung „Name +2“ für mehrere Nodes am selben Standort
+    * die Linienarten eines Traceroutes, die Skala der Nachbar-Linien, solange sie gezeichnet werden, und die Farben der geladenen Traceroutes
+    * auf der Vektorkarte die **Piktogramme der eingeschalteten Zusatz-Layer**: Ist „Feuerwehr / Rettung“ an, nennt die Legende alle Zeichen, die im Kartenausschnitt liegen (Hydrant Überflur und Unterflur, Defibrillator, Sammelplatz, Feuerwache …). Bevor die Zoomstufe erreicht ist, ab der die Ebene etwas zeigt, steht das dort
+
+Das Menü „🗂️ Layer“ auf der Vektorkarte. Rechts die Legende mit den Piktogrammen des eingeschalteten Layers „Feuerwehr / Rettung“:
+<img alt="Meshhessen Client – Vektorkarte mit geöffnetem Menü Layer: Nachbar-Linien, Umweltdaten, Zusatz-Layer und 3D-Gelände; rechts die Legende mit Piktogrammen der Feuerwehr-Ebene" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/map-layers-menu.png" />
+
+Das Menü „📡 Traceroutes“ auf der Rasterkarte mit einem geladenen Traceroute. Die Legende nennt ihn ebenfalls, dazu die Skala der eingeschalteten Nachbar-Linien:
+<img alt="Meshhessen Client – Rasterkarte mit geöffnetem Menü Traceroutes: Laden aus Datenbank oder Datei und Liste der Traceroutes auf der Karte; die Legende zeigt Nachbar-Linien und Traceroute" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/map-traceroutes-menu.png" />
+
 * **Eigener Standort** – Rechtsklick in die Karte → „Eigenen Standort hier setzen“. Unter Einstellungen → Karte lässt sich stattdessen wählen: **„Standort des verbundenen Nodes als eigenen Standort verwenden“**. Dann richten sich Pin, Entfernungen, Richtungen und Tag/Nacht nach der Position, die der verbundene Node meldet (GPS oder feste Position). Meldet er keine, gilt weiter der im Client gesetzte Standort
 * **Node-Positionen** als farbige Pins; Rechtsklick auf Node → Node-Info, DM senden, Farbe setzen, Notiz bearbeiten, anpinnen, Traceroute starten, Telemetrie/Positionsverlauf öffnen, Informationen anfordern
+* **Mehrere Nodes am selben Standort** – Viele Nodes senden ihre Position mit verringerter Genauigkeit. Die Firmware setzt sie dann in die Mitte eines Rasterfelds, bei 13 Bit ist es rund 2,9 km breit. Alle Nodes eines Felds melden dieselben Koordinaten. Die Karte zeichnet dafür einen Pin; hinter dem Namen steht, wie viele Nodes dort noch stehen, etwa „StSP +3“. Ein Klick oder Rechtsklick auf den Pin listet alle Nodes dieses Standorts auf, der zuletzt gehörte steht oben und gibt dem Pin Farbe und Namen. Die Auswahl öffnet das gewohnte Menü des Nodes. Auch die Messwert-Box des Umwelt-Overlays gehört zum Standort: Sie nennt bis zu drei Nodes untereinander, den zuletzt gehörten zuerst, und darunter die Zahl der übrigen. Das gilt für Raster- und Vektorkarte
+
+Ein Pin mit der Beschriftung „CLB1 +2“ und die Liste nach dem Klick:
+<img alt="Meshhessen Client – Karte mit einem Pin für drei Nodes am selben Standort, Beschriftung CLB1 +2, und der Liste der drei Nodes" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/map-stacked-nodes.png" />
+
 * **Node-Pfade** – GPS-Positionsverläufe aufzeichnen und anzeigen
-* **Direkte Nachbar-Linien** – aktivierbar im Legenden-Feld: Linien zu allen Nodes, die wir **direkt über HF (0 Hops, kein MQTT)** empfangen haben
+* **Direkte Nachbar-Linien** – aktivierbar unter „🗂️ Layer“: Linien zu allen Nodes, die wir **direkt über HF (0 Hops, kein MQTT)** empfangen haben
   * Farbverlauf wählbar nach **SNR** (rot → gelb → grün) oder **Alter** der letzten direkten Verbindung (cyan → violett)
   * **Alle HF-Links (Nachbarinfo, Traceroute)** – zusätzlich die Funkstrecken zwischen anderen Stationen, wie sie aus Nachbarinfo-Antworten und -Broadcasts sowie Traceroute-Teilstrecken bekannt sind (letzte 24 h, mit „dauerhaft“ 30 Tage; je Paar eine Linie, Farbe = SNR). Mit „Informationen anfordern → Nachbarinfo“ lässt sich die Tabelle eines Nodes gezielt holen
   * Option **„Dauerhaft"** zeigt alle je direkt gehörten Nachbarn (statt nur der letzten 24 h)
 * **Wegpunkte (Waypoints)** – empfangene Wegpunkte anzeigen; per Karte-Rechtsklick erstellen und senden
-* **Umwelt- & Funk-Overlay** (🌡️-Button) – Messwert-Boxen an den Nodes und interpolierte Heatmap im Wetterdienst-Stil; neben allen Umweltmetriken (Temperatur, Feuchte, IAQ, Wind, Regen …) auch **SNR, RSSI und Noise Floor** als Flächen-Overlay. Die Funk-Flächen sind eine **interpolierte Darstellung beobachteter Messwerte, keine Abdeckungskarte**: SNR und RSSI gehören zu einer bestimmten Verbindung. Aufgetragen ist am Ort jedes Nodes, wie gut er hier empfangen wurde, und dazwischen wird geglättet. Ein Router mit guter Antenne, der aus 50 km mit +5 dB ankommt, sagt nichts darüber, wie ein Handgerät an derselben Stelle ankäme
+* **Umwelt- & Funk-Overlay** (unter „🗂️ Layer“, sobald die Umweltdaten in den Einstellungen eingeschaltet sind) – Messwert-Boxen an den Nodes und interpolierte Heatmap im Wetterdienst-Stil; neben allen Umweltmetriken (Temperatur, Feuchte, IAQ, Wind, Regen …) auch **SNR, RSSI und Noise Floor** als Flächen-Overlay. Die Funk-Flächen sind eine **interpolierte Darstellung beobachteter Messwerte, keine Abdeckungskarte**: SNR und RSSI gehören zu einer bestimmten Verbindung. Aufgetragen ist am Ort jedes Nodes, wie gut er hier empfangen wurde, und dazwischen wird geglättet. Ein Router mit guter Antenne, der aus 50 km mit +5 dB ankommt, sagt nichts darüber, wie ein Handgerät an derselben Stelle ankäme. Die Heatmap rechnet nur mit Werten der **letzten zwei Tage**, die Messwert-Boxen zeigen dagegen den letzten Wert eines Nodes samt Uhrzeit, egal wie alt er ist. Nach einer längeren Pause des Clients bleibt die Fläche deshalb leer, bis die Nodes wieder gemeldet haben. Das Menü „🗂️ Layer“ sagt das dann unter dem Haken für die Heatmap
 
 ### Umwelt- & Funk-Overlay in Bildern
 

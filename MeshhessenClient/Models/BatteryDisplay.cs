@@ -24,8 +24,8 @@ public static class BatteryDisplay
     public static string WarnColorHex(float? level) => level switch
     {
         null or > 100f => string.Empty,
-        < 20f          => "#F44336",
-        < 50f          => "#FFC107",
+        < 20f          => Services.DataColors.ScaleBad,
+        < 50f          => Services.DataColors.ScaleMiddle,
         _              => string.Empty,
     };
 }

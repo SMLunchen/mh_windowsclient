@@ -157,11 +157,6 @@ public class MessageDocumentConverter : IValueConverter
     /// <summary>Our own node id — a mention of it gets the highlighted style.</summary>
     public static uint MyNodeId { get; set; }
 
-    private static readonly Brush MentionBrush        = Frozen(new SolidColorBrush(Color.FromRgb(0x20, 0xC9, 0x97)));
-    private static readonly Brush MentionMeBrush      = Frozen(new SolidColorBrush(Color.FromRgb(0x19, 0x87, 0x54)));
-    private static readonly Brush MentionMeBackground = Frozen(new SolidColorBrush(Color.FromArgb(0x33, 0x20, 0xC9, 0x97)));
-    private static Brush Frozen(Brush b) { b.Freeze(); return b; }
-
     // Append literal text, auto-linking bare http(s) URLs and rendering @!xxxxxxxx mentions (#93) as names.
     private static void AppendWithUrls(InlineCollection target, string text)
     {
@@ -196,10 +191,12 @@ public class MessageDocumentConverter : IValueConverter
         var run = new Run("@" + (string.IsNullOrEmpty(name) ? idToken : name))
         {
             FontWeight = FontWeights.SemiBold,
-            Foreground = me ? MentionMeBrush : MentionBrush,
             ToolTip = idToken,
         };
-        if (me) run.Background = MentionMeBackground;
+        // Keys of the colour vocabulary: a run looks them up through the document it sits in (and in the
+        // application before that), so a message that is already on the screen follows the colour scheme.
+        run.SetResourceReference(TextElement.ForegroundProperty, MeshhessenClient.Services.Theme.Brand);
+        if (me) run.SetResourceReference(TextElement.BackgroundProperty, MeshhessenClient.Services.Theme.OkSoft);
         return run;
     }
 

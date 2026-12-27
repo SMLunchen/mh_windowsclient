@@ -21,7 +21,7 @@ public partial class WaypointCreateDialog : Window
     {
         if (string.IsNullOrWhiteSpace(NameBox.Text))
         {
-            MessageBox.Show("Bitte einen Namen eingeben.", "Waypoint", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show((string)FindResource("StrWpNameMissing"), (string)FindResource("StrWpTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 

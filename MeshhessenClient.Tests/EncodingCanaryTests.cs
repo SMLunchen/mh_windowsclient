@@ -58,6 +58,39 @@ public class EncodingCanaryTests
     }
 
     [Fact]
+    public void Trend_arrows_of_the_led_strip_are_arrows()
+    {
+        // The single-character victims of commit b2c1ada: three arrows became three "?" and no
+        // fingerprint below caught it, because a lone "?" is a legitimate literal elsewhere.
+        Assert.Equal(((char)0x2191).ToString(), MeshhessenClient.Services.MeshHealthText.TrendGlyph(up: true, down: false));
+        Assert.Equal(((char)0x2193).ToString(), MeshhessenClient.Services.MeshHealthText.TrendGlyph(up: false, down: true));
+        Assert.Equal(((char)0x2192).ToString(), MeshhessenClient.Services.MeshHealthText.TrendGlyph(up: false, down: false));
+    }
+
+    [Fact]
+    public void No_choice_between_identical_question_mark_literals()
+    {
+        // A choice whose branches are all the literal "?" is what an ANSI save leaves of a choice
+        // between symbols: cond ? "?" : "?" or cond ? "?" : other ? "?" : "?". One "?" as a fallback
+        // (a ? "?" : name) does not match, and neither does a fallback after a null-coalescing operator.
+        var pattern = new System.Text.RegularExpressions.Regex(@"(?<!\?)\?\s*""\?""\s*:\s*(?:\w+\s*\?\s*)?""\?""");
+        var hits = new List<string>();
+        foreach (var f in SourceFiles("*.cs"))
+        {
+            if (Path.GetFileName(f) == "EncodingCanaryTests.cs") continue;
+            int lineNo = 0;
+            foreach (var line in File.ReadLines(f, Encoding.UTF8))
+            {
+                lineNo++;
+                var trimmed = line.TrimStart();
+                if (trimmed.StartsWith("//") || trimmed.StartsWith("*") || trimmed.StartsWith("///")) continue;
+                if (pattern.IsMatch(line)) hits.Add($"{Path.GetFileName(f)}:{lineNo}");
+            }
+        }
+        Assert.True(hits.Count == 0, "A choice between identical question-mark literals (symbols lost in an ANSI save?):\n" + string.Join("\n", hits));
+    }
+
+    [Fact]
     public void No_question_mark_pair_literals_in_code()
     {
         // An assigned '"??"' string or a '$"?? …' interpolation is the classic residue

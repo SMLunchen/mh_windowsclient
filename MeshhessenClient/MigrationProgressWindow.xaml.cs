@@ -6,6 +6,8 @@ namespace MeshhessenClient;
 
 public partial class MigrationProgressWindow : Window
 {
+    private static string Loc(string key) => Application.Current?.Resources[key] as string ?? key;
+
     public MigrationProgressWindow()
     {
         InitializeComponent();
@@ -20,21 +22,21 @@ public partial class MigrationProgressWindow : Window
             MigrationProgress.Maximum = p.total;
             MigrationProgress.Value = p.done;
             StatusText.Text = p.total > 0
-                ? $"{p.done} von {p.total} Tiles migriert — {p.status}"
-                : "Migration läuft...";
+                ? string.Format(Loc("StrMigProgress"), p.done, p.total, p.status)
+                : Loc("StrMigRunning");
         });
 
         try
         {
             await TileMigrationService.MigrateTilesAsync(tileDir, progress, cts.Token);
-            StatusText.Text = "Migration abgeschlossen!";
+            StatusText.Text = Loc("StrMigDone");
             await Task.Delay(1000);  // Kurz anzeigen
             Close();
         }
         catch (Exception ex)
         {
             Logger.Error($"[Migration] {ex.Message}");
-            MessageBox.Show($"Fehler bei der Migration: {ex.Message}", "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(string.Format(Loc("StrMigError"), ex.Message), Loc("StrError"), MessageBoxButton.OK, MessageBoxImage.Error);
             Close();
         }
     }

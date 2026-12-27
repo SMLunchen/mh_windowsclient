@@ -73,12 +73,38 @@ Zweite Ursache bei **nRF52-Geräten (RAK4631, T-Echo, ThinkNode M1/M6, T114, T10
 * **Update-Check** – beim Start wird automatisch nach neuen Versionen gesucht; bei verfügbarem Update erscheint ein klickbarer Hinweis in der Statusleiste (offline-fähig: kein Fehler ohne Internet)
 * **Multi-Sprache** – Deutsch und Englisch (umschaltbar in Einstellungen)
 * **Einstellungen in sieben Seiten** – links die Navigation, in der Mitte die gewählte Seite: Allgemein (Sprache, Darstellung, Verbindung, Bluetooth, Zeitabgleich, Remote-Administration), Benachrichtigungen (mit Funk-Echo), Karte, Nachrichten, Daten und Analyse, Kiosk und Debug. „Einstellungen speichern“ gilt für alle Seiten zusammen; der Hinweis „Ungespeicherte Änderungen“ erscheint auch, wenn die geänderte Seite gerade nicht zu sehen ist. Rechts bleiben Node-Konfiguration und Geräteinfo stehen
-* **Dark Mode** & ModernWPF Fluent-Design
+* **Farbschema wählbar** unter Einstellungen → Allgemein: Light Mode, Dark Mode, Windows folgen und fünf Designs (Grau, Marine, Hellblau, Orange, Phosphor). Alle Fenster des Clients folgen dem gewählten Schema. Eine Farbe, die du einem Node gegeben hast, bleibt in jedem Design, die Schrift darauf passt sich an
+* **Schriftgröße in fünf Stufen** (85 bis 150 %), ebenfalls unter Einstellungen → Allgemein: vergrößert Schrift und Bedienelemente in allen Fenstern, die Karte behält ihren Maßstab
+* ModernWPF Fluent-Design
 * **Automatisches Logging** aller Nachrichten (`logs/`)
 * **Debug-Tab** mit Live-Log fürs Troubleshooting
 * **Meshhessen-Schnellkonfiguration** – One-Click für Short Slow + EU868 + Meshhessen-Kanal
 
-<img alt="Meshhessen Client – Einstellungen mit Navigation links: Allgemein, Benachrichtigungen, Karte, Nachrichten, Daten und Analyse, Kiosk, Debug" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/settings-pages.png" />
+<img alt="Meshhessen Client – Einstellungen mit Navigation links, auf der Seite Allgemein die aufgeklappte Auswahl des Farbschemas mit acht Einträgen" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/settings-pages.png" />
+
+### Farbschema und Schriftgröße
+
+Das Farbschema steht unter Einstellungen → Allgemein → Darstellung. Die Auswahl wirkt sofort und in allen offenen Fenstern, auch in Menüs, Meldungen und gezeichneten Diagrammen.
+
+| Auswahl | Aussehen |
+|---|---|
+| **Light Mode (hell)** | heller Grund |
+| **Dark Mode (dunkel)** | schwarzer Grund |
+| **Windows folgen** | hell oder dunkel, wie in Windows eingestellt; wechselt mit, wenn Windows umschaltet |
+| **Grau (dunkel)** | dunkelgrau, eine Stufe heller als der Dark Mode |
+| **Marine (dunkelblau)** | dunkles Blau |
+| **Hellblau** | hell, angelehnt an Windows XP und 7 |
+| **Orange (dunkel)** | warmer dunkler Grund mit orangen Akzenten |
+| **Phosphor (grün auf schwarz)** | grüne Schrift auf fast schwarzem Grund, wie ein Monochrom-Monitor |
+
+Sechs der acht Einträge im Vergleich, jeweils der Reiter „Nodes“:
+<img alt="Meshhessen Client – die sechs Designs Light Mode, Grau, Marine, Hellblau, Orange und Phosphor im Vergleich am Reiter Nodes, mit den festen Node-Farben in jedem Design" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/designs.png" />
+
+Die Farbe, die du einem Node gegeben hast, bleibt in jedem Design dieselbe. Die Schrift darauf richtet sich nach der Farbe: schwarz auf Gelb, Cyan oder Grün, weiß auf Lila oder Braun. Die Chat-Blasen bleiben nahe an Grau, damit der Farbton eines Nodes darauf zu erkennen ist:
+<img alt="Meshhessen Client – Chat mit getönten Blasen in den Designs Hellblau und Orange" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/designs-chat.png" />
+
+Die Schriftgröße steht direkt darunter, in fünf Stufen: 85, 100, 115, 130 und 150 %. Sie vergrößert Schrift und Bedienelemente in allen Fenstern, Menüs und Tooltips. Die Karte behält ihren Maßstab. Reicht die Breite des Fensters nicht mehr, bricht die obere Leiste in mehrere Zeilen um:
+<img alt="Meshhessen Client – Schriftgröße Normal (100 %) und Sehr groß (150 %) im Vergleich, bei 150 % bricht die obere Leiste um" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/text-size.png" />
 
 ## Nachrichten-Logs
 

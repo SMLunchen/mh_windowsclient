@@ -213,4 +213,65 @@ public class SettingsServiceTests
 
         SettingsService.Save(new AppSettings());
     }
+
+    /// <summary>The online source of the Mesh Observatory loads data from a server that covers Hesse only:
+    /// it is off unless the user switched it on, and a damaged value never switches it on.</summary>
+    [Fact]
+    public void RoundTrip_TheObservatoryOnlineSourceIsOffUnlessChosen()
+    {
+        Assert.False(new AppSettings().ObservatoryOnlineSource);
+        Assert.Equal(7, new AppSettings().ObservatoryWindowDays);
+
+        SettingsService.Save(new AppSettings { ObservatoryOnlineSource = true, ObservatoryWindowDays = 30 });
+        var loaded = SettingsService.Load();
+        Assert.True(loaded.ObservatoryOnlineSource);
+        Assert.Equal(30, loaded.ObservatoryWindowDays);
+
+        SettingsService.Save(new AppSettings { ObservatoryWindowDays = 12 });        // not one of the offered periods
+        loaded = SettingsService.Load();
+        Assert.False(loaded.ObservatoryOnlineSource);
+        Assert.Equal(7, loaded.ObservatoryWindowDays);
+
+        // the hop limit of the computation: the firmware's default unless chosen, 3 to 7
+        Assert.Equal(3, new AppSettings().ObservatoryHopLimit);
+        SettingsService.Save(new AppSettings { ObservatoryHopLimit = 5 });
+        Assert.Equal(5, SettingsService.Load().ObservatoryHopLimit);
+        SettingsService.Save(new AppSettings { ObservatoryHopLimit = 9 });           // not a hop limit the window offers
+        Assert.Equal(3, SettingsService.Load().ObservatoryHopLimit);
+
+        SettingsService.Save(new AppSettings());
+    }
+
+    /// <summary>#130: light, dark or as Windows has it. The old switch only knew "dark" and "whatever Windows
+    /// says": a file from before the choice keeps what its user saw, and the file still carries the old key
+    /// for an older client version that reads it.</summary>
+    [Fact]
+    public void RoundTrip_TheColourSchemeSurvivesAndOldFilesKeepTheirLook()
+    {
+        Assert.Equal(ThemeModes.System, new AppSettings().Theme);
+        Assert.Equal(ThemeModes.Dark, new AppSettings { DarkMode = true }.Theme);            // old file, switch on
+        Assert.Equal(ThemeModes.System, new AppSettings { DarkMode = false }.Theme);         // old file, switch off
+        Assert.Equal(ThemeModes.Light, new AppSettings { DarkMode = true, ThemeMode = "light" }.Theme);   // the choice wins
+        Assert.Equal(ThemeModes.System, new AppSettings { ThemeMode = "purple" }.Theme);     // damaged value
+
+        foreach (var scheme in ColorSchemes.All)                                              // the designs too
+        {
+            SettingsService.Save(new AppSettings { ThemeMode = scheme.Key });
+            var loaded = SettingsService.Load();
+            Assert.Equal(scheme.Key, loaded.Theme);
+            Assert.Equal(scheme.Dark == true, loaded.DarkMode);                               // for older versions
+        }
+
+        // text size: one of the offered steps, anything else is 100 %
+        Assert.Equal(100, new AppSettings().UiScalePercent);
+        SettingsService.Save(new AppSettings { UiScalePercent = 130 });
+        Assert.Equal(130, SettingsService.Load().UiScalePercent);
+        SettingsService.Save(new AppSettings { UiScalePercent = 400 });
+        Assert.Equal(100, SettingsService.Load().UiScalePercent);
+
+        SettingsService.Save(new AppSettings { DarkMode = true });                            // as an old version wrote it
+        Assert.Equal(ThemeModes.Dark, SettingsService.Load().Theme);
+
+        SettingsService.Save(new AppSettings());
+    }
 }

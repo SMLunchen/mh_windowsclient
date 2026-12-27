@@ -12,24 +12,13 @@ namespace MeshhessenClient;
 
 public partial class PlotWindow : Window
 {
+    private static string Loc(string key) => Application.Current?.Resources[key] as string ?? key;
+
     private readonly TelemetryDatabaseService _db;
     private readonly Dictionary<uint, string> _nodeNames;
     private int _days = 7;
     private TimeSpan _rollingWindow = TimeSpan.Zero; // Zero = raw
     private bool _ready;
-
-    // Color palette for series
-    private static readonly OxyColor[] Palette =
-    {
-        OxyColor.FromRgb( 33, 150, 243),  // Blue
-        OxyColor.FromRgb(244,  67,  54),  // Red
-        OxyColor.FromRgb( 76, 175,  80),  // Green
-        OxyColor.FromRgb(255, 152,   0),  // Orange
-        OxyColor.FromRgb(156,  39, 176),  // Purple
-        OxyColor.FromRgb(  0, 188, 212),  // Cyan
-        OxyColor.FromRgb(233,  30,  99),  // Pink
-        OxyColor.FromRgb(121, 85,  72),   // Brown
-    };
 
     public PlotWindow(
         TelemetryDatabaseService db,
@@ -39,6 +28,9 @@ public partial class PlotWindow : Window
         InitializeComponent();
         // Owned, modeless window: closing it would otherwise minimize the main window (issue #53).
         Closing += (_, _) => { try { Owner?.Activate(); } catch { } };
+        // The chart is drawn with the colours of the moment: draw it again when the colour scheme changes
+        Theme.Changed += RefreshPlot;
+        Closed += (_, _) => Theme.Changed -= RefreshPlot;
         _db        = db;
         _nodeNames = nodeNames;
 
@@ -102,23 +94,29 @@ public partial class PlotWindow : Window
 
         if (selectedNodes.Length == 0 || selectedMetrics.Length == 0)
         {
-            StatusText.Text = "Bitte Node und Metrik wählen.";
+            StatusText.Text = Loc("StrPlotSelectHint");
             Plot.Model      = null;
             return;
         }
 
         try
         {
+            // Chart chrome in the colours of the scheme; the series are data colours
+            var ground   = Theme.Color(Theme.Bg);
+            var oxyText  = Theme.Oxy(Theme.TextMuted);
+            var oxyLine  = Theme.Oxy(Theme.BorderStrong);
+            var oxyGrid  = Theme.Oxy(Theme.Overlay);
+
             var model = new PlotModel
             {
-                Background          = OxyColor.FromArgb(0, 0, 0, 0),
-                PlotAreaBorderColor = OxyColor.FromRgb(100, 100, 100),
+                Background          = OxyColors.Transparent,
+                PlotAreaBorderColor = oxyLine,
             };
             model.Legends.Add(new Legend
             {
                 LegendPosition   = LegendPosition.TopLeft,
-                LegendBackground = OxyColor.FromArgb(160, 30, 30, 30),
-                LegendTextColor  = OxyColors.LightGray,
+                LegendBackground = Theme.Oxy(Theme.Glass),
+                LegendTextColor  = Theme.Oxy(Theme.Text),
             });
 
             // X axis: time
@@ -127,9 +125,9 @@ public partial class PlotWindow : Window
                 Position   = AxisPosition.Bottom,
                 StringFormat = "dd.MM HH:mm",
                 MajorGridlineStyle = LineStyle.Dot,
-                MajorGridlineColor = OxyColor.FromArgb(60, 150, 150, 150),
-                TextColor  = OxyColors.LightGray,
-                TicklineColor = OxyColors.LightGray,
+                MajorGridlineColor = oxyGrid,
+                TextColor  = oxyText,
+                TicklineColor = oxyLine,
             });
 
             // Keep track of unique axis keys per metric type
@@ -166,10 +164,10 @@ public partial class PlotWindow : Window
                         Position = yAxes.Count % 2 == 0 ? AxisPosition.Left : AxisPosition.Right,
                         Title    = yUnit,
                         MajorGridlineStyle = LineStyle.Dot,
-                        MajorGridlineColor = OxyColor.FromArgb(50, 150, 150, 150),
-                        TextColor    = OxyColors.LightGray,
-                        TicklineColor = OxyColors.LightGray,
-                        TitleColor   = OxyColors.LightGray,
+                        MajorGridlineColor = oxyGrid,
+                        TextColor    = oxyText,
+                        TicklineColor = oxyLine,
+                        TitleColor   = oxyText,
                     });
                     yAxes[axisKey] = axisKey;
                 }
@@ -202,7 +200,7 @@ public partial class PlotWindow : Window
                         ? metricLabel
                         : $"{nodeName ?? $"!{nodeId:x8}"} – {metricLabel}";
 
-                    var color = Palette[colorIndex % Palette.Length];
+                    var color = Theme.Oxy(DataColors.ChartSeriesOn(ground, colorIndex));
                     colorIndex++;
 
                     var series = new LineSeries
@@ -224,12 +222,12 @@ public partial class PlotWindow : Window
 
             Plot.Model  = model;
             int totalPts = model.Series.OfType<LineSeries>().Sum(s => s.Points.Count);
-            string noDataHint = model.Series.Count == 0 ? " – keine DB-Einträge im Zeitraum" : "";
-            StatusText.Text = $"{selectedNodes.Length} Node(s) × {selectedMetrics.Length} Metrik(en) – {model.Series.Count} Serien, {totalPts} Punkte{noDataHint}";
+            string noDataHint = model.Series.Count == 0 ? Loc("StrPlotNoDbEntries") : "";
+            StatusText.Text = string.Format(Loc("StrPlotStatus"), selectedNodes.Length, selectedMetrics.Length, model.Series.Count, totalPts, noDataHint);
         }
         catch (Exception ex)
         {
-            StatusText.Text = $"Fehler: {ex.Message}";
+            StatusText.Text = string.Format(Loc("StrErrorDetail"), ex.Message);
         }
     }
 
@@ -238,8 +236,8 @@ public partial class PlotWindow : Window
         if (Plot.Model == null) return;
         var dlg = new Microsoft.Win32.SaveFileDialog
         {
-            Title      = "Plot als PNG speichern",
-            Filter     = "PNG-Bild (*.png)|*.png",
+            Title      = Loc("StrPlotSaveTitle"),
+            Filter     = Loc("StrPlotPngFilter"),
             DefaultExt = ".png",
             FileName   = $"telemetry_{DateTime.Now:yyyyMMdd_HHmm}.png",
         };
@@ -250,11 +248,11 @@ public partial class PlotWindow : Window
                 var exporter = new OxyPlot.Wpf.PngExporter { Width = 1200, Height = 700 };
                 using var stream = File.Create(dlg.FileName);
                 exporter.Export(Plot.Model, stream);
-                StatusText.Text = $"Gespeichert: {dlg.FileName}";
+                StatusText.Text = string.Format(Loc("StrPlotSaved"), dlg.FileName);
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Export fehlgeschlagen: {ex.Message}", "Fehler",
+                MessageBox.Show(string.Format(Loc("StrPlotExportFailed"), ex.Message), Loc("StrError"),
                     MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }

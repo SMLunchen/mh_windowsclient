@@ -66,7 +66,6 @@
     <sys:String x:Key="StrReady">Bereit</sys:String>
 
     <!-- Settings -->
-    <sys:String x:Key="StrDarkMode">Dark Mode</sys:String>
     <sys:String x:Key="StrStationName">Stationsname:</sys:String>
     <sys:String x:Key="StrLanguage">Sprache:</sys:String>
     <sys:String x:Key="StrLocationLogging">Standort-Logging aktivieren</sys:String>
@@ -219,9 +218,9 @@
     <sys:String x:Key="StrOverlayEmergency">🚒 Feuerwehr / Rettung</sys:String>
     <sys:String x:Key="StrOverlayEmergencyTooltip">Feuerwehr-/Rettungs-Layer: Hydranten (ab Zoom 15), Wachen, Sirenen, Löschteiche, Rettungspunkte, Defibrillatoren u. a. (ab Zoom 13). Solange ausgeschaltet, werden keine Daten geladen.</sys:String>
     <sys:String x:Key="StrMapLayersBtn">🗂️ Layer</sys:String>
-    <sys:String x:Key="StrMapLayersBtnTooltip">Zusatz-Layer auf der Karte an-/abwählen</sys:String>
+    <sys:String x:Key="StrMapLayersBtnTooltip">Was die Karte zeigt: Nachbar-Linien, Umweltdaten und Zusatz-Layer</sys:String>
     <sys:String x:Key="StrMapLegendBtn">🧭 Legende</sys:String>
-    <sys:String x:Key="StrMapLegendBtnTooltip">Legende und Nachbar-Linien-Optionen anzeigen</sys:String>
+    <sys:String x:Key="StrMapLegendBtnTooltip">Legende ein- oder ausblenden. Der Knopf bleibt gedrückt, solange sie zu sehen ist.</sys:String>
     <sys:String x:Key="StrVectorOverlaysTitle">Zusatz-Layer:</sys:String>
     <sys:String x:Key="StrVectorOverlaysHint">Fach-Layer werden über die Vektorkarte gelegt. Solange ein Layer aus ist, werden keine Daten dafür geladen. Auch über den 🗂️-Button auf der Karte umschaltbar.</sys:String>
 
@@ -234,10 +233,8 @@
     <sys:String x:Key="StrEnvBoxModeAlways">Immer sichtbar</sys:String>
     <sys:String x:Key="StrEnvBoxModeHover">Beim Überfahren (Hover)</sys:String>
     <sys:String x:Key="StrEnvHeatmap">Heatmap-Überlagerung</sys:String>
-    <sys:String x:Key="StrEnvHeatmapRasterHint">Die Heatmap ist nur in der Vektor-Karte verfügbar.</sys:String>
+    <sys:String x:Key="StrEnvHeatmapNoData">Keine Werte für „{0}“ aus den letzten {1} Tagen. Die Heatmap erscheint, sobald ein Node mit Position diesen Wert meldet.</sys:String>
     <sys:String x:Key="StrEnvMetric">Heatmap-Metrik:</sys:String>
-    <sys:String x:Key="StrEnvBtn">🌡️ Umwelt</sys:String>
-    <sys:String x:Key="StrEnvBtnTooltip">Umweltdaten auf der Karte: Messwert-Boxen, Heatmap, Metrik und Node-Auswahl</sys:String>
     <sys:String x:Key="StrEnvExcludeNodes">Nodes einbeziehen:</sys:String>
     <sys:String x:Key="StrEnvExcludeHint">Node abwählen, wenn er Unsinn misst – er verschwindet aus Boxen und Heatmap.</sys:String>
     <sys:String x:Key="StrEnvNoNodes">Noch keine Nodes mit Umweltdaten empfangen.</sys:String>
@@ -331,8 +328,8 @@
     <sys:String x:Key="StrVdDoc">Lädt Vektorkacheln, Kartenstile, Schriften und Symbole für das gewählte Gebiet in den Offline-Speicher. Ein Basemap-Download deckt alle drei Kartenstile (OSM, Dark, OpenTopo) ab – OpenTopo benötigt zusätzlich die Topo-Extras (Höhenlinien + Relief). Bereits vorhandene Kacheln werden übersprungen, ein erneuter Lauf lädt nur Fehlendes nach.</sys:String>
     <sys:String x:Key="StrVdMaxZoom">Max. Detail-Zoom (12–17):</sys:String>
     <sys:String x:Key="StrVdMaxZoomHint">14 = Standard (Basiskarte vollständig, kleine Downloads – höhere Zoomstufen werden aus z14 gerechnet). 15–17 nur nötig für Detail-Layer wie Hydranten und Höhenlinien-Beschriftung; deutlich größere Downloads.</sys:String>
-    <sys:String x:Key="StrVdTopoExtras">OpenTopo-Extras (Höhenlinien + Relief)</sys:String>
-    <sys:String x:Key="StrVdTopoExtrasHint">Nur für den OpenTopo-Kartenstil nötig. Höhenlinien ab Zoom 11, Relief-Schummerung.</sys:String>
+    <sys:String x:Key="StrVdTopoExtras">Topo- und Detail-Layer (Höhenlinien, Relief, Wald, Beschriftungen, Details)</sys:String>
+    <sys:String x:Key="StrVdTopoExtrasHint">Für den OpenTopo-Stil nötig; die Detail-Layer zeichnet auch der OSM-Stil. Höhenlinien ab Zoom 11, Schummerung und Relief, dazu Wald, Beschriftungen, Grenzen und weitere Details ab Zoom 8. Deutlich mehr Kacheln.</sys:String>
     <sys:String x:Key="StrVdOverlays">Zusatz-Layer mitladen:</sys:String>
     <sys:String x:Key="StrVdEstimate">Geschätzt: {0} Kacheln</sys:String>
     <sys:String x:Key="StrVdInvalidParams">Bitte gültige Koordinaten und einen Detail-Zoom zwischen 12 und 17 eingeben.</sys:String>
@@ -761,7 +758,7 @@
     <sys:String x:Key="StrRfHeardTooltip">Per Funk gehört (beliebige Hop-Zahl, auf dem aktuellen LoRa-Slot, laut Gerät) – kein Beleg für eine Direktverbindung</sys:String>
     <sys:String x:Key="StrChannelAeadTooltip">AEAD-Kanal (AES-CCM, authentifiziert, Firmware 2.8, experimentell) – alle Nodes auf dem Kanal müssen AEAD aktiviert haben</sys:String>
     <sys:String x:Key="StrRadiationSievert">Strahlung in µSv/h anzeigen (statt µR/h)</sys:String>
-    <sys:String x:Key="StrRadiationSievertTip">Umrechnung 1 µSv/h = 100 µR/h. Gilt für Karten-Infoboxen und Dashboard; gespeichert wird weiter in µR/h.</sys:String>
+    <sys:String x:Key="StrRadiationSievertTip">Umgerechnet wird mit 100 µR/h je µSv/h. Das ist eine grobe Näherung, die von Strahlungsart und Energie abhängt. Gilt für Karten-Infoboxen und Dashboard; gespeichert wird weiter in µR/h.</sys:String>
 
     <!-- Security: packet signature policy (FW 2.8) -->
     <sys:String x:Key="StrSecSignaturePolicy">Paket-Signaturen (Firmware 2.8)</sys:String>
@@ -1160,7 +1157,7 @@ der Wert stammt aus den Advertisements beim Verbindungsaufbau.</sys:String>
     <sys:String x:Key="StrCfgBackupSensitive">Hinweis: Die Datei enthält Kanal-Schlüssel, WLAN-Zugangsdaten und den privaten Schlüssel des Nodes – entsprechend vertraulich behandeln.</sys:String>
     <sys:String x:Key="StrCfgBackupFailed">Backup fehlgeschlagen: {0}</sys:String>
     <sys:String x:Key="StrCfgRestoreInvalid">Die Datei ist kein gültiges Konfigurations-Backup: {0}</sys:String>
-    <sys:String x:Key="StrCfgRestoreSummary">Datei: {0}
+    <sys:String x:Key="StrCfgRestoreSummary" xml:space="preserve">Datei: {0}
 Backup von Node {1} → verbundener Node {2}
 Firmware im Backup: {3} → auf dem Gerät: {4}
 Erstellt: {5}
@@ -1218,7 +1215,7 @@ Erstellt: {5}
     <sys:String x:Key="StrMstDriverFailed">Treiberinstallation fehlgeschlagen: {0}</sys:String>
     <sys:String x:Key="StrMstDaemonSection">meshtasticd für Windows</sys:String>
     <sys:String x:Key="StrMstDaemonHint">meshtasticd ist die native Meshtastic-Firmware für den PC. Sie wird als MSI installiert und läuft danach als Windows-Dienst, der beim Start des Rechners automatisch mitstartet. Die offiziellen Releases enthalten das Windows-Paket noch nicht – der Meshhessen-Build stammt aus derselben Build-Pipeline.</sys:String>
-    <sys:String x:Key="StrMstDaemonInstalled">✓ meshtasticd ist installiert: Version {0}, Dienst {1}
+    <sys:String x:Key="StrMstDaemonInstalled" xml:space="preserve">✓ meshtasticd ist installiert: Version {0}, Dienst {1}
 {2}</sys:String>
     <sys:String x:Key="StrMstDaemonApiOk">✓ Der Dienst antwortet auf Port {0}.</sys:String>
     <sys:String x:Key="StrMstDaemonNotInstalled">meshtasticd ist noch nicht installiert (erwartet unter {0}).</sys:String>
@@ -1919,34 +1916,34 @@ Abhilfe: Abstand verringern oder einen Bluetooth-Adapter mit externer Antenne nu
     <sys:String x:Key="StrTimeSyncFailed">Zeitsynchronisation fehlgeschlagen.</sys:String>
 
     <!-- Rich LED arrow tooltips -->
-    <sys:String x:Key="StrArrowWeatherUp">↑ Kein gemeinsamer Abfall erkennbar.
+    <sys:String x:Key="StrArrowWeatherUp" xml:space="preserve">↑ Kein gemeinsamer Abfall erkennbar.
 Alle Nachbarn zeigen stabile Kurzzeit-SNR.</sys:String>
-    <sys:String x:Key="StrArrowWeatherFlat">→ Vereinzelte SNR-Schwankungen ({0}/{1} direkte Nachbarn leicht fallend).
+    <sys:String x:Key="StrArrowWeatherFlat" xml:space="preserve">→ Vereinzelte SNR-Schwankungen ({0}/{1} direkte Nachbarn leicht fallend).
 Noch kein klarer gemeinsamer Abfall, Entwicklung beobachten.</sys:String>
-    <sys:String x:Key="StrArrowWeatherDown">↓ Gemeinsamer Abfall: {0} von {1} direkten Nachbarn zeigen gleichzeitig fallende Kurzzeit-SNR.
+    <sys:String x:Key="StrArrowWeatherDown" xml:space="preserve">↓ Gemeinsamer Abfall: {0} von {1} direkten Nachbarn zeigen gleichzeitig fallende Kurzzeit-SNR.
 Fallen mehrere Strecken zugleich, liegt die Ursache eher am eigenen Standort oder im Ausbreitungsweg als bei einem einzelnen Nachbarn. Häufige Auslöser: nasser Bewuchs im Weg, Wasser in Antenne oder Stecker, Eis an der Antenne, geänderte Ausbreitungsbedingungen. Regen selbst dämpft bei 868 MHz kaum.</sys:String>
-    <sys:String x:Key="StrArrowAntennaUp">↑ SNR-Langzeittrend: {0:+0.00} dB/Tag (Median über {1} Nachbarn).
+    <sys:String x:Key="StrArrowAntennaUp" xml:space="preserve">↑ SNR-Langzeittrend: {0:+0.00} dB/Tag (Median über {1} Nachbarn).
 Die Empfangsqualität verbessert sich langfristig.</sys:String>
-    <sys:String x:Key="StrArrowAntennaFlat">→ SNR-Langzeittrend: {0:+0.00;-0.00} dB/Tag (Median über {1} Nachbarn).
+    <sys:String x:Key="StrArrowAntennaFlat" xml:space="preserve">→ SNR-Langzeittrend: {0:+0.00;-0.00} dB/Tag (Median über {1} Nachbarn).
 Stabile Verbindungsqualität, kein signifikanter Trend erkennbar.</sys:String>
-    <sys:String x:Key="StrArrowAntennaDown">↓ SNR-Langzeittrend: {0:+0.00;-0.00} dB/Tag (Median über {1} Nachbarn).
+    <sys:String x:Key="StrArrowAntennaDown" xml:space="preserve">↓ SNR-Langzeittrend: {0:+0.00;-0.00} dB/Tag (Median über {1} Nachbarn).
 Die Empfangsqualität sinkt langfristig bei den meisten Nachbarn gleichzeitig. Mögliche Ursachen: eigene Antenne, Kabel oder Stecker, eine neue Störquelle, Bewuchs oder Bebauung im Weg, ein geänderter Standort.</sys:String>
-    <sys:String x:Key="StrArrowNeighborUp">↑ Alle Nachbar-Nodes zeigen ähnliche SNR-Werte.
+    <sys:String x:Key="StrArrowNeighborUp" xml:space="preserve">↑ Alle Nachbar-Nodes zeigen ähnliche SNR-Werte.
 Kein einzelner Ausreißer erkannt – das Mesh ist homogen verbunden.</sys:String>
     <sys:String x:Key="StrArrowNeighborFlat">→ Leichte Unterschiede zwischen Nachbarn, aber kein klares Problem-Node.</sys:String>
-    <sys:String x:Key="StrArrowNeighborDown">↓ Node '{0}' zeigt deutlich schlechtere Kurzzeit-SNR als alle anderen Nachbarn.
+    <sys:String x:Key="StrArrowNeighborDown" xml:space="preserve">↓ Node '{0}' zeigt deutlich schlechtere Kurzzeit-SNR als alle anderen Nachbarn.
 Mögliche Ursache: Problem bei diesem Node (Antenne, Einbauort, Hardware) – nicht das gesamte Mesh ist betroffen.</sys:String>
-    <sys:String x:Key="StrArrowPathUp">↑ Gute Funkstrecken mit Reserve über der Dekodiergrenze.
+    <sys:String x:Key="StrArrowPathUp" xml:space="preserve">↑ Gute Funkstrecken mit Reserve über der Dekodiergrenze.
 {0}</sys:String>
-    <sys:String x:Key="StrArrowPathFlat">→ Mittlere Funkstrecken: wenig Reserve oder wechselnde Wege.
+    <sys:String x:Key="StrArrowPathFlat" xml:space="preserve">→ Mittlere Funkstrecken: wenig Reserve oder wechselnde Wege.
 {0}</sys:String>
-    <sys:String x:Key="StrArrowPathDown">↓ Schwache Funkstrecken nahe an der Dekodiergrenze.
+    <sys:String x:Key="StrArrowPathDown" xml:space="preserve">↓ Schwache Funkstrecken nahe an der Dekodiergrenze.
 {0}</sys:String>
-    <sys:String x:Key="StrArrowRxUp">↑ Empfangsrate normal: {0:0.0} Pkts/h ({1}% der {2}-Baseline {3:0.0} Pkts/h).
+    <sys:String x:Key="StrArrowRxUp" xml:space="preserve">↑ Empfangsrate normal: {0:0.0} Pkts/h ({1}% der {2}-Baseline {3:0.0} Pkts/h).
 Der Node hört so viele Pakete wie üblich.</sys:String>
-    <sys:String x:Key="StrArrowRxFlat">→ Empfangsrate leicht unter Erwartung: {0:0.0} Pkts/h ({1}% der {2}-Baseline {3:0.0} Pkts/h).
+    <sys:String x:Key="StrArrowRxFlat" xml:space="preserve">→ Empfangsrate leicht unter Erwartung: {0:0.0} Pkts/h ({1}% der {2}-Baseline {3:0.0} Pkts/h).
 Weniger Pakete als üblich, aber noch kein kritischer Rückgang.</sys:String>
-    <sys:String x:Key="StrArrowRxDown">↓ Empfangsrate deutlich unter Erwartung: {0:0.0} Pkts/h ({1}% der {2}-Baseline {3:0.0} Pkts/h).
+    <sys:String x:Key="StrArrowRxDown" xml:space="preserve">↓ Empfangsrate deutlich unter Erwartung: {0:0.0} Pkts/h ({1}% der {2}-Baseline {3:0.0} Pkts/h).
 Mögliche Ursachen: Nodes offline, Kanalüberlastung, oder Verbindungsabbrüche im Mesh.</sys:String>
 
     <!-- Telemetry window LED labels and misc -->
@@ -1963,17 +1960,17 @@ Mögliche Ursachen: Nodes offline, Kanalüberlastung, oder Verbindungsabbrüche 
     <sys:String x:Key="StrTelRssiMinMax">RSSI Min / Max</sys:String>
     <sys:String x:Key="StrTtHopCost">Kombiniertes Pfadqualitäts-Maß (0 = optimal, 1 = schlechtester Pfad).&#xa;Basiert auf SNR-Median und -Varianz der Traceroute-Hops.&#xa;Niedrig = gute, stabile Verbindungsqualität auf dem Pfad.</sys:String>
     <sys:String x:Key="StrTtRouteChangeRate">Wie oft wechselt der Routing-Pfad zum selben Ziel pro Stunde.&#xa;Hohe Rate = instabile Mesh-Topologie, häufige Umwege.&#xa;0 = konstanter stabiler Pfad.</sys:String>
-    <sys:String x:Key="StrTelSignalLedTooltip">SNR-Empfangsqualität (Median tags): {0}
+    <sys:String x:Key="StrTelSignalLedTooltip" xml:space="preserve">SNR-Empfangsqualität (Median tags): {0}
 Grün ≥5 dB | Gelb -5…5 dB | Rot &lt;-5 dB</sys:String>
-    <sys:String x:Key="StrTelBatteryLedTooltip">Batterie {0}: {1}
+    <sys:String x:Key="StrTelBatteryLedTooltip" xml:space="preserve">Batterie {0}: {1}
 Grün ≥50% | Gelb 20–50% | Rot &lt;20% | Grau = keine Telemetrie-Daten</sys:String>
     <sys:String x:Key="StrTelBatteryPeriodDay">Tages-Ø</sys:String>
     <sys:String x:Key="StrTelBatteryPeriodNight">Nacht-Ø (kein Tages-Wert)</sys:String>
     <sys:String x:Key="StrTelTrendLedTooltipNoData">SNR-Trend: zu wenige Datenpunkte (min. 5 benötigt).</sys:String>
-    <sys:String x:Key="StrTelTrendLedTooltip">SNR-Trend (kurzfristig, {0}h): {1} dB/h
+    <sys:String x:Key="StrTelTrendLedTooltip" xml:space="preserve">SNR-Trend (kurzfristig, {0}h): {1} dB/h
 SNR-Trend (langfristig, {2}d): {3} dB/Tag
 Grün = stabil/steigend | Gelb = leicht fallend | Rot = stark fallend</sys:String>
-    <sys:String x:Key="StrTelChanLedTooltip">Kanalauslastung (Max): {0}
+    <sys:String x:Key="StrTelChanLedTooltip" xml:space="preserve">Kanalauslastung (Max): {0}
 Grün ≤15% | Gelb 15–25% | Rot &gt;25% | Grau = keine Airtime-Daten</sys:String>
 
     <!-- Mesh Health summary lines -->
@@ -2002,7 +1999,7 @@ Grün ≤15% | Gelb 15–25% | Rot &gt;25% | Grau = keine Airtime-Daten</sys:Str
     <sys:String x:Key="StrRadioNoiseNoBase">Grundrauschen: {0:0} dBm (noch kein üblicher Wert zum Vergleich)</sys:String>
     <sys:String x:Key="StrRadioDupes">Mehrfach gehört: {0:0} % der Pakete (mehrere Weiterleiter in Reichweite; ein hoher Anteil heißt auch, dass mehr weitergeleitet wird als nötig)</sys:String>
     <sys:String x:Key="StrRadioRelayCanceled">Abgebrochene Weiterleitungen: {0:0} % (ein anderer Node war schneller; bei Router-Rollen immer 0)</sys:String>
-    <sys:String x:Key="StrRadioTxDropped">Verworfene Sendungen: {0}</sys:String>
+    <sys:String x:Key="StrRadioTxDropped">Verworfene Sendungen: {0} in {1:0.#} h, weil die Sendewarteschlange voll war ({2:0.#} pro Stunde)</sys:String>
     <sys:String x:Key="StrRadioDuty">Eigene Sendezeit: {0:0.0} % bei erlaubten {1:0.#} % pro Stunde</sys:String>
     <sys:String x:Key="StrRadioAirNoLimit">Eigene Sendezeit: {0:0.0} % (keine Duty-Cycle-Grenze in dieser Region)</sys:String>
     <sys:String x:Key="StrPathLinks">Funkstrecken: Median {0:0.0} dB, das sind {1:0.0} dB über der Dekodiergrenze von {2:0.0} dB (Messungen: {3})</sys:String>
@@ -2010,8 +2007,8 @@ Grün ≤15% | Gelb 15–25% | Rot &gt;25% | Grau = keine Airtime-Daten</sys:Str
     <sys:String x:Key="StrPathChanges">Wegwechsel: {0} von {1} aufeinanderfolgenden Traceroutes ({2:0} %)</sys:String>
     <sys:String x:Key="StrPathChangesUnknown">Wegwechsel: noch kein Vergleich möglich</sys:String>
     <sys:String x:Key="StrLedAntennaCauseInterference">Das Grundrauschen ist im selben Zeitraum gestiegen ({0:+0.00} dB/Tag). Das spricht für eine Störquelle in der Nähe und gegen die Antenne. Ein Nachweis ist es nicht.</sys:String>
-    <sys:String x:Key="StrLedAntennaCauseOwnSide">Das Grundrauschen ist unverändert. Das spricht gegen eine Störquelle: Antenne, Kabel, Stecker und Standort prüfen. Auch Bewuchs im Weg oder geänderte Ausbreitung kommen in Frage.</sys:String>
-    <sys:String x:Key="StrLedAntennaCauseUnknown">Ob Störquelle oder Antenne, lässt sich ohne Grundrauschen-Werte des Funkgeräts nicht sagen.</sys:String>
+    <sys:String x:Key="StrLedAntennaCauseOwnSide">Das Grundrauschen ist unverändert, das spricht gegen eine Störquelle. Ein Trend des Empfangspegels liegt nicht vor. Antenne, Kabel, Stecker und Standort prüfen; auch Bewuchs im Weg oder geänderte Ausbreitung kommen in Frage.</sys:String>
+    <sys:String x:Key="StrLedAntennaCauseUnknown">Ob Störquelle, Dämpfung oder Empfangsanlage, lässt sich ohne Grundrauschen-Werte und ohne Trend des Empfangspegels nicht sagen.</sys:String>
 
     <!-- DM / Channel / Port strings -->
     <sys:String x:Key="StrNoDmToSelf">Sie können keine DM an sich selbst senden.</sys:String>
@@ -2503,7 +2500,7 @@ Grün ≤15% | Gelb 15–25% | Rot &gt;25% | Grau = keine Airtime-Daten</sys:Str
 
     <!-- TDeck Step 1: Welcome -->
     <sys:String x:Key="StrTDeckS1Title">Willkommen</sys:String>
-    <sys:String x:Key="StrTDeckS1Desc">Dieser Assistent hilft dir, Offline-Karten-Tiles auf eine SD-Karte für dein Meshtastic T-Deck zu übertragen.
+    <sys:String x:Key="StrTDeckS1Desc" xml:space="preserve">Dieser Assistent hilft dir, Offline-Karten-Tiles auf eine SD-Karte für dein Meshtastic T-Deck zu übertragen.
 
 Was macht dieser Assistent?
   • Prüft und formatiert die SD-Karte (FAT32 / exFAT)
@@ -2527,17 +2524,17 @@ Die Downloads sind additiv: Bereits vorhandene Tiles auf der SD-Karte werden nic
     <!-- TDeck Step 3: Format check -->
     <sys:String x:Key="StrTDeckS3Title">Formatierung prüfen</sys:String>
     <sys:String x:Key="StrTDeckFormatOk">✅ Laufwerk ist korrekt formatiert ({0}). Keine Aktion erforderlich.</sys:String>
-    <sys:String x:Key="StrTDeckFormatWarn">⚠️ Laufwerk ist mit „{0}" formatiert.
+    <sys:String x:Key="StrTDeckFormatWarn" xml:space="preserve">⚠️ Laufwerk ist mit „{0}" formatiert.
 Empfohlen: FAT32 (bis 32 GB) oder exFAT (über 32 GB) mit kleinstmöglicher Zuordnungseinheit.
 Du kannst trotzdem fortfahren oder das Laufwerk formatieren.</sys:String>
     <sys:String x:Key="StrTDeckFormatHint">Das T-Deck erkennt exFAT am zuverlässigsten. Wichtig: Wähle die kleinste verfügbare Zuordnungseinheit (z.B. 4096 Bytes). Viele Tiles (besonders Meer/leere Flächen) sind nur ~100 Bytes groß, belegen aber immer mindestens eine ganze Zuordnungseinheit — kleine Einheiten sparen hier erheblich Speicherplatz. Die Formatierung erfordert Administrator-Rechte.</sys:String>
     <sys:String x:Key="StrTDeckFormatBtn">Laufwerk formatieren...</sys:String>
     <sys:String x:Key="StrTDeckSkipFormat">Formatierung überspringen</sys:String>
     <sys:String x:Key="StrTDeckFmtConfirmTitle">Formatierung bestätigen</sys:String>
-    <sys:String x:Key="StrTDeckFmtConfirm1">⚠️ WARNUNG: Alle Daten auf Laufwerk {0} werden unwiderruflich gelöscht!
+    <sys:String x:Key="StrTDeckFmtConfirm1" xml:space="preserve">⚠️ WARNUNG: Alle Daten auf Laufwerk {0} werden unwiderruflich gelöscht!
 
 Wirklich formatieren?</sys:String>
-    <sys:String x:Key="StrTDeckFmtConfirm2">🔴 LETZTE WARNUNG: Das Formatieren löscht ALLE Daten auf {0} für immer!
+    <sys:String x:Key="StrTDeckFmtConfirm2" xml:space="preserve">🔴 LETZTE WARNUNG: Das Formatieren löscht ALLE Daten auf {0} für immer!
 
 Endgültig fortfahren?</sys:String>
     <sys:String x:Key="StrTDeckFmtExFAT">exFAT mit 4096 Bytes (empfohlen für T-Deck)</sys:String>
@@ -2645,8 +2642,670 @@ Endgültig fortfahren?</sys:String>
     <sys:String x:Key="StrVirtualNodeSecurityHint">Nur in einem Netz nutzen, dem du vertraust. Der Virtual Node spricht das Meshtastic-Protokoll, und das kennt weder Anmeldung noch Verschlüsselung der Verbindung. Wer den Port erreicht, liest Nachrichten samt Direktnachrichten mit, sendet im Namen deines Nodes und erhält dessen Konfiguration mit Kanalschlüsseln und privatem Schlüssel. Den Port nicht ins Internet freigeben; die Firewall-Regel auf das eigene Netz begrenzen.</sys:String>
     <sys:String x:Key="StrTrViaMqttOnTheWayTip">Die Antwort ist auf ihrem Weg irgendwo über MQTT gelaufen. Bei deinem Node kam sie per Funk an.</sys:String>
     <sys:String x:Key="StrTrViaMqttUnknownTip">Die Antwort ist auf ihrem Weg irgendwo über MQTT gelaufen. Wo, meldet diese Firmware nicht.</sys:String>
-    <sys:String x:Key="StrMeshSumBasis">Datenbasis: Aufzeichnung über {0:0.#} Tage, {1} direkte Nachbarn im Fenster</sys:String>
+    <sys:String x:Key="StrMeshSumBasis">Datenbasis: Aufzeichnung über {0:0.#} Tage, direkte Nachbarn im Fenster: {1}</sys:String>
     <sys:String x:Key="StrMeshSumSince">Ausgewertet wird erst ab {0:g}: Da hat der Node andere Funkeinstellungen bekommen, ältere Werte sind nicht vergleichbar.</sys:String>
     <sys:String x:Key="StrLedNeighborQuietIntro">Seltener gehört als üblich (der SNR-Trend sieht nur Pakete, die ankommen):</sys:String>
     <sys:String x:Key="StrLedNeighborQuietLine">{0}: {1} Empfänge in 24 h, üblich wären etwa {2:0}</sys:String>
+    <sys:String x:Key="StrPathWeakest">Schwächste Strecke: {0}, Reserve {1:0.0} dB. Schwächstes Zehntel aller Messungen: {2:0.0} dB Reserve</sys:String>
+    <sys:String x:Key="StrPathTraceSuccess">Traceroutes: {0} von {1} beantwortet ({2:0} %). Ohne Antwort heißt nicht, dass die Anfrage das Ziel nicht erreicht hat</sys:String>
+    <sys:String x:Key="StrRadioReboots">Neustarts des Funkgeräts in 24 h: {0}</sys:String>
+    <sys:String x:Key="StrRadioAge">Stand: letzte Meldung des Funkgeräts vor {0:0} min</sys:String>
+    <sys:String x:Key="StrRadioAgeStale">Veraltet: letzte Meldung des Funkgeräts vor {0:0} min. Die Werte oben gelten für damals</sys:String>
+    <sys:String x:Key="StrLedAntennaCauseAttenuation">Der Empfangspegel (RSSI) ist mitgefallen ({0:+0.00} dB/Tag), das Grundrauschen nicht. Das spricht für Dämpfung: Antenne, Kabel, Stecker oder der Ausbreitungsweg. Ein Hinweis, keine Diagnose.</sys:String>
+    <sys:String x:Key="StrLedAntennaCauseReceiveChain">Empfangspegel ({0:+0.00} dB/Tag) und Grundrauschen ({1:+0.00} dB/Tag) sind beide gefallen. Das spricht für die Empfangsanlage selbst: Antenne, Kabel oder Vorverstärker dämpfen Nutzsignal und Rauschen gemeinsam. Ein Hinweis, keine Diagnose.</sys:String>
+    <sys:String x:Key="StrLedAntennaCauseUnclear">Empfangspegel und Grundrauschen sind unverändert. Aus den Pegeln lässt sich die Ursache nicht ablesen: In Frage kommen eine zeitweise Störung, eine Frequenzabweichung oder Messunsicherheit.</sys:String>
+    <sys:String x:Key="StrMeshSumRxTxCorrected">Bezogen auf die Zeit, in der das Funkgerät hören konnte: {0:0.0} Pakete/h. Es sendet {1:0.#} % der Zeit und hört dabei nichts</sys:String>
+    <sys:String x:Key="StrMeshSumChanNode">{0} = {1:0.0} % (Median aus {2} Meldungen, letzte vor {3} min)</sys:String>
+    <sys:String x:Key="StrMeshSumChanPeak">, Spitze {0:0} %</sys:String>
+    <sys:String x:Key="StrMeshSumHints">Hinweise aus der Kombination der Werte:</sys:String>
+    <sys:String x:Key="StrLedNeighborLostIntro">Funkkontakt verloren (bisher regelmäßig gehört, in den letzten 24 h gar nicht):</sys:String>
+    <sys:String x:Key="StrLedNeighborLostLine">{0}: zuletzt gehört {1:g}, erwartet wären etwa {2:0} Empfänge</sys:String>
+    <sys:String x:Key="StrLedNeighborCommonDrop">Alle Nachbarn zusammen werden seltener gehört: {0:0} % der üblichen Rate. Das spricht für ein gemeinsames Empfangsproblem und nicht für einzelne Strecken.</sys:String>
+    <sys:String x:Key="StrIssueReceptionLost">Kritisch: Funkempfang ausgefallen. Aktuell {0:0.0} Pakete/h, üblich sind {1:0.0}. Der Wert darüber gleicht das nicht aus.</sys:String>
+    <sys:String x:Key="StrIssueDutyLimit">Kritisch: eigene Sendezeit an der Duty-Cycle-Grenze ({0:0.0} % von erlaubten {1:0.#} %).</sys:String>
+    <sys:String x:Key="StrIssueTxQueue">Sendewarteschlange läuft über: {0} verworfene Pakete in {1:0.#} h.</sys:String>
+    <sys:String x:Key="StrHintCollisions">{0:0} % fehlerhafte Pakete bei {1:0} % Kanalauslastung: wahrscheinlich Kollisionen.</sys:String>
+    <sys:String x:Key="StrHintBadWithoutLoad">{0:0} % fehlerhafte Pakete bei nur {1:0} % Kanalauslastung: Kollisionen erklären das kaum. In Frage kommen schwache Signale, eine Störquelle oder der Empfänger.</sys:String>
+    <sys:String x:Key="StrHintRelayOverload">{0} verworfene Sendungen bei {1:0.#} % eigener Sendezeit: Der Node ist als Weiterleiter möglicherweise überlastet.</sys:String>
+    <sys:String x:Key="StrHintRemoteMesh">Nur {0} von {1} Traceroutes beantwortet, der eigene Empfang ist unauffällig: Das Problem liegt eher in entfernten Abschnitten des Meshes oder am Ziel.</sys:String>
+    <sys:String x:Key="StrHintMqttMasks">Über Funk kommen {0:0} % der üblichen Pakete, über MQTT {1:0} %: Der Node hängt gerade am MQTT-Weg.</sys:String>
+    <sys:String x:Key="StrHintReboots">Das Funkgerät ist in 24 Stunden {0}-mal neu gestartet: Stromversorgung prüfen.</sys:String>
+    <sys:String x:Key="StrTrReserveSummary">Reserve über der Dekodiergrenze: Median {0:0.0} dB, schwächste Teilstrecke {1:0.0} dB (zu {2}). Grenzwertig unter 5 dB: {3}. Ohne Messwert: {4} von {5} Teilstrecken.</sys:String>
+    <sys:String x:Key="StrTrReserveTip">{0:0.0} dB Reserve über der Dekodiergrenze des Modem-Presets</sys:String>
+    <sys:String x:Key="StrTrReserveWeakestTip">Schwächste Teilstrecke dieses Traceroutes: {0:0.0} dB Reserve über der Dekodiergrenze. Ein Weg ist so gut wie seine schwächste Teilstrecke.</sys:String>
+    <sys:String x:Key="StrRfDirMeasured">{0:F1} dB · gemessen {1:dd.MM. HH:mm} ({2})</sys:String>
+    <sys:String x:Key="StrRfDirReported">{0:F1} dB · gemeldet {1:dd.MM. HH:mm} ({2}; der Messzeitpunkt ist nicht bekannt)</sys:String>
+    <sys:String x:Key="StrLedAntennaCauseLevelOnly">Der Empfangspegel (RSSI) ist mitgefallen ({0:+0.00} dB/Tag). Ein Grundrauschen-Wert liegt nicht vor. Das spricht für Dämpfung oder die Empfangsanlage: Antenne, Kabel, Stecker oder der Ausbreitungsweg. Ohne Grundrauschen lässt sich das nicht weiter trennen. Ein Hinweis, keine Diagnose.</sys:String>
+    <sys:String x:Key="StrObsTitle">Mesh Observatory</sys:String>
+    <sys:String x:Key="StrObsSubtitle">Das Mesh, wie es beobachtet wurde. Was hier fehlt, wurde nicht gesehen. Das heißt nicht, dass es fehlt.</sys:String>
+    <sys:String x:Key="StrObsOpenTip">Klick öffnet das Mesh Observatory: Funkstrecken, kritische Nodes und Handlungsbedarf</sys:String>
+    <sys:String x:Key="StrObsWindow">Zeitraum:</sys:String>
+    <sys:String x:Key="StrObsWin1">24 Stunden</sys:String>
+    <sys:String x:Key="StrObsWin7">7 Tage</sys:String>
+    <sys:String x:Key="StrObsWin30">30 Tage</sys:String>
+    <sys:String x:Key="StrObsWin90">90 Tage</sys:String>
+    <sys:String x:Key="StrObsFit">Alles zeigen</sys:String>
+    <sys:String x:Key="StrObsRefresh">Aktualisieren</sys:String>
+    <sys:String x:Key="StrObsNeedsAttention">Handlungsbedarf</sys:String>
+    <sys:String x:Key="StrObsNoFindings">Nichts Auffälliges in den beobachteten Daten.</sys:String>
+    <sys:String x:Key="StrObsSelection">Auswahl</sys:String>
+    <sys:String x:Key="StrObsSelectHint">Klicke einen Node auf der Karte an. Du siehst dann seine bekannten Strecken und kannst seinen Ausfall durchspielen. Strg+Klick wählt mehrere Nodes.</sys:String>
+    <sys:String x:Key="StrObsLoading">Wird ausgewertet …</sys:String>
+    <sys:String x:Key="StrObsNoData">Noch keine Funkstrecken im Zeitraum. Sie entstehen aus eigenem Direktempfang, Traceroutes und NeighborInfo.</sys:String>
+    <sys:String x:Key="StrObsStatus">Zeitraum {0} · {1} Strecken aus eigener Aufzeichnung · {2} nur aus der Hessen-Karte · Stand {3:HH:mm}</sys:String>
+    <sys:String x:Key="StrObsOnline">Daten der Hessen-Karte einbeziehen</sys:String>
+    <sys:String x:Key="StrObsOnlineTip">Lädt die Knotendatei von map.meshhessen.de. Sie deckt Hessen ab, genauer alles, was die hessischen MQTT-Systeme erreicht. Der Client lädt nur herunter und sendet nichts. Aus, bis du es einschaltest. Ausschalten beendet das Laden und blendet die geladenen Daten aus, gelöscht wird dabei nichts.</sys:String>
+    <sys:String x:Key="StrObsOnlineOff">Aus. Das Observatory zeigt nur, was dieser Client selbst aufgezeichnet hat.</sys:String>
+    <sys:String x:Key="StrObsOnlineStored">Aus. Die geladenen Kartendaten bleiben gespeichert und sind ausgeblendet.</sys:String>
+    <sys:String x:Key="StrObsOnlineWaiting">Ein. Die Knotendatei wird geladen …</sys:String>
+    <sys:String x:Key="StrObsOnlineLast">Ein. Zuletzt geladen {0:HH:mm}: {1} Nodes, {2} Strecken.</sys:String>
+    <sys:String x:Key="StrObsOnlineError">Ein. Der Abruf ist fehlgeschlagen: {0}</sys:String>
+    <sys:String x:Key="StrObsFetchNow">Jetzt laden</sys:String>
+    <sys:String x:Key="StrObsOnlineConfirmTitle">Daten der Hessen-Karte einbeziehen?</sys:String>
+    <sys:String x:Key="StrObsOnlineConfirmText" xml:space="preserve">Der Client lädt dann etwa alle 30 Minuten die Knotendatei von map.meshhessen.de und merkt sich die Strecken lokal.
+
+• Abgedeckt ist Hessen, genauer alles, was die hessischen MQTT-Systeme erreicht.
+• Der Client sendet nichts außer der Abfrage selbst.
+• Die Daten erscheinen nur im Observatory. Direktverbindung, Nachbarn und Netz-LEDs bleiben bei deinen eigenen Aufzeichnungen.
+
+Einschalten?</sys:String>
+    <sys:String x:Key="StrObsKpiHealth">Mesh Health</sys:String>
+    <sys:String x:Key="StrObsKpiHealthSub">Datenabdeckung {0} % · Sicht der eigenen Station</sys:String>
+    <sys:String x:Key="StrObsKpiHealthNone">Noch keine Daten der eigenen Station</sys:String>
+    <sys:String x:Key="StrObsKpiNodes">Gehörte Nodes</sys:String>
+    <sys:String x:Key="StrObsKpiNodesSub">{0} über Funk · {1} nur über MQTT</sys:String>
+    <sys:String x:Key="StrObsKpiNodesMap" xml:space="preserve"> · {0} weitere nur aus der Karte</sys:String>
+    <sys:String x:Key="StrObsKpiCoverage">Topologie-Abdeckung</sys:String>
+    <sys:String x:Key="StrObsKpiCoverageSub">{0} von {1} gehörten Nodes haben eine bekannte Funkstrecke</sys:String>
+    <sys:String x:Key="StrObsKpiLinks">Funkstrecken</sys:String>
+    <sys:String x:Key="StrObsKpiLinksSub">{0} in beide Richtungen belegt · {1} nur aus der Karte</sys:String>
+    <sys:String x:Key="StrObsKpiCritical">Kritische Nodes</sys:String>
+    <sys:String x:Key="StrObsKpiCriticalSub">belegt · {0} weitere offen: zu wenig Beobachtung</sys:String>
+    <sys:String x:Key="StrObsFromStation">Aus Mesh Health der eigenen Station.</sys:String>
+    <sys:String x:Key="StrObsFindLostNeighbour">Funkkontakt zu {0} verloren</sys:String>
+    <sys:String x:Key="StrObsFindLostNeighbourDetail">Zuletzt gehört {0:g}. Erwartet wären etwa {1:0} Empfänge in 24 Stunden.</sys:String>
+    <sys:String x:Key="StrObsFindCommonDrop">Alle Nachbarn werden seltener gehört: {0:0} % der üblichen Rate</sys:String>
+    <sys:String x:Key="StrObsFindCritical">{0}: {1} Nodes hängen an diesem Node</sys:String>
+    <sys:String x:Key="StrObsFindCriticalDetail">Belegt: {0} von {1} dieser Nodes melden ihre Nachbarn selbst und nennen keinen anderen Weg. Ein zweiter Funkweg oder eine sichere Stromversorgung lohnt sich hier.</sys:String>
+    <sys:String x:Key="StrObsFindCriticalOpen">{0}: {1} Nodes nur über diesen Node beobachtet</sys:String>
+    <sys:String x:Key="StrObsFindCriticalOpenDetail">Nicht belegt: Wer diese Nodes sonst noch hört, wurde nie gemeldet. Ein Traceroute zu {0} zeigt, ob es einen zweiten Weg gibt.</sys:String>
+    <sys:String x:Key="StrObsFindIslands">{0} Gruppen mit {1} Nodes ohne bekannten Funkweg zu dir</sys:String>
+    <sys:String x:Key="StrObsFindIslandsDetail">Sie hören sich untereinander. Ein Weg zu deinem Node wurde nicht beobachtet.</sys:String>
+    <sys:String x:Key="StrObsFindBeyondHops">{0} Nodes liegen hinter dem Hop-Limit von {1}</sys:String>
+    <sys:String x:Key="StrObsFindBeyondHopsDetail">Über die bekannten Strecken wären mehr Weiterleitungen nötig, als dein Node erlaubt. Kürzere Wege können bestehen, wurden aber nicht beobachtet.</sys:String>
+    <sys:String x:Key="StrObsFindCoverage">Nur {0} von {1} gehörten Nodes haben eine bekannte Funkstrecke ({2:0} %)</sys:String>
+    <sys:String x:Key="StrObsFindCoverageDetail">Die Strukturwerte sprechen nur über diesen Teil. Traceroutes zu einzelnen Nodes füllen die Lücken.</sys:String>
+    <sys:String x:Key="StrObsFindCoverageDetailOffline">Die Strukturwerte sprechen nur über diesen Teil. Die Daten der Hessen-Karte füllen die Lücken zum Teil.</sys:String>
+    <sys:String x:Key="StrObsFindMqttOnly">{0} Nodes kamen nur über MQTT an</sys:String>
+    <sys:String x:Key="StrObsFindMqttOnlyDetail">Für sie ist kein Funkweg zu dir belegt.</sys:String>
+    <sys:String x:Key="StrObsActTraceroute">Traceroute öffnen</sys:String>
+    <sys:String x:Key="StrObsActOnline">Einschalten …</sys:String>
+    <sys:String x:Key="StrObsNodeOwn">dein Node</sys:String>
+    <sys:String x:Key="StrObsNodeHeardRf">über Funk gehört</sys:String>
+    <sys:String x:Key="StrObsNodeHeardMqtt">nur über MQTT gehört</sys:String>
+    <sys:String x:Key="StrObsNodeMapOnly">nur aus der Hessen-Karte bekannt</sys:String>
+    <sys:String x:Key="StrObsNodeNotHeard">im Zeitraum nicht selbst gehört</sys:String>
+    <sys:String x:Key="StrObsNodePos">Position auf etwa {0:0} m genau</sys:String>
+    <sys:String x:Key="StrObsNodePosExact">Position exakt</sys:String>
+    <sys:String x:Key="StrObsNodePosNoPrecision">Position bekannt, Genauigkeit nicht angegeben</sys:String>
+    <sys:String x:Key="StrObsNodePosUnknown">Position unbekannt. Der Node steht deshalb nicht auf der Karte.</sys:String>
+    <sys:String x:Key="StrObsNodePosMap" xml:space="preserve"> · aus der Karte</sys:String>
+    <sys:String x:Key="StrObsNodeNoRelay">Leitet nicht weiter: Rolle Client Mute</sys:String>
+    <sys:String x:Key="StrObsNodeDirect">Direkter Nachbar deines Nodes</sys:String>
+    <sys:String x:Key="StrObsNodeHops">{0} Weiterleitungen bis zu dir, über bekannte Strecken</sys:String>
+    <sys:String x:Key="StrObsNodeNoPath">Kein bekannter Funkweg zu dir</sys:String>
+    <sys:String x:Key="StrObsNodeLinks">Bekannte Strecken: {0}</sys:String>
+    <sys:String x:Key="StrObsDirBoth">beide Richtungen</sys:String>
+    <sys:String x:Key="StrObsDirHears">hört ihn</sys:String>
+    <sys:String x:Key="StrObsDirHeardBy">wird von ihm gehört</sys:String>
+    <sys:String x:Key="StrObsNoSnr">kein SNR</sys:String>
+    <sys:String x:Key="StrObsSrcOwn">eigener Empfang</sys:String>
+    <sys:String x:Key="StrObsSrcTrace">Traceroute</sys:String>
+    <sys:String x:Key="StrObsSrcNi">NeighborInfo</sys:String>
+    <sys:String x:Key="StrObsSrcMapGw">Karte: Gateway</sys:String>
+    <sys:String x:Key="StrObsSrcMapTr">Karte: Traceroute</sys:String>
+    <sys:String x:Key="StrObsSrcMapNi">Karte: NeighborInfo</sys:String>
+    <sys:String x:Key="StrObsAgeHours">vor {0:0} h</sys:String>
+    <sys:String x:Key="StrObsAgeDays">vor {0:0} Tagen</sys:String>
+    <sys:String x:Key="StrObsBtnNodeInfo">Node-Info</sys:String>
+    <sys:String x:Key="StrObsBtnTraceroute">Traceroute</sys:String>
+    <sys:String x:Key="StrObsBtnSimulate">Ausfall simulieren</sys:String>
+    <sys:String x:Key="StrObsBtnEndSim">Simulation beenden</sys:String>
+    <sys:String x:Key="StrObsSimResult">Fällt {0} aus, verlieren {1} Nodes ihren bekannten Funkweg.</sys:String>
+    <sys:String x:Key="StrObsSimNone">Fällt {0} aus, bleibt nach den bekannten Strecken alles erreichbar.</sys:String>
+    <sys:String x:Key="StrObsSimConfirmed">Belegt: {0} von {1} betroffenen Nodes melden ihre Nachbarn selbst.</sys:String>
+    <sys:String x:Key="StrObsSimOpen">Nicht belegt: Kaum einer der betroffenen Nodes meldet seine Nachbarn. Es kann weitere Wege geben.</sys:String>
+    <sys:String x:Key="StrObsSimNote">Gerechnet wird mit den beobachteten Strecken, mit Weiterleitung durch jeden Node außer Client Mute.</sys:String>
+    <sys:String x:Key="StrObsLegOwn">dein Node</sys:String>
+    <sys:String x:Key="StrObsLegRf">über Funk gehört</sys:String>
+    <sys:String x:Key="StrObsLegMqtt">nur MQTT</sys:String>
+    <sys:String x:Key="StrObsLegMap">nur aus der Karte</sys:String>
+    <sys:String x:Key="StrObsLegCritical">kritisch, belegt</sys:String>
+    <sys:String x:Key="StrObsLegOpen">kritisch, offen</sys:String>
+    <sys:String x:Key="StrObsLegLink">Strecke, Farbe nach SNR-Reserve</sys:String>
+    <sys:String x:Key="StrObsLegMapLink">nur aus der Karte</sys:String>
+    <sys:String x:Key="StrObsFindOwnSingle">{0} ist der einzige bekannte Funknachbar deines Nodes</sys:String>
+    <sys:String x:Key="StrObsFindOwnSingleDetail">Alles, was dein Node über Funk erreicht, läuft über diesen einen Node. Fällt er aus, ist dein Node vom Mesh getrennt.</sys:String>
+    <sys:String x:Key="StrObsSimResultOne">Fällt {0} aus, verliert ein Node seinen bekannten Funkweg.</sys:String>
+    <sys:String x:Key="StrObsFindMqttOnlyOne">Ein Node kam nur über MQTT an</sys:String>
+    <sys:String x:Key="StrObsFindIslandsOne">Eine Gruppe mit {0} Nodes ohne bekannten Funkweg zu dir</sys:String>
+    <sys:String x:Key="StrObsFindBeyondHopsOne">Ein Node liegt hinter dem Hop-Limit von {0}</sys:String>
+    <sys:String x:Key="StrObsNodeHopsOne">Eine Weiterleitung bis zu dir, über bekannte Strecken</sys:String>
+    <sys:String x:Key="StrIssueTxQueueOne">Sendewarteschlange lief über: ein verworfenes Paket in {0:0.#} h.</sys:String>
+    <sys:String x:Key="StrObsNodeGateway">MQTT-Gateway</sys:String>
+    <sys:String x:Key="StrObsNodeAntenna">Antenne: {0}</sys:String>
+    <sys:String x:Key="StrObsAntOmni">Rundstrahler</sys:String>
+    <sys:String x:Key="StrObsAntDirectional">Richtantenne</sys:String>
+    <sys:String x:Key="StrObsAntHeight">{0:0.#} m über Grund</sys:String>
+    <sys:String x:Key="StrObsAntBeam">Öffnungswinkel {0:0}°, Richtung {1} ({2:0}°)</sys:String>
+    <sys:String x:Key="StrObsKpiCriticalTip">Klick zeigt die kritischen und die tragenden Nodes auf der Karte</sys:String>
+    <sys:String x:Key="StrObsCriticalList">Kritische Nodes: {0}</sys:String>
+    <sys:String x:Key="StrObsCriticalRowConfirmed">belegt · {0} Nodes hängen daran, {1} davon melden ihre Nachbarn selbst</sys:String>
+    <sys:String x:Key="StrObsCriticalRowOpen">offen · {0} Nodes nur über diesen Node beobachtet</sys:String>
+    <sys:String x:Key="StrObsLayerTopology">Topologie</sys:String>
+    <sys:String x:Key="StrObsLayerCritical">Kritische Infrastruktur</sys:String>
+    <sys:String x:Key="StrObsLayerCoverage">Funkversorgung</sys:String>
+    <sys:String x:Key="StrObsLayerPlanning">Planung</sys:String>
+    <sys:String x:Key="StrObsLayerTopologyTip">Beobachtete Funkstrecken mit SNR-Reserve, Richtung und Alter</sys:String>
+    <sys:String x:Key="StrObsLayerCriticalTip">Nodes, an denen andere hängen, und was ihr Ausfall trennen würde. Dazu die Nodes, die das Mesh tragen, und jeder Node in einer Router-Rolle</sys:String>
+    <sys:String x:Key="StrObsLayerCoverageTip">Berechnete Versorgung eines gewählten Nodes, daneben seine gemessenen Strecken</sys:String>
+    <sys:String x:Key="StrObsLayerPlanningTip">Einen Node planen: Klick auf die Karte setzt ihn. Es wird nichts gesendet.</sys:String>
+    <sys:String x:Key="StrObsNoCritical">Kein Node, an dem nach den Beobachtungen mindestens zwei andere hängen, und keiner, der einen größeren Teil der Verbindungen trägt.</sys:String>
+    <sys:String x:Key="StrObsCoverageHint">Wähle einen Node mit bekannter Position. Die Karte zeigt dann, wo eine Gegenstelle auf einem Dach ihn voraussichtlich erreicht, und daneben seine beobachteten Strecken.</sys:String>
+    <sys:String x:Key="StrObsCoverageTitle">Berechnete Funkversorgung</sys:String>
+    <sys:String x:Key="StrObsCoverageAreas">Fläche plausibel: {0:0} km² · möglich: weitere {1:0} km²</sys:String>
+    <sys:String x:Key="StrObsCoverageAssumeKnown">Gerechnet mit der eingetragenen Antenne: {0:0.#} m über Grund, {1:0.#} dBi. Gegenstelle in 2 m Höhe.</sys:String>
+    <sys:String x:Key="StrObsCoverageAssumeDefault">Antennenhöhe nicht bekannt, gerechnet mit 2 m. Am Node lässt sie sich eintragen. Gegenstelle in 2 m Höhe.</sys:String>
+    <sys:String x:Key="StrObsCoverageMeasured">Gemessen: {0} beobachtete Strecken dieses Nodes, als Linien auf der Karte.</sys:String>
+    <sys:String x:Key="StrObsModelNote">Berechnet, nicht gemessen. Das Modell ordnet Strecken gut ein, verspricht aber keinen Pegel. Bebauung und Wald zählen nur an geplanten Standorten.</sys:String>
+    <sys:String x:Key="StrObsNoTerrain" xml:space="preserve"> Geländedaten fehlen für dieses Gebiet: gerechnet wurde nur mit der Entfernung.</sys:String>
+    <sys:String x:Key="StrObsPlanHint">Klicke auf die Karte, um einen Node zu planen. Der Client rechnet dann, welche Nodes er voraussichtlich erreicht und was sich im Mesh ändert. Für eine Verbindung zwischen zwei Nodes wähle beide mit Strg+Klick und dann „Verbindung planen“. Es wird nichts gesendet.</sys:String>
+    <sys:String x:Key="StrObsPlanTitle">Geplanter Node</sys:String>
+    <sys:String x:Key="StrObsPlanHeight">Antennenhöhe über Grund: {0:0} m</sys:String>
+    <sys:String x:Key="StrObsPlanGain">Antennengewinn</sys:String>
+    <sys:String x:Key="StrObsPlanRole">Rolle</sys:String>
+    <sys:String x:Key="StrObsPlanRemove">Planung entfernen</sys:String>
+    <sys:String x:Key="StrObsPlanLinks">Berechnete Strecken: {0} plausibel, {1} möglich</sys:String>
+    <sys:String x:Key="StrObsPlanReach">Neu erreichbar von deinem Node: {0} Nodes</sys:String>
+    <sys:String x:Key="StrObsPlanReachNone">Kein Node wird neu erreichbar.</sys:String>
+    <sys:String x:Key="StrObsPlanCritical">Nicht mehr kritisch: {0}</sys:String>
+    <sys:String x:Key="StrObsPlanCoarse">{0} dieser Nodes melden ihre Position nur grob. Für sie zählt praktisch nur die Entfernung.</sys:String>
+    <sys:String x:Key="StrObsPlanMuteNote">In der Rolle Client Mute leitet der Node nicht weiter. Er ändert dann nichts an der Erreichbarkeit anderer.</sys:String>
+    <sys:String x:Key="StrObsPlanOnlyPlausible">In den Vergleich gehen nur die plausiblen Strecken ein.</sys:String>
+    <sys:String x:Key="StrObsLikelyPlausible">plausibel</sys:String>
+    <sys:String x:Key="StrObsLikelyPossible">möglich</sys:String>
+    <sys:String x:Key="StrObsCoarse">Position grob</sys:String>
+    <sys:String x:Key="StrObsLegCoverage">berechnet: plausibel</sys:String>
+    <sys:String x:Key="StrObsLegCoveragePossible">berechnet: möglich</sys:String>
+    <sys:String x:Key="StrObsMultiTitle">{0} Nodes ausgewählt</sys:String>
+    <sys:String x:Key="StrObsMultiHint">Strg+Klick wählt weitere Nodes aus oder nimmt sie wieder heraus.</sys:String>
+    <sys:String x:Key="StrObsBtnSimulateAll">Gemeinsamen Ausfall simulieren</sys:String>
+    <sys:String x:Key="StrObsBtnClearSel">Auswahl aufheben</sys:String>
+    <sys:String x:Key="StrObsSimResultMulti">Fallen diese {0} Nodes aus, verlieren {1} weitere ihren bekannten Funkweg.</sys:String>
+    <sys:String x:Key="StrObsSimNoneMulti">Fallen diese {0} Nodes aus, bleibt nach den bekannten Strecken alles Übrige erreichbar.</sys:String>
+    <sys:String x:Key="StrObsBtnPin">Standort setzen</sys:String>
+    <sys:String x:Key="StrObsBtnUnpin">Gesetzten Standort entfernen</sys:String>
+    <sys:String x:Key="StrObsPinBanner">Klicke auf die Karte, um den Standort von {0} zu setzen. Esc bricht ab.</sys:String>
+    <sys:String x:Key="StrObsNodePosPinned">Standort von dir gesetzt. Nur lokal gespeichert.</sys:String>
+    <sys:String x:Key="StrObsPlanBanner">Klick auf die Karte: einen Node planen. Oder „Zwei Nodes verbinden“ rechts, auch per Strg+Klick auf zwei Nodes.</sys:String>
+    <sys:String x:Key="StrObsCoverageBanner">Wähle einen Node. Strg+Klick wählt mehrere.</sys:String>
+    <sys:String x:Key="StrObsComputing">Wird berechnet …</sys:String>
+    <sys:String x:Key="StrObsCoverageCalibrated">An {0} gemessenen Strecken ausgerichtet: Dieser Node reicht {1:0} dB weiter, als das Modell für einen durchschnittlichen Node annimmt.</sys:String>
+    <sys:String x:Key="StrObsCoverageUncalibrated">Weniger als drei gemessene Strecken mit genauer Position: nicht an Messungen ausgerichtet.</sys:String>
+    <sys:String x:Key="StrObsCoverageMulti">Gemeinsame berechnete Funkversorgung von {0} Nodes</sys:String>
+    <sys:String x:Key="StrObsTraceDoneAnswered">Traceroute vom {0:g}: beantwortet. Die gemessenen Strecken sind eingerechnet.</sys:String>
+    <sys:String x:Key="StrObsTraceDoneUnanswered">Traceroute vom {0:g}: ohne Antwort.</sys:String>
+    <sys:String x:Key="StrObsCriticalRowAccess">Dein Zugang zum Mesh: fast alles, was du siehst, läuft über diesen Node. Auf der Karte ohne Fläche.</sys:String>
+    <sys:String x:Key="StrObsCoverageCalHeight">An {0} gemessenen Strecken ausgerichtet: Sie passen zu einer Antenne etwa {1:0} m über dem Gelände an der gemeldeten Position. Der Standort liegt vermutlich höher, als die vergröberte Position zeigt.</sys:String>
+    <sys:String x:Key="StrObsCoverageCalExtra">Dazu reicht dieser Node {0:0} dB weiter, als das Modell für einen durchschnittlichen Node annimmt.</sys:String>
+    <sys:String x:Key="StrObsCoverageCalNone">An {0} gemessenen Strecken geprüft: Das Modell passt, nichts korrigiert.</sys:String>
+    <sys:String x:Key="StrObsCoverageRadius">Gerechnet bis {0:0} km um jeden gewählten Node, zum Rand hin ausgeblendet.</sys:String>
+    <sys:String x:Key="StrObsTraceRunning">Traceroute läuft, gestartet um {0:t}. Die Antwort kann bis zu drei Minuten dauern.</sys:String>
+    <sys:String x:Key="StrObsCompass">N,NNO,NO,ONO,O,OSO,SO,SSO,S,SSW,SW,WSW,W,WNW,NW,NNW</sys:String>
+    <sys:String x:Key="StrObsLegDirectional">Richtantenne und ihre Richtung</sys:String>
+    <sys:String x:Key="StrObsNodePosHintOnline">Kennt die Hessen-Karte den Node, liefert die Online-Quelle seine Position.</sys:String>
+    <sys:String x:Key="StrObsNodePosHintNone">Auch die Online-Quelle kennt keine Position für ihn.</sys:String>
+    <sys:String x:Key="StrObsBtnAskPosition">Position anfragen</sys:String>
+    <sys:String x:Key="StrObsBtnOnline">Online-Quelle einschalten …</sys:String>
+    <sys:String x:Key="StrObsPosAsked">Position angefragt um {0:t}. Kommt eine Antwort, steht der Node kurz darauf auf der Karte.</sys:String>
+    <sys:String x:Key="StrObsPosNoAnswer">Keine Antwort auf die Anfrage von {0:t}. Ein Node antwortet nur, wenn er eine Position hat und sie auf dem Kanal freigibt.</sys:String>
+    <sys:String x:Key="StrObsPosNotSent">Nicht gesendet: Es besteht keine Verbindung zum Gerät.</sys:String>
+    <sys:String x:Key="StrObsUnlocatedChip">{0} Nodes ohne Position · Liste zeigen</sys:String>
+    <sys:String x:Key="StrObsUnlocatedChipOne">1 Node ohne Position · anzeigen</sys:String>
+    <sys:String x:Key="StrObsUnlocatedTip">Nodes ohne bekannte Position stehen nicht auf der Karte. Ihre Strecken zählen in allen Auswertungen weiter mit.</sys:String>
+    <sys:String x:Key="StrObsUnlocatedTitle">Ohne Position: {0}</sys:String>
+    <sys:String x:Key="StrObsUnlocatedNote">Diese Nodes haben Funkstrecken, aber keine bekannte Position. Sie stehen nicht auf der Karte und zählen in den Auswertungen weiter mit. Ein Klick zeigt den Node: Dort kannst du seine Position anfragen oder den Standort von Hand setzen. Die Online-Quelle kennt oft weitere Positionen.</sys:String>
+    <sys:String x:Key="StrObsUnlocatedNoteOnline">Diese Nodes haben Funkstrecken, aber keine bekannte Position, auch nicht in der Online-Quelle. Sie stehen nicht auf der Karte und zählen in den Auswertungen weiter mit. Ein Klick zeigt den Node: Dort kannst du seine Position anfragen oder den Standort von Hand setzen.</sys:String>
+    <sys:String x:Key="StrObsUnlocatedRow">{0} · Strecken: {1}</sys:String>
+    <sys:String x:Key="StrObsUnlocatedAsked">angefragt um {0:t}</sys:String>
+    <sys:String x:Key="StrObsUnlocatedMore">… und {0} weitere</sys:String>
+    <sys:String x:Key="StrObsFindOwnNoPosition">Dein eigener Node hat keine Position</sys:String>
+    <sys:String x:Key="StrObsFindOwnNoPositionDetail">Er steht deshalb nicht auf der Karte, und seine Funkstrecken ({0}) fehlen dort. Setze den Standort von Hand: Er bleibt auf diesem Rechner.</sys:String>
+    <sys:String x:Key="StrObsCoverageDirectional">Richtantenne nach {0}, Öffnungswinkel {1:0}°: Zur Seite fällt der Gewinn ab, nach hinten rechnet das Modell bei diesem Öffnungswinkel mit {2:0} dB weniger.</sys:String>
+    <sys:String x:Key="StrObsPlanDirectional">Richtantenne</sys:String>
+    <sys:String x:Key="StrObsPlanBeam">Öffnungswinkel</sys:String>
+    <sys:String x:Key="StrObsPlanHeading">Ausrichtung: {0:0}° ({1})</sys:String>
+    <sys:String x:Key="StrObsClearMapData">Gespeicherte Kartendaten löschen …</sys:String>
+    <sys:String x:Key="StrObsClearMapTitle">Gespeicherte Kartendaten löschen?</sys:String>
+    <sys:String x:Key="StrObsClearMapText" xml:space="preserve">Sollen die geladenen Strecken, Positionen und Antennendaten der Hessen-Karte aus der lokalen Datenbank gelöscht werden?
+
+Deine eigenen Aufzeichnungen bleiben unberührt. Beim nächsten Einschalten fragt der Client wieder und lädt die Daten neu; die gesammelte Historie der Strecken ist dann weg.</sys:String>
+    <sys:String x:Key="StrObsKpiCriticalLoad" xml:space="preserve"> · {0} tragend</sys:String>
+    <sys:String x:Key="StrObsLegLoad">trägt das Mesh</sys:String>
+    <sys:String x:Key="StrObsLoadList">Tragende Nodes: {0}</sys:String>
+    <sys:String x:Key="StrObsLoadListNote">Anteil der Verbindungen, die mit einem Hop-Limit von {0} zustande kommen und ohne den Node nicht mehr. Abgetrennt wird dabei meist niemand: Der Weg wird länger, als das Hop-Limit erlaubt. Das Hop-Limit wählst du oben im Fenster. 3 ist die Voreinstellung der Firmware; das Hop-Limit der anderen Nodes kennt der Client nicht. Ab 3 % gilt ein Node als tragend. Nodes in einer Router-Rolle stehen immer hier.</sys:String>
+    <sys:String x:Key="StrObsLoadRow">trägt {0:0.#} % der Verbindungen</sys:String>
+    <sys:String x:Key="StrObsLoadRowNone">ohne ihn kommt nach den Beobachtungen jede Verbindung weiter zustande</sys:String>
+    <sys:String x:Key="StrObsLoadRowCut">{0} Nodes hängen ganz an ihm</sys:String>
+    <sys:String x:Key="StrObsNodeLoad">Trägt {0:0.#} % der Verbindungen, gerechnet mit Hop-Limit {1}.</sys:String>
+    <sys:String x:Key="StrObsFindLoad">{0} trägt {1:0} % der Verbindungen im Mesh</sys:String>
+    <sys:String x:Key="StrObsFindLoadDetail">Fällt der Node aus, erreichen sich so viele Node-Paare nicht mehr mit einem Hop-Limit von {0}. Abgetrennt ist dann kaum jemand, aber die Wege werden zu lang. Ein zweiter Standort mit ähnlicher Sicht oder eine sichere Stromversorgung lohnt sich hier.</sys:String>
+    <sys:String x:Key="StrObsFindLoadDetailRole">Rolle {1}. Fällt der Node aus, erreichen sich so viele Node-Paare nicht mehr mit einem Hop-Limit von {0}. Abgetrennt ist dann kaum jemand, aber die Wege werden zu lang. Ein zweiter Standort mit ähnlicher Sicht oder eine sichere Stromversorgung lohnt sich hier.</sys:String>
+    <sys:String x:Key="StrObsSimNoCut">Fällt {0} aus, wird nach den bekannten Strecken niemand abgetrennt.</sys:String>
+    <sys:String x:Key="StrObsSimNoCutMulti">Fallen diese {0} Nodes aus, wird nach den bekannten Strecken niemand abgetrennt.</sys:String>
+    <sys:String x:Key="StrObsSimBeyond">{0} Nodes bleiben verbunden, aber nur noch über mehr Weiterleitungen, als das gewählte Hop-Limit ({1}) erlaubt. Auf der Karte gelb.</sys:String>
+    <sys:String x:Key="StrObsSimBeyondOne">Ein Node bleibt verbunden, aber nur noch über mehr Weiterleitungen, als das gewählte Hop-Limit ({0}) erlaubt. Auf der Karte gelb.</sys:String>
+    <sys:String x:Key="StrObsSimLoad">Im ganzen Mesh trägt der Node {0:0.#} % der Verbindungen, gerechnet mit Hop-Limit {1}.</sys:String>
+    <sys:String x:Key="StrObsHops">Hop-Limit:</sys:String>
+    <sys:String x:Key="StrObsHopsTip">Mit diesem Hop-Limit rechnen die tragenden Nodes und die Ausfallsimulation. 3 ist die Voreinstellung der Firmware. Das Hop-Limit der anderen Nodes kennt der Client nicht. Dein eigener Node steht auf {0}.</sys:String>
+    <sys:String x:Key="StrObsSimFromOther">Dein eigener Node ist dabei ausgefallen. Gesehen wird deshalb von {0} aus, dem bestverbundenen Node, der bleibt.</sys:String>
+    <sys:String x:Key="StrObsFindNeighbourRelayed">{0} ist nur noch über andere Nodes erreichbar</sys:String>
+    <sys:String x:Key="StrObsFindNeighbourRelayedDetail">Direkt zuletzt gehört {0:g}. Erwartet wären etwa {1:0} direkte Empfänge in 24 Stunden. Der Node läuft, die direkte Strecke fehlt.</sys:String>
+    <sys:String x:Key="StrObsTraceRelayed">Traceroute vom {0:g}: beantwortet, über Weiterleitung. Die gemessenen Strecken sind eingerechnet.</sys:String>
+    <sys:String x:Key="StrObsPlanCoords">Standort: {0}</sys:String>
+    <sys:String x:Key="StrObsPlanCopy">Koordinaten kopieren</sys:String>
+    <sys:String x:Key="StrObsPlanCopyTip">Kopiert Breite und Länge des geplanten Standorts in die Zwischenablage, als Dezimalgrad</sys:String>
+    <sys:String x:Key="StrObsPlanCopied">Standort: {0} · kopiert</sys:String>
+    <sys:String x:Key="StrObsBtnRoute">Verbindung planen</sys:String>
+    <sys:String x:Key="StrObsRouteTitle">Verbindung {0} ↔ {1}</sys:String>
+    <sys:String x:Key="StrObsRouteDirect">Luftlinie {0:0.0} km. Die direkte Strecke ist nach dem Modell {1}, Marge {2:+0;-0;0} dB.</sys:String>
+    <sys:String x:Key="StrObsRouteAssume">Neue Nodes: {0:0} m Antennenhöhe, {1:0} dBi rundum. Die Werte stellst du darunter ein.</sys:String>
+    <sys:String x:Key="StrObsRouteCoarse">Mindestens ein Endpunkt hat nur eine grobe Position. Das Gelände um ihn sagt dann wenig.</sys:String>
+    <sys:String x:Key="StrObsRouteNone">Unter {0} geprüften Standorten ergibt sich keine durchgehende Kette. Mehr Antennenhöhe oder Gewinn für die neuen Nodes kann das ändern.</sys:String>
+    <sys:String x:Key="StrObsRouteOnlyPossible">Eine Kette aus durchweg plausiblen Strecken gibt es nicht. Die Vorschläge enthalten Strecken der Klasse „möglich“, gelb markiert.</sys:String>
+    <sys:String x:Key="StrObsRouteRemove">Verbindungsplanung entfernen</sys:String>
+    <sys:String x:Key="StrObsRouteKindFewest">Wenigste neue Nodes</sys:String>
+    <sys:String x:Key="StrObsRouteKindReserve">Größte Marge</sys:String>
+    <sys:String x:Key="StrObsRouteKindIndependent">Ohne bestehende Nodes</sys:String>
+    <sys:String x:Key="StrObsRouteKindAlternative">Andere Standorte</sys:String>
+    <sys:String x:Key="StrObsRouteNew0">Keine neuen Nodes</sys:String>
+    <sys:String x:Key="StrObsRouteNew1">1 neuer Node</sys:String>
+    <sys:String x:Key="StrObsRouteNewN">{0} neue Nodes</sys:String>
+    <sys:String x:Key="StrObsRouteSummary">{0} · Weiterleitungen: {1} · {2:0} km</sys:String>
+    <sys:String x:Key="StrObsRouteWeakest">Schwächste gerechnete Strecke: Marge {0:+0;-0;0} dB</sys:String>
+    <sys:String x:Key="StrObsRouteAllMeasured">Alle Strecken sind beobachtet, nichts ist gerechnet.</sys:String>
+    <sys:String x:Key="StrObsRouteHopWarn">Mehr Weiterleitungen, als das gewählte Hop-Limit ({0}) erlaubt.</sys:String>
+    <sys:String x:Key="StrObsRouteLeg">{0} → {1} · {2:0.0} km · {3} · Marge {4:+0;-0;0} dB</sys:String>
+    <sys:String x:Key="StrObsRouteLegMeasured">{0} → {1} · {2:0.0} km · beobachtet{3}</sys:String>
+    <sys:String x:Key="StrObsRouteLegSnr" xml:space="preserve"> · SNR {0:0.0} dB</sys:String>
+    <sys:String x:Key="StrObsRouteNewName">Neu {0}</sys:String>
+    <sys:String x:Key="StrObsRouteSite">{0}: {1} · Gelände {2:0} m</sys:String>
+    <sys:String x:Key="StrObsRouteSiteNoGround">{0}: {1}</sys:String>
+    <sys:String x:Key="StrObsRouteCopied">Kopiert</sys:String>
+    <sys:String x:Key="StrObsRouteNote">Marge heißt: dB über der Grenze, an der Strecken in der Praxis enden. Sie ist eine Schätzung aus dem Modell, kein gemessener Pegel und keine Zusage. Die Standorte sind die höchsten Punkte eines Rasters über dem Korridor, kein geprüfter Bauplatz. Bebauung zählt nur an neuen Standorten, nach der Flächenklasse der Karte. Zwischen bestehenden Nodes zählen nur beobachtete Strecken.</sys:String>
+    <sys:String x:Key="StrObsLikelyUnlikely">unwahrscheinlich</sys:String>
+    <sys:String x:Key="StrObsPlanForest">Wald aus der Karte einrechnen</sys:String>
+    <sys:String x:Key="StrObsPlanForestTip">Der Client liest aus der Vektorkarte, ob der Standort im Wald steht. Eine Antenne unter {0:0} m verliert dann bis zu {1:0} dB, je nachdem, wie weit es in der Richtung durch die Bäume geht. Über {0:0} m entfällt der Abzug. Baumhöhen stehen nicht in der Karte.</sys:String>
+    <sys:String x:Key="StrObsPlanForestOn">Laut Karte steht der Standort im Wald. Die Antenne liegt unter den Baumkronen: bis zu {0:0} dB weniger, je nach Richtung und Weg durch die Bäume. Ab {1:0} m Antennenhöhe entfällt der Abzug.</sys:String>
+    <sys:String x:Key="StrObsPlanForestAbove">Laut Karte steht der Standort im Wald. Ab {0:0} m gilt die Antenne als über den Baumkronen: kein Abzug.</sys:String>
+    <sys:String x:Key="StrObsPlanForestHint">Laut Karte kein Wald am Standort.</sys:String>
+    <sys:String x:Key="StrObsPlanForestNone">Laut Karte kein Wald am Standort.</sys:String>
+    <sys:String x:Key="StrObsPlanForestNoData">Keine Walddaten für das Gebiet: Wald ist nicht eingerechnet.</sys:String>
+    <sys:String x:Key="StrObsRouteForestOn">Wald aus der Karte ist eingerechnet: Ein neuer Standort im Wald verliert unter den Baumkronen je nach Richtung bis zu 29 dB.</sys:String>
+    <sys:String x:Key="StrObsRouteForestAbove">Wald aus der Karte ist geprüft. Bei dieser Antennenhöhe gelten die neuen Standorte als über den Baumkronen.</sys:String>
+    <sys:String x:Key="StrObsRouteForestOff">Wald ist nicht eingerechnet: Der Schalter am geplanten Einzelnode ist aus.</sys:String>
+    <sys:String x:Key="StrObsRouteSiteForest" xml:space="preserve"> · im Wald</sys:String>
+    <sys:String x:Key="StrObsPlanTx">Sendeleistung</sys:String>
+    <sys:String x:Key="StrObsPlanCable">Kabel</sys:String>
+    <sys:String x:Key="StrObsMargin">Marge {0:+0;-0;0} dB</sys:String>
+    <sys:String x:Key="StrObsBudgetRefPreset">ShortSlow als Bezug</sys:String>
+    <sys:String x:Key="StrObsBudget">Leistungsbilanz: {0}, Empfindlichkeit {1:0.#} dBm, Sendeleistung {2:0} dBm, Kabel {3:0} dB. Marge 0 dB ist die Grenze, an der Strecken in der Praxis enden; ab +{4:0} dB gilt eine Strecke als plausibel. Bestehende Nodes sind mit 22 dBm gerechnet.</sys:String>
+    <sys:String x:Key="StrSitePlannerDesc">Leistungsbilanz der Planung im Mesh Observatory, angelehnt an den Meshtastic Site Planner: Sendeleistung, Kabel, Antennengewinne und Empfindlichkeit ergeben die Marge einer Strecke.</sys:String>
+    <sys:String x:Key="StrObsBtnRoutePick">Zwei Nodes verbinden …</sys:String>
+    <sys:String x:Key="StrObsBtnRoutePickTip">Klicke danach nacheinander zwei Nodes auf der Karte an. Der Client schlägt vor, welche Nodes dazwischen stehen müssten.</sys:String>
+    <sys:String x:Key="StrObsRoutePick1">Verbindung planen: Klicke den ersten Node an. Esc bricht ab.</sys:String>
+    <sys:String x:Key="StrObsRoutePick2">Von {0} aus: Klicke jetzt den zweiten Node an. Esc bricht ab.</sys:String>
+    <sys:String x:Key="StrObsTerrainNone">Gelände: keine Daten für das Gebiet.</sys:String>
+    <sys:String x:Key="StrObsTerrainCoarse">Gelände: 90-m-Raster (SRTM). Das feine Gelände war nicht abrufbar.</sys:String>
+    <sys:String x:Key="StrObsTerrain30">Gelände: Copernicus 30 m, ein Oberflächenmodell. Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</sys:String>
+    <sys:String x:Key="StrObsTerrainGround">Gelände: Bodenmodell Hessen (ATKIS-DGM1, HVBG). Wald zwischen den Enden einer Strecke zählt darauf als Gelände.</sys:String>
+    <sys:String x:Key="StrObsTerrainGroundAnd30">Gelände: Bodenmodell Hessen (ATKIS-DGM1, HVBG), darauf zählt Wald zwischen den Enden einer Strecke als Gelände. Außerhalb Copernicus 30 m: Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</sys:String>
+    <sys:String x:Key="StrCopernicusDesc">Geländemodell mit 30 m für die Planung im Mesh Observatory. Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</sys:String>
+    <sys:String x:Key="StrDgm1Desc">Bodenmodell Hessen für die Planung im Mesh Observatory. Höhendaten: Hessische Verwaltung für Bodenmanagement und Geoinformation (ATKIS-DGM1).</sys:String>
+    <sys:String x:Key="StrObsRouteEndKnown">{0}: Antenne laut Karte {1:0.#} m über Grund, {2:0.#} dBi</sys:String>
+    <sys:String x:Key="StrObsRouteEndAssumed">{0}: keine Antennenhöhe bekannt, gerechnet mit {1:0} m und {2:0.#} dBi. Ein Klick trägt sie ein.</sys:String>
+    <sys:String x:Key="StrObsRouteEndAimed">, Richtantenne nach {0}</sys:String>
+    <sys:String x:Key="StrObsRouteEndManual">{0}: Antenne von dir eingetragen, {1:0.#} m über Grund, {2:0.#} dBi</sys:String>
+    <sys:String x:Key="StrObsRouteEndTip">Klick zeigt den Node. Dort lassen sich Höhe und Gewinn der Antenne eintragen.</sys:String>
+    <sys:String x:Key="StrObsBtnAntenna">Antenne eintragen …</sys:String>
+    <sys:String x:Key="StrObsAntEditHeight">Höhe über Grund (m)</sys:String>
+    <sys:String x:Key="StrObsAntEditGain">Gewinn (dBi)</sys:String>
+    <sys:String x:Key="StrObsAntEditSave">Speichern</sys:String>
+    <sys:String x:Key="StrObsAntEditClear">Eintrag entfernen</sys:String>
+    <sys:String x:Key="StrObsAntEditInvalid">Bitte Zahlen eingeben: Höhe 0 bis 300 m, Gewinn −10 bis 30 dBi.</sys:String>
+    <sys:String x:Key="StrObsAntEditHint">Gilt nur in diesem Client und geht vor dem Eintrag der Karte. Ohne Karte und ohne Eintrag rechnet der Client mit {0:0} m und {1:0} dBi.</sys:String>
+    <sys:String x:Key="StrObsNodeAntennaManual" xml:space="preserve"> · von dir eingetragen</sys:String>
+    <sys:String x:Key="StrObsRouteNewNodes">Neue Nodes</sys:String>
+    <sys:String x:Key="StrObsPlanAimTerrain">In Richtung der Antenne steht Gelände im Weg: nach {0:0} km kostet es etwa {1:0} dB, in Gegenrichtung {2:0} dB. Die Fläche folgt deshalb nicht dem Keil. Mehr Antennenhöhe oder eine andere Richtung hilft.</sys:String>
+    <sys:String x:Key="StrObsRouteCoverage">Funkversorgung der Nodes zwischen den beiden Enden: plausibel {0:0} km², möglich weitere {1:0} km². Auf der Karte als Fläche.</sys:String>
+    <sys:String x:Key="StrObsRouteCoverageBusy">Funkversorgung der Kette wird gerechnet …</sys:String>
+    <sys:String x:Key="StrObsRouteSiteExisting" xml:space="preserve"> · besteht schon</sys:String>
+    <sys:String x:Key="StrObsPlanBuilt">Bebauung aus der Karte einrechnen</sys:String>
+    <sys:String x:Key="StrObsPlanBuiltTip">Gebäude um einen geplanten Standort schatten die Antenne ab, solange sie unter den Dächern liegt: bis {0:0} dB je Richtung. Ein Dach zählt mit dem, was es über den Weg zur Gegenstelle ragt. Grundrisse und Höhen kommen aus der Karte. Fehlt eine Höhe, gilt die übliche Höhe der Gebäude ringsum. Bei bestehenden Nodes zählt Bebauung nicht.</sys:String>
+    <sys:String x:Key="StrObsPlanBuiltNoData">Keine Gebäudedaten für den Standort: Bebauung ist nicht eingerechnet.</sys:String>
+    <sys:String x:Key="StrObsPlanBuiltClear">Laut Karte verdeckt kein Gebäude die Antenne: kein Abzug für Bebauung.</sys:String>
+    <sys:String x:Key="StrObsPlanBuiltOnRoof">Der Standort liegt auf einem Gebäude von {0:0} m, die Antenne darüber.</sys:String>
+    <sys:String x:Key="StrObsPlanBuiltBelowRoof">Der Standort liegt auf einem Gebäude von {0:0} m, die Antenne darunter: rundum {1:0} dB Abzug. Für eine Antenne auf dem Dach stell die Höhe über {0:0} m.</sys:String>
+    <sys:String x:Key="StrObsPlanBuiltOn">Bebauung um den Standort: zu einer Gegenstelle auf gleicher Höhe je nach Richtung bis {0:0} dB Abzug, im Mittel {1:0} dB. In {2} von {3} Richtungen ist der Weg frei. Zu höher gelegenen Gegenstellen ist es weniger.</sys:String>
+    <sys:String x:Key="StrObsPlanBuiltSourceMap">Gebäude aus der Karte im Umkreis von {0:0} m. {1:0} % der Gebäudefläche haben dort keine Höhe; für sie gelten {2:0} m, die übliche Höhe der anderen.</sys:String>
+    <sys:String x:Key="StrObsPlanBuiltSourceMapNominal">Gebäude aus der Karte im Umkreis von {0:0} m. {1:0} % der Gebäudefläche haben dort keine Höhe; für sie gelten {2:0} m als Richtwert.</sys:String>
+    <sys:String x:Key="StrObsPlanBuiltSourceClass">Einzelne Gebäude waren nicht abrufbar. Gerechnet nach der Flächenklasse der Karte: {0:0} m Dachhöhe in Wohngebieten, {1:0} m in Gewerbe und Industrie.</sys:String>
+    <sys:String x:Key="StrObsRouteBuiltOn">Bebauung aus der Karte ist eingerechnet, nach Flächenklasse: Ein neuer Standort in bebautem Gebiet verliert unter den Dächern bis {0:0} dB.</sys:String>
+    <sys:String x:Key="StrObsRouteBuiltOff">Bebauung ist nicht eingerechnet.</sys:String>
+    <sys:String x:Key="StrObsRouteSiteBuilt" xml:space="preserve"> · in bebautem Gebiet</sys:String>
+    <sys:String x:Key="StrObsRoutePossibleLegs">Ausweichroute mit Strecken der Klasse „möglich“, gelb markiert.</sys:String>
+    <sys:String x:Key="StrObsRouteFewer">Nur {0} Vorschläge: Eine weitere Kette gibt es im Korridor nicht, auch nicht mit Strecken der Klasse „möglich“.</sys:String>
+    <sys:String x:Key="StrObsRouteFewerOne">Nur ein Vorschlag: Eine weitere Kette gibt es im Korridor nicht, auch nicht mit Strecken der Klasse „möglich“.</sys:String>
+    <sys:String x:Key="StrObsRouteFewerDirect">Nur ein Vorschlag: Nach dem Modell trägt schon die direkte Strecke. Es gibt nichts zu umgehen.</sys:String>
+    <sys:String x:Key="StrMapStackHeader">{0} Knoten an diesem Standort</sys:String>
+    <sys:String x:Key="StrEnvBoxMore">+{0} weitere</sys:String>
+    <sys:String x:Key="StrTelTabSensors">🌡️ Messwerte</sys:String>
+    <sys:String x:Key="StrTelSensorsHint">Sensorwerte, die dieser Node gemeldet hat: der jüngste Wert mit seiner Uhrzeit und die Spanne im gewählten Zeitraum. Ein Node sendet sie von selbst nur in großen Abständen. „Jetzt abfragen“ holt den aktuellen Wert.</sys:String>
+    <sys:String x:Key="StrTelGrpEnvironment">Umwelt</sys:String>
+    <sys:String x:Key="StrTelGrpAirQuality">Luftqualität</sys:String>
+    <sys:String x:Key="StrTelGrpSoilWater">Boden und Wasser</sys:String>
+    <sys:String x:Key="StrTelGrpPower">Strom-Messkanäle</sys:String>
+    <sys:String x:Key="StrTelGrpHealth">Gesundheit</sys:String>
+    <sys:String x:Key="StrTelGrpHost">Host (Linux/Windows-Node)</sys:String>
+    <sys:String x:Key="StrTelSensorCurrent">Aktuell</sys:String>
+    <sys:String x:Key="StrTelSensorAt">Stand</sys:String>
+    <sys:String x:Key="StrTelSensorMin">Min</sys:String>
+    <sys:String x:Key="StrTelSensorMax">Max</sys:String>
+    <sys:String x:Key="StrTelSensorAvg">Ø</sys:String>
+    <sys:String x:Key="StrTelSensorNone">Keine Werte im gewählten Zeitraum.</sys:String>
+    <sys:String x:Key="StrEnvDewPoint">Taupunkt</sys:String>
+    <sys:String x:Key="StrTelRequestNow">🔄 Jetzt abfragen</sys:String>
+    <sys:String x:Key="StrTelRequestTip">Fragt „{0}“ direkt bei diesem Node an. Die Antwort kommt über das Mesh und braucht je nach Entfernung einige Sekunden. Ein Node antwortet nur, wenn er diese Werte hat.</sys:String>
+    <sys:String x:Key="StrTelReqWaiting">Angefragt um {0:HH:mm:ss}, warte auf Antwort …</sys:String>
+    <sys:String x:Key="StrTelReqAnswered">✓ Neue Werte von {0:HH:mm:ss}</sys:String>
+    <sys:String x:Key="StrTelReqNoAnswer">Keine Antwort binnen {0} s. Der Node hat diese Werte nicht, ist gerade nicht erreichbar oder antwortet später.</sys:String>
+    <sys:String x:Key="StrTelReqNotSent">Nicht gesendet: keine Verbindung zum Gerät.</sys:String>
+    <sys:String x:Key="StrThemeMode">Farbschema</sys:String>
+    <sys:String x:Key="StrThemeLight">Light Mode (hell)</sys:String>
+    <sys:String x:Key="StrThemeDark">Dark Mode (dunkel)</sys:String>
+    <sys:String x:Key="StrThemeSystem">Windows folgen</sys:String>
+    <sys:String x:Key="StrTelReqHold">Das Funkgerät nimmt nur eine Telemetrie-Abfrage alle {0} s an.</sys:String>
+    <sys:String x:Key="StrTelReqRefused">Abgelehnt: {0}</sys:String>
+    <sys:String x:Key="StrThemeGray">Grau (dunkel)</sys:String>
+    <sys:String x:Key="StrThemeNavy">Marine (dunkelblau)</sys:String>
+    <sys:String x:Key="StrThemeSky">Hellblau</sys:String>
+    <sys:String x:Key="StrThemeOrange">Orange (dunkel)</sys:String>
+    <sys:String x:Key="StrUiScale">Schriftgröße</sys:String>
+    <sys:String x:Key="StrUiScaleTip">Vergrößert oder verkleinert Schrift und Bedienelemente in allen Fenstern des Clients. Die Karte behält ihren Maßstab.</sys:String>
+    <sys:String x:Key="StrUiScale85">Klein (85 %)</sys:String>
+    <sys:String x:Key="StrUiScale100">Normal (100 %)</sys:String>
+    <sys:String x:Key="StrUiScale115">Groß (115 %)</sys:String>
+    <sys:String x:Key="StrUiScale130">Größer (130 %)</sys:String>
+    <sys:String x:Key="StrUiScale150">Sehr groß (150 %)</sys:String>
+    <sys:String x:Key="StrThemePhosphor">Phosphor (grün auf schwarz)</sys:String>
+    <sys:String x:Key="StrErrorDetail">Fehler: {0}</sys:String>
+    <sys:String x:Key="StrChannelNumbered">Kanal {0}</sys:String>
+    <sys:String x:Key="StrNkmTitle">Node-Key geändert</sys:String>
+    <sys:String x:Key="StrNkmHeadline">Der Public Key dieses Nodes hat sich geändert.</sys:String>
+    <sys:String x:Key="StrNkmOldKey">Alter Key:</sys:String>
+    <sys:String x:Key="StrNkmNewKey">Neuer Key:</sys:String>
+    <sys:String x:Key="StrNkmQuestion">Soll der neue Key übernommen werden? Bei einem unbekannten Key-Wechsel könnte es sich um eine andere Person handeln.</sys:String>
+    <sys:String x:Key="StrNkmAccept">Übernehmen</sys:String>
+    <sys:String x:Key="StrNkmIgnore">Ignorieren</sys:String>
+    <sys:String x:Key="StrMigTitle">Tiles werden migriert...</sys:String>
+    <sys:String x:Key="StrMigHeadline">Die Tile-Ordnerstruktur wird aktualisiert...</sys:String>
+    <sys:String x:Key="StrMigBodyBefore">Bestehende OSM-Tiles werden in den neuen Ordner</sys:String>
+    <sys:String x:Key="StrMigBodyAfter">verschoben. Dies kann bei vielen Tiles einen Moment dauern.</sys:String>
+    <sys:String x:Key="StrMigProgress">{0} von {1} Tiles migriert — {2}</sys:String>
+    <sys:String x:Key="StrMigRunning">Migration läuft...</sys:String>
+    <sys:String x:Key="StrMigDone">Migration abgeschlossen!</sys:String>
+    <sys:String x:Key="StrMigError">Fehler bei der Migration: {0}</sys:String>
+    <sys:String x:Key="StrAddChannelName">Name:</sys:String>
+    <sys:String x:Key="StrAddChannelPsk">PSK (Base64):</sys:String>
+    <sys:String x:Key="StrOk">OK</sys:String>
+    <sys:String x:Key="StrAddChannelNeedName">Bitte einen Kanalnamen eingeben.</sys:String>
+    <sys:String x:Key="StrAddChannelNeedPsk">Bitte einen PSK eingeben oder generieren.</sys:String>
+    <sys:String x:Key="StrAddChannelPskLength">PSK muss 0, 1, 16 oder 32 Bytes lang sein.</sys:String>
+    <sys:String x:Key="StrAddChannelPskInvalid">PSK ist kein gültiger Base64-String.</sys:String>
+    <sys:String x:Key="StrSegSnrTitle">Segment SNR-Verlauf</sys:String>
+    <sys:String x:Key="StrSegSnrNoData">Keine gespeicherten SNR-Daten für diesen Abschnitt in der Datenbank.</sys:String>
+    <sys:String x:Key="StrSegSnrStats">{0} Messwerte | Min: {1:F1} dB | Ø: {2:F1} dB | Max: {3:F1} dB  (blau = Nacht)</sys:String>
+    <sys:String x:Key="StrSegSnrCount">{0} Messwerte  (blau = Nacht)</sys:String>
+    <sys:String x:Key="StrPlotHopCount">Hop-Anzahl</sys:String>
+    <sys:String x:Key="StrPlotSelectHint">Bitte Node und Metrik wählen.</sys:String>
+    <sys:String x:Key="StrPlotNoDbEntries" xml:space="preserve"> – keine DB-Einträge im Zeitraum</sys:String>
+    <sys:String x:Key="StrPlotStatus">{0} Node(s) × {1} Metrik(en) – {2} Serien, {3} Punkte{4}</sys:String>
+    <sys:String x:Key="StrPlotSaveTitle">Plot als PNG speichern</sys:String>
+    <sys:String x:Key="StrPlotPngFilter">PNG-Bild (*.png)|*.png</sys:String>
+    <sys:String x:Key="StrPlotSaved">Gespeichert: {0}</sys:String>
+    <sys:String x:Key="StrPlotExportFailed">Export fehlgeschlagen: {0}</sys:String>
+    <sys:String x:Key="StrLogFilePath">Log-Datei: {0}</sys:String>
+    <sys:String x:Key="StrBtScanning">Suche Bluetooth-Geräte...</sys:String>
+    <sys:String x:Key="StrBtFoundCount">{0} Bluetooth-Geräte gefunden</sys:String>
+    <sys:String x:Key="StrBtNoneFound" xml:space="preserve">Keine Bluetooth-Geräte gefunden.
+
+Stellen Sie sicher, dass:
+- Bluetooth aktiviert ist
+- Das Gerät eingeschaltet ist
+- Das Gerät im BLE-Modus ist</sys:String>
+    <sys:String x:Key="StrAlertSendError">Fehler beim Senden des Notrufs: {0}</sys:String>
+    <sys:String x:Key="StrAlertFrom">🚨 Notruf von {0}!</sys:String>
+    <sys:String x:Key="StrMhConfirmText" xml:space="preserve">Das Mesh-Hessen-Profil wird in dieser Reihenfolge geschrieben:
+
+  1. Modem-Preset ShortSlow + Region EU868
+  2. Kanal „Mesh Hessen“ (Uplink + Downlink)
+  3. MQTT (ok_to_mqtt = an, ignore_mqtt = aus) + Hop-Limit 7
+
+Alles wird in einer Edit-Transaktion gebündelt, damit das Gerät nur EINMAL neu startet (kein Zwischen-Reboot, der den Kanal verschluckt). Danach verbindet sich der Client automatisch wieder und liest zur Kontrolle alle Werte zurück.
+
+Fortfahren?</sys:String>
+    <sys:String x:Key="StrMhConfirmTitle">Mesh-Hessen anwenden</sys:String>
+    <sys:String x:Key="StrMhWriteError">Fehler beim Schreiben des Mesh-Hessen-Profils: {0}</sys:String>
+    <sys:String x:Key="StrMhStatusOk">Mesh-Hessen: alle Werte gesetzt ✓</sys:String>
+    <sys:String x:Key="StrMhStatusDiff">Mesh-Hessen: einige Werte weichen ab</sys:String>
+    <sys:String x:Key="StrMhResultStillDiff" xml:space="preserve">
+
+(Auch nach automatischem Nachziehen blieben Abweichungen — bitte prüfen.)</sys:String>
+    <sys:String x:Key="StrMhResultTitle">Mesh-Hessen – Ergebnis</sys:String>
+    <sys:String x:Key="StrMhNoFreeSlot">Kein freier Kanal-Slot verfügbar (max. 8 Kanäle).</sys:String>
+    <sys:String x:Key="StrMhStatusWriting">Mesh-Hessen: schreibe Profil …</sys:String>
+    <sys:String x:Key="StrMhStatusPulling">Mesh-Hessen: ziehe fehlende Werte nach …</sys:String>
+    <sys:String x:Key="StrMhStatusRebooting">Mesh-Hessen geschrieben — Gerät startet neu und verbindet sich wieder …</sys:String>
+    <sys:String x:Key="StrMhReconnectFailed">Profil wurde geschrieben. Das Gerät startet nach dem Region-Wechsel neu; die automatische Neuverbindung hat im Zeitfenster aber nicht geklappt. Bitte manuell neu verbinden und die Werte prüfen (Region EU868, Preset ShortSlow, Hop 7, ok_to_mqtt = an, ignore_mqtt = aus, Kanal „Mesh Hessen“).</sys:String>
+    <sys:String x:Key="StrMhVerifyHeader" xml:space="preserve">Rücklesung nach Neustart:
+</sys:String>
+    <sys:String x:Key="StrMhVerifyNoLora" xml:space="preserve">  ✗ LoRa-Konfiguration konnte nicht gelesen werden</sys:String>
+    <sys:String x:Key="StrMhVerifyRegion">Region EU868 (ist: {0})</sys:String>
+    <sys:String x:Key="StrMhVerifyPreset">Preset ShortSlow (ist: {0}, UsePreset={1})</sys:String>
+    <sys:String x:Key="StrMhVerifyHop">Hop-Limit 7 (ist: {0})</sys:String>
+    <sys:String x:Key="StrMhVerifyOkToMqtt">ok_to_mqtt = an (ist: {0})</sys:String>
+    <sys:String x:Key="StrMhVerifyIgnoreMqtt">ignore_mqtt = aus (ist: {0})</sys:String>
+    <sys:String x:Key="StrMhVerifyChannel">Kanal „Mesh Hessen“ vorhanden</sys:String>
+    <sys:String x:Key="StrMhVerifyAllSet" xml:space="preserve">
+Alles gesetzt. ✓</sys:String>
+    <sys:String x:Key="StrMhVerifyDiff" xml:space="preserve">
+Einige Werte weichen ab — siehe oben.</sys:String>
+    <sys:String x:Key="StrLoraConfigStatus">LoRa-Konfiguration: {0}, {1}</sys:String>
+    <sys:String x:Key="StrNodeNotFound">Node nicht gefunden.</sys:String>
+    <sys:String x:Key="StrNodePositionUnknown">Position für diesen Node ist nicht bekannt.</sys:String>
+    <sys:String x:Key="StrNodeConfigOpenError">Fehler beim Öffnen der Node-Konfiguration: {0}</sys:String>
+    <sys:String x:Key="StrPathTooFewPoints" xml:space="preserve">Nicht genug Einträge für einen Pfad (mindestens 2 Punkte benötigt).
+
+Positions-Logging ist aktiv und speichert bei jeder empfangenen GPS-Position.</sys:String>
+    <sys:String x:Key="StrPathShowError">Fehler beim Anzeigen des Pfads: {0}</sys:String>
+    <sys:String x:Key="StrNodePositionShowError">Fehler beim Anzeigen der Node-Position: {0}</sys:String>
+    <sys:String x:Key="StrTrLoadTitle">Traceroute laden</sys:String>
+    <sys:String x:Key="StrTrFileFilter">Traceroute-Dateien (*.json)|*.json</sys:String>
+    <sys:String x:Key="StrTrLoadError" xml:space="preserve">Fehler beim Laden:
+{0}</sys:String>
+    <sys:String x:Key="StrDbUnavailable">Datenbank nicht verfügbar.</sys:String>
+    <sys:String x:Key="StrTrFromDbTitle">Traceroute aus DB</sys:String>
+    <sys:String x:Key="StrTrNoneInDays">Keine Traceroutes in den letzten {0} Tagen.</sys:String>
+    <sys:String x:Key="StrTrAllOnMap">Alle DB-Traceroutes bereits auf der Karte.</sys:String>
+    <sys:String x:Key="StrTrLoadedFromDb">{0} Traceroute(s) aus DB geladen ({1}d).</sys:String>
+    <sys:String x:Key="StrWpCreatedLocalStatus">Waypoint "{0}" erstellt (nur lokal).</sys:String>
+    <sys:String x:Key="StrUpdateAvailable">🔔 Update verfügbar: {0}</sys:String>
+    <sys:String x:Key="StrReactNoId">Auf diese Nachricht kann nicht reagiert werden (keine ID).</sys:String>
+    <sys:String x:Key="StrEggStationLine">SENDESTELLE {0} — OSTEREI</sys:String>
+    <sys:String x:Key="StrEggBody" xml:space="preserve">AM-SENDELEISTUNG WIRD JETZT REDUZIERT
+Ionosphäre aktiv: AM-Signale reichen nachts
+hunderte km weit (Skywave-Propagation).
+FCC-Nachtpflicht seit 1934 · LoRa: unaffected</sys:String>
+    <sys:String x:Key="StrEggFrom">⚡ SENDESTELLE OSTEREI</sys:String>
+    <sys:String x:Key="StrLogEmpty">Log ist leer</sys:String>
+    <sys:String x:Key="StrLogCopying">Kopiere Log...</sys:String>
+    <sys:String x:Key="StrLogCopied">Log kopiert</sys:String>
+    <sys:String x:Key="StrLogFileOpened">Log-Datei geöffnet: {0}</sys:String>
+    <sys:String x:Key="StrLogFileNotFound">Log-Datei wurde nicht gefunden.</sys:String>
+    <sys:String x:Key="StrLogFileOpenError">Fehler beim Öffnen der Log-Datei: {0}</sys:String>
+    <sys:String x:Key="StrDmWindowOpenError">Fehler beim Öffnen des DM-Fensters: {0}</sys:String>
+    <sys:String x:Key="StrSelectNodeFirst">Bitte wählen Sie einen Knoten aus.</sys:String>
+    <sys:String x:Key="StrChatOpenError">Fehler beim Öffnen des Chats: {0}</sys:String>
+    <sys:String x:Key="StrBleLatency">, Latenz {0}</sys:String>
+    <sys:String x:Key="StrBleLinkTimeout">, Timeout {0} ms</sys:String>
+    <sys:String x:Key="StrCfgBackupFilter">Meshhessen-Konfigurations-Backup (*.json)|*.json</sys:String>
+    <sys:String x:Key="StrCfgBackupFilterAll">Meshhessen-Konfigurations-Backup (*.json)|*.json|Alle Dateien (*.*)|*.*</sys:String>
+    <sys:String x:Key="StrZipPickTitle">Zip-Datei mit Tiles auswählen</sys:String>
+    <sys:String x:Key="StrZipPickFilter">Zip-Dateien (*.zip)|*.zip|Alle Dateien (*.*)|*.*</sys:String>
+    <sys:String x:Key="StrStateBW">Baden-Württemberg</sys:String>
+    <sys:String x:Key="StrStateBY">Bayern</sys:String>
+    <sys:String x:Key="StrStateBE">Berlin</sys:String>
+    <sys:String x:Key="StrStateBB">Brandenburg</sys:String>
+    <sys:String x:Key="StrStateHB">Bremen</sys:String>
+    <sys:String x:Key="StrStateHH">Hamburg</sys:String>
+    <sys:String x:Key="StrStateHE">Hessen</sys:String>
+    <sys:String x:Key="StrStateMV">Mecklenburg-Vorpommern</sys:String>
+    <sys:String x:Key="StrStateNI">Niedersachsen</sys:String>
+    <sys:String x:Key="StrStateNW">Nordrhein-Westfalen</sys:String>
+    <sys:String x:Key="StrStateRP">Rheinland-Pfalz</sys:String>
+    <sys:String x:Key="StrStateSL">Saarland</sys:String>
+    <sys:String x:Key="StrStateSN">Sachsen</sys:String>
+    <sys:String x:Key="StrStateST">Sachsen-Anhalt</sys:String>
+    <sys:String x:Key="StrStateSH">Schleswig-Holstein</sys:String>
+    <sys:String x:Key="StrStateTH">Thüringen</sys:String>
+    <sys:String x:Key="StrTdBoundingBox">Begrenzungsrahmen (WGS84)</sys:String>
+    <sys:String x:Key="StrTdInvalidParams">Bitte gültige Koordinaten und Zoom-Stufen eingeben.</sys:String>
+    <sys:String x:Key="StrTdProgress">{0} von {1} heruntergeladen — {2}</sys:String>
+    <sys:String x:Key="StrTdDone">Download abgeschlossen!</sys:String>
+    <sys:String x:Key="StrZipFileName">Importiere: {0}</sys:String>
+    <sys:String x:Key="StrZipNoPng">Keine PNG-Tiles im Zip gefunden.</sys:String>
+    <sys:String x:Key="StrZipUnknownSource">Konnte Kartenquelle nicht erkennen. Zip muss Ordner 'osm/', 'osmtopo/' oder 'osmdark/' enthalten.</sys:String>
+    <sys:String x:Key="StrZipProgress">{0} von {1} Tiles extrahiert</sys:String>
+    <sys:String x:Key="StrZipDone">Import abgeschlossen! {0} Tiles importiert.</sys:String>
+    <sys:String x:Key="StrZipError">Fehler beim Import: {0}</sys:String>
+    <sys:String x:Key="StrZipFileFilter">ZIP-Dateien (*.zip)|*.zip</sys:String>
+    <sys:String x:Key="StrWpNameMissing">Bitte einen Namen eingeben.</sys:String>
+    <sys:String x:Key="StrTDeckRegionNameStates">{0} Bundesländer</sys:String>
+    <sys:String x:Key="StrTDeckRegionNameGermany">Deutschland</sys:String>
+    <sys:String x:Key="StrTDeckRegionNameCustom">Eigener Bereich</sys:String>
+    <sys:String x:Key="StrTDeckSDLowConfirm" xml:space="preserve">⚠️ Möglicherweise nicht genug Speicherplatz auf der SD-Karte!
+
+Geschätzt benötigt: {0}
+Verfügbar:          {1}
+
+Trotzdem fortfahren?</sys:String>
+    <sys:String x:Key="StrMigStatusDone">Abgeschlossen</sys:String>
+    <sys:String x:Key="StrTtSnrMedian">Signal-Rausch-Verhältnis in dB. Höher = besserer Empfang. Typisch: &gt;5 dB sehr gut, -10…5 dB normal, &lt;-10 dB schwach.</sys:String>
+    <sys:String x:Key="StrTtRssiMedian">Empfangsfeldstärke (Received Signal Strength Indicator) in dBm. Misst die absolute Signalstärke am Empfänger. Typisch: &gt;-100 dBm gut, -100…-115 dBm grenzwertig, &lt;-115 dBm schlecht.</sys:String>
+    <sys:String x:Key="StrTtSnrVariance">Die SNR-Varianz zeigt, wie stabil das Signal ist. Niedrige Varianz = stabile Verbindung. Hohe Varianz = schwankende Signalqualität.</sys:String>
+    <sys:String x:Key="StrTtBatteryAvg">Durchschnittlicher Batteriestand (%) in den Tag- bzw. Nachtstunden. Die Grenze zwischen Tag und Nacht ergibt sich aus dem astronomischen Sonnenauf- und -untergang (NOAA-Algorithmus).</sys:String>
+    <sys:String x:Key="StrTtBatteryNight">Nacht-Durchschnitt minus Tag-Durchschnitt des Batteriestands. Negativ = die Batterie entlädt sich über Nacht (ohne Solar). Positiv = die Batterie lädt (Solarladung überwiegt).</sys:String>
+    <sys:String x:Key="StrTtVoltageAvg">Durchschnittliche Versorgungsspannung in Volt in den Tag- bzw. Nachtstunden.</sys:String>
+    <sys:String x:Key="StrTtVoltageNight">Nacht-Durchschnitt minus Tag-Durchschnitt der Spannung. Negativ = die Spannung fällt nachts (Entladung/Dunkelheit). Positiv = die Spannung steigt am Tag (Solareinspeisung).</sys:String>
+    <sys:String x:Key="StrTtUptime">Laufzeit des Geräts seit dem letzten Neustart, aus dem jüngsten Telemetrie-Paket.</sys:String>
+    <sys:String x:Key="StrColNode">Node</sys:String>
+    <sys:String x:Key="StrColName">Name</sys:String>
+    <sys:String x:Key="StrFwFilterEsp32">Meshtastic-ESP32-Firmware (*.bin)|*.bin|Alle Dateien (*.*)|*.*</sys:String>
+    <sys:String x:Key="StrFwFilterNrf52">Nordic-DFU-Paket (*-ota.zip)|*-ota.zip;*.zip|Alle Dateien (*.*)|*.*</sys:String>
+    <sys:String x:Key="StrFwFilterUf2">UF2-Image (*.uf2)|*.uf2|Alle Dateien (*.*)|*.*</sys:String>
+    <sys:String x:Key="StrFileFilterAll">Alle Dateien (*.*)|*.*</sys:String>
+    <sys:String x:Key="StrDmSendError">Fehler beim Senden: {0}</sys:String>
+    <sys:String x:Key="StrAlertBellTip">Alert Bell / Notruf</sys:String>
+    <sys:String x:Key="StrViaMqttBadge">via MQTT</sys:String>
+    <sys:String x:Key="StrTimeAgoNow">gerade</sys:String>
+    <sys:String x:Key="StrOtherChannel">Anderer Kanal ({0})</sys:String>
+    <sys:String x:Key="StrMqttProxyConnectError">MQTT Proxy: Verbindungsfehler – {0}</sys:String>
+    <sys:String x:Key="StrMqttProxyActive">MQTT Proxy aktiv — {0}:{1} als {2}</sys:String>
+    <sys:String x:Key="StrMqttProxyStopped">MQTT Proxy gestoppt.</sys:String>
+    <sys:String x:Key="StrMqttProxyForwardToRadioError">MQTT Proxy: Weiterleitungsfehler Broker→Radio: {0}</sys:String>
+    <sys:String x:Key="StrMqttProxyForwardToBrokerError">MQTT Proxy: Weiterleitungsfehler Radio→Broker: {0}</sys:String>
+    <sys:String x:Key="StrMqttProxyLost">MQTT Proxy: Verbindung verloren, versuche Reconnect in 5 s …</sys:String>
+    <sys:String x:Key="StrMqttProxyReconnected">MQTT Proxy: Reconnect erfolgreich ({0})</sys:String>
+    <sys:String x:Key="StrMqttProxyReconnectFailed">MQTT Proxy: Reconnect fehlgeschlagen – {0}</sys:String>
+    <sys:String x:Key="StrInfraNodeTip">Infrastruktur-Node (Router / Repeater)</sys:String>
+    <sys:String x:Key="StrViaMqttReceivedTip">Via MQTT empfangen</sys:String>
+    <sys:String x:Key="StrConnTypeSerial">📟 Seriell</sys:String>
+    <sys:String x:Key="StrConnTypeWifi">🌐 WLAN</sys:String>
+    <sys:String x:Key="StrAge5Min">5 Min</sys:String>
+    <sys:String x:Key="StrAge15Min">15 Min</sys:String>
+    <sys:String x:Key="StrAge30Min">30 Min</sys:String>
+    <sys:String x:Key="StrAge1h">1 Std</sys:String>
+    <sys:String x:Key="StrAge6h">6 Std</sys:String>
+    <sys:String x:Key="StrAge24h">24 Std</sys:String>
+    <sys:String x:Key="StrDays21">21 Tage</sys:String>
+    <sys:String x:Key="StrDays60">60 Tage</sys:String>
+    <sys:String x:Key="StrSignalIndicatorsTip" xml:space="preserve">Signal-Indikatoren: SNR-Qualität | SNR-Trend | Batterie
+Grün=gut, Gelb=mittel, Rot=schlecht, Grau/leer=keine Daten</sys:String>
+    <sys:String x:Key="StrMapZoomIn">Vergrößern</sys:String>
+    <sys:String x:Key="StrMapZoomOut">Verkleinern</sys:String>
+    <sys:String x:Key="StrDedupe">Ohne Duplikate</sys:String>
+    <sys:String x:Key="StrNeighborAgeNow">jetzt</sys:String>
+    <sys:String x:Key="StrPacketCountInitial">Pakete: 0</sys:String>
+    <sys:String x:Key="StrNcSerModeDefault">DEFAULT — Textnachrichten</sys:String>
+    <sys:String x:Key="StrNcSerModeSimple">SIMPLE — einfache Ausgabe</sys:String>
+    <sys:String x:Key="StrNcSerModeProto">PROTO — Protobuf binär</sys:String>
+    <sys:String x:Key="StrNcSerModeTextmsg">TEXTMSG — nur Text-Pakete</sys:String>
+    <sys:String x:Key="StrNcSerModeNmea">NMEA — GPS NMEA-Sätze</sys:String>
+    <sys:String x:Key="StrNcSerModeCaltopo">CALTOPO — CalTopo/SARTopo</sys:String>
+    <sys:String x:Key="StrNcSerModeWs85">WS85 — Ecowitt WS85 Wetterstation</sys:String>
+    <sys:String x:Key="StrNcSerModeVeDirect">VE_DIRECT — Victron VE.Direct</sys:String>
+    <sys:String x:Key="StrNcSerModeMsConfig">MS_CONFIG — Meshtastic-Konfig-Konsole</sys:String>
+    <sys:String x:Key="StrNcSerModeLog">LOG — Paket-Log (alle Pakete)</sys:String>
+    <sys:String x:Key="StrNcSerModeLogText">LOGTEXT — Text-Log (Kanal &amp; DM)</sys:String>
+    <sys:String x:Key="StrNcSerModeModbus">MODBUS — Modbus-RTU-Brücke</sys:String>
+    <sys:String x:Key="StrNcTakTeamDefault">Standard (Cyan)</sys:String>
+    <sys:String x:Key="StrNcTakTeamWhite">Weiß</sys:String>
+    <sys:String x:Key="StrNcTakTeamYellow">Gelb</sys:String>
+    <sys:String x:Key="StrNcTakTeamOrange">Orange</sys:String>
+    <sys:String x:Key="StrNcTakTeamMagenta">Magenta</sys:String>
+    <sys:String x:Key="StrNcTakTeamRed">Rot</sys:String>
+    <sys:String x:Key="StrNcTakTeamMaroon">Kastanienbraun</sys:String>
+    <sys:String x:Key="StrNcTakTeamPurple">Lila</sys:String>
+    <sys:String x:Key="StrNcTakTeamDarkBlue">Dunkelblau</sys:String>
+    <sys:String x:Key="StrNcTakTeamBlue">Blau</sys:String>
+    <sys:String x:Key="StrNcTakTeamCyan">Cyan</sys:String>
+    <sys:String x:Key="StrNcTakTeamTeal">Blaugrün</sys:String>
+    <sys:String x:Key="StrNcTakTeamGreen">Grün</sys:String>
+    <sys:String x:Key="StrNcTakTeamDarkGreen">Dunkelgrün</sys:String>
+    <sys:String x:Key="StrNcTakTeamBrown">Braun</sys:String>
+    <sys:String x:Key="StrNcSectionDevice">GERÄT</sys:String>
+    <sys:String x:Key="StrNcCompass0Inv">0° (invertiert)</sys:String>
+    <sys:String x:Key="StrNcCompass90Inv">90° (invertiert)</sys:String>
+    <sys:String x:Key="StrNcCompass180Inv">180° (invertiert)</sys:String>
+    <sys:String x:Key="StrNcCompass270Inv">270° (invertiert)</sys:String>
+    <sys:String x:Key="StrNcSerBaudDefault">Standard (38400)</sys:String>
+    <sys:String x:Key="StrNcTakRoleDefault">Standard (Team Member)</sys:String>
+    <sys:String x:Key="StrRaNoPsk">(kein PSK)</sys:String>
+    <sys:String x:Key="StrYes">Ja</sys:String>
+    <sys:String x:Key="StrNo">Nein</sys:String>
+    <sys:String x:Key="StrMapTracerouteBtn">📡 Traceroutes</sys:String>
+    <sys:String x:Key="StrMapTracerouteBtnTooltip">Traceroutes aus der Datenbank oder einer Datei auf die Karte laden, auflisten und entfernen</sys:String>
+    <sys:String x:Key="StrMapSecNeighbors">Nachbar-Linien</sys:String>
+    <sys:String x:Key="StrMapSecTrDb">Aus der Datenbank</sys:String>
+    <sys:String x:Key="StrMapSecTrOnMap">Auf der Karte</sys:String>
+    <sys:String x:Key="StrMapTrNone">Keine Traceroutes auf der Karte.</sys:String>
+    <sys:String x:Key="StrLegendNodes">Nodes</sys:String>
+    <sys:String x:Key="StrLegendNode">Node (in seiner Farbe, sonst rot)</sys:String>
+    <sys:String x:Key="StrLegendNodeEnv">Grüner Rand: meldet Umweltdaten</sys:String>
+    <sys:String x:Key="StrLegendOwnPosition">Eigener Standort</sys:String>
+    <sys:String x:Key="StrLegendNodeStack">Mehrere Nodes am selben Standort</sys:String>
+    <sys:String x:Key="StrLegendTraceLines">Traceroute-Linien</sys:String>
+    <sys:String x:Key="StrLegendHideTip">Legende ausblenden</sys:String>
+    <sys:String x:Key="StrLegendOverlayZoomHint">Sichtbar ab Zoomstufe {0}. Weiter hineinzoomen.</sys:String>
+    <sys:String x:Key="StrLegendOverlayNone">Im Kartenausschnitt liegt nichts davon.</sys:String>
 </ResourceDictionary>

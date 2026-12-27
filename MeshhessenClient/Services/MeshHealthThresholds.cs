@@ -133,10 +133,49 @@ public static class MeshHealthThresholds
     public const float NeighborQuietRatio = 0.3f;
     /// <summary>Only neighbours that would usually deliver at least this many receptions a day are judged.</summary>
     public const float NeighborQuietMinExpected = 8f;
-    /// <summary>Direct receptions of all neighbours in the last 24 hours needed to judge at all (was the client listening?).</summary>
-    public const int NeighborQuietMinRecentTotal = 30;
-    /// <summary>Direct receptions before that needed for a usual picture.</summary>
-    public const int NeighborQuietMinEarlierTotal = 60;
+    /// <summary>Reference period for "regularly heard", days (never before the current analysis period).</summary>
+    public const int NeighborReferenceDays = 30;
+    /// <summary>A neighbour is regular when it was heard on at least this many days …</summary>
+    public const int NeighborRegularMinDays = 3;
+    /// <summary>… and on at least this share of the days the client was listening.</summary>
+    public const float NeighborRegularDayShare = 0.6f;
+    /// <summary>"Lost" needs at least this many receptions to have been expected in the last 24 hours
+    /// (with four expected, hearing none by chance has a probability below 2 %).</summary>
+    public const float NeighborLostMinExpected = 4f;
+    /// <summary>Hours of listening in the last 24 needed to judge the neighbours at all.</summary>
+    public const int NeighborMinRecentListeningHours = 6;
+    /// <summary>Hours of listening before that needed for a usual picture (two days).</summary>
+    public const int NeighborMinEarlierListeningHours = 48;
+    /// <summary>All neighbours together below this share of their usual rate: a common reception problem.</summary>
+    public const float CommonRxDropRatio = 0.5f;
+    /// <summary>A lost neighbour colours the neighbour LED for this many days after it was last heard.</summary>
+    public const int NeighborLostLedDays = 7;
+
+    // ── Conditions that take precedence over the score ──
+    /// <summary>Reception at or below this share of the usual rate counts as a reception failure.</summary>
+    public const float RxCritical = 0.1f;
+
+    // ── Traceroutes ──
+    /// <summary>A request without an answer after this many seconds counts as unanswered.</summary>
+    public const int TracerouteAnswerTimeoutSeconds = 180;
+    /// <summary>Requests needed before the success rate is judged.</summary>
+    public const int TracerouteMinRequests = 5;
+    /// <summary>Below this share of answered requests the path LED is at least yellow.</summary>
+    public const float TracerouteSuccessWarning = 0.5f;
+    /// <summary>Link readings needed before the weakest tenth is judged.</summary>
+    public const int PathP10MinSamples = 10;
+
+    // ── Cause of a falling SNR ──
+    /// <summary>The received level counts as falling (or the noise floor as falling) from this slope on, dB per day.</summary>
+    public const float LevelFallingSlope = 0.25f;
+
+    // ── Diagnosis hints ──
+    /// <summary>Many bad packets together with at least this channel utilization: collisions are the likely cause.</summary>
+    public const float CollisionChannelUtil = 15f;
+    /// <summary>Own airtime from which the reception rate is also shown related to the listening time, percent.</summary>
+    public const float TxCorrectionMinPercent = 2f;
+    /// <summary>Reboots of the radio in 24 hours from which a hint is given.</summary>
+    public const int RebootHintCount = 2;
 
     public const float ScoreGood = 70f;
     public const float ScoreWarning = 40f;

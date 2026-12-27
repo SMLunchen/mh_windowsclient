@@ -15,5 +15,15 @@ internal static class TestThreadPool
     {
         ThreadPool.GetMinThreads(out int workers, out int io);
         ThreadPool.SetMinThreads(Math.Max(workers, 64), Math.Max(io, 64));
+
+        // The CI runner is en-US, the developer machines are de-DE. A test that expects "5,5" is green at home
+        // and red on the runner. MH_TEST_CULTURE=en-US runs the whole suite the way the runner sees it.
+        string? culture = Environment.GetEnvironmentVariable("MH_TEST_CULTURE");
+        if (!string.IsNullOrWhiteSpace(culture))
+        {
+            var info = System.Globalization.CultureInfo.GetCultureInfo(culture);
+            System.Globalization.CultureInfo.DefaultThreadCurrentCulture = info;
+            System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = info;
+        }
     }
 }

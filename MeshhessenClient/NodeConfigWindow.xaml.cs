@@ -5,6 +5,7 @@ using Google.Protobuf;
 using Meshtastic.Protobufs;
 using MeshhessenClient.Models;
 using MeshhessenClient.Services;
+using Theme = MeshhessenClient.Services.Theme;   // Meshtastic.Protobufs has a Theme too
 
 namespace MeshhessenClient;
 
@@ -325,8 +326,7 @@ public partial class NodeConfigWindow : Window
                 if (missing.Count > 0)
                     UpdateStatus(Loc("StrNcLoadingTimeout", string.Join(", ", missing)));
                 else
-                    UpdateStatus(Loc("StrNcConfigLoaded") != "StrNcConfigLoaded"
-                        ? Loc("StrNcConfigLoaded") : "Konfiguration geladen.");
+                    UpdateStatus(Loc("StrNcConfigLoaded"));
                 Dispatcher.BeginInvoke(() => SaveButton.IsEnabled = true);
             }
         }
@@ -389,9 +389,7 @@ public partial class NodeConfigWindow : Window
         {
             _loadingDone = true;
             _loadingTimeoutTimer?.Dispose();
-            UpdateStatus(Loc("StrNcConfigLoaded") != "StrNcConfigLoaded"
-                ? Loc("StrNcConfigLoaded")
-                : "Konfiguration geladen.");
+            UpdateStatus(Loc("StrNcConfigLoaded"));
             SaveButton.IsEnabled = true;
         }
     }
@@ -412,9 +410,10 @@ public partial class NodeConfigWindow : Window
             ? new string('●', Math.Min(WifiPskBox.Text.Length, 16))
             : (string?)Application.Current.TryFindResource("StrNcWifiPskHint") ?? "";
         WifiPskMaskBox.FontStyle = WifiPskBox.Text.Length > 0 ? FontStyles.Normal : FontStyles.Italic;
-        WifiPskMaskBox.Foreground = WifiPskBox.Text.Length > 0
-            ? SystemColors.ControlTextBrush
-            : System.Windows.Media.Brushes.Gray;
+        if (WifiPskBox.Text.Length > 0)
+            WifiPskMaskBox.ClearValue(System.Windows.Controls.Control.ForegroundProperty);
+        else
+            WifiPskMaskBox.SetResourceReference(System.Windows.Controls.Control.ForegroundProperty, Theme.TextMuted);
         WifiPskBox.Visibility     = Visibility.Collapsed;
         WifiPskMaskBox.Visibility = Visibility.Visible;
         WifiPskToggle.ToolTip = Application.Current.TryFindResource("StrNcShowPassword");
@@ -755,7 +754,7 @@ public partial class NodeConfigWindow : Window
             {
                 var raw = _protocolService.GetRawChannel(i);
                 if (raw == null || raw.Role == ChannelRole.Disabled) continue;
-                var name = string.IsNullOrEmpty(raw.Settings?.Name) ? $"Kanal {i}" : raw.Settings!.Name;
+                var name = string.IsNullOrEmpty(raw.Settings?.Name) ? Loc("StrChannelNumbered", i.ToString()) : raw.Settings!.Name;
                 MbOfferChannelCombo.Items.Add(new ComboBoxItem { Content = $"{i}: {name}", Tag = i });
             }
             string? offerName = config.BroadcastOfferChannel?.Name;
@@ -1091,7 +1090,7 @@ public partial class NodeConfigWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Fehler: {ex.Message}", "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(Loc("StrErrorDetail", ex.Message), Loc("StrError"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -1144,7 +1143,7 @@ public partial class NodeConfigWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Fehler: {ex.Message}", "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(Loc("StrErrorDetail", ex.Message), Loc("StrError"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -1182,10 +1181,8 @@ public partial class NodeConfigWindow : Window
         }
 
         var confirm = MessageBox.Show(
-            (string)Application.Current.TryFindResource("StrNcSaveRebootWarning")
-                ?? "Konfiguration speichern und Gerät neu starten?",
-            (string)Application.Current.TryFindResource("StrNcSaveRebootTitle")
-                ?? "Gerät neu starten?",
+            Loc("StrNcSaveRebootWarning"),
+            Loc("StrNcSaveRebootTitle"),
             MessageBoxButton.YesNo,
             MessageBoxImage.Question);
         if (confirm != MessageBoxResult.Yes) return;
@@ -1658,7 +1655,7 @@ public partial class NodeConfigWindow : Window
         {
             UpdateStatus(Loc("StrNcSaveError", ex.Message));
             Logger.Error($"NodeConfigWindow save error: {ex.Message}");
-            MessageBox.Show($"Fehler beim Speichern: {ex.Message}", "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(Loc("StrNcSaveError", ex.Message), Loc("StrError"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {

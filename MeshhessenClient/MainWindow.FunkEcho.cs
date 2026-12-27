@@ -23,11 +23,11 @@ public partial class MainWindow
     private static readonly Dictionary<RequestEchoType, Color> FunkEchoColors = new()
     {
         // Satellite-dot palette from img/HF_ICON.svg, normalized to the app accents
-        [RequestEchoType.NodeInfo]   = Color.FromRgb(0x8B, 0x73, 0xD8), // purple
-        [RequestEchoType.Position]   = Color.FromRgb(0xDB, 0x9A, 0x44), // amber
-        [RequestEchoType.Telemetry]  = Color.FromRgb(0x20, 0xC9, 0x97), // green
-        [RequestEchoType.Traceroute] = Color.FromRgb(0x42, 0x8E, 0xCC), // blue
-        [RequestEchoType.Admin]      = Color.FromRgb(0xF0, 0x4C, 0x4C), // red
+        [RequestEchoType.NodeInfo]   = DataColors.EchoNodeInfo,
+        [RequestEchoType.Position]   = DataColors.EchoPosition,
+        [RequestEchoType.Telemetry]  = DataColors.EchoTelemetry,
+        [RequestEchoType.Traceroute] = DataColors.EchoTraceroute,
+        [RequestEchoType.Admin]      = DataColors.EchoAdmin,
     };
 
     /// <summary>Every decoded packet from another node (protocol thread) → the situation map in the
@@ -332,9 +332,7 @@ public partial class MainWindow
 
         if (FunkEchoRing != null)
         {
-            FunkEchoRing.Stroke = new SolidColorBrush(quiet
-                ? Color.FromRgb(0x75, 0x75, 0x75)
-                : Color.FromRgb(0x20, 0xC9, 0x97));
+            FunkEchoRing.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, quiet ? Theme.BorderStrong : Theme.Brand);
             FunkEchoRing.Opacity = quiet ? 0.7 : 0.95;
         }
         if (FunkEchoMast != null)

@@ -465,11 +465,11 @@ public partial class DirectMessagesWindow : Window
         var replyIndicatorBorder = new Border
         {
             Visibility = Visibility.Collapsed,
-            Background = new SolidColorBrush(Color.FromArgb(0x15, 0x00, 0x78, 0xD4)),
-            BorderBrush = new SolidColorBrush(Color.FromRgb(0x00, 0x78, 0xD4)),
             BorderThickness = new Thickness(0, 2, 0, 0),
             Padding = new Thickness(10, 4, 10, 4)
         };
+        replyIndicatorBorder.SetResourceReference(Border.BackgroundProperty, Theme.InfoSoft);
+        replyIndicatorBorder.SetResourceReference(Border.BorderBrushProperty, Theme.Info);
         var replyIndicatorGrid = new Grid();
         replyIndicatorGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         replyIndicatorGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -524,9 +524,10 @@ public partial class DirectMessagesWindow : Window
         // (#98). The counter below the box shows the byte budget, sending is refused when it is exceeded.
         var byteCounter = new TextBlock
         {
-            FontSize = 10, Foreground = Brushes.Gray, HorizontalAlignment = HorizontalAlignment.Right,
+            FontSize = 10, HorizontalAlignment = HorizontalAlignment.Right,
             Margin = new Thickness(0, 2, 0, 0), ToolTip = Loc("StrMsgByteCounterTip")
         };
+        byteCounter.SetResourceReference(TextBlock.ForegroundProperty, Theme.TextMuted);
         Grid.SetRow(byteCounter, 1);
         Grid.SetColumn(byteCounter, 0);
         sendGrid.Children.Add(byteCounter);
@@ -566,11 +567,11 @@ public partial class DirectMessagesWindow : Window
             Content = "🚨 SOS",
             Width = 80,
             Margin = new Thickness(10, 0, 0, 0),
-            Background = new SolidColorBrush(Color.FromRgb(204, 0, 0)), // Red
-            Foreground = Brushes.White,
             FontWeight = FontWeights.Bold,
             ToolTip = Loc("StrSosTooltip")
         };
+        alertBellButton.SetResourceReference(Control.BackgroundProperty, Theme.AlertFill);
+        alertBellButton.SetResourceReference(Control.ForegroundProperty, Theme.OnFill);
         alertBellButton.Click += async (s, e) =>
         {
             var result = MessageBox.Show(
@@ -689,9 +690,8 @@ public partial class DirectMessagesWindow : Window
             {
                 existingText.Text = conversation.NodeName;
                 existingText.FontWeight = conversation.HasUnread ? FontWeights.Bold : FontWeights.Normal;
-                existingText.Foreground = conversation.HasUnread
-                    ? new SolidColorBrush(Colors.Orange)
-                    : (Brush)FindResource("SystemControlForegroundBaseHighBrush");
+                existingText.SetResourceReference(TextBlock.ForegroundProperty,
+                    conversation.HasUnread ? Theme.Warn : "SystemControlForegroundBaseHighBrush");
                 return;
             }
         }
@@ -710,11 +710,11 @@ public partial class DirectMessagesWindow : Window
                     Width = 12,
                     Height = 12,
                     Background = new SolidColorBrush(color),
-                    BorderBrush = Brushes.Gray,
                     BorderThickness = new Thickness(1),
                     VerticalAlignment = VerticalAlignment.Center,
                     Margin = new Thickness(0, 0, 5, 0)
                 };
+                colorBox.SetResourceReference(Border.BorderBrushProperty, Theme.BorderStrong);
                 headerPanel.Children.Add(colorBox);
             }
             catch { /* ignore invalid color */ }
@@ -724,11 +724,10 @@ public partial class DirectMessagesWindow : Window
         {
             Text = conversation.NodeName,
             VerticalAlignment = VerticalAlignment.Center,
-            FontWeight = conversation.HasUnread ? FontWeights.Bold : FontWeights.Normal,
-            Foreground = conversation.HasUnread
-                ? new SolidColorBrush(Colors.Orange)
-                : (Brush)FindResource("SystemControlForegroundBaseHighBrush")
+            FontWeight = conversation.HasUnread ? FontWeights.Bold : FontWeights.Normal
         };
+        headerText.SetResourceReference(TextBlock.ForegroundProperty,
+            conversation.HasUnread ? Theme.Warn : "SystemControlForegroundBaseHighBrush");
         headerPanel.Children.Add(headerText);
 
         var closeButton = new Button
@@ -822,7 +821,7 @@ public partial class DirectMessagesWindow : Window
         {
             item.Status = SendState.Failed;
             Services.Logger.Error($"ERROR sending DM: {ex.Message}");
-            MessageBox.Show($"Fehler beim Senden: {ex.Message}", "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(string.Format(Loc("StrDmSendError"), ex.Message), Loc("StrError"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -1025,6 +1024,7 @@ public partial class DirectMessagesWindow : Window
                 storyboard.Children.Add(opacityAnimation);
 
                 // Show overlay and start animation
+                AlertBellGlow.Color = Theme.Color(Theme.LedAlert);
                 AlertBellOverlay.Visibility = Visibility.Visible;
 
                 storyboard.Completed += (s, e) =>

@@ -132,7 +132,7 @@ public class FirmwarePrefetchWindow : Window
         if (_catalog.IsEmpty)
         {
             _statusText.Text = Loc("StrFwPrefetchNoCatalog");
-            _statusText.Foreground = Brushes.OrangeRed;
+            _statusText.SetResourceReference(TextBlock.ForegroundProperty, Services.Theme.Alert);
             return;
         }
         _statusText.Text = _catalog.FromCache
@@ -218,7 +218,7 @@ public class FirmwarePrefetchWindow : Window
                 _progress.Value = (double)step / jobs.Count * 100;
             }
             _statusText.Text = Loc("StrFwPrefetchDone", ok, missing, _retriever.ReleaseDir(release));
-            _statusText.Foreground = missing == 0 ? Brushes.Green : Brushes.DarkOrange;
+            _statusText.SetResourceReference(TextBlock.ForegroundProperty, missing == 0 ? Services.Theme.Ok : Services.Theme.Warn);
         }
         catch (OperationCanceledException)
         {

@@ -190,10 +190,77 @@
 <div class="section active" id="de">
 <main>
 
-  <!-- ── v1.7.4.3 ── -->
+  <!-- ── v1.7.4.5 ── -->
   <div class="version-entry current">
     <div class="version-header">
-      <span class="version-tag tag-latest">v1.7.4.3</span>
+      <span class="version-tag tag-latest">v1.7.4.5</span>
+      <span class="version-date">2026-12-27</span>
+      Mesh Observatory, Farbschema mit fünf Designs, einstellbare Schriftgröße, Tab „Messwerte“ im Telemetrie-Fenster, neu geordnete Karten-Werkzeugleiste mit Legende; dazu Mesh Health nach der dritten Durchsicht und die behobene Reihenfolge im Nachrichtenverlauf
+    </div>
+    <p class="version-desc">Drei Stränge in einer Version: das Mesh Observatory, ein Farbvokabular für alle Fenster samt Designs und Schriftgröße, und die dritte fachliche Durchsicht von außen mit dem Blick auf die Funkdiagnose. Drei Issues sind erledigt (#128, #129, #130).</p>
+
+    <div class="cl-section added">
+      <h3>✨ Neu</h3>
+      <div class="cl-group">
+        <ul class="cl-list">
+          <li><strong>Mesh Observatory:</strong> Ein Klick auf Mesh Health in der Kopfzeile öffnet ein Fenster für den Zustand des beobachteten Meshes: Karte der Funkstrecken nach SNR-Reserve, Kennzahlen und eine Liste „Handlungsbedarf“. Vier Ebenen: Topologie, kritische Infrastruktur, Funkversorgung und Planung. Der Client sendet dafür nichts von sich aus.</li>
+          <li><strong>Ausfall simulieren:</strong> Zeigt als Fläche, welche Nodes ihren bekannten Funkweg verlieren, wenn ein Node oder mehrere ausfallen, auch der eigene. Das Hop-Limit der Rechnung ist von 3 bis 7 wählbar. Tragende Nodes sind gesondert markiert: Nodes, ohne die ein Teil der Verbindungen nicht mehr zustande kommt.</li>
+          <li><strong>Funkversorgung und Planung:</strong> Die berechnete Versorgung eines Nodes als Fläche, ausgerichtet an seinen gemessenen Strecken. Ein Klick setzt einen geplanten Node mit Antennenhöhe, Gewinn, Sendeleistung und Kabel. Zwischen zwei Nodes schlägt der Client bis zu drei Ketten vor. Das Ergebnis ist eine Klasse mit Marge in dB, kein vorhergesagter SNR.</li>
+          <li><strong>Gelände, Wald und Bebauung:</strong> Die Planung rechnet mit dem feinsten Geländemodell des Kachelservers, mit Wald am Standort und mit den Gebäuden im Umkreis von 1 km. Richtantennen gehen mit Öffnungswinkel und Ausrichtung ein.</li>
+          <li><strong>Daten der Hessen-Karte, auf Wunsch:</strong> Positionen und Antennendaten von map.meshhessen.de lassen sich einbeziehen. Das ist aus, bis man es einschaltet. Der Client lädt nur herunter und verbindet sich nicht mit MQTT. Ausschalten blendet die Daten aus und löscht nichts.</li>
+          <li><strong>Farbschema wählbar (#130):</strong> Light Mode, Dark Mode oder „Windows folgen“ statt des Hakens „Dark Mode“. Der Haken konnte den Client nicht dauerhaft hell schalten, wenn Windows dunkel eingestellt ist. Bestehende Einstellungen behalten ihr Aussehen.</li>
+          <li><strong>Fünf Designs:</strong> Grau, Marine, Hellblau, Orange und Phosphor. Ein Design greift sofort in allen offenen Fenstern, auch in Menüs und gezeichneten Diagrammen.</li>
+          <li><strong>Schriftgröße einstellbar:</strong> Fünf Stufen von 85 bis 150 % für Schrift und Bedienelemente in allen Fenstern, Menüs und Tooltips. Die Rasterkarte behält ihren Maßstab und bleibt scharf.</li>
+          <li><strong>Node-Farben gewinnen in jedem Design:</strong> Die Farbe eines Nodes bleibt als Fläche, wie sie ist. Die Schrift darauf richtet sich nach ihr: schwarz auf Gelb, weiß auf Lila.</li>
+          <li><strong>Telemetrie-Fenster: Tab „Messwerte“ (#129).</strong> Alles, was der Node an Sensorwerten gemeldet hat, nach Art gruppiert, mit jüngstem Stand, Uhrzeit, Minimum, Maximum und Mittel. Der Taupunkt wird errechnet.</li>
+          <li><strong>„Jetzt abfragen“ in jedem Tab (#129):</strong> Fragt den Node direkt nach den aktuellen Werten und zeigt, wann die Antwort kam. Die Firmware nimmt eine Telemetrie-Abfrage alle zehn Sekunden an, die Knöpfe pausieren deshalb gemeinsam. Eine Ablehnung steht mit ihrem Grund daneben.</li>
+          <li><strong>Traceroute-Fenster:</strong> Über der Tabelle stehen Median der Reserve, schwächste Teilstrecke und die Zahl der grenzwertigen Teilstrecken. Jeder SNR ist nach seiner Reserve eingefärbt.</li>
+          <li><strong>Hinweise aus der Kombination der Werte</strong> im Mesh-Health-Tooltip, zum Beispiel fehlerhafte Pakete bei niedriger Kanalauslastung oder eingebrochener Funkempfang bei stabilem MQTT-Verkehr. Hinweise färben nichts.</li>
+          <li><strong>Handbuch:</strong> Neues Kapitel „Mesh Observatory“ in beiden Sprachen mit fünfzehn Bildern. Neuer Abschnitt „Farbschema und Schriftgröße“ und Bilder zu Designs, Messwerte-Tab und Karten-Menüs. Messwerte, Glossar und Datenschutz nach der Durchsicht ergänzt. Eine unbekannte Adresse auf der Website zeigt eine eigene Fehlerseite.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="cl-section changed">
+      <h3>🔧 Geändert</h3>
+      <div class="cl-group">
+        <ul class="cl-list">
+          <li><strong>Alle Farben an einer Stelle:</strong> Rund 800 Stellen in 62 Dateien trugen eine feste Farbe und folgten keinem Design. Neun ältere Fenster blieben in jedem Schema weiß. Jetzt kommen alle Farben aus einem Farbvokabular und benannten Datenfarben, und jedes Fenster folgt dem Schema.</li>
+          <li><strong>Meldungsfenster im Farbschema:</strong> Hinweise, Rückfragen und Fehlermeldungen erscheinen in einem Fenster des Clients statt in einem Dialog von Windows. Knöpfe und Verhalten bleiben gleich.</li>
+          <li><strong>Werkzeugleiste der Karte neu geordnet:</strong> Auf Raster- und Vektorkarte stehen dieselben drei Knöpfe. „Layer“ sammelt Nachbar-Linien, Umweltdaten und Zusatz-Layer. „Traceroutes“ fasst Laden, Löschen und die Liste zusammen. Die Leiste bricht bei Bedarf um.</li>
+          <li><strong>Legende auf beiden Karten:</strong> Sie liegt als Feld auf der Karte, ist von Haus aus zu sehen, und ihr Knopf bleibt gedrückt, solange sie eingeblendet ist. Sie erklärt jetzt auch die Pins und auf der Vektorkarte die Piktogramme der eingeschalteten Zusatz-Layer.</li>
+          <li><strong>Vektor-Offlinepaket lädt alle Ebenen der Stile:</strong> Die Option heißt jetzt „Topo- und Detail-Layer“. Das Paket wird dadurch deutlich größer.</li>
+          <li><strong>„Nicht gefunden“ wird nicht mehr gemerkt:</strong> Eine Kachel, die der Server mit 404 beantwortet, fragt der Client beim nächsten Mal wieder an. Fehlte sie nur wegen einer Störung des Servers, fehlte sie bisher für immer.</li>
+          <li><strong>Leere Heatmap sagt, warum sie leer ist:</strong> Sie rechnet nur mit Werten der letzten zwei Tage. Liegen keine vor, steht das unter dem Haken.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="cl-section fixed">
+      <h3>🐛 Behoben</h3>
+      <div class="cl-group">
+        <ul class="cl-list">
+          <li><strong>Nachrichten standen in falscher Reihenfolge, ganze Blöcke rückwärts:</strong> Der Client holt die Startnachrichten jetzt je Kanal statt je Datei, lädt lückenlos nach und füllt die Liste immer nach Zeit sortiert. Nachrichten derselben Sekunde gehen beim Nachladen nicht mehr verloren.</li>
+          <li><strong>Ein Klick auf einen kurzen Kanal lud den Verlauf eines anderen nach.</strong> Nachgeladen wird nur die geöffnete Unterhaltung.</li>
+          <li><strong>Mehrere Nodes am selben Standort waren auf der Karte nicht erreichbar (#128):</strong> Beide Karten und das Observatory zeichnen einen Pin je Standort mit der Zahl der weiteren Nodes, etwa „StSP +3“. Ein Klick listet alle auf. Die Messwert-Boxen teilen sich ebenfalls einen Platz.</li>
+          <li><strong>Mesh Observatory zeigte „!ffffffff“ als Node:</strong> Das ist die Broadcast-Adresse. Strecken über einen unbekannten Hop werden nicht mehr gespeichert, vorhandene beim nächsten Start entfernt.</li>
+          <li><strong>Mesh Health blieb bei ausgefallenem Empfang grün:</strong> Ausgefallener Empfang und Sendezeit an der Duty-Cycle-Grenze machen die LED jetzt rot, eine überlaufende Sendewarteschlange mindestens gelb. Hinter dem Wert steht dann ein ⚠.</li>
+          <li><strong>Verstummte Nachbarn verschwanden aus der Bewertung:</strong> Regelmäßige Nachbarn, von denen 24 Stunden nichts kam, meldet die NB-LED als „Funkkontakt verloren“. „Seltener gehört“ rechnet mit Empfängen je Stunde Hörzeit.</li>
+          <li><strong>Pfad-LED kannte nur beantwortete Traceroutes:</strong> Der Client merkt sich jede eigene Anfrage. Bleibt mehr als die Hälfte ohne Antwort, wird die LED mindestens gelb. Der Tooltip nennt die schwächste Strecke.</li>
+          <li><strong>Zähler des Funkgeräts nach einem Neustart:</strong> Ein Neustart wird an der Betriebszeit erkannt, nicht mehr an einem gefallenen Zähler.</li>
+          <li><strong>Trendpfeile in der Netz-Leiste zeigten ein Fragezeichen.</strong> Die Pfeile sind zurück, ein Test fängt den Fall künftig ab.</li>
+          <li><strong>Deutsche Texte in der englischen Oberfläche:</strong> 215 fest eingetragene Texte liegen jetzt in beiden Sprachdateien. 24 mehrzeilige Texte haben ihre Zeilenumbrüche zurück, am deutlichsten im T-Deck-Assistenten.</li>
+          <li><strong>Verbinden-Knopf bei schmalem Fenster abgeschnitten:</strong> Die obere Leiste bricht jetzt um, bei der größten Schrift auch der linke Teil in sich.</li>
+          <li><strong>Nachrichten aus dem Verlauf ohne Node-Farbe:</strong> Beim Laden gilt die aktuelle Farbe des Nodes.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── v1.7.4.3 ── -->
+  <div class="version-entry">
+    <div class="version-header">
+      <span class="version-tag tag-release">v1.7.4.3</span>
       <span class="version-date">2026-12-17</span>
       Zweite Durchsicht des Handbuchs: ehrliche Aussagen zu abgebrochenen Firmware-Updates und zum Zustellnachweis, genauere MQTT-Kennzeichnung im Traceroute, neuer Auswertungszeitraum nach einem Wechsel der Funkeinstellungen
     </div>
@@ -1843,10 +1910,77 @@
 <div class="section" id="en">
 <main>
 
-  <!-- ── v1.7.4.3 (EN) ── -->
+  <!-- ── v1.7.4.5 (EN) ── -->
   <div class="version-entry current">
     <div class="version-header">
-      <span class="version-tag tag-latest">v1.7.4.3</span>
+      <span class="version-tag tag-latest">v1.7.4.5</span>
+      <span class="version-date">2026-12-27</span>
+      Mesh Observatory, colour scheme with five designs, adjustable text size, "Sensors" tab in the telemetry window, rearranged map toolbar with legend; plus Mesh Health after the third review and the fixed order of the message history
+    </div>
+    <p class="version-desc">Three strands in one version: the Mesh Observatory, one colour vocabulary for all windows with designs and text size, and the third outside review, this time looking at the radio diagnosis. Three issues are done (#128, #129, #130).</p>
+
+    <div class="cl-section added">
+      <h3>✨ Added</h3>
+      <div class="cl-group">
+        <ul class="cl-list">
+          <li><strong>Mesh Observatory:</strong> a click on Mesh Health in the header opens a window for the state of the observed mesh: a map of the radio links by SNR reserve, key figures and a list "Needs action". Four layers: topology, critical infrastructure, coverage and planning. The client sends nothing of its own for it.</li>
+          <li><strong>Simulate a failure:</strong> shows as an area which nodes lose their known radio path when one node or several fail, your own included. The hop limit of the calculation can be set from 3 to 7. Load-bearing nodes are marked separately: nodes without which part of the connections no longer come about.</li>
+          <li><strong>Coverage and planning:</strong> the computed coverage of a node as an area, aligned with its measured links. A click sets a planned node with antenna height, gain, transmit power and cable. Between two nodes the client proposes up to three chains. The result is a class with a margin in dB, not a predicted SNR.</li>
+          <li><strong>Terrain, forest and buildings:</strong> planning uses the finest terrain model of the tile server, forest at the site and the buildings within 1 km. Directional antennas count with beam width and bearing.</li>
+          <li><strong>Data of the Hesse map, opt-in:</strong> positions and antenna data from map.meshhessen.de can be included. It is off until you switch it on. The client only downloads and does not connect to MQTT. Switching it off hides the data and deletes nothing.</li>
+          <li><strong>Colour scheme selectable (#130):</strong> light mode, dark mode or "Follow Windows" instead of the "Dark Mode" checkbox. The checkbox could not keep the client light when Windows is set to dark. Existing settings keep their look.</li>
+          <li><strong>Five designs:</strong> grey, navy, light blue, orange and phosphor. A design applies at once in all open windows, in menus and drawn charts too.</li>
+          <li><strong>Adjustable text size:</strong> five steps from 85 to 150 % for text and controls in all windows, menus and tooltips. The raster map keeps its scale and stays sharp.</li>
+          <li><strong>Node colours win in every design:</strong> the colour of a node stays as it is. The lettering on it follows the colour: black on yellow, white on purple.</li>
+          <li><strong>Telemetry window: "Sensors" tab (#129).</strong> Every sensor value the node has reported, grouped by kind, with the latest reading, its time, minimum, maximum and average. The dew point is computed.</li>
+          <li><strong>"Request now" on every tab (#129):</strong> asks the node directly for its current values and shows when the answer came. The firmware accepts one telemetry request every ten seconds, so the buttons pause together. A refusal is shown with its reason.</li>
+          <li><strong>Traceroute window:</strong> above the table stand the median of the reserve, the weakest segment and the number of marginal segments. Every SNR is coloured by its reserve.</li>
+          <li><strong>Hints from the combination of values</strong> in the Mesh Health tooltip, for example bad packets at low channel utilisation or radio reception collapsed while MQTT traffic is stable. Hints colour nothing.</li>
+          <li><strong>Handbook:</strong> new chapter "Mesh Observatory" in both languages with fifteen pictures. New section "Colour scheme and text size" and pictures of the designs, the Sensors tab and the map menus. Metrics, glossary and privacy extended after the review. An unknown address on the website shows its own error page.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="cl-section changed">
+      <h3>🔧 Changed</h3>
+      <div class="cl-group">
+        <ul class="cl-list">
+          <li><strong>All colours in one place:</strong> about 800 places in 62 files carried a fixed colour and followed no design. Nine older windows stayed white in every scheme. All colours now come from one colour vocabulary and named data colours, and every window follows the scheme.</li>
+          <li><strong>Message boxes in the colour scheme:</strong> notices, questions and error messages appear in a window of the client instead of a Windows dialog. Buttons and behaviour stay the same.</li>
+          <li><strong>Map toolbar rearranged:</strong> raster and vector map carry the same three buttons. "Layers" collects neighbour lines, environment data and extra layers. "Traceroutes" combines loading, removing and the list. The bar wraps when needed.</li>
+          <li><strong>Legend on both maps:</strong> it is a panel on the map, shown by default, and its button stays down while it is shown. It now explains the pins too and, on the vector map, the pictograms of the extra layers switched on.</li>
+          <li><strong>The vector offline package loads all layers of the styles:</strong> the option is now called "Topo and detail layers". The package becomes considerably larger.</li>
+          <li><strong>"Not found" is no longer remembered:</strong> a tile the server answers with 404 is requested again next time. If it was missing only because of a server problem, it used to be missing for good.</li>
+          <li><strong>An empty heatmap says why it is empty:</strong> it only uses readings of the last two days. If there are none, the text below the checkbox says so.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="cl-section fixed">
+      <h3>🐛 Fixed</h3>
+      <div class="cl-group">
+        <ul class="cl-list">
+          <li><strong>Messages stood in the wrong order, whole blocks backwards:</strong> the client now fetches the first messages per channel instead of per file, loads history without gaps and always fills the list sorted by time. Messages of the same second no longer get lost when loading more.</li>
+          <li><strong>A click on a short channel loaded the history of another one.</strong> Only the open conversation is loaded now.</li>
+          <li><strong>Several nodes at the same site could not be reached on the map (#128):</strong> both maps and the Observatory draw one pin per site with the number of further nodes, such as "StSP +3". A click lists them all. The reading boxes share one place as well.</li>
+          <li><strong>Mesh Observatory showed "!ffffffff" as a node:</strong> that is the broadcast address. Links over an unknown hop are no longer stored, existing ones are removed at the next start.</li>
+          <li><strong>Mesh Health stayed green with a failed receiver:</strong> a failed receiver and airtime at the duty cycle limit now turn the LED red, an overflowing transmit queue at least yellow. A ⚠ then follows the value.</li>
+          <li><strong>Neighbours gone silent dropped out of the rating:</strong> regular neighbours not heard for 24 hours are reported by the Nbrs LED as "radio contact lost". "Heard less often" counts receptions per hour of listening.</li>
+          <li><strong>The Path LED only knew answered traceroutes:</strong> the client remembers every request of its own. If more than half stay unanswered, the LED turns at least yellow. The tooltip names the weakest link.</li>
+          <li><strong>Counters of the radio after a reboot:</strong> a reboot is recognised by the uptime, no longer by a counter that fell.</li>
+          <li><strong>Trend arrows in the net bar showed a question mark.</strong> The arrows are back, and a test catches the case from now on.</li>
+          <li><strong>German texts in the English UI:</strong> 215 hard-coded texts now sit in both language files. 24 multi-line texts have their line breaks back, most visibly in the T-Deck wizard.</li>
+          <li><strong>Connect button cut off in a narrow window:</strong> the top bar now wraps, at the largest text size its left part wraps within itself too.</li>
+          <li><strong>Messages from the history without the node colour:</strong> the node's current colour applies when loading.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── v1.7.4.3 (EN) ── -->
+  <div class="version-entry">
+    <div class="version-header">
+      <span class="version-tag tag-release">v1.7.4.3</span>
       <span class="version-date">2026-12-17</span>
       Second handbook review: honest statements on interrupted firmware updates and on the delivery proof, more precise MQTT labels in traceroute, a new analysis period after a change of radio settings
     </div>

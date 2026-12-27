@@ -8,6 +8,7 @@ using Meshtastic.Protobufs;
 using MeshhessenClient.Services;
 using MeshhessenClient.Services.Firmware;
 using MeshhessenClient.Services.Firmware.Dfu;
+using Theme = MeshhessenClient.Services.Theme;   // Meshtastic.Protobufs has a Theme too
 
 namespace MeshhessenClient;
 
@@ -230,7 +231,7 @@ public partial class FirmwareUpdateWindow : Window
         if (_catalog.IsEmpty)
         {
             CatalogStatusText.Text = Loc("StrFwCatalogNone");
-            CatalogStatusText.Foreground = Brushes.OrangeRed;
+            CatalogStatusText.SetResourceReference(TextBlock.ForegroundProperty, Theme.Alert);
             CatalogNoneBox.Visibility = Visibility.Visible;
         }
         else
@@ -238,7 +239,7 @@ public partial class FirmwareUpdateWindow : Window
             CatalogStatusText.Text = _catalog.FromCache
                 ? Loc("StrFwCatalogCache", _catalog.CacheTimestampUtc?.ToLocalTime().ToString("g") ?? "?")
                 : Loc("StrFwCatalogOnline");
-            CatalogStatusText.Foreground = _catalog.FromCache ? Brushes.DarkOrange : Brushes.Green;
+            CatalogStatusText.SetResourceReference(TextBlock.ForegroundProperty, _catalog.FromCache ? Theme.Warn : Theme.Ok);
             CatalogNoneBox.Visibility = Visibility.Collapsed;
         }
 
@@ -416,9 +417,9 @@ public partial class FirmwareUpdateWindow : Window
         {
             var targets = await _retriever.GetReleaseTargetsAsync(rel, CancellationToken.None);
             if (!ReferenceEquals(rel, _release)) return;
-            if (targets == null) { TargetLineText.Text = Loc("StrFwTargetUnknown"); TargetLineText.Foreground = Brushes.Gray; }
-            else if (targets.Contains(target)) { TargetLineText.Text = Loc("StrFwTargetOk", target); TargetLineText.Foreground = Brushes.Green; }
-            else { TargetLineText.Text = Loc("StrFwTargetMissing", target); TargetLineText.Foreground = Brushes.OrangeRed; }
+            if (targets == null) { TargetLineText.Text = Loc("StrFwTargetUnknown"); TargetLineText.SetResourceReference(TextBlock.ForegroundProperty, Theme.TextMuted); }
+            else if (targets.Contains(target)) { TargetLineText.Text = Loc("StrFwTargetOk", target); TargetLineText.SetResourceReference(TextBlock.ForegroundProperty, Theme.Ok); }
+            else { TargetLineText.Text = Loc("StrFwTargetMissing", target); TargetLineText.SetResourceReference(TextBlock.ForegroundProperty, Theme.Alert); }
         }
         catch (Exception ex)
         {
@@ -438,7 +439,7 @@ public partial class FirmwareUpdateWindow : Window
             : Loc("StrFwVersionDowngrade");
         VersionLineText.Text = Loc("StrFwVersionLine", _currentFirmware ?? "?", selectedVersion) + $" — {verdict}";
         // Theme-aware: only a downgrade gets a colour, everything else inherits the window's text brush (#82).
-        if (sel != null && cur != null && sel < cur) VersionLineText.Foreground = Brushes.OrangeRed;
+        if (sel != null && cur != null && sel < cur) VersionLineText.SetResourceReference(TextBlock.ForegroundProperty, Theme.Warn);
         else VersionLineText.ClearValue(ForegroundProperty);
     }
 
@@ -454,10 +455,10 @@ public partial class FirmwareUpdateWindow : Window
             Title = Loc("StrFwChannelLocal"),
             Filter = _method switch
             {
-                FirmwareUpdateMethod.Esp32Wifi or FirmwareUpdateMethod.Esp32Ble => "Meshtastic ESP32 firmware (*.bin)|*.bin|All files (*.*)|*.*",
-                FirmwareUpdateMethod.Nrf52BleDfu => "Nordic DFU package (*-ota.zip)|*-ota.zip;*.zip|All files (*.*)|*.*",
-                FirmwareUpdateMethod.Uf2Usb => "UF2 image (*.uf2)|*.uf2|All files (*.*)|*.*",
-                _ => "All files (*.*)|*.*"
+                FirmwareUpdateMethod.Esp32Wifi or FirmwareUpdateMethod.Esp32Ble => Loc("StrFwFilterEsp32"),
+                FirmwareUpdateMethod.Nrf52BleDfu => Loc("StrFwFilterNrf52"),
+                FirmwareUpdateMethod.Uf2Usb => Loc("StrFwFilterUf2"),
+                _ => Loc("StrFileFilterAll")
             },
             InitialDirectory = Directory.Exists(_catalogSvc.CacheDir) ? _catalogSvc.CacheDir : null
         };
@@ -776,7 +777,7 @@ public partial class FirmwareUpdateWindow : Window
     {
         ShowStep(6);
         ResultText.Text = text;
-        ResultText.Foreground = _succeeded ? Brushes.Green : Brushes.OrangeRed;
+        ResultText.SetResourceReference(TextBlock.ForegroundProperty, _succeeded ? Theme.Ok : Theme.Alert);
         var details = new List<string>();
         if (extra != null) details.Add(extra);
         if (backupPath != null) details.Add(Loc("StrFwBackupSaved", backupPath));
@@ -802,7 +803,7 @@ public partial class FirmwareUpdateWindow : Window
                 if (!string.IsNullOrEmpty(v))
                 {
                     ReconnectStatusText.Text = Loc("StrFwReconnectedVersion", v);
-                    ReconnectStatusText.Foreground = Brushes.Green;
+                    ReconnectStatusText.SetResourceReference(TextBlock.ForegroundProperty, Theme.Ok);
                     return;
                 }
             }
@@ -871,14 +872,14 @@ public partial class FirmwareUpdateWindow : Window
 
     private static TextBlock CheckLine(FileCheckLevel level, string text)
     {
-        var (icon, brush) = level switch
+        var (icon, key) = level switch
         {
-            FileCheckLevel.Error => ("✗ ", (Brush?)Brushes.OrangeRed),
-            FileCheckLevel.Warning => ("⚠ ", Brushes.DarkOrange),
+            FileCheckLevel.Error => ("✗ ", (string?)Theme.Alert),
+            FileCheckLevel.Warning => ("⚠ ", Theme.Warn),
             _ => (text.StartsWith('✓') || text.StartsWith('✗') || text.StartsWith('?') || text.StartsWith('ℹ') ? "" : "✓ ", null)
         };
         var tb = new TextBlock { Text = icon + text, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 2) };
-        if (brush != null) tb.Foreground = brush;   // null = inherit the theme's text brush (readable in dark mode, #82)
+        if (key != null) tb.SetResourceReference(TextBlock.ForegroundProperty, key);   // null = inherit the theme's text brush (readable in dark mode, #82)
         return tb;
     }
 

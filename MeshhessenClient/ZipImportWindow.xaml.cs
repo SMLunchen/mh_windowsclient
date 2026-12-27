@@ -7,6 +7,8 @@ namespace MeshhessenClient;
 
 public partial class ZipImportWindow : Window
 {
+    private static string Loc(string key) => Application.Current?.Resources[key] as string ?? key;
+
     public ZipImportWindow()
     {
         InitializeComponent();
@@ -14,7 +16,7 @@ public partial class ZipImportWindow : Window
 
     public async Task<bool> ImportFromZipAsync(string zipPath, string tileDir)
     {
-        FileNameText.Text = $"Importiere: {Path.GetFileName(zipPath)}";
+        FileNameText.Text = string.Format(Loc("StrZipFileName"), Path.GetFileName(zipPath));
 
         var cts = new CancellationTokenSource();
 
@@ -27,7 +29,7 @@ public partial class ZipImportWindow : Window
 
                 if (entries.Count == 0)
                 {
-                    Dispatcher.Invoke(() => MessageBox.Show("Keine PNG-Tiles im Zip gefunden.", "Fehler", MessageBoxButton.OK, MessageBoxImage.Warning));
+                    Dispatcher.Invoke(() => MessageBox.Show(Loc("StrZipNoPng"), Loc("StrError"), MessageBoxButton.OK, MessageBoxImage.Warning));
                     return;
                 }
 
@@ -43,8 +45,8 @@ public partial class ZipImportWindow : Window
                 if (detectedSource == null)
                 {
                     Dispatcher.Invoke(() => MessageBox.Show(
-                        "Konnte Kartenquelle nicht erkennen. Zip muss Ordner 'osm/', 'osmtopo/' oder 'osmdark/' enthalten.",
-                        "Fehler",
+                        Loc("StrZipUnknownSource"),
+                        Loc("StrError"),
                         MessageBoxButton.OK,
                         MessageBoxImage.Warning));
                     return;
@@ -82,7 +84,7 @@ public partial class ZipImportWindow : Window
                             {
                                 ImportProgress.Maximum = total;
                                 ImportProgress.Value = done;
-                                StatusText.Text = $"{done} von {total} Tiles extrahiert";
+                                StatusText.Text = string.Format(Loc("StrZipProgress"), done, total);
                             });
                         }
                     }
@@ -95,7 +97,7 @@ public partial class ZipImportWindow : Window
                 Dispatcher.Invoke(() =>
                 {
                     ImportProgress.Value = total;
-                    StatusText.Text = $"Import abgeschlossen! {done} Tiles importiert.";
+                    StatusText.Text = string.Format(Loc("StrZipDone"), done);
                 });
 
                 Logger.Info($"[Zip Import] Completed: {done} tiles imported to {detectedSource}");
@@ -108,7 +110,7 @@ public partial class ZipImportWindow : Window
         catch (Exception ex)
         {
             Logger.Error($"[Zip Import] {ex.Message}");
-            MessageBox.Show($"Fehler beim Import: {ex.Message}", "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(string.Format(Loc("StrZipError"), ex.Message), Loc("StrError"), MessageBoxButton.OK, MessageBoxImage.Error);
             Close();
             return false;
         }

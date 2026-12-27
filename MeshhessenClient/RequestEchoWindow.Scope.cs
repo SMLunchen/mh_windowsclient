@@ -9,6 +9,7 @@ using System.Windows.Shapes;
 using System.Windows.Threading;
 using BruTile;
 using MeshhessenClient.Models;
+using MeshhessenClient.Services;
 
 namespace MeshhessenClient;
 
@@ -110,8 +111,9 @@ public partial class RequestEchoWindow
         var ttlLabel = new TextBlock
         {
             VerticalAlignment = VerticalAlignment.Center, FontSize = 11, MinWidth = 86,
-            Margin = new Thickness(8, 0, 12, 0), Foreground = new SolidColorBrush(_fgSub),
+            Margin = new Thickness(8, 0, 12, 0),
         };
+        ttlLabel.SetResourceReference(TextBlock.ForegroundProperty, Theme.TextMuted);
         void UpdateTtl()
         {
             _scopeTtlSeconds = slider.Value;
@@ -130,8 +132,9 @@ public partial class RequestEchoWindow
         var brightLabel = new TextBlock
         {
             VerticalAlignment = VerticalAlignment.Center, FontSize = 11, MinWidth = 70,
-            Margin = new Thickness(8, 0, 12, 0), Foreground = new SolidColorBrush(_fgSub),
+            Margin = new Thickness(8, 0, 12, 0),
         };
+        brightLabel.SetResourceReference(TextBlock.ForegroundProperty, Theme.TextMuted);
         void UpdateBrightness(bool remap)
         {
             _scopeBrightness = (int)brightSlider.Value;
@@ -154,8 +157,9 @@ public partial class RequestEchoWindow
         var legend = new TextBlock
         {
             Text = Loc("StrFunkEchoScopeLegend"), FontSize = 10, VerticalAlignment = VerticalAlignment.Center,
-            Foreground = new SolidColorBrush(_fgMuted), TextTrimming = TextTrimming.CharacterEllipsis,
+            TextTrimming = TextTrimming.CharacterEllipsis,
         };
+        legend.SetResourceReference(TextBlock.ForegroundProperty, Theme.TextFaint);
         DockPanel.SetDock(slider, Dock.Left);
         DockPanel.SetDock(ttlLabel, Dock.Left);
         DockPanel.SetDock(brightSlider, Dock.Left);
@@ -170,10 +174,10 @@ public partial class RequestEchoWindow
         grid.Children.Add(bar);
 
         // Scope: base map (pixelated bitmap) → static rings → live blips/paths → ping overlay → status text
-        _scopeHost.Background = new SolidColorBrush(Color.FromRgb(0x01, 0x05, 0x03));
+        _scopeHost.Background = DataColors.Paint(DataColors.ScopeGround);
         _scopeHost.ClipToBounds = true;
         RenderOptions.SetBitmapScalingMode(_scopeMap, BitmapScalingMode.NearestNeighbor);
-        _scopeStatus.Foreground = new SolidColorBrush(PhosMid);
+        _scopeStatus.Foreground = DataColors.Paint(DataColors.ScopeTrace);
         _scopeHost.Children.Add(_scopeMap);
         _scopeHost.Children.Add(_scopeStatic);
         _scopeHost.Children.Add(_scopeRouters);
@@ -184,7 +188,7 @@ public partial class RequestEchoWindow
         Grid.SetRow(_scopeHost, 1);
         grid.Children.Add(_scopeHost);
 
-        _scopeFooter.Foreground = new SolidColorBrush(PhosMid);
+        _scopeFooter.SetResourceReference(TextBlock.ForegroundProperty, Theme.Brand);   // below the tube, on the client's ground
         Grid.SetRow(_scopeFooter, 2);
         grid.Children.Add(_scopeFooter);
 
@@ -265,9 +269,9 @@ public partial class RequestEchoWindow
         try { routers = _routerNodes(); }
         catch (Exception ex) { Services.Logger.Error($"[Scope] router list failed: {ex.Message}"); return; }
 
-        var stroke = new SolidColorBrush(PhosMid);
-        var fill   = new SolidColorBrush(Color.FromArgb(70, PhosMid.R, PhosMid.G, PhosMid.B));
-        var text   = new SolidColorBrush(Color.FromArgb(200, PhosMid.R, PhosMid.G, PhosMid.B));
+        var stroke = DataColors.Paint(DataColors.ScopeTrace);
+        var fill   = DataColors.Paint(DataColors.ScopeTrace, 70);
+        var text   = DataColors.Paint(DataColors.ScopeTrace, 200);
         foreach (var r in routers)
         {
             var (x, y) = _scope.ToScope(r.Lat, r.Lon);
@@ -306,7 +310,7 @@ public partial class RequestEchoWindow
         var rim = new Ellipse
         {
             Width = maxR * 2, Height = maxR * 2,
-            Stroke = new SolidColorBrush(PhosDim), StrokeThickness = 1.5,
+            Stroke = DataColors.Paint(DataColors.ScopeDim), StrokeThickness = 1.5,
         };
         Canvas.SetLeft(rim, cx - maxR);
         Canvas.SetTop(rim, cy - maxR);
@@ -314,8 +318,8 @@ public partial class RequestEchoWindow
 
         // Range rings at 25 / 50 km (dashed) and the last marking line at 75 km (solid circle); the rim at
         // 76 km is only the clip edge.
-        var gridBrush = new SolidColorBrush(Color.FromArgb(120, PhosGrid.R, PhosGrid.G, PhosGrid.B));
-        var lastBrush = new SolidColorBrush(Color.FromArgb(210, PhosDim.R, PhosDim.G, PhosDim.B));
+        var gridBrush = DataColors.Paint(DataColors.ScopeGrid, 120);
+        var lastBrush = DataColors.Paint(DataColors.ScopeDim, 210);
         foreach (double km in ScopeRingsKm)
         {
             double rr = km / ScopeRadiusKm;
@@ -335,7 +339,7 @@ public partial class RequestEchoWindow
             {
                 Text = string.Format(Loc("StrFunkEchoScopeRing"), km),
                 FontFamily = new FontFamily("Consolas"), FontSize = 9,
-                Foreground = new SolidColorBrush(Color.FromArgb(200, PhosDim.R, PhosDim.G, PhosDim.B)),
+                Foreground = DataColors.Paint(DataColors.ScopeDim, 200),
             };
             Canvas.SetLeft(label, cx + 4);
             Canvas.SetTop(label, cy - maxR * rr + 2);
@@ -347,7 +351,7 @@ public partial class RequestEchoWindow
         var north = new TextBlock
         {
             Text = "N", FontFamily = new FontFamily("Consolas"), FontSize = 11, FontWeight = FontWeights.Bold,
-            Foreground = new SolidColorBrush(PhosMid),
+            Foreground = DataColors.Paint(DataColors.ScopeTrace),
         };
         north.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         Canvas.SetLeft(north, cx - north.DesiredSize.Width / 2);
@@ -356,10 +360,10 @@ public partial class RequestEchoWindow
 
         var mast = new System.Windows.Shapes.Path   // System.IO.Path is in scope too (tile streams)
         {
-            Stroke = new SolidColorBrush(PhosBright), StrokeThickness = 2, StrokeLineJoin = PenLineJoin.Round,
+            Stroke = DataColors.Paint(DataColors.ScopeGlow), StrokeThickness = 2, StrokeLineJoin = PenLineJoin.Round,
             StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round,
             Data = Geometry.Parse("M0,-7 L-4.8,7 H4.8 Z M-3,2.8 H3 M-2,-1.4 H2 M0,-7 V-10"),
-            Effect = new DropShadowEffect { Color = PhosBright, BlurRadius = 12, ShadowDepth = 0, Opacity = 0.9 },
+            Effect = new DropShadowEffect { Color = DataColors.ScopeGlow, BlurRadius = 12, ShadowDepth = 0, Opacity = 0.9 },
         };
         Canvas.SetLeft(mast, cx);
         Canvas.SetTop(mast, cy);
@@ -442,7 +446,7 @@ public partial class RequestEchoWindow
         RenderOptions.SetBitmapScalingMode(dv, BitmapScalingMode.NearestNeighbor);   // blocky enlargement = the pixel look
         using (var dc = dv.RenderOpen())
         {
-            dc.DrawRectangle(Brushes.Black, null, new Rect(0, 0, rw, rh));
+            dc.DrawRectangle(DataColors.Paint(DataColors.ScopeMapVoid), null, new Rect(0, 0, rw, rh));
             foreach (var (tx, ty, png) in tiles)
             {
                 var img = new BitmapImage();
@@ -500,10 +504,7 @@ public partial class RequestEchoWindow
         double span = Math.Max(1, hi - lo);
 
         // 6-step phosphor ramp (dark → bright)
-        var ramp = new (byte R, byte G, byte B)[]
-        {
-            (0x01, 0x05, 0x03), (0x06, 0x24, 0x18), (0x0C, 0x44, 0x2E), (0x14, 0x6E, 0x4B), (0x20, 0xA6, 0x72), (0x4A, 0xE8, 0xA8),
-        };
+        var ramp = DataColors.ScopeMapRamp;
         for (int y = 0; y < rh; y++)
             for (int x = 0; x < rw; x++)
             {
@@ -516,7 +517,7 @@ public partial class RequestEchoWindow
                 if (invert) v = 1 - v;
                 v = Math.Pow(v, 1.5);   // keep labels/lines bright, push forests and area fills into the dark steps
                 double vignette = d > r * 0.8 ? 1 - (d - r * 0.8) / (r * 0.2) * 0.6 : 1;
-                int level = (int)Math.Round(Math.Clamp(v * vignette, 0, 1) * (ramp.Length - 1));
+                int level = (int)Math.Round(Math.Clamp(v * vignette, 0, 1) * (ramp.Count - 1));
                 var c = ramp[level];
                 px[i]     = (byte)(c.B * bright);
                 px[i + 1] = (byte)(c.G * bright);
@@ -597,9 +598,9 @@ public partial class RequestEchoWindow
         var dot = new Ellipse
         {
             Width = dotR * 2, Height = dotR * 2,
-            Fill = outside ? Brushes.Transparent : new SolidColorBrush(PhosBright),
-            Stroke = new SolidColorBrush(PhosBright), StrokeThickness = outside ? 1.5 : 0,
-            Effect = new DropShadowEffect { Color = PhosBright, BlurRadius = 12, ShadowDepth = 0, Opacity = 0.9 },
+            Fill = outside ? Brushes.Transparent : DataColors.Paint(DataColors.ScopeGlow),
+            Stroke = DataColors.Paint(DataColors.ScopeGlow), StrokeThickness = outside ? 1.5 : 0,
+            Effect = new DropShadowEffect { Color = DataColors.ScopeGlow, BlurRadius = 12, ShadowDepth = 0, Opacity = 0.9 },
             Cursor = System.Windows.Input.Cursors.Hand,
             ToolTip = $"{_fullName(obs.FromId)}\n{Math.Round(distKm)} km" + (obs.Hops is int hp ? $" · ↪ {hp}" : "") + (obs.ViaMqtt ? " · MQTT" : ""),
         };
@@ -626,7 +627,7 @@ public partial class RequestEchoWindow
             var label = new TextBlock
             {
                 Text = text, FontFamily = new FontFamily("Consolas"), FontSize = 10,
-                Foreground = new SolidColorBrush(Color.FromArgb(230, PhosMid.R, PhosMid.G, PhosMid.B)),
+                Foreground = DataColors.Paint(DataColors.ScopeTrace, 230),
                 IsHitTestVisible = false,
             };
             label.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
@@ -723,14 +724,14 @@ public partial class RequestEchoWindow
         var line = new Polyline
         {
             Points = points,
-            Stroke = new SolidColorBrush(Color.FromArgb(dashed ? (byte)170 : (byte)230, PhosMid.R, PhosMid.G, PhosMid.B)),
+            Stroke = DataColors.Paint(DataColors.ScopeTrace, dashed ? (byte)170 : (byte)230),
             StrokeThickness = thickness,
             StrokeLineJoin = PenLineJoin.Round,
             StrokeDashCap = PenLineCap.Round,
             StrokeDashArray = new DoubleCollection { units, units },
             StrokeDashOffset = units,   // pattern starts in the gap → nothing visible yet
             IsHitTestVisible = false,
-            Effect = new DropShadowEffect { Color = PhosMid, BlurRadius = 8, ShadowDepth = 0, Opacity = 0.8 },
+            Effect = new DropShadowEffect { Color = DataColors.ScopeTrace, BlurRadius = 8, ShadowDepth = 0, Opacity = 0.8 },
         };
         var draw = new DoubleAnimation(units, 0, duration) { BeginTime = delay };
         draw.Completed += (_, _) =>
@@ -748,7 +749,7 @@ public partial class RequestEchoWindow
             var pt = points[i];
             var relay = new Ellipse
             {
-                Width = 6, Height = 6, Fill = new SolidColorBrush(PhosMid), IsHitTestVisible = false,
+                Width = 6, Height = 6, Fill = DataColors.Paint(DataColors.ScopeTrace), IsHitTestVisible = false,
                 Opacity = 0, RenderTransformOrigin = new Point(0.5, 0.5),
             };
             var pop = new ScaleTransform(0.2, 0.2);
@@ -774,7 +775,7 @@ public partial class RequestEchoWindow
                 var name = new TextBlock
                 {
                     Text = _shortLabel(ids[i]), FontFamily = new FontFamily("Consolas"), FontSize = 10,
-                    Foreground = new SolidColorBrush(Color.FromArgb(230, PhosMid.R, PhosMid.G, PhosMid.B)),
+                    Foreground = DataColors.Paint(DataColors.ScopeTrace, 230),
                     IsHitTestVisible = false, Opacity = 0,
                 };
                 Canvas.SetLeft(name, pt.X + 6);
@@ -797,7 +798,7 @@ public partial class RequestEchoWindow
         var ring = new Ellipse
         {
             Width = targetR * 2, Height = targetR * 2,
-            Stroke = new SolidColorBrush(PhosBright), StrokeThickness = 1.5, Opacity = 0.8,
+            Stroke = DataColors.Paint(DataColors.ScopeGlow), StrokeThickness = 1.5, Opacity = 0.8,
             RenderTransformOrigin = new Point(0.5, 0.5),
         };
         var scale = new ScaleTransform(0.3, 0.3);
@@ -838,7 +839,7 @@ public partial class RequestEchoWindow
         var ring = new Ellipse
         {
             Width = targetR * 2, Height = targetR * 2,
-            Stroke = new SolidColorBrush(PhosBright),
+            Stroke = DataColors.Paint(DataColors.ScopeGlow),
             StrokeThickness = 2,
             Opacity = 0.9,
             RenderTransformOrigin = new Point(0.5, 0.5),
@@ -867,7 +868,7 @@ public partial class RequestEchoWindow
         var blip = new Ellipse
         {
             Width = 26, Height = 26,
-            Fill = new SolidColorBrush(Color.FromArgb(160, PhosBright.R, PhosBright.G, PhosBright.B)),
+            Fill = DataColors.Paint(DataColors.ScopeGlow, 160),
             RenderTransformOrigin = new Point(0.5, 0.5),
         };
         var blipScale = new ScaleTransform(0.3, 0.3);

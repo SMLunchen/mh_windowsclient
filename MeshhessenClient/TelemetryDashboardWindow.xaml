@@ -7,16 +7,17 @@
         Width="1280" Height="820"
         MinWidth="860" MinHeight="520"
         WindowStartupLocation="CenterOwner"
-        ResizeMode="CanResize">
+        ResizeMode="CanResize"
+        Background="{DynamicResource MhBg}">
 
     <Window.Resources>
-        <!-- Foreground/BorderBrush come from DashFg/DashBorder (set theme-aware in
-             code-behind) — the custom template drops the ModernWPF style, so without
-             them buttons fall back to the WPF default black text (issue #47). -->
+        <!-- Foreground/BorderBrush come from the colour vocabulary (MhText/MhBorder) —
+             the custom template drops the ModernWPF style, so without them buttons
+             fall back to the WPF default black text (issue #47). -->
         <Style x:Key="ToolbarBtn" TargetType="Button">
             <Setter Property="Background"       Value="Transparent"/>
-            <Setter Property="Foreground"       Value="{DynamicResource DashFg}"/>
-            <Setter Property="BorderBrush"      Value="{DynamicResource DashBorder}"/>
+            <Setter Property="Foreground"       Value="{DynamicResource MhText}"/>
+            <Setter Property="BorderBrush"      Value="{DynamicResource MhBorder}"/>
             <Setter Property="BorderThickness"  Value="1"/>
             <Setter Property="Padding"          Value="10,5"/>
             <Setter Property="FontSize"         Value="12"/>
@@ -33,11 +34,11 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="BorderBrush" Value="#58A6FF"/>
+                                <Setter Property="BorderBrush" Value="{DynamicResource MhAccentFill}"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter Property="Background" Value="#1F6FEB"/>
-                                <Setter Property="Foreground" Value="White"/>
+                                <Setter Property="Background" Value="{DynamicResource MhAccentFill}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource MhOnAccent}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -46,19 +47,20 @@
         </Style>
 
         <Style x:Key="AccentBtn" TargetType="Button" BasedOn="{StaticResource ToolbarBtn}">
-            <Setter Property="Background"  Value="#1F6FEB"/>
-            <Setter Property="BorderBrush" Value="#388BFD"/>
-            <Setter Property="Foreground"  Value="#FFFFFF"/>
+            <!-- The accent of the colour scheme, with lettering that reads on it -->
+            <Setter Property="Background"  Value="{DynamicResource MhAccentFill}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource MhAccentFill}"/>
+            <Setter Property="Foreground"  Value="{DynamicResource MhOnAccent}"/>
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#388BFD"/>
+                    <Setter Property="Opacity" Value="0.85"/>
                 </Trigger>
             </Style.Triggers>
         </Style>
 
         <Style x:Key="CardIconBtn" TargetType="Button">
             <Setter Property="Background"       Value="Transparent"/>
-            <Setter Property="Foreground"       Value="{DynamicResource DashFgSub}"/>
+            <Setter Property="Foreground"       Value="{DynamicResource MhTextMuted}"/>
             <Setter Property="BorderThickness"  Value="0"/>
             <Setter Property="Width"            Value="22"/>
             <Setter Property="Height"           Value="22"/>
@@ -75,8 +77,8 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Background" Value="#1F6FEB"/>
-                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                                <Setter Property="Background" Value="{DynamicResource MhAccentFill}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource MhOnAccent}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -87,28 +89,31 @@
         <Style x:Key="CardCloseBtn" TargetType="Button" BasedOn="{StaticResource CardIconBtn}">
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#DA3633"/>
-                    <Setter Property="Foreground" Value="#FFFFFF"/>
+                    <Setter Property="Background" Value="{DynamicResource MhAlertFill}"/>
+                    <Setter Property="Foreground" Value="{DynamicResource MhOnFill}"/>
                 </Trigger>
             </Style.Triggers>
         </Style>
     </Window.Resources>
 
-    <DockPanel x:Name="RootPanel">
+    <DockPanel x:Name="RootPanel" Background="{DynamicResource MhBg}">
 
         <!-- ── Toolbar ─────────────────────────────────────────────────────── -->
         <Border x:Name="ToolbarBorder" DockPanel.Dock="Top"
+                Background="{DynamicResource MhSurface}"
+                BorderBrush="{DynamicResource MhBorder}"
                 BorderThickness="0,0,0,1"
                 Padding="12,7">
             <DockPanel>
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
-                    <Border Background="#1F6FEB" CornerRadius="4" Padding="8,3" Margin="0,0,12,0">
-                        <TextBlock Text="▦ MESH" Foreground="White"
+                    <Border Background="{DynamicResource MhAccentFill}" CornerRadius="4" Padding="8,3" Margin="0,0,12,0">
+                        <TextBlock Text="▦ MESH" Foreground="{DynamicResource MhOnAccent}"
                                    FontWeight="Bold" FontSize="11" VerticalAlignment="Center"/>
                     </Border>
 
                     <TextBlock x:Name="DashboardLabelText"
                                Text="{DynamicResource StrDashboardLabel}"
+                               Foreground="{DynamicResource MhTextMuted}"
                                VerticalAlignment="Center"
                                FontSize="12" Margin="0,0,6,0"/>
                     <ComboBox x:Name="DashboardCombo" Width="180"
@@ -151,12 +156,13 @@
                             HorizontalAlignment="Right" VerticalAlignment="Center">
                     <TextBlock x:Name="AutoRefreshLabel"
                                Text="{DynamicResource StrDashboardAutoRefresh}"
+                               Foreground="{DynamicResource MhTextMuted}"
                                VerticalAlignment="Center"
                                FontSize="12" Margin="0,0,6,0"/>
                     <ComboBox x:Name="AutoRefreshCombo" Width="100"
                               SelectionChanged="AutoRefreshCombo_SelectionChanged"/>
                     <Ellipse x:Name="RefreshDot" Width="8" Height="8"
-                             Fill="#238636" Margin="8,0,0,0"
+                             Fill="{DynamicResource MhLedOk}" Margin="8,0,0,0"
                              VerticalAlignment="Center" Opacity="0"/>
                     <Button Content="⛶"
                             ToolTip="{DynamicResource StrDashboardFullscreenTip}"
@@ -169,12 +175,16 @@
 
         <!-- ── Status bar ──────────────────────────────────────────────────── -->
         <Border x:Name="StatusBorder" DockPanel.Dock="Bottom"
+                Background="{DynamicResource MhSurface}"
+                BorderBrush="{DynamicResource MhBorder}"
                 BorderThickness="0,1,0,0"
                 Padding="12,4">
             <DockPanel>
                 <TextBlock x:Name="StatusText"
+                           Foreground="{DynamicResource MhTextMuted}"
                            FontSize="11" VerticalAlignment="Center"/>
                 <TextBlock x:Name="LastRefreshText"
+                           Foreground="{DynamicResource MhTextFaint}"
                            FontSize="11" VerticalAlignment="Center"
                            HorizontalAlignment="Right" DockPanel.Dock="Right"/>
             </DockPanel>
@@ -182,6 +192,7 @@
 
         <!-- ── Widget canvas ───────────────────────────────────────────────── -->
         <ScrollViewer x:Name="CanvasScroller"
+                      Background="{DynamicResource MhBg}"
                       VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled"
                       Padding="4,4,4,4">
@@ -192,9 +203,11 @@
                     <StackPanel HorizontalAlignment="Center">
                         <TextBlock x:Name="EmptyStateIcon"
                                    Text="▦" FontSize="64"
+                                   Foreground="{DynamicResource MhTextFaint}"
                                    HorizontalAlignment="Center"/>
                         <TextBlock x:Name="EmptyStateText"
                                    Text="{DynamicResource StrDashboardEmpty}"
+                                   Foreground="{DynamicResource MhTextFaint}"
                                    FontSize="14"
                                    HorizontalAlignment="Center" Margin="0,12,0,0"
                                    TextWrapping="Wrap" MaxWidth="400"

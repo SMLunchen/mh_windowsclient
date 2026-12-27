@@ -83,8 +83,8 @@ public class KeyVerificationWindow : Window
             FontWeight = FontWeights.SemiBold,
             HorizontalAlignment = HorizontalAlignment.Center,
             Margin = new Thickness(0, 4, 0, 12),
-            Foreground = new SolidColorBrush(Color.FromRgb(0x20, 0xC9, 0x97)),
         };
+        _big.SetResourceReference(TextBlock.ForegroundProperty, Theme.Brand);
         panel.Children.Add(_big);
 
         _numberBox = new TextBox
@@ -205,7 +205,7 @@ public class KeyVerificationWindow : Window
                 if (!KeyVerificationCode.TryParseNumber(_numberBox.Text, out var number))
                 {
                     _hint.Text = Loc("StrKvNumberInvalid");
-                    _hint.Foreground = Brushes.OrangeRed;
+                    _hint.SetResourceReference(TextBlock.ForegroundProperty, Theme.Alert);
                     _hint.Opacity = 1;
                     return;
                 }
@@ -257,7 +257,7 @@ public class KeyVerificationWindow : Window
                 // The firmware drops a wrong number without a word and keeps the session open.
                 SetPhase(Phase.EnterNumber);
                 _hint.Text = Loc("StrKvNumberWrong");
-                _hint.Foreground = Brushes.OrangeRed;
+                _hint.SetResourceReference(TextBlock.ForegroundProperty, Theme.Alert);
                 _hint.Opacity = 1;
                 _numberBox.SelectAll();
                 break;

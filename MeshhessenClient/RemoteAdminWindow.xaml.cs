@@ -9,6 +9,7 @@ using MeshhessenClient.Services;
 using ModelNodeInfo = MeshhessenClient.Models.NodeInfo;
 using AckOutcome = MeshhessenClient.Models.AckOutcome;
 using RoutingErrorText = MeshhessenClient.Models.RoutingErrorText;
+using Theme = MeshhessenClient.Services.Theme;   // Meshtastic.Protobufs has a Theme too
 
 namespace MeshhessenClient;
 
@@ -87,20 +88,19 @@ public partial class RemoteAdminWindow : Window
 
     private void UpdateFavoriteButton()
     {
-        FavoriteButton.Foreground = _isFavorite
-            ? new SolidColorBrush(Color.FromRgb(0xFF, 0xC1, 0x07))
-            : new SolidColorBrush(Color.FromRgb(0x80, 0x80, 0x80));
+        FavoriteButton.SetResourceReference(Control.ForegroundProperty, _isFavorite ? Theme.LedWarn : Theme.TextMuted);
         FavoriteButton.ToolTip = _isFavorite
             ? Loc("StrUnfavorite")
             : Loc("StrFavorite");
     }
 
-    private void SetStatus(string textKey, string dotColor = "#9E9E9E")
+    /// <param name="dotKey">Colour key of the status lamp (Theme.Led…).</param>
+    private void SetStatus(string textKey, string dotKey = Theme.LedOff)
     {
         Dispatcher.Invoke(() =>
         {
             StatusLabel.Text = Loc(textKey);
-            StatusDot.Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(dotColor));
+            StatusDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, dotKey);
         });
     }
 
@@ -109,7 +109,7 @@ public partial class RemoteAdminWindow : Window
         Dispatcher.Invoke(() =>
         {
             StatusLabel.Text = $"{name} ({step}/{total})";
-            StatusDot.Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#2196F3"));
+            StatusDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, Theme.LedInfo);
         });
     }
 
@@ -130,7 +130,7 @@ public partial class RemoteAdminWindow : Window
         {
             // Distinguish a NAK (we know *why* it failed) from a plain timeout.
             var nak = _svc.LastRemoteAdminError;
-            SetStatus(nak != null ? "StrRemoteAdminRejected" : "StrRemoteAdminTimeout", "#F44336");
+            SetStatus(nak != null ? "StrRemoteAdminRejected" : "StrRemoteAdminTimeout", Theme.LedAlert);
             Dispatcher.Invoke(() =>
             {
                 string msg;
@@ -188,7 +188,7 @@ public partial class RemoteAdminWindow : Window
         if (loadAll)
         {
             _lazyMode = false;
-            SetStatus("StrRemoteAdminLoading", "#2196F3");
+            SetStatus("StrRemoteAdminLoading", Theme.LedInfo);
             await LoadAllConfigsAsync();
         }
         else
@@ -198,7 +198,7 @@ public partial class RemoteAdminWindow : Window
             await LoadCurrentTabAsync();
         }
 
-        SetStatus("StrRemoteAdminConnected", "#4CAF50");
+        SetStatus("StrRemoteAdminConnected", Theme.LedOk);
         Dispatcher.Invoke(() =>
         {
             SaveButton.IsEnabled = true;
@@ -221,7 +221,7 @@ public partial class RemoteAdminWindow : Window
         if (section == null) return; // Control tab — nothing to load
         if (!force && _loadedSections.Contains(section)) return; // Already loaded
 
-        SetStatus("StrRemoteAdminLoading", "#2196F3");
+        SetStatus("StrRemoteAdminLoading", Theme.LedInfo);
 
         switch (section)
         {
@@ -241,7 +241,7 @@ public partial class RemoteAdminWindow : Window
         }
 
         _loadedSections.Add(section);
-        SetStatus("StrRemoteAdminConnected", "#4CAF50");
+        SetStatus("StrRemoteAdminConnected", Theme.LedOk);
     }
 
     private static string? GetTabSection(int tabIndex) => tabIndex switch
@@ -489,7 +489,7 @@ public partial class RemoteAdminWindow : Window
         {
             var ch = _loadedChannels[i];
             if (ch == null || ch.Role == ChannelRole.Disabled) continue;
-            var name = string.IsNullOrEmpty(ch.Settings?.Name) ? $"Kanal {i}" : ch.Settings!.Name;
+            var name = string.IsNullOrEmpty(ch.Settings?.Name) ? string.Format(Loc("StrChannelNumbered"), i) : ch.Settings!.Name;
             RaMbOfferChannelCombo.Items.Add(new ComboBoxItem { Content = $"{i}: {name}", Tag = i });
         }
         RaMbOfferChannelCombo.SelectedIndex = 0;
@@ -665,11 +665,11 @@ public partial class RemoteAdminWindow : Window
         var border = new Border
         {
             Tag = index,
-            BorderBrush = new SolidColorBrush(Color.FromArgb(0x40, 0x80, 0x80, 0x80)),
             BorderThickness = new Thickness(0, 0, 0, 1),
             Padding = new Thickness(0, 6, 0, 6),
             Margin  = new Thickness(0, 0, 0, 2)
         };
+        border.SetResourceReference(Border.BorderBrushProperty, Theme.Border);
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(40) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(80) });
@@ -677,7 +677,7 @@ public partial class RemoteAdminWindow : Window
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28) });
 
-        void AddCell(int col, string text, bool bold = false, Brush? fg = null)
+        void AddCell(int col, string text, bool bold = false, string? fgKey = null)
         {
             var tb = new TextBlock
             {
@@ -685,18 +685,17 @@ public partial class RemoteAdminWindow : Window
                 VerticalAlignment = VerticalAlignment.Center,
                 FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal,
             };
-            if (fg != null) tb.Foreground = fg;
+            if (fgKey != null) tb.SetResourceReference(TextBlock.ForegroundProperty, fgKey);
             Grid.SetColumn(tb, col);
             grid.Children.Add(tb);
         }
 
         if (ch == null)
         {
-            var failBrush = new SolidColorBrush(Color.FromRgb(240, 76, 76));
-            AddCell(0, index.ToString(), true, failBrush);
-            AddCell(1, "—", fg: failBrush);
-            AddCell(2, Loc("StrRemoteAdminChannelFailed"), fg: failBrush);
-            AddCell(3, "", fg: failBrush);
+            AddCell(0, index.ToString(), true, Theme.Alert);
+            AddCell(1, "—", fgKey: Theme.Alert);
+            AddCell(2, Loc("StrRemoteAdminChannelFailed"), fgKey: Theme.Alert);
+            AddCell(3, "", fgKey: Theme.Alert);
         }
         else
         {
@@ -706,7 +705,7 @@ public partial class RemoteAdminWindow : Window
             AddCell(0, index.ToString(), true);
             AddCell(1, role);
             AddCell(2, name);
-            AddCell(3, psk.Length > 0 ? $"PSK: {psk[..Math.Min(16, psk.Length)]}…" : "(no PSK)");
+            AddCell(3, psk.Length > 0 ? $"PSK: {psk[..Math.Min(16, psk.Length)]}…" : Loc("StrRaNoPsk"));
         }
 
         // Per-channel reload button
@@ -742,9 +741,9 @@ public partial class RemoteAdminWindow : Window
 
     private async Task ReloadSingleChannelAsync(int index)
     {
-        SetStatus("StrRemoteAdminLoading", "#2196F3");
+        SetStatus("StrRemoteAdminLoading", Theme.LedInfo);
         await LoadSingleChannelAsync(index);
-        SetStatus("StrRemoteAdminConnected", "#4CAF50");
+        SetStatus("StrRemoteAdminConnected", Theme.LedOk);
     }
 
     // ===== Save =====
@@ -779,7 +778,7 @@ public partial class RemoteAdminWindow : Window
         }
 
         SaveButton.IsEnabled = false;
-        SetStatus("StrRemoteAdminSaving", "#FF9800");
+        SetStatus("StrRemoteAdminSaving", Theme.LedWarn);
 
         try
         {
@@ -971,7 +970,7 @@ public partial class RemoteAdminWindow : Window
         }
         catch (Exception ex)
         {
-            SetStatus("StrRemoteAdminError", "#F44336");
+            SetStatus("StrRemoteAdminError", Theme.LedAlert);
             Dispatcher.Invoke(() => MessageBox.Show(
                 $"{Loc("StrRemoteAdminErrorMsg")}\n{ex.Message}", Loc("StrRemoteAdminTitle"),
                 MessageBoxButton.OK, MessageBoxImage.Error));
@@ -1051,7 +1050,7 @@ public partial class RemoteAdminWindow : Window
 
     private void ReportRefusedWrite(string labelKey, Routing.Types.Error error)
     {
-        SetStatus("StrRemoteAdminRejected", "#F44336");
+        SetStatus("StrRemoteAdminRejected", Theme.LedAlert);
         Dispatcher.Invoke(() => MessageBox.Show(
             string.Format(Loc("StrRaWriteRefused"), Loc(labelKey), RefusalText(error)),
             Loc("StrRemoteAdminTitle"), MessageBoxButton.OK, MessageBoxImage.Warning));
@@ -1061,7 +1060,7 @@ public partial class RemoteAdminWindow : Window
     /// confirmed, parts refused (with the reason), or parts unanswered.</summary>
     private async Task ReportBatchAsync(List<PendingWrite> batch)
     {
-        SetStatus("StrRaWaitingAck", "#FF9800");
+        SetStatus("StrRaWaitingAck", Theme.LedWarn);
         var outcomes = await Task.WhenAll(batch.Select(w => w.Outcome));
         var refused = batch.Zip(outcomes).Where(x => x.Second.IsNak).ToList();
         var silent  = batch.Zip(outcomes).Where(x => x.Second.TimedOut).Select(x => Loc(x.First.LabelKey)).Distinct().ToList();
@@ -1070,7 +1069,7 @@ public partial class RemoteAdminWindow : Window
 
         if (refused.Count > 0)
         {
-            SetStatus("StrRemoteAdminRejected", "#F44336");
+            SetStatus("StrRemoteAdminRejected", Theme.LedAlert);
             var lines = refused.Select(x => $"• {Loc(x.First.LabelKey)}: {RefusalText(x.Second.Error)}").Distinct();
             Dispatcher.Invoke(() => MessageBox.Show(
                 string.Format(Loc("StrRaSaveRefused"), string.Join("\n", lines)),
@@ -1079,14 +1078,14 @@ public partial class RemoteAdminWindow : Window
         }
         if (silent.Count > 0)
         {
-            SetStatus("StrRaSaveUnconfirmed", "#FF9800");
+            SetStatus("StrRaSaveUnconfirmed", Theme.LedWarn);
             Dispatcher.Invoke(() => MessageBox.Show(
                 string.Format(Loc("StrRaSaveUnconfirmedMsg"), string.Join(", ", silent)),
                 Loc("StrRemoteAdminTitle"), MessageBoxButton.OK, MessageBoxImage.Warning));
             return;
         }
 
-        SetStatus("StrRemoteAdminSaved", "#4CAF50");
+        SetStatus("StrRemoteAdminSaved", Theme.LedOk);
         // An ACK from firmware before 2.8.3 only proves arrival: it acknowledged refused writes as well.
         var msg = Loc("StrRaSaveConfirmedMsg");
         if (!FirmwareCaps.NaksRefusedAdminWrites(_remoteFirmwareVersion))
@@ -1097,9 +1096,9 @@ public partial class RemoteAdminWindow : Window
 
     /// <summary>A single write outside a save (reboot, shutdown, NodeDB reset, favourite): show the sent
     /// state at once, then what the target answered. Returns true when it was acknowledged.</summary>
-    private async Task<bool> ConfirmSingleWriteAsync(string labelKey, string dotColor, AdminMessage msg)
+    private async Task<bool> ConfirmSingleWriteAsync(string labelKey, string dotKey, AdminMessage msg)
     {
-        SetStatus(labelKey, dotColor);
+        SetStatus(labelKey, dotKey);
         AckOutcome outcome;
         try
         {
@@ -1107,7 +1106,7 @@ public partial class RemoteAdminWindow : Window
         }
         catch (Exception ex)
         {
-            SetStatus("StrRemoteAdminError", "#F44336");
+            SetStatus("StrRemoteAdminError", Theme.LedAlert);
             MessageBox.Show($"{Loc("StrRemoteAdminErrorMsg")}\n{ex.Message}", Loc("StrRemoteAdminTitle"),
                 MessageBoxButton.OK, MessageBoxImage.Error);
             return false;
@@ -1130,14 +1129,14 @@ public partial class RemoteAdminWindow : Window
     {
         if (MessageBox.Show(Loc("StrRemoteAdminRebootConfirm"), Loc("StrRemoteAdminTitle"),
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
-        await ConfirmSingleWriteAsync("StrRemoteAdminRebooting", "#FF9800", new AdminMessage { RebootSeconds = 3 });
+        await ConfirmSingleWriteAsync("StrRemoteAdminRebooting", Theme.LedWarn, new AdminMessage { RebootSeconds = 3 });
     }
 
     private async void ShutdownButton_Click(object sender, RoutedEventArgs e)
     {
         if (MessageBox.Show(Loc("StrRemoteAdminShutdownConfirm"), Loc("StrRemoteAdminTitle"),
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
-        await ConfirmSingleWriteAsync("StrRemoteAdminShutdown", "#9E9E9E", new AdminMessage { ShutdownSeconds = 3 });
+        await ConfirmSingleWriteAsync("StrRemoteAdminShutdown", Theme.LedOff, new AdminMessage { ShutdownSeconds = 3 });
     }
 
     private async void NodeDbResetButton_Click(object sender, RoutedEventArgs e)
@@ -1146,7 +1145,7 @@ public partial class RemoteAdminWindow : Window
         var dlg = new NodeDbResetDialog(showInternalOption: false) { Owner = this };
         if (dlg.ShowDialog() != true) return;
         // nodedb_reset value == keepFavorites → wipe favorites means sending false.
-        await ConfirmSingleWriteAsync("StrRaNodeDbResetSent", "#FF9800", new AdminMessage { NodedbReset = !dlg.WipeFavorites });
+        await ConfirmSingleWriteAsync("StrRaNodeDbResetSent", Theme.LedWarn, new AdminMessage { NodedbReset = !dlg.WipeFavorites });
     }
 
     // ===== Favorite button =====

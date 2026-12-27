@@ -20,12 +20,12 @@ public partial class NodeInfoWindow : Window
         _requestPosition = requestPosition;
 
         // ── Header ────────────────────────────────────────────────────────
-        try
-        {
-            AvatarBorder.Background = new SolidColorBrush(
-                (Color)ColorConverter.ConvertFromString(node.AvatarColor));
-        }
-        catch { AvatarBorder.Background = new SolidColorBrush(Color.FromRgb(0x54, 0x6E, 0x7A)); }
+        Color fill;
+        try { fill = (Color)ColorConverter.ConvertFromString(node.AvatarColor); }
+        catch { fill = (Color)ColorConverter.ConvertFromString(Services.DataColors.NodeNeutral); }
+        AvatarBorder.Background = new SolidColorBrush(fill);
+        // the node colour stays, the lettering follows it
+        AvatarText.Foreground = new SolidColorBrush(Services.ColorSchemes.TextOn(fill));
         AvatarText.Text = node.AvatarLabel;
 
         LongNameText.Text = string.IsNullOrEmpty(node.LongName) ? node.Name : node.LongName;

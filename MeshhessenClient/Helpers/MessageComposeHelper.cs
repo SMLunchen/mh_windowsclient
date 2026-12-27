@@ -18,7 +18,7 @@ public static class MessageComposeHelper
         if (used == 0) { counter.Text = string.Empty; return; }
         bool over = !TextMessageBudget.Fits(text, replyId, authTag);
         counter.Text = $"{used} / {TextMessageBudget.MaxTextBytes(replyId, authTag)} B";
-        counter.Foreground = over ? Brushes.Red : Brushes.Gray;
+        counter.SetResourceReference(TextBlock.ForegroundProperty, over ? Services.Theme.Alert : Services.Theme.TextMuted);
         counter.FontWeight = over ? FontWeights.Bold : FontWeights.Normal;
     }
 

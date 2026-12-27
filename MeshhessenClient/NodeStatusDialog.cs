@@ -64,7 +64,7 @@ public class NodeStatusDialog : Window
             HorizontalAlignment = HorizontalAlignment.Right,
             Margin = new Thickness(0, 16, 0, 0)
         };
-        var ok = new Button { Content = "OK", Width = 90, Margin = new Thickness(0, 0, 10, 0), IsDefault = true };
+        var ok = new Button { Content = Loc("StrOk"), Width = 90, Margin = new Thickness(0, 0, 10, 0), IsDefault = true };
         ok.Click += (_, _) =>
         {
             if (Utf8Text.ByteCount(_textBox.Text.Trim()) > MaxBytes)
@@ -90,8 +90,6 @@ public class NodeStatusDialog : Window
     {
         int bytes = Utf8Text.ByteCount(_textBox.Text.Trim());
         _byteHint.Text = $"{bytes} / {MaxBytes} Byte";
-        _byteHint.Foreground = bytes > MaxBytes
-            ? System.Windows.Media.Brushes.OrangeRed
-            : System.Windows.Media.Brushes.Gray;
+        _byteHint.SetResourceReference(TextBlock.ForegroundProperty, bytes > MaxBytes ? Theme.Alert : Theme.TextMuted);
     }
 }
