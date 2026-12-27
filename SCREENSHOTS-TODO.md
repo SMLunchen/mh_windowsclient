@@ -64,6 +64,11 @@ Dark Mode passend zur restlichen Galerie.
 | `observatory-buildings.png`, `observatory-buildings-result.png` (2026-12-19) | Bebauung: derselbe Standort in Fulda mit 2 m und 30 m Antennenhöhe (Montage aus zwei Aufnahmen), dazu das Ergebnisfeld mit den Zeilen zur Bebauung. Fulda statt Wiesbaden, damit keine eigenen Nodes im Ausschnitt liegen | Mesh Observatory DE/EN |
 | `observatory-planning.png`, `observatory-planning-result.png`, `observatory-route.png`, `observatory-route-proposals.png` (2026-12-19 neu) | Neu aufgenommen mit dem Schalter „Bebauung“ und den neuen Zeilen; die Verbindung zeigt jetzt Vorschlag 3 mit einem neuen Standort und einem bestehenden Node | Mesh Observatory DE/EN |
 | `observatory-unlocated.png`, `observatory-antenna-form.png` | Liste der Nodes ohne Position mit dem Feld eines solchen Nodes (Montage aus zwei Aufnahmen), Formular „Antenne eintragen“ | Mesh Observatory DE/EN |
+| `designs.png`, `designs-chat.png`, `text-size.png` (2026-12-27, v1.7.4.5) | Sechs Designs am Reiter Nodes, Chat in Hellblau und Orange, Schriftgröße 100 % und 150 % (Montagen); Demo-Node mit erfundenen Stationen um Fulda | Schnellstart DE/EN |
+| `settings-pages.png` (2026-12-27 neu) | Einstellungen → Allgemein mit aufgeklappter Auswahl des Farbschemas | Schnellstart DE/EN |
+| `node-telemetry-sensors.png` (2026-12-27) | Telemetrie-Fenster, Tab „Messwerte“ nach „Jetzt abfragen“ | Telemetrie DE/EN |
+| `map-layers-menu.png`, `map-traceroutes-menu.png`, `map-stacked-nodes.png` (2026-12-27) | Menü „Layer“ auf der Vektorkarte mit Legende und Feuerwehr-Piktogrammen, Menü „Traceroutes“ auf der Rasterkarte, Pin „CLB1 +2“ mit Liste (Fenster und Menü je einzeln aufgenommen und zusammengesetzt) | Karte DE/EN |
+| `map-own-window.png` (2026-12-27 neu) | Karte im eigenen Fenster mit der neuen Werkzeugleiste und Legende | Karte DE/EN |
 
 Die neuen Aufnahmen zeigen die englische Oberfläche im dunklen Design, wie die beiden Mirror-Bilder.
 

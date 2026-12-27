@@ -25,6 +25,9 @@
   * **Ten seconds' pause:** the radio accepts only one telemetry request from the client every ten seconds. The buttons therefore pause together after each request. If the device refuses one anyway, for example because the client itself has just polled, the reason is shown next to the button
   * Your **own node** can be asked the same way. The radio answers the client directly and transmits nothing
 
+The "Sensors" tab after a click on "Request now". Next to the button it says from when the new values are. The other buttons pause for ten seconds:
+<img alt="Meshhessen Client – telemetry window of a node, Sensors tab: environment and air quality values with the current reading, time, minimum, maximum and average, and the Request now button with its feedback" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/node-telemetry-sensors.png" />
+
 **📊 Telemetry dashboard** – freely configurable widgets with threshold alerts, auto-refresh and fullscreen:
 <img alt="Meshhessen Client – telemetry dashboard with configurable widgets: gauges, heatmaps, mesh health and threshold alerts" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/telemetry-dashboard.png" />
 

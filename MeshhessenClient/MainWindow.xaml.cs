@@ -282,13 +282,6 @@ public partial class MainWindow : Window
                 Dispatcher.BeginInvoke(() => DebugLogTextBox.ScrollToEnd(), System.Windows.Threading.DispatcherPriority.Loaded);
         };
 
-        // Zeige Log-Datei-Pfad in der Status-Leiste
-        var logPath = Services.Logger.GetLogFilePath();
-        if (!string.IsNullOrEmpty(logPath))
-        {
-            UpdateStatusBar(string.Format(Loc("StrLogFilePath"), logPath));
-        }
-
         // Checkbox für verschlüsselte Nachrichten
         ShowEncryptedMessagesCheckBox.Checked += (s, e) => _showEncryptedMessages = true;
         ShowEncryptedMessagesCheckBox.Unchecked += (s, e) => _showEncryptedMessages = false;
@@ -298,6 +291,14 @@ public partial class MainWindow : Window
 
         // Einstellungen laden (VOR RefreshPorts, damit LastComPort bekannt ist)
         LoadSettings();
+
+        // Path of the log file in the status bar. After LoadSettings: the language is set there, before it
+        // the text came out in German whatever the chosen language.
+        var logPath = Services.Logger.GetLogFilePath();
+        if (!string.IsNullOrEmpty(logPath))
+        {
+            UpdateStatusBar(string.Format(Loc("StrLogFilePath"), logPath));
+        }
 
         // Dirty-Tracking der Einstellungen verdrahten, sobald der Settings-Tab-Content
         // im Visual Tree ist (TabControl realisiert Tab-Inhalte erst bei Auswahl).

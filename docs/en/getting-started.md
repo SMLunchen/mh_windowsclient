@@ -80,7 +80,31 @@ Second cause on **nRF52 boards (RAK4631, T-Echo, ThinkNode M1/M6, T114, T1000-E 
 * **Debug tab** with live log for troubleshooting
 * **Meshhessen quick-config** – one-click Short Slow + EU868 + Meshhessen channel setup
 
-<img alt="Meshhessen Client – settings with the navigation on the left: General, Notifications, Map, Messages, Data and analysis, Kiosk, Debug" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/settings-pages.png" />
+<img alt="Meshhessen Client – settings with the navigation on the left, on the General page the open colour scheme list with its eight entries" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/settings-pages.png" />
+
+### Colour scheme and text size
+
+The colour scheme is under Settings → General → Appearance. The choice applies at once and in every open window, in menus, message boxes and drawn charts too.
+
+| Choice | Look |
+|---|---|
+| **Light mode** | light background |
+| **Dark mode** | black background |
+| **Follow Windows** | light or dark as set in Windows; changes along when Windows switches |
+| **Grey (dark)** | dark grey, one step lighter than dark mode |
+| **Navy (dark blue)** | dark blue |
+| **Light blue** | light, reminiscent of Windows XP and 7 |
+| **Orange (dark)** | warm dark background with orange accents |
+| **Phosphor (green on black)** | green lettering on an almost black background, like a monochrome monitor |
+
+Six of the eight entries side by side, each showing the "Nodes" tab:
+<img alt="Meshhessen Client – the six designs light mode, grey, navy, light blue, orange and phosphor compared on the Nodes tab, with the fixed node colours in every design" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/designs.png" />
+
+The colour you gave a node stays the same in every design. The lettering on it follows the colour: black on yellow, cyan or green, white on purple or brown. The chat bubbles stay close to grey, so that the tint of a node remains visible on them:
+<img alt="Meshhessen Client – chat with tinted bubbles in the designs light blue and orange" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/designs-chat.png" />
+
+The text size sits right below it, in five steps: 85, 100, 115, 130 and 150 %. It makes text and controls larger or smaller in all windows, menus and tooltips. The map keeps its scale. When the window is no longer wide enough, the top bar wraps into several rows:
+<img alt="Meshhessen Client – text size Normal (100 %) and Very large (150 %) compared, at 150 % the top bar wraps" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/text-size.png" />
 
 ## Message logs
 

@@ -86,9 +86,20 @@ Die Vektorkarte (MapLibre GL) – gestochen scharf in jeder Zoomstufe, mit Node-
     * die Pins der Nodes: Farbe des Nodes (rot ohne eigene Farbe), **grüner Rand** für Nodes, die Umweltdaten melden, der eigene Standort und die Beschriftung „Name +2“ für mehrere Nodes am selben Standort
     * die Linienarten eines Traceroutes, die Skala der Nachbar-Linien, solange sie gezeichnet werden, und die Farben der geladenen Traceroutes
     * auf der Vektorkarte die **Piktogramme der eingeschalteten Zusatz-Layer**: Ist „Feuerwehr / Rettung“ an, nennt die Legende alle Zeichen, die im Kartenausschnitt liegen (Hydrant Überflur und Unterflur, Defibrillator, Sammelplatz, Feuerwache …). Bevor die Zoomstufe erreicht ist, ab der die Ebene etwas zeigt, steht das dort
+
+Das Menü „🗂️ Layer“ auf der Vektorkarte. Rechts die Legende mit den Piktogrammen des eingeschalteten Layers „Feuerwehr / Rettung“:
+<img alt="Meshhessen Client – Vektorkarte mit geöffnetem Menü Layer: Nachbar-Linien, Umweltdaten, Zusatz-Layer und 3D-Gelände; rechts die Legende mit Piktogrammen der Feuerwehr-Ebene" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/map-layers-menu.png" />
+
+Das Menü „📡 Traceroutes“ auf der Rasterkarte mit einem geladenen Traceroute. Die Legende nennt ihn ebenfalls, dazu die Skala der eingeschalteten Nachbar-Linien:
+<img alt="Meshhessen Client – Rasterkarte mit geöffnetem Menü Traceroutes: Laden aus Datenbank oder Datei und Liste der Traceroutes auf der Karte; die Legende zeigt Nachbar-Linien und Traceroute" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/map-traceroutes-menu.png" />
+
 * **Eigener Standort** – Rechtsklick in die Karte → „Eigenen Standort hier setzen“. Unter Einstellungen → Karte lässt sich stattdessen wählen: **„Standort des verbundenen Nodes als eigenen Standort verwenden“**. Dann richten sich Pin, Entfernungen, Richtungen und Tag/Nacht nach der Position, die der verbundene Node meldet (GPS oder feste Position). Meldet er keine, gilt weiter der im Client gesetzte Standort
 * **Node-Positionen** als farbige Pins; Rechtsklick auf Node → Node-Info, DM senden, Farbe setzen, Notiz bearbeiten, anpinnen, Traceroute starten, Telemetrie/Positionsverlauf öffnen, Informationen anfordern
 * **Mehrere Nodes am selben Standort** – Viele Nodes senden ihre Position mit verringerter Genauigkeit. Die Firmware setzt sie dann in die Mitte eines Rasterfelds, bei 13 Bit ist es rund 2,9 km breit. Alle Nodes eines Felds melden dieselben Koordinaten. Die Karte zeichnet dafür einen Pin; hinter dem Namen steht, wie viele Nodes dort noch stehen, etwa „StSP +3“. Ein Klick oder Rechtsklick auf den Pin listet alle Nodes dieses Standorts auf, der zuletzt gehörte steht oben und gibt dem Pin Farbe und Namen. Die Auswahl öffnet das gewohnte Menü des Nodes. Auch die Messwert-Box des Umwelt-Overlays gehört zum Standort: Sie nennt bis zu drei Nodes untereinander, den zuletzt gehörten zuerst, und darunter die Zahl der übrigen. Das gilt für Raster- und Vektorkarte
+
+Ein Pin mit der Beschriftung „CLB1 +2“ und die Liste nach dem Klick:
+<img alt="Meshhessen Client – Karte mit einem Pin für drei Nodes am selben Standort, Beschriftung CLB1 +2, und der Liste der drei Nodes" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/map-stacked-nodes.png" />
+
 * **Node-Pfade** – GPS-Positionsverläufe aufzeichnen und anzeigen
 * **Direkte Nachbar-Linien** – aktivierbar unter „🗂️ Layer“: Linien zu allen Nodes, die wir **direkt über HF (0 Hops, kein MQTT)** empfangen haben
   * Farbverlauf wählbar nach **SNR** (rot → gelb → grün) oder **Alter** der letzten direkten Verbindung (cyan → violett)

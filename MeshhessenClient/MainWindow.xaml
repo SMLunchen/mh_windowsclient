@@ -392,8 +392,9 @@
                  a narrow window or a larger text size used to cut the connect button off. -->
             <controls:SplitWrapPanel>
 
-                <!-- Connection Controls -->
-                <StackPanel Grid.Column="0" Orientation="Horizontal">
+                <!-- Connection Controls. A WrapPanel: at the largest text size this group alone is wider
+                     than a window of default width, and the station name behind the connect button was cut off. -->
+                <WrapPanel Grid.Column="0" Orientation="Horizontal">
                     <!-- Connection Type Radio Buttons -->
                     <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
                         <RadioButton x:Name="SerialRadioButton"
@@ -519,7 +520,7 @@
                             Visibility="Collapsed"
                             ToolTip="{DynamicResource StrSetNodeStationName}"
                             Click="StationNameEdit_Click"/>
-                </StackPanel>
+                </WrapPanel>
 
                 <!-- Connection Status -->
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">

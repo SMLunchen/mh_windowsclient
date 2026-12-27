@@ -86,9 +86,20 @@ The vector map (MapLibre GL) – razor-sharp at every zoom level, with node pins
     * the pins of the nodes: the node's colour (red without one), a **green ring** for nodes that report environment data, your own position and the label "Name +2" for several nodes at the same location
     * the line types of a traceroute, the scale of the neighbor lines while they are drawn, and the colours of the loaded traceroutes
     * on the vector map the **pictograms of the extra layers that are on**: with "Fire service / rescue" switched on the legend names every sign that lies in the part of the map in view (hydrant pillar and underground, defibrillator, assembly point, fire station …). Until the zoom level from which the layer shows anything is reached, it says so
+
+The "🗂️ Layers" menu on the vector map. On the right the legend with the pictograms of the "Fire service / rescue" layer that is switched on:
+<img alt="Meshhessen Client – vector map with the Layers menu open: neighbor lines, environment data, overlay layers and 3D terrain; on the right the legend with pictograms of the fire service layer" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/map-layers-menu.png" />
+
+The "📡 Traceroutes" menu on the raster map with one traceroute loaded. The legend names it as well, together with the scale of the neighbor lines that are switched on:
+<img alt="Meshhessen Client – raster map with the Traceroutes menu open: loading from the database or a file and the list of traceroutes on the map; the legend shows neighbor lines and the traceroute" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/map-traceroutes-menu.png" />
+
 * **Your own position** – right-click the map → "Set my position here". Under Settings → Map you can choose instead: **"Use the connected node's position as my position"**. Pin, distances, bearings and day/night then follow the position the connected node reports (GPS or fixed position). If it reports none, the position set in the client still applies
 * **Node positions** as colored pins; right-click a node → node info, send DM, set color, edit note, pin, start traceroute, open telemetry/position track, request information
 * **Several nodes at the same location** – Many nodes send their position with reduced precision. The firmware then puts them into the middle of a grid cell, about 2.9 km wide at 13 bits. All nodes of one cell report the same coordinates. The map draws one pin for them; behind the name it says how many more nodes stand there, for example “StSP +3”. A click or right-click on the pin lists all nodes at this location, the one heard last on top; it also gives the pin its colour and name. Picking one opens the node's usual menu. The value box of the environment overlay belongs to the location as well: it lists up to three nodes one below the other, the one heard last first, and below them the number of the rest. This applies to the raster and the vector map
+
+A pin labelled "CLB1 +2" and the list after a click:
+<img alt="Meshhessen Client – map with one pin for three nodes at the same location, labelled CLB1 +2, and the list of the three nodes" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/map-stacked-nodes.png" />
+
 * **Node paths** – record and display GPS position history
 * **Direct neighbor lines** – toggle under "🗂️ Layers": lines to every node received **directly over RF (0 hops, no MQTT)**; gradient by **SNR** or **age**; a **"Permanent"** option shows every neighbor ever heard directly
   * **All RF links (neighbor info, traceroute)** – additionally the radio links between other stations as known from neighbor-info replies/broadcasts and traceroute legs (last 24 h, 30 days with "permanent"; one line per pair, colour = SNR). "Request information → Neighbor info" fetches a node's table on demand

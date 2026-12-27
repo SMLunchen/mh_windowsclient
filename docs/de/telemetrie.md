@@ -26,6 +26,9 @@
   * Auch der **eigene Node** lässt sich so abfragen. Das Funkgerät antwortet dem Client direkt, gesendet wird dabei nichts
   * **Unabhängiges Fenster** – kann auf einem zweiten Monitor platziert werden
 
+Der Tab „Messwerte“ nach einem Klick auf „Jetzt abfragen“. Neben dem Knopf steht, von wann die neuen Werte sind. Die übrigen Knöpfe pausieren zehn Sekunden:
+<img alt="Meshhessen Client – Telemetrie-Fenster eines Nodes, Tab Messwerte: Umwelt- und Luftqualitätswerte mit aktuellem Stand, Uhrzeit, Minimum, Maximum und Mittel, dazu der Knopf Jetzt abfragen mit Rückmeldung" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/node-telemetry-sensors.png" />
+
 **📊 Telemetrie-Dashboard** – frei konfigurierbare Widgets mit Schwellwert-Alarmen, Auto-Refresh und Vollbild:
 <img alt="Meshhessen Client – Telemetrie-Dashboard mit konfigurierbaren Widgets: Gauges, Heatmaps, Mesh-Health und Schwellwert-Alarmen" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/telemetry-dashboard.png" />
 
