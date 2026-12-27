@@ -286,10 +286,10 @@ public class MessageItem : INotifyPropertyChanged
     /// or a forged ack proof, muted otherwise (incl. the relayed double check).</summary>
     public string StatusColorHex => _status switch
     {
-        SendState.Delivered when AckForged => "#E53935",
-        SendState.Delivered => "#25D366",
-        SendState.Failed    => "#E53935",
-        _ => "#9E9E9E",
+        SendState.Delivered when AckForged => Services.DataColors.DeliveryFailed,
+        SendState.Delivered => Services.DataColors.DeliveryConfirmed,
+        SendState.Failed    => Services.DataColors.DeliveryFailed,
+        _ => Services.DataColors.DeliveryOpen,
     };
 
     /// <summary>Localized tooltip for the status glyph (resolved from the string dictionaries).</summary>
@@ -393,8 +393,8 @@ public class MessageItem : INotifyPropertyChanged
     public bool HasSignalInfo  => RxSnr.HasValue || RxRssi.HasValue;
     public string SnrDisplay   => RxSnr.HasValue  ? $"SNR {RxSnr.Value:F1}" : string.Empty;
     public string RssiDisplay  => RxRssi.HasValue ? $"RSSI {RxRssi.Value}"  : string.Empty;
-    public string SnrColorHex  => RxSnr.HasValue  ? NodeInfo.SnrToColor(RxSnr.Value)   : "#9E9E9E";
-    public string RssiColorHex => RxRssi.HasValue ? NodeInfo.RssiToColor(RxRssi.Value) : "#9E9E9E";
+    public string SnrColorHex  => RxSnr.HasValue  ? NodeInfo.SnrToColor(RxSnr.Value)   : Services.DataColors.ScaleNone;
+    public string RssiColorHex => RxRssi.HasValue ? NodeInfo.RssiToColor(RxRssi.Value) : Services.DataColors.ScaleNone;
 
     // Protocol-level reply (Meshtastic Data.reply_id field 7)
     public uint ReplyId { get; set; }

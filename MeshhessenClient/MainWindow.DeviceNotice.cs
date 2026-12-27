@@ -47,6 +47,9 @@ public partial class MainWindow
             var title = string.Format(Loc("StrRequestRefusedTitle"), name);
             var hint = RoutingErrorText.Hint(e.Error);
             var detail = $"{e.Kind} [{RoutingErrorText.WireName(e.Error)}]";
+            // The telemetry window that asked stops waiting and says why (#129)
+            foreach (var win in _telemetryWindows.Where(w => w.NodeId == e.DestId).ToList())
+                win.NoteRequestRefused(e.Kind, hint.Length > 0 ? hint : RoutingErrorText.WireName(e.Error));
             UpdateStatusBar(hint.Length > 0 ? $"{title}: {hint}" : $"{title} {detail}");
             // The firmware announces a rate-limited traceroute itself (typed notice) — one flyout is enough.
             if (e.Kind == "Traceroute" && e.Error == Meshtastic.Protobufs.Routing.Types.Error.RateLimitExceeded)
@@ -82,13 +85,12 @@ public partial class MainWindow
     private void ShowDeviceNotice(DeviceNoticeSeverity severity, string title, string text, string detail)
     {
         if (DeviceNoticeFlyout == null) return;
-        var accent = severity switch
+        DeviceNoticeBorder.SetResourceReference(System.Windows.Controls.Border.BorderBrushProperty, severity switch
         {
-            DeviceNoticeSeverity.Error   => Color.FromRgb(0xE5, 0x39, 0x35),
-            DeviceNoticeSeverity.Warning => Color.FromRgb(0xFF, 0xC1, 0x07),
-            _                            => Color.FromRgb(0x20, 0xC9, 0x97),
-        };
-        DeviceNoticeBorder.BorderBrush = new SolidColorBrush(accent);
+            DeviceNoticeSeverity.Error   => Services.Theme.Alert,
+            DeviceNoticeSeverity.Warning => Services.Theme.Warn,
+            _                            => Services.Theme.Brand,
+        });
         DeviceNoticeTitle.Text = (severity == DeviceNoticeSeverity.Info ? "ℹ " : "⚠ ") + title;
         DeviceNoticeBody.Text = text;
         DeviceNoticeBody.Visibility = string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;

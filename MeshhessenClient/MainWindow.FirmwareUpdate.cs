@@ -40,7 +40,7 @@ public partial class MainWindow : IFirmwareUpdateHost
             var dlg = new Microsoft.Win32.SaveFileDialog
             {
                 Title = Loc("StrCfgBackupBtn"),
-                Filter = "Meshhessen config backup (*.json)|*.json",
+                Filter = Loc("StrCfgBackupFilter"),
                 InitialDirectory = BackupDir,
                 FileName = $"node-{_protocolService.GetMyNodeId():x8}-{DateTime.Now:yyyyMMdd-HHmmss}.json"
             };
@@ -67,7 +67,7 @@ public partial class MainWindow : IFirmwareUpdateHost
         var dlg = new Microsoft.Win32.OpenFileDialog
         {
             Title = Loc("StrCfgRestoreBtn"),
-            Filter = "Meshhessen config backup (*.json)|*.json|All files (*.*)|*.*",
+            Filter = Loc("StrCfgBackupFilterAll"),
             InitialDirectory = Directory.Exists(BackupDir) ? BackupDir : null
         };
         if (dlg.ShowDialog(this) != true) return;

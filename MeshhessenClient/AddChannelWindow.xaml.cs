@@ -32,7 +32,7 @@ public partial class AddChannelWindow : Window
     {
         if (string.IsNullOrWhiteSpace(ChannelName))
         {
-            MessageBox.Show("Bitte einen Kanalnamen eingeben.", "Fehler",
+            MessageBox.Show((string)FindResource("StrAddChannelNeedName"), (string)FindResource("StrError"),
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -48,7 +48,7 @@ public partial class AddChannelWindow : Window
 
         if (string.IsNullOrWhiteSpace(PskBase64))
         {
-            MessageBox.Show("Bitte einen PSK eingeben oder generieren.", "Fehler",
+            MessageBox.Show((string)FindResource("StrAddChannelNeedPsk"), (string)FindResource("StrError"),
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -58,14 +58,14 @@ public partial class AddChannelWindow : Window
             var bytes = Convert.FromBase64String(PskBase64);
             if (bytes.Length != 32 && bytes.Length != 16 && bytes.Length != 1 && bytes.Length != 0)
             {
-                MessageBox.Show("PSK muss 0, 1, 16 oder 32 Bytes lang sein.", "Fehler",
+                MessageBox.Show((string)FindResource("StrAddChannelPskLength"), (string)FindResource("StrError"),
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
         }
         catch (FormatException)
         {
-            MessageBox.Show("PSK ist kein gültiger Base64-String.", "Fehler",
+            MessageBox.Show((string)FindResource("StrAddChannelPskInvalid"), (string)FindResource("StrError"),
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }

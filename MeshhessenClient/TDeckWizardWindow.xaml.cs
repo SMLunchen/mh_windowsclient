@@ -37,24 +37,24 @@ public partial class TDeckWizardWindow : Window
     private CancellationTokenSource? _cts;
 
     // ── German states bounding boxes: north, south, east, west ──
-    private static readonly (string Name, double N, double S, double E, double W)[] States =
+    private static readonly (string NameKey, double N, double S, double E, double W)[] States =
     {
-        ("Baden-Württemberg", 49.7913, 47.5324, 10.4923, 7.5114),
-        ("Bayern",            50.5648, 47.2703, 13.8395, 8.9766),
-        ("Berlin",            52.6754, 52.3383, 13.7612, 13.0883),
-        ("Brandenburg",       53.5588, 51.3595, 14.7654, 11.2668),
-        ("Bremen",            53.2282, 53.0059,  8.9910,  8.4817),
-        ("Hamburg",           53.7444, 53.3951, 10.3257,  9.7312),
-        ("Hessen",            51.6567, 49.3951, 10.2367,  7.7731),
-        ("Mecklenburg-Vorpommern", 54.6850, 53.1148, 14.4127, 10.5930),
-        ("Niedersachsen",     53.8941, 51.2955, 11.5978,  6.6541),
-        ("Nordrhein-Westfalen", 52.5314, 50.3228, 9.4614,  5.8660),
-        ("Rheinland-Pfalz",   50.9391, 48.9667,  8.5077,  6.1131),
-        ("Saarland",          49.6399, 49.1119,  7.4036,  6.3626),
-        ("Sachsen",           51.6853, 50.1713, 15.0376, 11.8726),
-        ("Sachsen-Anhalt",    53.0410, 50.9380, 13.1877, 10.5631),
-        ("Schleswig-Holstein",55.0583, 53.3595, 11.3102,  7.8700),
-        ("Thüringen",         51.6488, 50.2004, 12.6534,  9.8774),
+        ("StrStateBW", 49.7913, 47.5324, 10.4923, 7.5114),
+        ("StrStateBY",            50.5648, 47.2703, 13.8395, 8.9766),
+        ("StrStateBE",            52.6754, 52.3383, 13.7612, 13.0883),
+        ("StrStateBB",       53.5588, 51.3595, 14.7654, 11.2668),
+        ("StrStateHB",            53.2282, 53.0059,  8.9910,  8.4817),
+        ("StrStateHH",           53.7444, 53.3951, 10.3257,  9.7312),
+        ("StrStateHE",            51.6567, 49.3951, 10.2367,  7.7731),
+        ("StrStateMV", 54.6850, 53.1148, 14.4127, 10.5930),
+        ("StrStateNI",     53.8941, 51.2955, 11.5978,  6.6541),
+        ("StrStateNW", 52.5314, 50.3228, 9.4614,  5.8660),
+        ("StrStateRP",   50.9391, 48.9667,  8.5077,  6.1131),
+        ("StrStateSL",          49.6399, 49.1119,  7.4036,  6.3626),
+        ("StrStateSN",           51.6853, 50.1713, 15.0376, 11.8726),
+        ("StrStateST",    53.0410, 50.9380, 13.1877, 10.5631),
+        ("StrStateSH",55.0583, 53.3595, 11.3102,  7.8700),
+        ("StrStateTH",         51.6488, 50.2004, 12.6534,  9.8774),
     };
 
     // Checkboxes for states
@@ -88,11 +88,11 @@ public partial class TDeckWizardWindow : Window
         {
             var cb = new CheckBox
             {
-                Content = s.Name,
                 Tag     = s,
                 Margin  = new Thickness(4, 3, 12, 3),
                 Width   = 190
             };
+            cb.SetResourceReference(ContentControl.ContentProperty, s.NameKey);
             cb.Checked   += StateCheckBox_Changed;
             cb.Unchecked += StateCheckBox_Changed;
             _stateCheckBoxes.Add(cb);
@@ -116,7 +116,7 @@ public partial class TDeckWizardWindow : Window
     {
         var selected = _stateCheckBoxes
             .Where(cb => cb.IsChecked == true)
-            .Select(cb => ((string Name, double N, double S, double E, double W))cb.Tag!)
+            .Select(cb => ((string NameKey, double N, double S, double E, double W))cb.Tag!)
             .ToList();
 
         if (selected.Count == 0)
@@ -130,7 +130,7 @@ public partial class TDeckWizardWindow : Window
         _south = selected.Min(s => s.S);
         _east  = selected.Max(s => s.E);
         _west  = selected.Min(s => s.W);
-        _regionName = selected.Count == 1 ? selected[0].Name : $"{selected.Count} Bundesländer";
+        _regionName = selected.Count == 1 ? Loc(selected[0].NameKey) : string.Format(Loc("StrTDeckRegionNameStates"), selected.Count);
         _regionSet = true;
         BboxPreviewText.Text = string.Format(Loc("StrTDeckBboxPreview"), _north, _south, _west, _east);
         UpdateEstimateIfOnPage5();
@@ -190,16 +190,16 @@ public partial class TDeckWizardWindow : Window
         if (status.IsRecommended)
         {
             _formatOk = true;
-            FormatStatusBorder.Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(200, 230, 200));
+            FormatStatusBorder.SetResourceReference(Border.BackgroundProperty, Theme.OkSoft);
             FormatStatusText.Text = string.Format(Loc("StrTDeckFormatOk"), status.FileSystem);
-            FormatStatusText.Foreground = Brushes.DarkGreen;
+            FormatStatusText.SetResourceReference(TextBlock.ForegroundProperty, Theme.Ok);
         }
         else
         {
             _formatOk = false;
-            FormatStatusBorder.Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(255, 240, 200));
+            FormatStatusBorder.SetResourceReference(Border.BackgroundProperty, Theme.WarnSoft);
             FormatStatusText.Text = string.Format(Loc("StrTDeckFormatWarn"), status.FileSystem);
-            FormatStatusText.Foreground = Brushes.DarkOrange;
+            FormatStatusText.SetResourceReference(TextBlock.ForegroundProperty, Theme.Warn);
         }
 
         FormatResultText.Text = "";
@@ -253,18 +253,18 @@ public partial class TDeckWizardWindow : Window
             if (refreshed != null) _selectedDrive = refreshed;
 
             _formatOk = true;
-            FormatResultText.Foreground = Brushes.DarkGreen;
+            FormatResultText.SetResourceReference(TextBlock.ForegroundProperty, Theme.Ok);
             FormatResultText.Text = string.Format(Loc("StrTDeckFormatDone"), fsChoice);
             UpdateFormatPage();
         }
         else if (result == FormatResult.Cancelled)
         {
-            FormatResultText.Foreground = Brushes.Gray;
+            FormatResultText.SetResourceReference(TextBlock.ForegroundProperty, Theme.TextMuted);
             FormatResultText.Text = Loc("StrTDeckFormatFailed");
         }
         else
         {
-            FormatResultText.Foreground = Brushes.Red;
+            FormatResultText.SetResourceReference(TextBlock.ForegroundProperty, Theme.Alert);
             FormatResultText.Text = Loc("StrTDeckFormatFailed");
         }
     }
@@ -292,7 +292,7 @@ public partial class TDeckWizardWindow : Window
         if (germany)
         {
             _north = 55.0997; _south = 47.2701; _east = 15.0419; _west = 5.8660;
-            _regionName = "Deutschland";
+            _regionName = Loc("StrTDeckRegionNameGermany");
             _regionSet  = true;
             BboxPreviewText.Text = string.Format(Loc("StrTDeckBboxPreview"), _north, _south, _west, _east);
         }
@@ -329,7 +329,7 @@ public partial class TDeckWizardWindow : Window
             _freeStyleSet = true;
 
             _north = _freeN; _south = _freeS; _east = _freeE; _west = _freeW;
-            _regionName = "Freestyle";
+            _regionName = Loc("StrTDeckRegionNameCustom");
             _regionSet  = true;
 
             FreestyleStatusText.Text = string.Format(Loc("StrTDeckBboxPreview"),
@@ -352,13 +352,13 @@ public partial class TDeckWizardWindow : Window
         if (_maxZoom >= 16)
         {
             ZoomWarningText.Text = Loc("StrTDeckZoomWarn16");
-            ZoomWarningText.Foreground = Brushes.Red;
+            ZoomWarningText.SetResourceReference(TextBlock.ForegroundProperty, Theme.Alert);
             ZoomWarningText.Visibility = Visibility.Visible;
         }
         else if (_maxZoom >= 14)
         {
             ZoomWarningText.Text = Loc("StrTDeckZoomWarn14");
-            ZoomWarningText.Foreground = Brushes.DarkOrange;
+            ZoomWarningText.SetResourceReference(TextBlock.ForegroundProperty, Theme.Warn);
             ZoomWarningText.Visibility = Visibility.Visible;
         }
 
@@ -442,10 +442,7 @@ public partial class TDeckWizardWindow : Window
                 var needed = TDeckTileService.FormatSize(estimatedBytes);
                 var free   = DriveService.FormatSizeString(refreshed.AvailableFreeSpace);
                 var answer = MessageBox.Show(
-                    $"⚠️ Möglicherweise nicht genug Speicherplatz auf der SD-Karte!\n\n" +
-                    $"Geschätzt benötigt: {needed}\n" +
-                    $"Verfügbar:          {free}\n\n" +
-                    $"Trotzdem fortfahren?",
+                    string.Format(Loc("StrTDeckSDLowConfirm"), needed, free),
                     Loc("StrTDeckTitle"),
                     MessageBoxButton.YesNo, MessageBoxImage.Warning);
                 if (answer != MessageBoxResult.Yes) return;
@@ -484,18 +481,18 @@ public partial class TDeckWizardWindow : Window
             DownloadResultText.Text = _cts.Token.IsCancellationRequested
                 ? Loc("StrTDeckCancelled")
                 : string.Format(Loc("StrTDeckDone"), done);
-            DownloadResultText.Foreground = _cts.Token.IsCancellationRequested
-                ? Brushes.Gray : Brushes.DarkGreen;
+            DownloadResultText.SetResourceReference(TextBlock.ForegroundProperty,
+                _cts.Token.IsCancellationRequested ? Theme.TextMuted : Theme.Ok);
         }
         catch (OperationCanceledException)
         {
             DownloadResultText.Text = Loc("StrTDeckCancelled");
-            DownloadResultText.Foreground = Brushes.Gray;
+            DownloadResultText.SetResourceReference(TextBlock.ForegroundProperty, Theme.TextMuted);
         }
         catch (Exception ex)
         {
             DownloadResultText.Text = string.Format(Loc("StrTDeckError"), ex.Message);
-            DownloadResultText.Foreground = Brushes.Red;
+            DownloadResultText.SetResourceReference(TextBlock.ForegroundProperty, Theme.Alert);
         }
         finally
         {
@@ -671,7 +668,7 @@ public class TDeckFormatChoiceDialog : Window
 
         var okBtn = new Button
         {
-            Content = "OK",
+            Content = Loc("StrOk"),
             Width   = 80,
             Padding = new Thickness(0, 6, 0, 6),
             Margin  = new Thickness(0, 0, 8, 0),

@@ -12,8 +12,9 @@ public partial class TelemetryWindow : Window
     private static string Loc(string key) =>
         Application.Current?.Resources[key] as string ?? key;
 
-    private static readonly SolidColorBrush DefaultBrush = new(System.Windows.Media.Color.FromRgb(0xAA, 0xAA, 0xAA));
     private readonly NodeInfo _node;
+    /// <summary>The node this window shows.</summary>
+    public uint NodeId => _node.NodeId;
     private readonly TelemetryDatabaseService _db;
     private readonly Dictionary<uint, string> _nodeNames;
     private readonly double _lat, _lon;
@@ -40,7 +41,7 @@ public partial class TelemetryWindow : Window
 
         NodeNameText.Text = node.LongName;
         NodeIdText.Text   = node.Id;
-        Title = $"Telemetrie – {node.LongName}";
+        Title = $"{Loc("StrTelemetryWindowTitle")} – {node.LongName}";
 
         _db.Latitude  = lat;
         _db.Longitude = lon;
@@ -77,7 +78,8 @@ public partial class TelemetryWindow : Window
             }
         };
 
-        Loaded += (_, _) => Refresh();
+        // The request buttons need RequestInfo, which the main window sets after the constructor.
+        Loaded += (_, _) => { BuildRequestUi(); Refresh(); };
 
         // Win32 quirk: when the ACTIVE owned window is destroyed, Windows picks the
         // next window to activate — with ownerless sibling windows around (dashboard,
@@ -173,21 +175,21 @@ public partial class TelemetryWindow : Window
             RssiDayMedian.Text   = Fmt(signal.DayRssiMedian,  " dBm");
             RssiNightMedian.Text = Fmt(signal.NightRssiMedian," dBm");
             SnrMinMax.Inlines.Clear();
-            SnrMinMax.Inlines.Add(new System.Windows.Documents.Run(Fmt(signal.SnrMin, " dB"))  { Foreground = SnrBrush(signal.SnrMin)  });
-            SnrMinMax.Inlines.Add(new System.Windows.Documents.Run(" / ")                       { Foreground = DefaultBrush });
-            SnrMinMax.Inlines.Add(new System.Windows.Documents.Run(Fmt(signal.SnrMax, " dB"))  { Foreground = SnrBrush(signal.SnrMax)  });
+            SnrMinMax.Inlines.Add(ScaleRun(Fmt(signal.SnrMin, " dB"), SnrBrush(signal.SnrMin)));
+            SnrMinMax.Inlines.Add(ScaleRun(" / ", null));
+            SnrMinMax.Inlines.Add(ScaleRun(Fmt(signal.SnrMax, " dB"), SnrBrush(signal.SnrMax)));
             SnrVariance.Text     = signal.SnrVariance.HasValue ? $"{signal.SnrVariance:F2}" : "–";
-            SnrVariance.Foreground = VarianceBrush(signal.SnrVariance);
+            SetScale(SnrVariance, VarianceBrush(signal.SnrVariance));
             RssiMinMax.Inlines.Clear();
-            RssiMinMax.Inlines.Add(new System.Windows.Documents.Run(Fmt(signal.RssiMin, " dBm")) { Foreground = RssiBrush(signal.RssiMin) });
-            RssiMinMax.Inlines.Add(new System.Windows.Documents.Run(" / ")                        { Foreground = DefaultBrush });
-            RssiMinMax.Inlines.Add(new System.Windows.Documents.Run(Fmt(signal.RssiMax, " dBm")) { Foreground = RssiBrush(signal.RssiMax) });
+            RssiMinMax.Inlines.Add(ScaleRun(Fmt(signal.RssiMin, " dBm"), RssiBrush(signal.RssiMin)));
+            RssiMinMax.Inlines.Add(ScaleRun(" / ", null));
+            RssiMinMax.Inlines.Add(ScaleRun(Fmt(signal.RssiMax, " dBm"), RssiBrush(signal.RssiMax)));
             TotalPackets.Text    = signal.TotalPackets.ToString();
             // Color coding for signal values
-            SnrDayMedian.Foreground    = SnrBrush(signal.DaySnrMedian);
-            SnrNightMedian.Foreground  = SnrBrush(signal.NightSnrMedian);
-            RssiDayMedian.Foreground   = RssiBrush(signal.DayRssiMedian);
-            RssiNightMedian.Foreground = RssiBrush(signal.NightRssiMedian);
+            SetScale(SnrDayMedian,    SnrBrush(signal.DaySnrMedian));
+            SetScale(SnrNightMedian,  SnrBrush(signal.NightSnrMedian));
+            SetScale(RssiDayMedian,   RssiBrush(signal.DayRssiMedian));
+            SetScale(RssiNightMedian, RssiBrush(signal.NightRssiMedian));
             // Gesamtbereich: Min/Max je individuell eingefärbt (via Inlines, s.o.)
             // Delta Nacht − Tag
             float? snrDelta  = signal.NightSnrMedian.HasValue  && signal.DaySnrMedian.HasValue
@@ -196,8 +198,8 @@ public partial class TelemetryWindow : Window
                 ? signal.NightRssiMedian - signal.DayRssiMedian : null;
             SnrDelta.Text            = snrDelta.HasValue  ? $"{snrDelta:+0.0;-0.0;0} dB"  : "–";
             RssiDelta.Text           = rssiDelta.HasValue ? $"{rssiDelta:+0.0;-0.0;0} dBm" : "–";
-            SnrDelta.Foreground      = DeltaBrush(snrDelta);
-            RssiDelta.Foreground     = DeltaBrush(rssiDelta);
+            SetKey(SnrDelta,  DeltaKey(snrDelta));
+            SetKey(RssiDelta, DeltaKey(rssiDelta));
 
             // ── Power ──
             BatDayAvg.Text    = Fmt(power.DayBatteryAvg,    "%");
@@ -213,8 +215,8 @@ public partial class TelemetryWindow : Window
                 ? FormatUptime(power.LastUptimeSeconds.Value) : "–";
             TelReadings.Text = power.TotalReadings.ToString();
             // Color coding for battery values
-            BatDayAvg.Foreground   = BatBrush(power.DayBatteryAvg);
-            BatNightAvg.Foreground = BatBrush(power.NightBatteryAvg);
+            SetScale(BatDayAvg,   BatBrush(power.DayBatteryAvg));
+            SetScale(BatNightAvg, BatBrush(power.NightBatteryAvg));
 
             // ── Airtime ──
             CuDayAvg.Text   = Fmt(airtime.DayChannelUtilAvg,   "%");
@@ -224,9 +226,9 @@ public partial class TelemetryWindow : Window
             AuNightAvg.Text = Fmt(airtime.NightAirTxUtilAvg,   "%");
             AuMax.Text      = Fmt(airtime.AirTxUtilMax,        "%");
             // Color coding for channel utilization
-            CuDayAvg.Foreground = ChanBrush(airtime.DayChannelUtilAvg);
-            CuNightAvg.Foreground = ChanBrush(airtime.NightChannelUtilAvg);
-            CuMax.Foreground    = ChanBrush(airtime.ChannelUtilMax);
+            SetScale(CuDayAvg,   ChanBrush(airtime.DayChannelUtilAvg));
+            SetScale(CuNightAvg, ChanBrush(airtime.NightChannelUtilAvg));
+            SetScale(CuMax,      ChanBrush(airtime.ChannelUtilMax));
 
             // ── Routing ──
             HopsStats.Text  = routing.AvgHops.HasValue
@@ -238,7 +240,7 @@ public partial class TelemetryWindow : Window
             RoutingTotal.Text = routing.TotalPackets.ToString();
             HopDistText.Text = routing.HopDistribution.Count > 0
                 ? string.Join("  |  ", routing.HopDistribution.OrderBy(kv => kv.Key).Select(kv => $"{kv.Key} Hop: {kv.Value}×"))
-                : "Keine Daten";
+                : Loc("StrTrNoData");
 
             // ── Routing: Pfad-Analyse ──
             var hop                   = _db.GetHopCost(_node.NodeId, _days > 0 ? _days : _longDays);
@@ -273,6 +275,9 @@ public partial class TelemetryWindow : Window
                 NodeCountsText.Text = $"{ls.OnlineNodes} / {ls.TotalNodes}  ·  {ls.Timestamp.ToLocalTime():dd.MM. HH:mm}";
             }
 
+            // ── Sensor values (TelemetryWindow.Requests.cs) ──
+            RefreshSensors();
+
             // ── Neighbors: direct RF links, legacy fallback while data is sparse ──
             // ≥3 partners: the data is obviously rich enough → RF view immediately.
             // 1–2 partners: trust it once collection has run long enough (a week) —
@@ -299,7 +304,7 @@ public partial class TelemetryWindow : Window
         }
         catch (Exception ex)
         {
-            FooterInfoText.Text = $"Fehler: {ex.Message}";
+            FooterInfoText.Text = string.Format(Loc("StrErrorDetail"), ex.Message);
         }
     }
 
@@ -349,62 +354,81 @@ public partial class TelemetryWindow : Window
         win.Activate();
     }
 
+    // The four lamps: a fixed state each, in the lamp colours of the colour vocabulary
     private static void SetLed(Ellipse led, LedState state, string tooltip)
     {
-        led.Fill = state switch
+        led.SetResourceReference(Shape.FillProperty, state switch
         {
-            LedState.Good    => new SolidColorBrush(Color.FromRgb(0x4C, 0xAF, 0x50)),
-            LedState.Warning => new SolidColorBrush(Color.FromRgb(0xFF, 0xC1, 0x07)),
-            LedState.Alert   => new SolidColorBrush(Color.FromRgb(0xF4, 0x43, 0x36)),
-            _                => new SolidColorBrush(Color.FromRgb(0xBD, 0xBD, 0xBD)),
-        };
+            LedState.Good    => Theme.LedOk,
+            LedState.Warning => Theme.LedWarn,
+            LedState.Alert   => Theme.LedAlert,
+            _                => Theme.LedOff,
+        });
         ToolTipService.SetToolTip(led, tooltip);
     }
 
-    // Smooth red→yellow→green gradient; t=0 → red, t=1 → green
+    // Smooth red→yellow→green gradient; t=0 → red, t=1 → green. A scale of data: its three anchors
+    // are the quality colours of DataColors, the same in every colour scheme.
+    private static readonly Color ScaleLow  = (Color)ColorConverter.ConvertFromString(DataColors.ScaleBad);
+    private static readonly Color ScaleMid  = (Color)ColorConverter.ConvertFromString(DataColors.ScaleMiddle);
+    private static readonly Color ScaleHigh = (Color)ColorConverter.ConvertFromString(DataColors.ScaleVeryGood);
+
     private static SolidColorBrush GradientBrush(float t)
     {
         t = Math.Clamp(t, 0f, 1f);
-        byte r, g, b;
-        if (t < 0.5f)
-        {
-            // Red (0xF4,0x43,0x36) → Yellow (0xFF,0xC1,0x07)
-            float p = t * 2f;
-            r = (byte)(0xF4 + (0xFF - 0xF4) * p);
-            g = (byte)(0x43 + (0xC1 - 0x43) * p);
-            b = (byte)(0x36 + (0x07 - 0x36) * p);
-        }
-        else
-        {
-            // Yellow (0xFF,0xC1,0x07) → Green (0x4C,0xAF,0x50)
-            float p = (t - 0.5f) * 2f;
-            r = (byte)(0xFF + (0x4C - 0xFF) * p);
-            g = (byte)(0xC1 + (0xAF - 0xC1) * p);
-            b = (byte)(0x07 + (0x50 - 0x07) * p);
-        }
-        return new SolidColorBrush(System.Windows.Media.Color.FromRgb(r, g, b));
+        var color = t < 0.5f
+            ? ColorSchemes.Blend(ScaleLow, ScaleMid, t * 2f)
+            : ColorSchemes.Blend(ScaleMid, ScaleHigh, (t - 0.5f) * 2f);
+        var brush = new SolidColorBrush(color);
+        brush.Freeze();
+        return brush;
     }
 
+    // The scale helpers return null where there is no value: SetScale then gives the text the muted
+    // lettering of the colour scheme.
     // SNR: red at the decoding limit of the mesh's modem preset, green from 15 dB reserve
-    private static SolidColorBrush SnrBrush(float? v)
-        => v == null ? DefaultBrush : GradientBrush(Models.SignalRating.Scale(v.Value));
+    private static SolidColorBrush? SnrBrush(float? v)
+        => v == null ? null : GradientBrush(Models.SignalRating.Scale(v.Value));
     // RSSI: -120 dBm = red, -60 dBm = green
-    private static SolidColorBrush RssiBrush(float? v)
-        => v == null ? DefaultBrush : GradientBrush((v.Value + 120f) / 60f);
+    private static SolidColorBrush? RssiBrush(float? v)
+        => v == null ? null : GradientBrush((v.Value + 120f) / 60f);
     // Battery: 0% = red, 100% = green
-    private static SolidColorBrush BatBrush(float? v)
-        => v == null ? DefaultBrush : GradientBrush(v.Value / 100f);
+    private static SolidColorBrush? BatBrush(float? v)
+        => v == null ? null : GradientBrush(v.Value / 100f);
     // ChannelUtil: 0% = green, 50%+ = red (inverted)
-    private static SolidColorBrush ChanBrush(float? v)
-        => v == null ? DefaultBrush : GradientBrush(1f - v.Value / 50f);
-    // Delta: positive (better at night) = green, negative = amber — neither is strictly "bad"
-    private static SolidColorBrush DeltaBrush(float? v)
-        => v == null ? DefaultBrush
-         : v >= 0   ? new SolidColorBrush(Color.FromRgb(0x4C, 0xAF, 0x50))
-                    : new SolidColorBrush(Color.FromRgb(0xFF, 0xC1, 0x07));
+    private static SolidColorBrush? ChanBrush(float? v)
+        => v == null ? null : GradientBrush(1f - v.Value / 50f);
+    // Delta: positive (better at night) = green, negative = amber — neither is strictly "bad".
+    // Two fixed states: keys of the colour vocabulary.
+    private static string DeltaKey(float? v)
+        => v == null ? Theme.TextMuted
+         : v >= 0   ? Theme.Ok
+                    : Theme.Warn;
     // Variance: low (stable) = green, high (unstable) = red; scale 0–30 dB²
-    private static SolidColorBrush VarianceBrush(float? v)
-        => v == null ? DefaultBrush : GradientBrush(1f - Math.Min(1f, v.Value / 30f));
+    private static SolidColorBrush? VarianceBrush(float? v)
+        => v == null ? null : GradientBrush(1f - Math.Min(1f, v.Value / 30f));
+
+    /// <summary>Colours a value by its place on the scale (a data colour), or, where there is no value,
+    /// with the muted lettering by key, so it follows the colour scheme.</summary>
+    private static void SetScale(DependencyObject text, SolidColorBrush? scale)
+    {
+        if (scale != null) text.SetValue(TextBlock.ForegroundProperty, scale);
+        else SetKey(text, Theme.TextMuted);
+    }
+
+    /// <summary>Lettering by key of the colour vocabulary, for a TextBlock or a Run inside one.</summary>
+    private static void SetKey(DependencyObject text, string key)
+    {
+        if (text is FrameworkElement element) element.SetResourceReference(TextBlock.ForegroundProperty, key);
+        else if (text is FrameworkContentElement content) content.SetResourceReference(TextBlock.ForegroundProperty, key);
+    }
+
+    private static System.Windows.Documents.Run ScaleRun(string text, SolidColorBrush? scale)
+    {
+        var run = new System.Windows.Documents.Run(text);
+        SetScale(run, scale);
+        return run;
+    }
 
     private static string Fmt(float? value, string unit, string fmt = "F1")
         => value.HasValue ? $"{value.Value.ToString(fmt)}{unit}" : "–";

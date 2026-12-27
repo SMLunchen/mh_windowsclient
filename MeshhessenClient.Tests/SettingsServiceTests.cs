@@ -241,4 +241,37 @@ public class SettingsServiceTests
 
         SettingsService.Save(new AppSettings());
     }
+
+    /// <summary>#130: light, dark or as Windows has it. The old switch only knew "dark" and "whatever Windows
+    /// says": a file from before the choice keeps what its user saw, and the file still carries the old key
+    /// for an older client version that reads it.</summary>
+    [Fact]
+    public void RoundTrip_TheColourSchemeSurvivesAndOldFilesKeepTheirLook()
+    {
+        Assert.Equal(ThemeModes.System, new AppSettings().Theme);
+        Assert.Equal(ThemeModes.Dark, new AppSettings { DarkMode = true }.Theme);            // old file, switch on
+        Assert.Equal(ThemeModes.System, new AppSettings { DarkMode = false }.Theme);         // old file, switch off
+        Assert.Equal(ThemeModes.Light, new AppSettings { DarkMode = true, ThemeMode = "light" }.Theme);   // the choice wins
+        Assert.Equal(ThemeModes.System, new AppSettings { ThemeMode = "purple" }.Theme);     // damaged value
+
+        foreach (var scheme in ColorSchemes.All)                                              // the designs too
+        {
+            SettingsService.Save(new AppSettings { ThemeMode = scheme.Key });
+            var loaded = SettingsService.Load();
+            Assert.Equal(scheme.Key, loaded.Theme);
+            Assert.Equal(scheme.Dark == true, loaded.DarkMode);                               // for older versions
+        }
+
+        // text size: one of the offered steps, anything else is 100 %
+        Assert.Equal(100, new AppSettings().UiScalePercent);
+        SettingsService.Save(new AppSettings { UiScalePercent = 130 });
+        Assert.Equal(130, SettingsService.Load().UiScalePercent);
+        SettingsService.Save(new AppSettings { UiScalePercent = 400 });
+        Assert.Equal(100, SettingsService.Load().UiScalePercent);
+
+        SettingsService.Save(new AppSettings { DarkMode = true });                            // as an old version wrote it
+        Assert.Equal(ThemeModes.Dark, SettingsService.Load().Theme);
+
+        SettingsService.Save(new AppSettings());
+    }
 }

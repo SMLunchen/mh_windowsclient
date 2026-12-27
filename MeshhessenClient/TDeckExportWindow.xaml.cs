@@ -52,7 +52,7 @@ public partial class TDeckExportWindow : Window
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
             Title      = Loc("StrTDeckExportTitle"),
-            Filter     = "ZIP-Dateien (*.zip)|*.zip",
+            Filter     = Loc("StrZipFileFilter"),
             DefaultExt = "zip",
             FileName   = filter.HasValue
                 ? $"maptiles_{TDeckTileService.GetSDFolderName(filter.Value)}.zip"
@@ -83,12 +83,12 @@ public partial class TDeckExportWindow : Window
 
             StatusText.Text = string.Format(Loc("StrTDeckExportDone"),
                 Path.GetFileName(dialog.FileName));
-            StatusText.Foreground = System.Windows.Media.Brushes.DarkGreen;
+            StatusText.SetResourceReference(TextBlock.ForegroundProperty, Theme.Ok);
         }
         catch (Exception ex)
         {
             StatusText.Text = string.Format(Loc("StrTDeckExportFailed"), ex.Message);
-            StatusText.Foreground = System.Windows.Media.Brushes.Red;
+            StatusText.SetResourceReference(TextBlock.ForegroundProperty, Theme.Alert);
         }
         finally
         {

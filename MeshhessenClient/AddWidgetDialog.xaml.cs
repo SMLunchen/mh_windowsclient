@@ -2,7 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using MeshhessenClient.Models;
-using ModernWpf;
+using MeshhessenClient.Services;
 
 namespace MeshhessenClient;
 
@@ -103,22 +103,19 @@ public class AddWidgetDialog : Window
                              })
                              .ToList();
 
-        bool isDark = ThemeManager.Current.ActualApplicationTheme == ApplicationTheme.Dark;
-        Color bgColor    = isDark ? Color.FromRgb(22, 27, 34)   : Color.FromRgb(250, 251, 253);
-        Color fgSubColor = isDark ? Color.FromRgb(139, 148, 158) : Color.FromRgb(96, 105, 115);
-        Color hintColor  = isDark ? Color.FromRgb(72, 79, 88)    : Color.FromRgb(170, 175, 183);
-
         Title  = existing != null ? Loc("StrDashboardEditWidget") : Loc("StrAddWidgetTitle");
         Width  = 460;
         Height = 740;
         ResizeMode = ResizeMode.NoResize;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        Background = new SolidColorBrush(bgColor);
+        // Title bar and frame in the colours of the scheme; the dialog itself is a card (as on the dashboard)
+        ModernWpf.Controls.Primitives.WindowHelper.SetUseModernWindowStyle(this, true);
+        Paint(this, bg: Theme.Surface);
 
         var outerStack = new StackPanel { Margin = new Thickness(18, 14, 18, 14) };
 
         // ── Widget type ──
-        outerStack.Children.Add(MakeLabel(Loc("StrAddWidgetType"), fgSubColor));
+        outerStack.Children.Add(MakeLabel(Loc("StrAddWidgetType")));
         _widgetTypeCombo = new ComboBox { Margin = new Thickness(0, 0, 0, 12) };
         foreach (var (key, labelKey, _) in WidgetTypes)
             _widgetTypeCombo.Items.Add(new ComboBoxItem { Tag = key, Content = Loc(labelKey) });
@@ -128,7 +125,7 @@ public class AddWidgetDialog : Window
 
         // ── Metric section ──
         _metricSection = new StackPanel();
-        _metricSection.Children.Add(MakeLabel(Loc("StrAddWidgetMetric"), fgSubColor));
+        _metricSection.Children.Add(MakeLabel(Loc("StrAddWidgetMetric")));
         _metricCombo = new ComboBox { Margin = new Thickness(0, 0, 0, 12) };
         foreach (var (key, label) in Metrics)
             _metricCombo.Items.Add(new ComboBoxItem { Tag = key, Content = MetricLabel(label) });
@@ -148,7 +145,7 @@ public class AddWidgetDialog : Window
 
         // ── Days section ──
         _daysSection = new StackPanel();
-        _daysSection.Children.Add(MakeLabel(Loc("StrAddWidgetDays"), fgSubColor));
+        _daysSection.Children.Add(MakeLabel(Loc("StrAddWidgetDays")));
         _daysCombo = new ComboBox { Margin = new Thickness(0, 0, 0, 12) };
         foreach (var (days, label) in new[]
         {
@@ -167,18 +164,18 @@ public class AddWidgetDialog : Window
         _nodeSection = new StackPanel();
 
         var nodeLabelRow = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
-        var nodeLabel    = MakeLabel(Loc("StrAddWidgetNodes"), fgSubColor);
+        var nodeLabel    = MakeLabel(Loc("StrAddWidgetNodes"));
         DockPanel.SetDock(nodeLabel, Dock.Left);
         _nodeHintText = new TextBlock
         {
             Text       = Loc("StrAddWidgetSingleNodeHint"),
             FontSize   = 10,
-            Foreground = new SolidColorBrush(Color.FromRgb(240, 76, 76)),
             VerticalAlignment   = VerticalAlignment.Bottom,
             HorizontalAlignment = HorizontalAlignment.Right,
             Visibility = Visibility.Collapsed,
             Margin     = new Thickness(6, 0, 0, 0),
         };
+        Paint(_nodeHintText, fg: Theme.Alert);
         DockPanel.SetDock(_nodeHintText, Dock.Right);
         nodeLabelRow.Children.Add(_nodeHintText);
         nodeLabelRow.Children.Add(nodeLabel);
@@ -186,12 +183,11 @@ public class AddWidgetDialog : Window
 
         // Selection summary + select-all/none for the filtered view
         var selRow = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
-        _selCountText = new TextBlock
+        _selCountText = Paint(new TextBlock
         {
             FontSize   = 10,
-            Foreground = new SolidColorBrush(fgSubColor),
             VerticalAlignment = VerticalAlignment.Center,
-        };
+        }, fg: Theme.TextMuted);
         DockPanel.SetDock(_selCountText, Dock.Left);
         var selBtnRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         var selAllBtn  = MakeLinkButton(Loc("StrAddWidgetSelAll"));
@@ -221,14 +217,13 @@ public class AddWidgetDialog : Window
         };
         _nodeSearchBox.TextChanged += NodeSearch_TextChanged;
 
-        var searchHint = new TextBlock
+        var searchHint = Paint(new TextBlock
         {
             Text       = Loc("StrAddWidgetNodeSearch"),
             FontSize   = 11,
-            Foreground = new SolidColorBrush(hintColor),
             IsHitTestVisible = false,
             Margin     = new Thickness(8, 5, 0, 0),
-        };
+        }, fg: Theme.TextFaint);
         var searchGrid = new Grid { Margin = new Thickness(0, 0, 0, 4) };
         searchGrid.Children.Add(_nodeSearchBox);
         searchGrid.Children.Add(searchHint);
@@ -249,20 +244,20 @@ public class AddWidgetDialog : Window
             Margin  = new Thickness(0, 0, 0, 12),
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             BorderThickness = new Thickness(1),
-            BorderBrush     = new SolidColorBrush(isDark ? Color.FromRgb(48, 54, 61) : Color.FromRgb(216, 222, 228)),
         };
+        Paint(nodeScroll, border: Theme.Border);
         PopulateNodeList(null);
         _nodeSection.Children.Add(nodeScroll);
         outerStack.Children.Add(_nodeSection);
 
         // ── Title ──
-        outerStack.Children.Add(MakeLabel(Loc("StrAddWidgetCustomTitle"), fgSubColor));
+        outerStack.Children.Add(MakeLabel(Loc("StrAddWidgetCustomTitle")));
         _titleBox = new TextBox { Margin = new Thickness(0, 0, 0, 12) };
         outerStack.Children.Add(_titleBox);
 
         // ── Warn/alarm zones (Grafana-style) — for value-based widget types ──
         _alarmSection = new StackPanel { Margin = new Thickness(0, 0, 0, 6) };
-        _alarmSection.Children.Add(MakeLabel(Loc("StrDashAlarmSection"), fgSubColor));
+        _alarmSection.Children.Add(MakeLabel(Loc("StrDashAlarmSection")));
 
         var alarmGrid = new Grid { Margin = new Thickness(0, 0, 0, 4) };
         alarmGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto, MinWidth = 90 });
@@ -273,13 +268,13 @@ public class AddWidgetDialog : Window
         alarmGrid.RowDefinitions.Add(new RowDefinition());
         alarmGrid.RowDefinitions.Add(new RowDefinition());
 
-        TextBlock RowLabel(string text, Color color, int row)
+        TextBlock RowLabel(string text, string colorKey, int row)
         {
-            var tb = new TextBlock
+            var tb = Paint(new TextBlock
             {
                 Text = text, FontSize = 11, VerticalAlignment = VerticalAlignment.Center,
-                Foreground = new SolidColorBrush(color), Margin = new Thickness(0, 0, 8, 6),
-            };
+                Margin = new Thickness(0, 0, 8, 6),
+            }, fg: colorKey);
             Grid.SetRow(tb, row); Grid.SetColumn(tb, 0);
             return tb;
         }
@@ -291,19 +286,19 @@ public class AddWidgetDialog : Window
         }
         TextBlock ColHeader(string text, int col)
         {
-            var tb = new TextBlock
+            var tb = Paint(new TextBlock
             {
-                Text = text, FontSize = 10, Foreground = new SolidColorBrush(fgSubColor),
+                Text = text, FontSize = 10,
                 Margin = new Thickness(0, 0, 0, 2),
-            };
+            }, fg: Theme.TextMuted);
             Grid.SetRow(tb, 0); Grid.SetColumn(tb, col);
             return tb;
         }
 
         alarmGrid.Children.Add(ColHeader(Loc("StrDashAlarmLowCol"), 1));
         alarmGrid.Children.Add(ColHeader(Loc("StrDashAlarmHighCol"), 3));
-        alarmGrid.Children.Add(RowLabel(Loc("StrDashWarnLabel"),  Color.FromRgb(255, 171, 76), 1));
-        alarmGrid.Children.Add(RowLabel(Loc("StrDashAlarmLabel"), Color.FromRgb(240,  76, 76), 2));
+        alarmGrid.Children.Add(RowLabel(Loc("StrDashWarnLabel"),  Theme.Warn,  1));
+        alarmGrid.Children.Add(RowLabel(Loc("StrDashAlarmLabel"), Theme.Alert, 2));
         _warnLowBox   = ZoneBox(1, 1);
         _warnHighBox  = ZoneBox(1, 3);
         _alarmLowBox  = ZoneBox(2, 1);
@@ -313,14 +308,13 @@ public class AddWidgetDialog : Window
         alarmGrid.Children.Add(_alarmLowBox);
         alarmGrid.Children.Add(_alarmHighBox);
         _alarmSection.Children.Add(alarmGrid);
-        _alarmSection.Children.Add(new TextBlock
+        _alarmSection.Children.Add(Paint(new TextBlock
         {
             Text = Loc("StrDashAlarmHint"),
             FontSize = 10,
-            Foreground = new SolidColorBrush(hintColor),
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 0, 0, 8),
-        });
+        }, fg: Theme.TextFaint));
         outerStack.Children.Add(_alarmSection);
 
         // ── Chart options (MA overlay) — only for line/area ──
@@ -339,7 +333,7 @@ public class AddWidgetDialog : Window
             Orientation         = Orientation.Horizontal,
             HorizontalAlignment = HorizontalAlignment.Right,
         };
-        var ok     = new Button { Content = "OK", Width = 80, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
+        var ok     = new Button { Content = Loc("StrOk"), Width = 80, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
         var cancel = new Button { Content = Loc("StrCancel"), Width = 90, IsCancel = true };
         ok.Click += Ok_Click;
         btnRow.Children.Add(ok);
@@ -586,11 +580,14 @@ public class AddWidgetDialog : Window
         MinWidth = 0,
     };
 
-    private static TextBlock MakeLabel(string text, Color color) => new()
+    private static TextBlock MakeLabel(string text) => Paint(new TextBlock
     {
         Text       = text,
         FontSize   = 11,
         Margin     = new Thickness(0, 0, 0, 3),
-        Foreground = new SolidColorBrush(color),
-    };
+    }, fg: Theme.TextMuted);
+
+    /// <summary>Colours by key of the vocabulary, so the dialog follows the colour scheme (as the dashboard).</summary>
+    private static T Paint<T>(T element, string? fg = null, string? bg = null, string? border = null)
+        where T : FrameworkElement => TelemetryDashboardWindow.Paint(element, fg, bg, border);
 }

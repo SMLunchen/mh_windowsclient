@@ -6,7 +6,6 @@ using System.Windows.Shapes;
 using System.Windows.Threading;
 using MeshhessenClient.Models;
 using MeshhessenClient.Services;
-using ModernWpf;
 using OxyPlot;
 using OxyPlot.Axes;
 using OxyPlot.Series;
@@ -47,19 +46,13 @@ public partial class RequestEchoWindow : Window
     private readonly Dictionary<uint, (double X, double Y)> _radarPositions = new();
     private (double X, double Y, double MaxR) _radarScope;
 
-    // Phosphor palette
-    private static readonly Color PhosBright = Color.FromRgb(0x53, 0xFF, 0xB0);
-    private static readonly Color PhosMid    = Color.FromRgb(0x20, 0xC9, 0x97);
-    private static readonly Color PhosDim    = Color.FromRgb(0x17, 0x6B, 0x4E);
-    private static readonly Color PhosGrid   = Color.FromRgb(0x14, 0x52, 0x3C);
+    // The phosphor palette of radar and situation scope is the group DataColors.Scope…: the tube stays
+    // green in every colour scheme. Everything around it takes its colours from the vocabulary (Theme).
 
     // Filters (shared range for journal + stats; type/search apply to the journal)
     private int _rangeDays = 7;
     private string? _typeFilter;
     private string _searchText = string.Empty;
-
-    private readonly bool _isDark;
-    private readonly Color _bgCard, _borderCol, _fgMain, _fgSub, _fgMuted;
 
     private readonly StackPanel _journalPanel = new();
     private readonly StackPanel _statsPanel   = new() { Margin = new Thickness(16) };
@@ -68,12 +61,28 @@ public partial class RequestEchoWindow : Window
 
     private static readonly Dictionary<string, (string icon, Color color)> TypeStyle = new()
     {
-        ["NodeInfo"]   = ("👋", Color.FromRgb(0x8B, 0x73, 0xD8)),
-        ["Position"]   = ("📍", Color.FromRgb(0xDB, 0x9A, 0x44)),
-        ["Telemetry"]  = ("🔋", Color.FromRgb(0x20, 0xC9, 0x97)),
-        ["Traceroute"] = ("🛰️", Color.FromRgb(0x42, 0x8E, 0xCC)),
-        ["Admin"]      = ("🛠️", Color.FromRgb(0xF0, 0x4C, 0x4C)),
+        ["NodeInfo"]   = ("👋", DataColors.EchoNodeInfo),
+        ["Position"]   = ("📍", DataColors.EchoPosition),
+        ["Telemetry"]  = ("🔋", DataColors.EchoTelemetry),
+        ["Traceroute"] = ("🛰️", DataColors.EchoTraceroute),
+        ["Admin"]      = ("🛠️", DataColors.EchoAdmin),
     };
+
+    /// <summary>The text block with its colour bound to a key of the colour vocabulary (<see cref="Theme"/>):
+    /// it follows the colour scheme by itself. Returns the block, for use inside an initialiser.</summary>
+    private static TextBlock Ink(TextBlock block, string key)
+    {
+        block.SetResourceReference(TextBlock.ForegroundProperty, key);
+        return block;
+    }
+
+    /// <summary>The border as a card of the colour scheme: surface with a hairline.</summary>
+    private static Border Card(Border border)
+    {
+        border.SetResourceReference(Border.BackgroundProperty, Theme.Surface);
+        border.SetResourceReference(Border.BorderBrushProperty, Theme.Border);
+        return border;
+    }
 
     public RequestEchoWindow(TelemetryDatabaseService db, Func<uint, string> shortLabel,
         Func<uint, string> fullName, Func<bool> casualTone,
@@ -94,20 +103,15 @@ public partial class RequestEchoWindow : Window
         _showRouteOnMap = showRouteOnMap;
         InitScope(myPosition, nodePosition, tileSource, routerNodes);   // "Lagebild" tab (RequestEchoWindow.Scope.cs)
 
-        _isDark    = ThemeManager.Current.ActualApplicationTheme == ApplicationTheme.Dark;
-        _bgCard    = _isDark ? Color.FromRgb(22, 27, 34)    : Color.FromRgb(250, 251, 253);
-        _borderCol = _isDark ? Color.FromRgb(48, 54, 61)    : Color.FromRgb(216, 222, 228);
-        _fgMain    = _isDark ? Color.FromRgb(230, 237, 243) : Color.FromRgb(31, 35, 40);
-        _fgSub     = _isDark ? Color.FromRgb(139, 148, 158) : Color.FromRgb(96, 105, 115);
-        _fgMuted   = _isDark ? Color.FromRgb(110, 118, 129) : Color.FromRgb(140, 149, 158);
-
         Title  = Loc("StrFunkEchoTitle");
         Width  = 560;
         Height = 620;
         MinWidth  = 420;
         MinHeight = 400;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        Background = new SolidColorBrush(_isDark ? Color.FromRgb(13, 17, 23) : Color.FromRgb(243, 245, 247));
+        SetResourceReference(BackgroundProperty, Theme.Bg);
+        SetResourceReference(ForegroundProperty, Theme.Text);
+        ModernWpf.Controls.Primitives.WindowHelper.SetUseModernWindowStyle(this, true);
 
         var root = new Grid();
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -164,7 +168,17 @@ public partial class RequestEchoWindow : Window
         // owned window is destroyed, or the main window can minimize to the taskbar.
         Closing += (_, _) => { try { Owner?.Activate(); } catch { } };
 
+        // The chart of the drill-down is drawn by OxyPlot with values read from the colour scheme: build it
+        // again when the scheme changes. Everything else follows by itself.
+        Theme.Changed += OnThemeChanged;
+        Closed += (_, _) => Theme.Changed -= OnThemeChanged;
+
         Refresh();
+    }
+
+    private void OnThemeChanged()
+    {
+        if (_radarSelected != 0 && _drillPanel.Visibility == Visibility.Visible) SelectRadarStation(_radarSelected);
     }
 
     /// <summary>Filter bar: time range (journal + stats), type and node search (journal).</summary>
@@ -258,14 +272,13 @@ public partial class RequestEchoWindow : Window
 
         if (rows.Count == 0)
         {
-            _journalPanel.Children.Add(new TextBlock
+            _journalPanel.Children.Add(Ink(new TextBlock
             {
                 Text = Loc("StrFunkEchoEmpty"),
-                Foreground = new SolidColorBrush(_fgMuted),
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(8, 24, 8, 0),
                 FontSize = 12,
-            });
+            }, Theme.TextFaint));
             return;
         }
 
@@ -280,14 +293,13 @@ public partial class RequestEchoWindow : Window
                 string header = localDay == today ? Loc("StrFunkEchoToday")
                               : localDay == today.AddDays(-1) ? Loc("StrFunkEchoYesterday")
                               : localDay.ToString("dd.MM.yyyy");
-                _journalPanel.Children.Add(new TextBlock
+                _journalPanel.Children.Add(Ink(new TextBlock
                 {
                     Text = header,
                     FontSize = 11,
                     FontWeight = FontWeights.SemiBold,
-                    Foreground = new SolidColorBrush(_fgSub),
                     Margin = new Thickness(2, 10, 0, 4),
-                });
+                }, Theme.TextMuted));
             }
             _journalPanel.Children.Add(BuildJournalRow(row));
         }
@@ -296,7 +308,7 @@ public partial class RequestEchoWindow : Window
     private FrameworkElement BuildJournalRow(TelemetryDatabaseService.RequestEchoRow row)
     {
         var (icon, color) = TypeStyle.TryGetValue(row.Type, out var s)
-            ? s : ("❔", _fgSub);
+            ? s : ("❔", DataColors.EchoOther);
 
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -305,7 +317,7 @@ public partial class RequestEchoWindow : Window
 
         var iconBorder = new Border
         {
-            Background = new SolidColorBrush(Color.FromArgb(36, color.R, color.G, color.B)),
+            Background = DataColors.Paint(color, 36),
             CornerRadius = new CornerRadius(14),
             Width = 28, Height = 28,
             Margin = new Thickness(0, 0, 10, 0),
@@ -351,28 +363,25 @@ public partial class RequestEchoWindow : Window
             subParts.Add(expText);
 
         var textPanel = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        var msgLine = new TextBlock
+        var msgLine = Ink(new TextBlock
         {
             FontSize = 12.5,
-            Foreground = new SolidColorBrush(_fgMain),
             TextWrapping = TextWrapping.Wrap,
-        };
+        }, Theme.Text);
         msgLine.Inlines.Add(new System.Windows.Documents.Run(_fullName(row.NodeId) + "  ")
         {
             FontWeight = FontWeights.SemiBold,
         });
-        msgLine.Inlines.Add(new System.Windows.Documents.Run(msg)
-        {
-            Foreground = new SolidColorBrush(_fgSub),
-        });
+        var said = new System.Windows.Documents.Run(msg);
+        said.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, Theme.TextMuted);
+        msgLine.Inlines.Add(said);
         textPanel.Children.Add(msgLine);
-        textPanel.Children.Add(new TextBlock
+        textPanel.Children.Add(Ink(new TextBlock
         {
             Text = string.Join("  ·  ", subParts),
             FontSize = 10.5,
-            Foreground = new SolidColorBrush(_fgMuted),
             Margin = new Thickness(0, 1, 0, 0),
-        });
+        }, Theme.TextFaint));
         Grid.SetColumn(textPanel, 1);
         grid.Children.Add(textPanel);
 
@@ -380,8 +389,8 @@ public partial class RequestEchoWindow : Window
         {
             var countBadge = new Border
             {
-                Background = new SolidColorBrush(Color.FromArgb(40, color.R, color.G, color.B)),
-                BorderBrush = new SolidColorBrush(Color.FromArgb(90, color.R, color.G, color.B)),
+                Background = DataColors.Paint(color, 40),
+                BorderBrush = DataColors.Paint(color, 90),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(9),
                 Padding = new Thickness(7, 1, 7, 1),
@@ -392,23 +401,21 @@ public partial class RequestEchoWindow : Window
                     Text = $"×{row.Count}",
                     FontSize = 11,
                     FontWeight = FontWeights.SemiBold,
-                    Foreground = new SolidColorBrush(color),
+                    Foreground = DataColors.Paint(color),
                 },
             };
             Grid.SetColumn(countBadge, 2);
             grid.Children.Add(countBadge);
         }
 
-        var rowBorder = new Border
+        var rowBorder = Card(new Border
         {
-            Background = new SolidColorBrush(_bgCard),
-            BorderBrush = new SolidColorBrush(_borderCol),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(7),
             Padding = new Thickness(10, 7, 10, 7),
             Margin = new Thickness(0, 2, 0, 2),
             Child = grid,
-        };
+        });
 
         // Context menu: jump to the requesting node's existing functions (+ inbound
         // route on the map for traceroute requests)
@@ -445,13 +452,12 @@ public partial class RequestEchoWindow : Window
         grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-        _radarCanvas.Background = new SolidColorBrush(Color.FromRgb(0x01, 0x05, 0x03));
+        _radarCanvas.Background = DataColors.Paint(DataColors.ScopeGround);
         _radarCanvas.SizeChanged += (_, _) => RenderRadar();
         grid.Children.Add(_radarCanvas);
         grid.Children.Add(_pingOverlay);   // same cell, on top
 
-        _drillPanel.Background = new SolidColorBrush(_bgCard);
-        _drillPanel.BorderBrush = new SolidColorBrush(_borderCol);
+        Card(_drillPanel);
         _drillPanel.BorderThickness = new Thickness(0, 1, 0, 0);
         _drillPanel.Padding = new Thickness(10, 6, 10, 6);
         Grid.SetRow(_drillPanel, 1);
@@ -477,10 +483,8 @@ public partial class RequestEchoWindow : Window
         var scope = new Ellipse
         {
             Width = maxR * 2 + 24, Height = maxR * 2 + 24,
-            Fill = new RadialGradientBrush(
-                Color.FromRgb(0x07, 0x1E, 0x13),
-                Color.FromRgb(0x01, 0x07, 0x04)),
-            Stroke = new SolidColorBrush(PhosDim),
+            Fill = new RadialGradientBrush(DataColors.ScopeDiscCentre, DataColors.ScopeDiscRim),
+            Stroke = DataColors.Paint(DataColors.ScopeDim),
             StrokeThickness = 1.5,
         };
         Canvas.SetLeft(scope, cx - maxR - 12);
@@ -493,14 +497,14 @@ public partial class RequestEchoWindow : Window
             var ring = new Ellipse
             {
                 Width = maxR * 2 * rr, Height = maxR * 2 * rr,
-                Stroke = new SolidColorBrush(Color.FromArgb(150, PhosGrid.R, PhosGrid.G, PhosGrid.B)),
+                Stroke = DataColors.Paint(DataColors.ScopeGrid, 150),
                 StrokeThickness = 1,
             };
             Canvas.SetLeft(ring, cx - maxR * rr);
             Canvas.SetTop(ring, cy - maxR * rr);
             _radarCanvas.Children.Add(ring);
         }
-        var gridBrush = new SolidColorBrush(Color.FromArgb(90, PhosGrid.R, PhosGrid.G, PhosGrid.B));
+        var gridBrush = DataColors.Paint(DataColors.ScopeGrid, 90);
         _radarCanvas.Children.Add(new Line { X1 = cx - maxR, Y1 = cy, X2 = cx + maxR, Y2 = cy, Stroke = gridBrush, StrokeThickness = 1 });
         _radarCanvas.Children.Add(new Line { X1 = cx, Y1 = cy - maxR, X2 = cx, Y2 = cy + maxR, Stroke = gridBrush, StrokeThickness = 1 });
 
@@ -518,8 +522,8 @@ public partial class RequestEchoWindow : Window
         {
             Data = wedge,
             Fill = new LinearGradientBrush(
-                Color.FromArgb(110, PhosMid.R, PhosMid.G, PhosMid.B),
-                Color.FromArgb(0, PhosMid.R, PhosMid.G, PhosMid.B),
+                ColorSchemes.WithAlpha(DataColors.ScopeTrace, 110),
+                ColorSchemes.WithAlpha(DataColors.ScopeTrace, 0),
                 new Point(1, 0.95), new Point(0.6, 0.2)),
             RenderTransform = sweepRotate,
             IsHitTestVisible = false,
@@ -549,7 +553,7 @@ public partial class RequestEchoWindow : Window
             var empty = new TextBlock
             {
                 Text = Loc("StrFunkEchoEmpty"),
-                Foreground = new SolidColorBrush(PhosMid),
+                Foreground = DataColors.Paint(DataColors.ScopeTrace),
                 FontFamily = new FontFamily("Consolas"),
                 FontSize = 12,
                 TextWrapping = TextWrapping.Wrap,
@@ -568,12 +572,12 @@ public partial class RequestEchoWindow : Window
             _radarPositions[s.NodeId] = (x, y);
 
             // Brightness follows activity: dim phosphor → bright phosphor
-            Color dotColor = LerpColor(PhosDim, PhosBright, 0.35 + 0.65 * frac);
+            Color dotColor = DataColors.Between(DataColors.ScopeDim, DataColors.ScopeGlow, 0.35 + 0.65 * frac);
 
             var line = new Line
             {
                 X1 = cx, Y1 = cy, X2 = x, Y2 = y,
-                Stroke = new SolidColorBrush(Color.FromArgb(110, PhosDim.R, PhosDim.G, PhosDim.B)),
+                Stroke = DataColors.Paint(DataColors.ScopeDim, 110),
                 StrokeThickness = 1 + 1.5 * frac,
                 StrokeDashArray = new DoubleCollection { 2, 3 },
             };
@@ -584,7 +588,7 @@ public partial class RequestEchoWindow : Window
             {
                 Width = dotR * 2, Height = dotR * 2,
                 Fill = new SolidColorBrush(dotColor),
-                Stroke = new SolidColorBrush(s.NodeId == _radarSelected ? Colors.White : dotColor),
+                Stroke = DataColors.Paint(s.NodeId == _radarSelected ? DataColors.ScopeSelected : dotColor),
                 StrokeThickness = s.NodeId == _radarSelected ? 2 : 0,
                 Cursor = System.Windows.Input.Cursors.Hand,
                 ToolTip = RadarTooltip(s.NodeId, s.Total, s.PerType),
@@ -605,7 +609,7 @@ public partial class RequestEchoWindow : Window
                 Text = _shortLabel(s.NodeId),
                 FontFamily = new FontFamily("Consolas"),
                 FontSize = 10,
-                Foreground = new SolidColorBrush(Color.FromArgb(220, PhosMid.R, PhosMid.G, PhosMid.B)),
+                Foreground = DataColors.Paint(DataColors.ScopeTrace, 220),
                 IsHitTestVisible = false,
             };
             label.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
@@ -617,7 +621,7 @@ public partial class RequestEchoWindow : Window
         // Our node in the center: bright mast with glow
         var mast = new Path
         {
-            Stroke = new SolidColorBrush(PhosBright),
+            Stroke = DataColors.Paint(DataColors.ScopeGlow),
             StrokeThickness = 2,
             StrokeLineJoin = PenLineJoin.Round,
             StrokeStartLineCap = PenLineCap.Round,
@@ -625,7 +629,7 @@ public partial class RequestEchoWindow : Window
             Data = Geometry.Parse("M0,-7 L-4.8,7 H4.8 Z M-3,2.8 H3 M-2,-1.4 H2 M0,-7 V-10"),
             Effect = new System.Windows.Media.Effects.DropShadowEffect
             {
-                Color = PhosBright, BlurRadius = 12, ShadowDepth = 0, Opacity = 0.9,
+                Color = DataColors.ScopeGlow, BlurRadius = 12, ShadowDepth = 0, Opacity = 0.9,
             },
         };
         Canvas.SetLeft(mast, cx);
@@ -637,7 +641,7 @@ public partial class RequestEchoWindow : Window
             FontFamily = new FontFamily("Consolas"),
             FontSize = 10,
             FontWeight = FontWeights.SemiBold,
-            Foreground = new SolidColorBrush(PhosMid),
+            Foreground = DataColors.Paint(DataColors.ScopeTrace),
             IsHitTestVisible = false,
         };
         meLabel.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
@@ -654,15 +658,6 @@ public partial class RequestEchoWindow : Window
         double radius = maxR * (0.92 - 0.55 * frac);
         double angle = (nodeId * 2654435761u % 3600u) / 3600.0 * 2 * Math.PI;
         return (cx + radius * Math.Cos(angle), cy + radius * Math.Sin(angle));
-    }
-
-    private static Color LerpColor(Color a, Color b, double t)
-    {
-        t = Math.Clamp(t, 0, 1);
-        return Color.FromRgb(
-            (byte)(a.R + (b.R - a.R) * t),
-            (byte)(a.G + (b.G - a.G) * t),
-            (byte)(a.B + (b.B - a.B) * t));
     }
 
     /// <summary>Movie-style sonar ping: an expanding ring from the sender reaches our
@@ -717,32 +712,30 @@ public partial class RequestEchoWindow : Window
         var rows = _radarRows.Where(r => r.NodeId == nodeId).ToList();
         int total = rows.Sum(r => r.Count);
         var panel = new StackPanel();
-        panel.Children.Add(new TextBlock
+        panel.Children.Add(Ink(new TextBlock
         {
             Text = string.Format(Loc("StrFunkEchoDrillTitle"), _fullName(nodeId), total),
             FontSize = 12,
             FontWeight = FontWeights.SemiBold,
-            Foreground = new SolidColorBrush(_fgMain),
-        });
+        }, Theme.Text));
         var breakdown = rows.GroupBy(r => r.Type)
             .OrderByDescending(g => g.Sum(r => r.Count))
             .Select(g =>
             {
-                var (icon, _) = TypeStyle.TryGetValue(g.Key, out var s) ? s : ("❔", _fgSub);
+                var (icon, _) = TypeStyle.TryGetValue(g.Key, out var s) ? s : ("❔", DataColors.EchoOther);
                 string label = g.Key == "Telemetry"
                     ? string.Join(", ", g.GroupBy(r => r.Detail ?? "")
                         .Select(d => $"{(d.Key.Length == 0 ? Loc("StrFunkEchoTelemGeneric") : Loc("StrFunkEchoTelem" + d.Key))} {d.Sum(r => r.Count)}"))
                     : g.Sum(r => r.Count).ToString();
                 return $"{icon} {Loc("StrFunkEchoType" + g.Key)}: {label}";
             });
-        panel.Children.Add(new TextBlock
+        panel.Children.Add(Ink(new TextBlock
         {
             Text = string.Join("   ·   ", breakdown),
             FontSize = 10.5,
-            Foreground = new SolidColorBrush(_fgSub),
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 2, 0, 4),
-        });
+        }, Theme.TextMuted));
 
         // Hourly bars from the dashboard metric query ("at 03:00 there were 24 requests")
         try
@@ -750,25 +743,26 @@ public partial class RequestEchoWindow : Window
             var series = _db.GetTimeSeries(new[] { nodeId }, "funk_echo", _rangeDays);
             if (series.Count > 0)
             {
-                var model = new PlotModel { Background = OxyColors.Transparent, TextColor = OxyColor.FromRgb(_fgSub.R, _fgSub.G, _fgSub.B) };
+                // drawn by OxyPlot: the values of the colour scheme as they are now (see OnThemeChanged)
+                var model = new PlotModel { Background = OxyColors.Transparent, TextColor = Theme.Oxy(Theme.TextMuted) };
                 model.Axes.Add(new DateTimeAxis
                 {
                     Position = AxisPosition.Bottom,
                     StringFormat = _rangeDays == 1 ? "HH:mm" : "dd.MM HH'h'",
-                    TextColor = OxyColor.FromRgb(_fgSub.R, _fgSub.G, _fgSub.B),
+                    TextColor = Theme.Oxy(Theme.TextMuted),
                     IsZoomEnabled = false, IsPanEnabled = false,
                 });
                 model.Axes.Add(new LinearAxis
                 {
                     Position = AxisPosition.Left, Minimum = 0,
-                    TextColor = OxyColor.FromRgb(_fgSub.R, _fgSub.G, _fgSub.B),
+                    TextColor = Theme.Oxy(Theme.TextMuted),
                     MajorGridlineStyle = LineStyle.Dot,
-                    MajorGridlineColor = OxyColor.FromAColor(60, OxyColor.FromRgb(_fgSub.R, _fgSub.G, _fgSub.B)),
+                    MajorGridlineColor = Theme.Oxy(Theme.TextMuted, 60 / 255.0),
                     IsZoomEnabled = false, IsPanEnabled = false,
                 });
                 var bars = new RectangleBarSeries
                 {
-                    FillColor = OxyColor.FromArgb(200, 0x20, 0xC9, 0x97),
+                    FillColor = Theme.Oxy(ColorSchemes.WithAlpha(DataColors.EchoRequestSeries, 200)),
                     StrokeThickness = 0,
                     TrackerFormatString = "{2:dd.MM HH:mm}: {4:0} " + Loc("StrUnitRequestsPerHour"),
                 };
@@ -802,14 +796,13 @@ public partial class RequestEchoWindow : Window
             30 => Loc("StrFunkEchoRange30d"),
             _  => Loc("StrFunkEchoRange7d"),
         };
-        _statsPanel.Children.Add(new TextBlock
+        _statsPanel.Children.Add(Ink(new TextBlock
         {
             Text = string.Format(Loc("StrFunkEchoStatsTitleRange"), rangeLabel),
             FontSize = 13,
             FontWeight = FontWeights.SemiBold,
-            Foreground = new SolidColorBrush(_fgMain),
             Margin = new Thickness(0, 0, 0, 10),
-        });
+        }, Theme.Text));
 
         int traces = stats.PerType.TryGetValue("Traceroute", out var tr) ? tr : 0;
         var tiles = new UniformGrid { Rows = 1, Columns = 4, Margin = new Thickness(0, 0, 0, 14) };
@@ -838,29 +831,27 @@ public partial class RequestEchoWindow : Window
 
         if (stats.TotalRequests == 0)
         {
-            _statsPanel.Children.Add(new TextBlock
+            _statsPanel.Children.Add(Ink(new TextBlock
             {
                 Text = Loc("StrFunkEchoEmpty"),
-                Foreground = new SolidColorBrush(_fgMuted),
                 TextWrapping = TextWrapping.Wrap,
                 FontSize = 12,
-            });
+            }, Theme.TextFaint));
             return;
         }
 
-        _statsPanel.Children.Add(new TextBlock
+        _statsPanel.Children.Add(Ink(new TextBlock
         {
             Text = Loc("StrFunkEchoStatWhat"),
             FontSize = 12,
             FontWeight = FontWeights.SemiBold,
-            Foreground = new SolidColorBrush(_fgSub),
             Margin = new Thickness(0, 4, 0, 6),
-        });
+        }, Theme.TextMuted));
 
         int max = stats.PerType.Values.DefaultIfEmpty(1).Max();
         foreach (var (type, count) in stats.PerType.OrderByDescending(kv => kv.Value))
         {
-            var (icon, color) = TypeStyle.TryGetValue(type, out var s) ? s : ("❔", _fgSub);
+            var (icon, color) = TypeStyle.TryGetValue(type, out var s) ? s : ("❔", DataColors.EchoOther);
             _statsPanel.Children.Add(BuildStatBarRow(
                 $"{icon} {Loc("StrFunkEchoType" + type)}", count, max, color,
                 indent: 0, barHeight: 10, fontSize: 11.5));
@@ -876,7 +867,7 @@ public partial class RequestEchoWindow : Window
                         : Loc("StrFunkEchoTelem" + detail);
                     _statsPanel.Children.Add(BuildStatBarRow(
                         "  └ " + dLabel, dCount, detailMax,
-                        Color.FromArgb(200, color.R, color.G, color.B),
+                        ColorSchemes.WithAlpha(color, 200),
                         indent: 18, barHeight: 6, fontSize: 10.5));
                 }
             }
@@ -885,14 +876,13 @@ public partial class RequestEchoWindow : Window
         if (stats.TopNodes.Count > 0)
         {
             var (topId, topCount) = stats.TopNodes[0];
-            _statsPanel.Children.Add(new TextBlock
+            _statsPanel.Children.Add(Ink(new TextBlock
             {
                 Text = string.Format(Loc("StrFunkEchoTopNode"), _fullName(topId), topCount),
                 FontSize = 11.5,
-                Foreground = new SolidColorBrush(Color.FromRgb(0x20, 0xC9, 0x97)),
                 Margin = new Thickness(0, 14, 0, 0),
                 TextWrapping = TextWrapping.Wrap,
-            });
+            }, Theme.Brand));
         }
     }
 
@@ -906,26 +896,25 @@ public partial class RequestEchoWindow : Window
         rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(44) });
 
-        var labelText = new TextBlock
+        var labelText = Ink(new TextBlock
         {
             Text = label,
             FontSize = fontSize,
-            Foreground = new SolidColorBrush(indent > 0 ? _fgSub : _fgMain),
             VerticalAlignment = VerticalAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis,
-        };
+        }, indent > 0 ? Theme.TextMuted : Theme.Text);
         Grid.SetColumn(labelText, 0);
         rowGrid.Children.Add(labelText);
 
         var barHost = new Grid { VerticalAlignment = VerticalAlignment.Center, Height = barHeight };
         barHost.Children.Add(new Border
         {
-            Background = new SolidColorBrush(Color.FromArgb(28, color.R, color.G, color.B)),
+            Background = DataColors.Paint(color, 28),
             CornerRadius = new CornerRadius(barHeight / 2),
         });
         barHost.Children.Add(new Border
         {
-            Background = new SolidColorBrush(color),
+            Background = DataColors.Paint(color),
             CornerRadius = new CornerRadius(barHeight / 2),
             HorizontalAlignment = HorizontalAlignment.Left,
             Width = 0, // set after layout via SizeChanged (proportional)
@@ -940,24 +929,21 @@ public partial class RequestEchoWindow : Window
         Grid.SetColumn(barHost, 1);
         rowGrid.Children.Add(barHost);
 
-        var countText = new TextBlock
+        var countText = Ink(new TextBlock
         {
             Text = count.ToString(),
             FontSize = fontSize,
-            Foreground = new SolidColorBrush(_fgSub),
             HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Center,
-        };
+        }, Theme.TextMuted);
         Grid.SetColumn(countText, 2);
         rowGrid.Children.Add(countText);
 
         return rowGrid;
     }
 
-    private FrameworkElement StatTile(string value, string label) => new Border
+    private FrameworkElement StatTile(string value, string label) => Card(new Border
     {
-        Background = new SolidColorBrush(_bgCard),
-        BorderBrush = new SolidColorBrush(_borderCol),
         BorderThickness = new Thickness(1),
         CornerRadius = new CornerRadius(8),
         Padding = new Thickness(8),
@@ -966,19 +952,17 @@ public partial class RequestEchoWindow : Window
         {
             Children =
             {
-                new TextBlock
+                Ink(new TextBlock
                 {
                     Text = value, FontSize = 26, FontWeight = FontWeights.Light,
-                    Foreground = new SolidColorBrush(_fgMain),
                     HorizontalAlignment = HorizontalAlignment.Center,
-                },
-                new TextBlock
+                }, Theme.Text),
+                Ink(new TextBlock
                 {
                     Text = label, FontSize = 10.5,
-                    Foreground = new SolidColorBrush(_fgSub),
                     HorizontalAlignment = HorizontalAlignment.Center,
-                },
+                }, Theme.TextMuted),
             },
         },
-    };
+    });
 }

@@ -38,9 +38,17 @@ public partial class LinkProfileWindow : Window
         double distKm = TriangulationService.HaversineKm(latA, lonA, latB, lonB);
         TitleText.Text = $"{nameA}  →  {nameB}   ·   {distKm:0.0} km";
         Loaded += async (_, _) => await BuildAsync();
+        // The chart is drawn with the colours of the moment: draw it again when the colour scheme changes
+        Theme.Changed += OnThemeChanged;
+        Closed += (_, _) => Theme.Changed -= OnThemeChanged;
         // Win32 quirk (same as TelemetryWindow): activate the owner before the active owned
         // window is destroyed, or the main window can minimize to the taskbar.
         Closing += (_, _) => { try { Owner?.Activate(); } catch { } };
+    }
+
+    private async void OnThemeChanged()
+    {
+        if (IsLoaded) await BuildAsync();
     }
 
     private async Task BuildAsync()
@@ -73,23 +81,26 @@ public partial class LinkProfileWindow : Window
         double e1 = grid.ElevationAt(_latA, _lonA)!.Value + _hA;
         double e2 = grid.ElevationAt(_latB, _lonB)!.Value + _hB;
 
+        // Terrain, line of sight and Fresnel zone are data colours; the two lines are held
+        // against the ground of the window, so they stand out on a light one as well
+        var windowGround = Theme.Color(Theme.Bg);
         var terrain = new AreaSeries
         {
             Title = Loc("StrLinkProfileTerrain"),
-            Color = OxyColor.FromRgb(96, 140, 72),
-            Fill  = OxyColor.FromArgb(110, 76, 125, 60),
+            Color = Theme.Oxy(DataColors.TerrainLine),
+            Fill  = Theme.Oxy(DataColors.TerrainFill),
             StrokeThickness = 1.5,
         };
         var los = new LineSeries
         {
             Title = Loc("StrLinkProfileLos"),
-            Color = OxyColors.LightGray,
+            Color = Theme.Oxy(DataColors.ReadableOn(windowGround, DataColors.LineOfSight, DataColors.MarkContrast)),
             StrokeThickness = 1.5,
         };
         var fresnel = new LineSeries
         {
             Title = Loc("StrLinkProfileFresnel"),
-            Color = OxyColor.FromRgb(255, 160, 60),
+            Color = Theme.Oxy(DataColors.ReadableOn(windowGround, DataColors.FresnelZone, DataColors.MarkContrast)),
             StrokeThickness = 1.2,
             LineStyle = LineStyle.Dash,
         };
@@ -119,32 +130,36 @@ public partial class LinkProfileWindow : Window
         }
         foreach (var p in terrain.Points) terrain.Points2.Add(new DataPoint(p.X, baseMin - 10));
 
+        // Chart chrome in the colours of the scheme
+        var oxyText = Theme.Oxy(Theme.TextMuted);
+        var oxyLine = Theme.Oxy(Theme.BorderStrong);
+        var oxyGrid = Theme.Oxy(Theme.Overlay);
         var model = new PlotModel
         {
-            Background          = OxyColor.FromArgb(0, 0, 0, 0),
-            PlotAreaBorderColor = OxyColor.FromRgb(100, 100, 100),
+            Background          = OxyColors.Transparent,
+            PlotAreaBorderColor = oxyLine,
         };
         model.Legends.Add(new Legend
         {
             LegendPosition   = LegendPosition.TopRight,
-            LegendBackground = OxyColor.FromArgb(160, 30, 30, 30),
-            LegendTextColor  = OxyColors.LightGray,
+            LegendBackground = Theme.Oxy(Theme.Glass),
+            LegendTextColor  = Theme.Oxy(Theme.Text),
         });
         model.Axes.Add(new LinearAxis
         {
             Position = AxisPosition.Bottom, Title = "km",
             MajorGridlineStyle = LineStyle.Dot,
-            MajorGridlineColor = OxyColor.FromArgb(60, 150, 150, 150),
-            TextColor = OxyColors.LightGray, TicklineColor = OxyColors.LightGray,
-            TitleColor = OxyColors.LightGray, Minimum = 0, Maximum = dKm,
+            MajorGridlineColor = oxyGrid,
+            TextColor = oxyText, TicklineColor = oxyLine,
+            TitleColor = oxyText, Minimum = 0, Maximum = dKm,
         });
         model.Axes.Add(new LinearAxis
         {
             Position = AxisPosition.Left, Title = "m",
             MajorGridlineStyle = LineStyle.Dot,
-            MajorGridlineColor = OxyColor.FromArgb(50, 150, 150, 150),
-            TextColor = OxyColors.LightGray, TicklineColor = OxyColors.LightGray,
-            TitleColor = OxyColors.LightGray,
+            MajorGridlineColor = oxyGrid,
+            TextColor = oxyText, TicklineColor = oxyLine,
+            TitleColor = oxyText,
         });
         model.Series.Add(terrain);
         model.Series.Add(fresnel);

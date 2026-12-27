@@ -72,8 +72,8 @@ public partial class MapPickerWindow : Window
             feature.Styles.Add(new SymbolStyle
             {
                 SymbolScale = 0.7,
-                Fill = new Brush(Mapsui.Styles.Color.FromArgb(200, 220, 60, 60)),
-                Outline = new Pen(Mapsui.Styles.Color.White, 2),
+                Fill = new Brush(Services.Theme.Map(Services.DataColors.MapPickedPin)),
+                Outline = new Pen(Services.Theme.Map(Services.DataColors.MapPinRim), 2),
                 SymbolType = SymbolType.Ellipse
             });
             _markerFeatures.Add(feature);

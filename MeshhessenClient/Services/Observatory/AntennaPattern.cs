@@ -95,7 +95,7 @@ public static class AntennaPattern
             return double.TryParse(number, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double deg)
                 && !double.IsNaN(deg) && !double.IsInfinity(deg) ? ((deg % 360) + 360) % 360 : null;
         }
-        string folded = new string(raw.Replace("ä", "ae").Replace("ö", "oe").Replace("ü", "ue").Replace("ß", "ss").Where(c => c is >= 'a' and <= 'z').ToArray());
+        string folded = new string(raw.Replace("ä", "ae").Replace("ö", "oe").Replace("ü", "ue").Replace("ß", "ss").Where(c => c is >= 'a' and <= 'z').ToArray());   // i18n-ok: folds the umlauts of a typed compass word
         if (Shorthand.TryGetValue(folded, out point)) return point;
         return Words.TryGetValue(folded, out double word) ? word : null;
     }

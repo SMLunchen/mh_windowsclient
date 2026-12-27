@@ -122,6 +122,6 @@ public static class TileMigrationService
         }
 
         Logger.Info($"[Migration] Migration completed: {done} files migrated");
-        progress.Report((done, total, "Abgeschlossen"));
+        progress.Report((done, total, System.Windows.Application.Current?.Resources["StrMigStatusDone"] as string ?? "StrMigStatusDone"));
     }
 }

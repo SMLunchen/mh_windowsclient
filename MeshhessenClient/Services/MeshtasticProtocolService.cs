@@ -2344,7 +2344,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             // This is a channel hash - the message was sent on a different channel
             // where we don't have the matching PSK to decrypt it
             // This is normal when nodes in the network use additional channels
-            return $"Anderer Kanal ({channelValue & 0xFF})";
+            return string.Format(System.Windows.Application.Current?.Resources["StrOtherChannel"] as string ?? "StrOtherChannel ({0})", channelValue & 0xFF);
         }
     }
 
@@ -5574,18 +5574,18 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
     // Meshtastic Critical Error Codes (from protobufs CriticalErrorCode enum)
     private static readonly Dictionary<string, string> CriticalErrors = new()
     {
-        { "TxWatchdog", "Sende-Watchdog ausgelöst: LoRa-Sendevorgang nicht abgeschlossen (laut Firmware ein Softwarefehler)" },
+        { "TxWatchdog", "Sende-Watchdog ausgelöst: LoRa-Sendevorgang nicht abgeschlossen (laut Firmware ein Softwarefehler)" },   // i18n-ok: goes to the log only
         { "SleepEnterWait", "Software-Bug beim Einschlafen erkannt" },
         { "NoRadio", "Kein LoRa-Radio gefunden" },
         { "UBloxInitFailed", "UBlox GPS Initialisierung fehlgeschlagen" },
         { "NoAXP192", "Power-Management-Chip fehlt oder defekt" },
-        { "InvalidRadioSetting", "Ungültige Radio-Einstellung, Kommunikation undefiniert" },
-        { "TransmitFailed", "Funkchip hat einen Sendevorgang nicht bestätigt (laut Firmware ein Hardwarefehler)" },
+        { "InvalidRadioSetting", "Ungültige Radio-Einstellung, Kommunikation undefiniert" },   // i18n-ok: goes to the log only
+        { "TransmitFailed", "Funkchip hat einen Sendevorgang nicht bestätigt (laut Firmware ein Hardwarefehler)" },   // i18n-ok: goes to the log only
         { "Brownout", "CPU-Spannung unter Minimum gefallen" },
         { "SX1262Failure", "SX1262 Radio Selbsttest fehlgeschlagen" },
         { "RadioSpiBug", "SPI-Fehler beim Senden" },
         { "FlashCorruptionRecoverable", "Flash-Korruption erkannt (repariert)" },
-        { "FlashCorruptionUnrecoverable", "Flash-Korruption erkannt (NICHT reparierbar, Neukonfiguration nötig)" },
+        { "FlashCorruptionUnrecoverable", "Flash-Korruption erkannt (NICHT reparierbar, Neukonfiguration nötig)" },   // i18n-ok: goes to the log only
     };
 
     /// <summary>
@@ -5729,7 +5729,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         if (dt.Date == today)
             return dt.ToString("HH:mm:ss");
         if (dt.Date == today.AddDays(-1))
-            return $"Gestern {dt:HH:mm}";
+            return $"{System.Windows.Application.Current?.Resources["StrTimeYesterday"] as string ?? "StrTimeYesterday"} {dt:HH:mm}";
         return dt.ToString("dd.MM. HH:mm");
     }
 

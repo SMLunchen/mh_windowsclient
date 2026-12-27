@@ -54,10 +54,10 @@
                                 <Rectangle Width="4" MinHeight="38" HorizontalAlignment="Left" Margin="-6,-3,2,-3">
                                     <Rectangle.Style>
                                         <Style TargetType="Rectangle">
-                                            <Setter Property="Fill" Value="#546E7A"/>
+                                            <Setter Property="Fill" Value="{DynamicResource MhLedOff}"/>
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding OnDevice}" Value="True">
-                                                    <Setter Property="Fill" Value="#20C997"/>
+                                                    <Setter Property="Fill" Value="{DynamicResource MhLedOk}"/>
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>

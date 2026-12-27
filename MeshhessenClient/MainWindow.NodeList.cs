@@ -72,7 +72,7 @@ public partial class MainWindow
     {
         if (SelectedNodeForMenu is not NodeInfo node || !node.Latitude.HasValue || !node.Longitude.HasValue)
         {
-            MessageBox.Show("Position für diesen Node ist nicht bekannt.", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(Loc("StrNodePositionUnknown"), Loc("StrSettingsSavedTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 

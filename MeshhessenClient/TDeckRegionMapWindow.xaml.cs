@@ -220,8 +220,8 @@ public partial class TDeckRegionMapWindow : Window
         };
         feature.Styles.Add(new VectorStyle
         {
-            Fill    = new Brush(completed ? new Color(30, 144, 255, 70)  : new Color(255, 165, 0, 70)),
-            Outline = new Pen(completed  ? new Color(30, 144, 255, 220) : new Color(255, 165, 0, 220), 2)
+            Fill    = new Brush(Theme.Map(completed ? DataColors.MapAreaPickedFill : DataColors.MapAreaDraggingFill)),
+            Outline = new Pen(Theme.Map(completed ? DataColors.MapAreaPickedLine : DataColors.MapAreaDraggingLine), 2)
         });
         _drawLayer.Add(feature);
     }

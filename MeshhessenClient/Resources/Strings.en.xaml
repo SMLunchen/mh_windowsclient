@@ -66,7 +66,6 @@
     <sys:String x:Key="StrReady">Ready</sys:String>
 
     <!-- Settings -->
-    <sys:String x:Key="StrDarkMode">Dark Mode</sys:String>
     <sys:String x:Key="StrStationName">Station name:</sys:String>
     <sys:String x:Key="StrLanguage">Language:</sys:String>
     <sys:String x:Key="StrLocationLogging">Enable location logging</sys:String>
@@ -219,9 +218,9 @@
     <sys:String x:Key="StrOverlayEmergency">🚒 Fire service / rescue</sys:String>
     <sys:String x:Key="StrOverlayEmergencyTooltip">Fire service / rescue layer: hydrants (from zoom 15), stations, sirens, fire ponds, rescue points, defibrillators and more (from zoom 13). No data is loaded while switched off.</sys:String>
     <sys:String x:Key="StrMapLayersBtn">🗂️ Layers</sys:String>
-    <sys:String x:Key="StrMapLayersBtnTooltip">Toggle map overlay layers</sys:String>
+    <sys:String x:Key="StrMapLayersBtnTooltip">What the map shows: neighbour lines, environment data and extra layers</sys:String>
     <sys:String x:Key="StrMapLegendBtn">🧭 Legend</sys:String>
-    <sys:String x:Key="StrMapLegendBtnTooltip">Show legend and neighbor line options</sys:String>
+    <sys:String x:Key="StrMapLegendBtnTooltip">Show or hide the legend. The button stays down while it is shown.</sys:String>
     <sys:String x:Key="StrVectorOverlaysTitle">Overlay layers:</sys:String>
     <sys:String x:Key="StrVectorOverlaysHint">Specialist layers are drawn on top of the vector map. While a layer is off, no data is loaded for it. Also switchable via the 🗂️ button on the map.</sys:String>
 
@@ -234,10 +233,8 @@
     <sys:String x:Key="StrEnvBoxModeAlways">Always visible</sys:String>
     <sys:String x:Key="StrEnvBoxModeHover">On hover</sys:String>
     <sys:String x:Key="StrEnvHeatmap">Heatmap overlay</sys:String>
-    <sys:String x:Key="StrEnvHeatmapRasterHint">The heatmap is only available on the vector map.</sys:String>
+    <sys:String x:Key="StrEnvHeatmapNoData">No values for “{0}” from the last {1} days. The heatmap appears as soon as a node with a position reports this value.</sys:String>
     <sys:String x:Key="StrEnvMetric">Heatmap metric:</sys:String>
-    <sys:String x:Key="StrEnvBtn">🌡️ Environment</sys:String>
-    <sys:String x:Key="StrEnvBtnTooltip">Environment data on the map: value boxes, heatmap, metric and node selection</sys:String>
     <sys:String x:Key="StrEnvExcludeNodes">Include nodes:</sys:String>
     <sys:String x:Key="StrEnvExcludeHint">Deselect a node if it reports nonsense – it disappears from boxes and heatmap.</sys:String>
     <sys:String x:Key="StrEnvNoNodes">No nodes with environment data received yet.</sys:String>
@@ -1160,7 +1157,7 @@ the value comes from the advertisements heard while connecting.</sys:String>
     <sys:String x:Key="StrCfgBackupSensitive">Note: the file contains channel keys, Wi-Fi credentials and the node's private key – treat it as confidential.</sys:String>
     <sys:String x:Key="StrCfgBackupFailed">Backup failed: {0}</sys:String>
     <sys:String x:Key="StrCfgRestoreInvalid">The file is not a valid configuration backup: {0}</sys:String>
-    <sys:String x:Key="StrCfgRestoreSummary">File: {0}
+    <sys:String x:Key="StrCfgRestoreSummary" xml:space="preserve">File: {0}
 Backup of node {1} → connected node {2}
 Firmware in backup: {3} → on device: {4}
 Created: {5}
@@ -1218,7 +1215,7 @@ Created: {5}
     <sys:String x:Key="StrMstDriverFailed">Driver installation failed: {0}</sys:String>
     <sys:String x:Key="StrMstDaemonSection">meshtasticd for Windows</sys:String>
     <sys:String x:Key="StrMstDaemonHint">meshtasticd is the native Meshtastic firmware for the PC. It installs as an MSI and then runs as a Windows service that starts automatically with the computer. The official releases do not carry the Windows package yet – the Meshhessen build comes from the same build pipeline.</sys:String>
-    <sys:String x:Key="StrMstDaemonInstalled">✓ meshtasticd is installed: version {0}, service {1}
+    <sys:String x:Key="StrMstDaemonInstalled" xml:space="preserve">✓ meshtasticd is installed: version {0}, service {1}
 {2}</sys:String>
     <sys:String x:Key="StrMstDaemonApiOk">✓ The service answers on port {0}.</sys:String>
     <sys:String x:Key="StrMstDaemonNotInstalled">meshtasticd is not installed yet (expected under {0}).</sys:String>
@@ -1919,34 +1916,34 @@ Remedy: reduce the distance or use a Bluetooth adapter with an external antenna.
     <sys:String x:Key="StrTimeSyncFailed">Time synchronization failed.</sys:String>
 
     <!-- Rich LED arrow tooltips -->
-    <sys:String x:Key="StrArrowWeatherUp">↑ No common drop detectable.
+    <sys:String x:Key="StrArrowWeatherUp" xml:space="preserve">↑ No common drop detectable.
 All neighbours show a stable short-term SNR.</sys:String>
-    <sys:String x:Key="StrArrowWeatherFlat">→ Sporadic SNR fluctuations ({0}/{1} direct neighbours slightly dropping).
+    <sys:String x:Key="StrArrowWeatherFlat" xml:space="preserve">→ Sporadic SNR fluctuations ({0}/{1} direct neighbours slightly dropping).
 No clear common drop yet, keep an eye on it.</sys:String>
-    <sys:String x:Key="StrArrowWeatherDown">↓ Common drop: {0} of {1} direct neighbours show a dropping short-term SNR at the same time.
+    <sys:String x:Key="StrArrowWeatherDown" xml:space="preserve">↓ Common drop: {0} of {1} direct neighbours show a dropping short-term SNR at the same time.
 When several links drop together, the cause is more likely at your own site or along the path than at a single neighbour. Common triggers: wet vegetation in the path, water in the antenna or a plug, ice on the antenna, changed propagation. Rain itself hardly attenuates at 868 MHz.</sys:String>
-    <sys:String x:Key="StrArrowAntennaUp">↑ Long-term SNR trend: {0:+0.00} dB/day (median over {1} neighbours).
+    <sys:String x:Key="StrArrowAntennaUp" xml:space="preserve">↑ Long-term SNR trend: {0:+0.00} dB/day (median over {1} neighbours).
 Reception quality is improving in the long term.</sys:String>
-    <sys:String x:Key="StrArrowAntennaFlat">→ Long-term SNR trend: {0:+0.00;-0.00} dB/day (median over {1} neighbours).
+    <sys:String x:Key="StrArrowAntennaFlat" xml:space="preserve">→ Long-term SNR trend: {0:+0.00;-0.00} dB/day (median over {1} neighbours).
 Stable connection quality, no significant trend detectable.</sys:String>
-    <sys:String x:Key="StrArrowAntennaDown">↓ Long-term SNR trend: {0:+0.00;-0.00} dB/day (median over {1} neighbours).
+    <sys:String x:Key="StrArrowAntennaDown" xml:space="preserve">↓ Long-term SNR trend: {0:+0.00;-0.00} dB/day (median over {1} neighbours).
 Reception quality is declining in the long term for most neighbours at the same time. Possible causes: your own antenna, cable or plug, a new interferer, vegetation or buildings in the path, a changed position.</sys:String>
-    <sys:String x:Key="StrArrowNeighborUp">↑ All neighbor nodes show similar SNR values.
+    <sys:String x:Key="StrArrowNeighborUp" xml:space="preserve">↑ All neighbor nodes show similar SNR values.
 No individual outlier detected – the mesh is homogeneously connected.</sys:String>
     <sys:String x:Key="StrArrowNeighborFlat">→ Slight differences between neighbors, but no clear problem node.</sys:String>
-    <sys:String x:Key="StrArrowNeighborDown">↓ Node '{0}' shows significantly worse short-term SNR than all other neighbors.
+    <sys:String x:Key="StrArrowNeighborDown" xml:space="preserve">↓ Node '{0}' shows significantly worse short-term SNR than all other neighbors.
 Possible cause: problem at this node (antenna, mounting location, hardware) – the entire mesh is not affected.</sys:String>
-    <sys:String x:Key="StrArrowPathUp">↑ Good radio links with reserve above the decoding limit.
+    <sys:String x:Key="StrArrowPathUp" xml:space="preserve">↑ Good radio links with reserve above the decoding limit.
 {0}</sys:String>
-    <sys:String x:Key="StrArrowPathFlat">→ Medium radio links: little reserve or changing paths.
+    <sys:String x:Key="StrArrowPathFlat" xml:space="preserve">→ Medium radio links: little reserve or changing paths.
 {0}</sys:String>
-    <sys:String x:Key="StrArrowPathDown">↓ Weak radio links close to the decoding limit.
+    <sys:String x:Key="StrArrowPathDown" xml:space="preserve">↓ Weak radio links close to the decoding limit.
 {0}</sys:String>
-    <sys:String x:Key="StrArrowRxUp">↑ Reception rate normal: {0:0.0} pkts/h ({1}% of {2} baseline {3:0.0} pkts/h).
+    <sys:String x:Key="StrArrowRxUp" xml:space="preserve">↑ Reception rate normal: {0:0.0} pkts/h ({1}% of {2} baseline {3:0.0} pkts/h).
 The node hears as many packets as usual.</sys:String>
-    <sys:String x:Key="StrArrowRxFlat">→ Reception rate slightly below expectation: {0:0.0} pkts/h ({1}% of {2}-baseline {3:0.0} pkts/h).
+    <sys:String x:Key="StrArrowRxFlat" xml:space="preserve">→ Reception rate slightly below expectation: {0:0.0} pkts/h ({1}% of {2}-baseline {3:0.0} pkts/h).
 Fewer packets than usual, but no critical decline yet.</sys:String>
-    <sys:String x:Key="StrArrowRxDown">↓ Reception rate significantly below expectation: {0:0.0} pkts/h ({1}% of {2}-baseline {3:0.0} pkts/h).
+    <sys:String x:Key="StrArrowRxDown" xml:space="preserve">↓ Reception rate significantly below expectation: {0:0.0} pkts/h ({1}% of {2}-baseline {3:0.0} pkts/h).
 Possible causes: nodes offline, channel overload, or connection drops in the mesh.</sys:String>
 
     <!-- Telemetry window LED labels and misc -->
@@ -1963,17 +1960,17 @@ Possible causes: nodes offline, channel overload, or connection drops in the mes
     <sys:String x:Key="StrTelRssiMinMax">RSSI Min / Max</sys:String>
     <sys:String x:Key="StrTtHopCost">Combined path quality measure (0 = optimal, 1 = worst path).&#xa;Based on SNR median and variance of traceroute hops.&#xa;Low = good, stable connection quality on the path.</sys:String>
     <sys:String x:Key="StrTtRouteChangeRate">How often the routing path to the same destination changes per hour.&#xa;High rate = unstable mesh topology, frequent detours.&#xa;0 = constant stable path.</sys:String>
-    <sys:String x:Key="StrTelSignalLedTooltip">SNR reception quality (median day): {0}
+    <sys:String x:Key="StrTelSignalLedTooltip" xml:space="preserve">SNR reception quality (median day): {0}
 Green ≥5 dB | Yellow -5…5 dB | Red &lt;-5 dB</sys:String>
-    <sys:String x:Key="StrTelBatteryLedTooltip">Battery {0}: {1}
+    <sys:String x:Key="StrTelBatteryLedTooltip" xml:space="preserve">Battery {0}: {1}
 Green ≥50% | Yellow 20–50% | Red &lt;20% | Gray = no telemetry data</sys:String>
     <sys:String x:Key="StrTelBatteryPeriodDay">Day avg</sys:String>
     <sys:String x:Key="StrTelBatteryPeriodNight">Night avg (no day value)</sys:String>
     <sys:String x:Key="StrTelTrendLedTooltipNoData">SNR trend: too few data points (min. 5 required).</sys:String>
-    <sys:String x:Key="StrTelTrendLedTooltip">SNR trend (short-term, {0}h): {1} dB/h
+    <sys:String x:Key="StrTelTrendLedTooltip" xml:space="preserve">SNR trend (short-term, {0}h): {1} dB/h
 SNR trend (long-term, {2}d): {3} dB/day
 Green = stable/rising | Yellow = slightly falling | Red = strongly falling</sys:String>
-    <sys:String x:Key="StrTelChanLedTooltip">Channel utilization (max): {0}
+    <sys:String x:Key="StrTelChanLedTooltip" xml:space="preserve">Channel utilization (max): {0}
 Green ≤15% | Yellow 15–25% | Red &gt;25% | Gray = no airtime data</sys:String>
 
     <!-- Mesh Health summary lines -->
@@ -2503,7 +2500,7 @@ Green ≤15% | Yellow 15–25% | Red &gt;25% | Gray = no airtime data</sys:Strin
 
     <!-- TDeck Step 1: Welcome -->
     <sys:String x:Key="StrTDeckS1Title">Welcome</sys:String>
-    <sys:String x:Key="StrTDeckS1Desc">This wizard helps you transfer offline map tiles to an SD card for your Meshtastic T-Deck.
+    <sys:String x:Key="StrTDeckS1Desc" xml:space="preserve">This wizard helps you transfer offline map tiles to an SD card for your Meshtastic T-Deck.
 
 What does this wizard do?
   • Checks and formats the SD card (exFAT / FAT32)
@@ -2527,17 +2524,17 @@ Downloads are additive: tiles already on the SD card are not transferred again.<
     <!-- TDeck Step 3: Format check -->
     <sys:String x:Key="StrTDeckS3Title">Check Formatting</sys:String>
     <sys:String x:Key="StrTDeckFormatOk">✅ Drive is correctly formatted ({0}). No action required.</sys:String>
-    <sys:String x:Key="StrTDeckFormatWarn">⚠️ Drive is formatted as "{0}".
+    <sys:String x:Key="StrTDeckFormatWarn" xml:space="preserve">⚠️ Drive is formatted as "{0}".
 Recommended: exFAT (any size) or FAT32 (up to 32 GB) with the smallest available allocation unit.
 You can continue anyway or format the drive.</sys:String>
     <sys:String x:Key="StrTDeckFormatHint">The T-Deck recognises exFAT most reliably. Important: choose the smallest available allocation unit (e.g. 4096 bytes). Many tiles (especially ocean/empty areas) are only ~100 bytes but still occupy a full allocation unit — small units save significant space. Formatting requires administrator rights.</sys:String>
     <sys:String x:Key="StrTDeckFormatBtn">Format drive...</sys:String>
     <sys:String x:Key="StrTDeckSkipFormat">Skip formatting</sys:String>
     <sys:String x:Key="StrTDeckFmtConfirmTitle">Confirm formatting</sys:String>
-    <sys:String x:Key="StrTDeckFmtConfirm1">⚠️ WARNING: All data on drive {0} will be permanently deleted!
+    <sys:String x:Key="StrTDeckFmtConfirm1" xml:space="preserve">⚠️ WARNING: All data on drive {0} will be permanently deleted!
 
 Really format?</sys:String>
-    <sys:String x:Key="StrTDeckFmtConfirm2">🔴 FINAL WARNING: Formatting will delete ALL data on {0} forever!
+    <sys:String x:Key="StrTDeckFmtConfirm2" xml:space="preserve">🔴 FINAL WARNING: Formatting will delete ALL data on {0} forever!
 
 Proceed?</sys:String>
     <sys:String x:Key="StrTDeckFmtExFAT">exFAT with 4096 bytes (recommended for T-Deck)</sys:String>
@@ -3012,4 +3009,303 @@ Your own records are not touched. The next time you switch the source on the cli
     <sys:String x:Key="StrObsRouteFewerDirect">Only one proposal: by the model the direct link already carries. There is nothing to go around.</sys:String>
     <sys:String x:Key="StrMapStackHeader">{0} nodes at this location</sys:String>
     <sys:String x:Key="StrEnvBoxMore">+{0} more</sys:String>
+    <sys:String x:Key="StrTelTabSensors">🌡️ Sensors</sys:String>
+    <sys:String x:Key="StrTelSensorsHint">Sensor values this node has reported: the newest value with its time and the spread within the chosen period. A node sends them on its own only at long intervals. “Request now” fetches the current value.</sys:String>
+    <sys:String x:Key="StrTelGrpEnvironment">Environment</sys:String>
+    <sys:String x:Key="StrTelGrpAirQuality">Air quality</sys:String>
+    <sys:String x:Key="StrTelGrpSoilWater">Soil and water</sys:String>
+    <sys:String x:Key="StrTelGrpPower">Power channels</sys:String>
+    <sys:String x:Key="StrTelGrpHealth">Health</sys:String>
+    <sys:String x:Key="StrTelGrpHost">Host (Linux/Windows node)</sys:String>
+    <sys:String x:Key="StrTelSensorCurrent">Current</sys:String>
+    <sys:String x:Key="StrTelSensorAt">As of</sys:String>
+    <sys:String x:Key="StrTelSensorMin">Min</sys:String>
+    <sys:String x:Key="StrTelSensorMax">Max</sys:String>
+    <sys:String x:Key="StrTelSensorAvg">Avg</sys:String>
+    <sys:String x:Key="StrTelSensorNone">No values in the chosen period.</sys:String>
+    <sys:String x:Key="StrEnvDewPoint">Dew point</sys:String>
+    <sys:String x:Key="StrTelRequestNow">🔄 Request now</sys:String>
+    <sys:String x:Key="StrTelRequestTip">Asks this node directly for “{0}”. The answer comes back over the mesh and takes a few seconds depending on the distance. A node only answers if it has these values.</sys:String>
+    <sys:String x:Key="StrTelReqWaiting">Requested at {0:HH:mm:ss}, waiting for the answer …</sys:String>
+    <sys:String x:Key="StrTelReqAnswered">✓ New values from {0:HH:mm:ss}</sys:String>
+    <sys:String x:Key="StrTelReqNoAnswer">No answer within {0} s. The node does not have these values, cannot be reached right now or answers later.</sys:String>
+    <sys:String x:Key="StrTelReqNotSent">Not sent: no connection to the device.</sys:String>
+    <sys:String x:Key="StrThemeMode">Colour scheme</sys:String>
+    <sys:String x:Key="StrThemeLight">Light mode</sys:String>
+    <sys:String x:Key="StrThemeDark">Dark mode</sys:String>
+    <sys:String x:Key="StrThemeSystem">Follow Windows</sys:String>
+    <sys:String x:Key="StrTelReqHold">The radio accepts only one telemetry request every {0} s.</sys:String>
+    <sys:String x:Key="StrTelReqRefused">Refused: {0}</sys:String>
+    <sys:String x:Key="StrThemeGray">Grey (dark)</sys:String>
+    <sys:String x:Key="StrThemeNavy">Navy (dark blue)</sys:String>
+    <sys:String x:Key="StrThemeSky">Light blue</sys:String>
+    <sys:String x:Key="StrThemeOrange">Orange (dark)</sys:String>
+    <sys:String x:Key="StrUiScale">Text size</sys:String>
+    <sys:String x:Key="StrUiScaleTip">Makes text and controls larger or smaller in all windows of the client. The map keeps its scale.</sys:String>
+    <sys:String x:Key="StrUiScale85">Small (85 %)</sys:String>
+    <sys:String x:Key="StrUiScale100">Normal (100 %)</sys:String>
+    <sys:String x:Key="StrUiScale115">Large (115 %)</sys:String>
+    <sys:String x:Key="StrUiScale130">Larger (130 %)</sys:String>
+    <sys:String x:Key="StrUiScale150">Very large (150 %)</sys:String>
+    <sys:String x:Key="StrThemePhosphor">Phosphor (green on black)</sys:String>
+    <sys:String x:Key="StrErrorDetail">Error: {0}</sys:String>
+    <sys:String x:Key="StrChannelNumbered">Channel {0}</sys:String>
+    <sys:String x:Key="StrNkmTitle">Node key changed</sys:String>
+    <sys:String x:Key="StrNkmHeadline">The public key of this node has changed.</sys:String>
+    <sys:String x:Key="StrNkmOldKey">Old key:</sys:String>
+    <sys:String x:Key="StrNkmNewKey">New key:</sys:String>
+    <sys:String x:Key="StrNkmQuestion">Accept the new key? If you do not know why the key changed, it could be a different person.</sys:String>
+    <sys:String x:Key="StrNkmAccept">Accept</sys:String>
+    <sys:String x:Key="StrNkmIgnore">Ignore</sys:String>
+    <sys:String x:Key="StrMigTitle">Migrating tiles...</sys:String>
+    <sys:String x:Key="StrMigHeadline">Updating the tile folder structure...</sys:String>
+    <sys:String x:Key="StrMigBodyBefore">Existing OSM tiles are moved to the new folder</sys:String>
+    <sys:String x:Key="StrMigBodyAfter">– this can take a moment with many tiles.</sys:String>
+    <sys:String x:Key="StrMigProgress">{0} of {1} tiles migrated — {2}</sys:String>
+    <sys:String x:Key="StrMigRunning">Migration in progress...</sys:String>
+    <sys:String x:Key="StrMigDone">Migration finished!</sys:String>
+    <sys:String x:Key="StrMigError">Migration failed: {0}</sys:String>
+    <sys:String x:Key="StrAddChannelName">Name:</sys:String>
+    <sys:String x:Key="StrAddChannelPsk">PSK (Base64):</sys:String>
+    <sys:String x:Key="StrOk">OK</sys:String>
+    <sys:String x:Key="StrAddChannelNeedName">Please enter a channel name.</sys:String>
+    <sys:String x:Key="StrAddChannelNeedPsk">Please enter or generate a PSK.</sys:String>
+    <sys:String x:Key="StrAddChannelPskLength">The PSK must be 0, 1, 16 or 32 bytes long.</sys:String>
+    <sys:String x:Key="StrAddChannelPskInvalid">The PSK is not a valid Base64 string.</sys:String>
+    <sys:String x:Key="StrSegSnrTitle">Segment SNR history</sys:String>
+    <sys:String x:Key="StrSegSnrNoData">No historical SNR data for this segment in the database.</sys:String>
+    <sys:String x:Key="StrSegSnrStats">{0} samples | Min: {1:F1} dB | Avg: {2:F1} dB | Max: {3:F1} dB  (blue = night)</sys:String>
+    <sys:String x:Key="StrSegSnrCount">{0} samples  (blue = night)</sys:String>
+    <sys:String x:Key="StrPlotHopCount">Hop count</sys:String>
+    <sys:String x:Key="StrPlotSelectHint">Please select a node and a metric.</sys:String>
+    <sys:String x:Key="StrPlotNoDbEntries" xml:space="preserve"> – no database entries in the time range</sys:String>
+    <sys:String x:Key="StrPlotStatus">{0} node(s) × {1} metric(s) – {2} series, {3} points{4}</sys:String>
+    <sys:String x:Key="StrPlotSaveTitle">Save plot as PNG</sys:String>
+    <sys:String x:Key="StrPlotPngFilter">PNG image (*.png)|*.png</sys:String>
+    <sys:String x:Key="StrPlotSaved">Saved: {0}</sys:String>
+    <sys:String x:Key="StrPlotExportFailed">Export failed: {0}</sys:String>
+    <sys:String x:Key="StrLogFilePath">Log file: {0}</sys:String>
+    <sys:String x:Key="StrBtScanning">Searching for Bluetooth devices...</sys:String>
+    <sys:String x:Key="StrBtFoundCount">{0} Bluetooth devices found</sys:String>
+    <sys:String x:Key="StrBtNoneFound" xml:space="preserve">No Bluetooth devices found.
+
+Make sure that:
+- Bluetooth is switched on
+- the device is powered on
+- the device is in BLE mode</sys:String>
+    <sys:String x:Key="StrAlertSendError">Sending the SOS failed: {0}</sys:String>
+    <sys:String x:Key="StrAlertFrom">🚨 SOS from {0}!</sys:String>
+    <sys:String x:Key="StrMhConfirmText" xml:space="preserve">The Mesh-Hessen profile is written in this order:
+
+  1. Modem preset ShortSlow + region EU868
+  2. Channel "Mesh Hessen" (uplink + downlink)
+  3. MQTT (ok_to_mqtt = on, ignore_mqtt = off) + hop limit 7
+
+Everything is bundled in one edit transaction, so the device restarts only ONCE (no reboot in between that swallows the channel). The client then reconnects by itself and reads all values back as a check.
+
+Continue?</sys:String>
+    <sys:String x:Key="StrMhConfirmTitle">Apply Mesh-Hessen</sys:String>
+    <sys:String x:Key="StrMhWriteError">Writing the Mesh-Hessen profile failed: {0}</sys:String>
+    <sys:String x:Key="StrMhStatusOk">Mesh-Hessen: all values set ✓</sys:String>
+    <sys:String x:Key="StrMhStatusDiff">Mesh-Hessen: some values differ</sys:String>
+    <sys:String x:Key="StrMhResultStillDiff" xml:space="preserve">
+
+(Some values still differ after the automatic second pass — please check.)</sys:String>
+    <sys:String x:Key="StrMhResultTitle">Mesh-Hessen – result</sys:String>
+    <sys:String x:Key="StrMhNoFreeSlot">No free channel slot available (max. 8 channels).</sys:String>
+    <sys:String x:Key="StrMhStatusWriting">Mesh-Hessen: writing the profile …</sys:String>
+    <sys:String x:Key="StrMhStatusPulling">Mesh-Hessen: writing the missing values …</sys:String>
+    <sys:String x:Key="StrMhStatusRebooting">Mesh-Hessen written — the device restarts and reconnects …</sys:String>
+    <sys:String x:Key="StrMhReconnectFailed">The profile was written. The device restarts after the region change, but the automatic reconnect did not succeed in time. Please reconnect manually and check the values (region EU868, preset ShortSlow, hop 7, ok_to_mqtt = on, ignore_mqtt = off, channel "Mesh Hessen").</sys:String>
+    <sys:String x:Key="StrMhVerifyHeader" xml:space="preserve">Read-back after the restart:
+</sys:String>
+    <sys:String x:Key="StrMhVerifyNoLora" xml:space="preserve">  ✗ The LoRa configuration could not be read</sys:String>
+    <sys:String x:Key="StrMhVerifyRegion">Region EU868 (is: {0})</sys:String>
+    <sys:String x:Key="StrMhVerifyPreset">Preset ShortSlow (is: {0}, UsePreset={1})</sys:String>
+    <sys:String x:Key="StrMhVerifyHop">Hop limit 7 (is: {0})</sys:String>
+    <sys:String x:Key="StrMhVerifyOkToMqtt">ok_to_mqtt = on (is: {0})</sys:String>
+    <sys:String x:Key="StrMhVerifyIgnoreMqtt">ignore_mqtt = off (is: {0})</sys:String>
+    <sys:String x:Key="StrMhVerifyChannel">Channel "Mesh Hessen" present</sys:String>
+    <sys:String x:Key="StrMhVerifyAllSet" xml:space="preserve">
+Everything is set. ✓</sys:String>
+    <sys:String x:Key="StrMhVerifyDiff" xml:space="preserve">
+Some values differ — see above.</sys:String>
+    <sys:String x:Key="StrLoraConfigStatus">LoRa config: {0}, {1}</sys:String>
+    <sys:String x:Key="StrNodeNotFound">Node not found.</sys:String>
+    <sys:String x:Key="StrNodePositionUnknown">The position of this node is not known.</sys:String>
+    <sys:String x:Key="StrNodeConfigOpenError">Opening the node configuration failed: {0}</sys:String>
+    <sys:String x:Key="StrPathTooFewPoints" xml:space="preserve">Not enough entries for a path (at least 2 points needed).
+
+Position logging is active and stores every GPS position received.</sys:String>
+    <sys:String x:Key="StrPathShowError">Showing the path failed: {0}</sys:String>
+    <sys:String x:Key="StrNodePositionShowError">Showing the node position failed: {0}</sys:String>
+    <sys:String x:Key="StrTrLoadTitle">Load traceroute</sys:String>
+    <sys:String x:Key="StrTrFileFilter">Traceroute files (*.json)|*.json</sys:String>
+    <sys:String x:Key="StrTrLoadError" xml:space="preserve">Loading failed:
+{0}</sys:String>
+    <sys:String x:Key="StrDbUnavailable">Database not available.</sys:String>
+    <sys:String x:Key="StrTrFromDbTitle">Traceroutes from DB</sys:String>
+    <sys:String x:Key="StrTrNoneInDays">No traceroutes in the last {0} days.</sys:String>
+    <sys:String x:Key="StrTrAllOnMap">All traceroutes from the DB are already on the map.</sys:String>
+    <sys:String x:Key="StrTrLoadedFromDb">{0} traceroute(s) loaded from DB ({1}d).</sys:String>
+    <sys:String x:Key="StrWpCreatedLocalStatus">Waypoint "{0}" created (local only).</sys:String>
+    <sys:String x:Key="StrUpdateAvailable">🔔 Update available: {0}</sys:String>
+    <sys:String x:Key="StrReactNoId">You cannot react to this message (no ID).</sys:String>
+    <sys:String x:Key="StrEggStationLine">STATION {0} — EASTER EGG</sys:String>
+    <sys:String x:Key="StrEggBody" xml:space="preserve">AM TRANSMIT POWER IS NOW BEING REDUCED
+Ionosphere active: at night AM signals reach
+hundreds of km (skywave propagation).
+FCC night rule since 1934 · LoRa: unaffected</sys:String>
+    <sys:String x:Key="StrEggFrom">⚡ STATION EASTER EGG</sys:String>
+    <sys:String x:Key="StrLogEmpty">The log is empty</sys:String>
+    <sys:String x:Key="StrLogCopying">Copying the log...</sys:String>
+    <sys:String x:Key="StrLogCopied">Log copied</sys:String>
+    <sys:String x:Key="StrLogFileOpened">Log file opened: {0}</sys:String>
+    <sys:String x:Key="StrLogFileNotFound">The log file was not found.</sys:String>
+    <sys:String x:Key="StrLogFileOpenError">Opening the log file failed: {0}</sys:String>
+    <sys:String x:Key="StrDmWindowOpenError">Opening the DM window failed: {0}</sys:String>
+    <sys:String x:Key="StrSelectNodeFirst">Please select a node.</sys:String>
+    <sys:String x:Key="StrChatOpenError">Opening the chat failed: {0}</sys:String>
+    <sys:String x:Key="StrBleLatency">, latency {0}</sys:String>
+    <sys:String x:Key="StrBleLinkTimeout">, timeout {0} ms</sys:String>
+    <sys:String x:Key="StrCfgBackupFilter">Meshhessen config backup (*.json)|*.json</sys:String>
+    <sys:String x:Key="StrCfgBackupFilterAll">Meshhessen config backup (*.json)|*.json|All files (*.*)|*.*</sys:String>
+    <sys:String x:Key="StrZipPickTitle">Select a ZIP file with tiles</sys:String>
+    <sys:String x:Key="StrZipPickFilter">ZIP files (*.zip)|*.zip|All files (*.*)|*.*</sys:String>
+    <sys:String x:Key="StrStateBW">Baden-Württemberg</sys:String>
+    <sys:String x:Key="StrStateBY">Bavaria</sys:String>
+    <sys:String x:Key="StrStateBE">Berlin</sys:String>
+    <sys:String x:Key="StrStateBB">Brandenburg</sys:String>
+    <sys:String x:Key="StrStateHB">Bremen</sys:String>
+    <sys:String x:Key="StrStateHH">Hamburg</sys:String>
+    <sys:String x:Key="StrStateHE">Hesse</sys:String>
+    <sys:String x:Key="StrStateMV">Mecklenburg-Western Pomerania</sys:String>
+    <sys:String x:Key="StrStateNI">Lower Saxony</sys:String>
+    <sys:String x:Key="StrStateNW">North Rhine-Westphalia</sys:String>
+    <sys:String x:Key="StrStateRP">Rhineland-Palatinate</sys:String>
+    <sys:String x:Key="StrStateSL">Saarland</sys:String>
+    <sys:String x:Key="StrStateSN">Saxony</sys:String>
+    <sys:String x:Key="StrStateST">Saxony-Anhalt</sys:String>
+    <sys:String x:Key="StrStateSH">Schleswig-Holstein</sys:String>
+    <sys:String x:Key="StrStateTH">Thuringia</sys:String>
+    <sys:String x:Key="StrTdBoundingBox">Bounding box (WGS84)</sys:String>
+    <sys:String x:Key="StrTdInvalidParams">Please enter valid coordinates and zoom levels.</sys:String>
+    <sys:String x:Key="StrTdProgress">{0} of {1} downloaded — {2}</sys:String>
+    <sys:String x:Key="StrTdDone">Download finished!</sys:String>
+    <sys:String x:Key="StrZipFileName">Importing: {0}</sys:String>
+    <sys:String x:Key="StrZipNoPng">No PNG tiles found in the ZIP.</sys:String>
+    <sys:String x:Key="StrZipUnknownSource">Could not detect the map source. The ZIP must contain the folder 'osm/', 'osmtopo/' or 'osmdark/'.</sys:String>
+    <sys:String x:Key="StrZipProgress">{0} of {1} tiles extracted</sys:String>
+    <sys:String x:Key="StrZipDone">Import finished! {0} tiles imported.</sys:String>
+    <sys:String x:Key="StrZipError">Import failed: {0}</sys:String>
+    <sys:String x:Key="StrZipFileFilter">ZIP files (*.zip)|*.zip</sys:String>
+    <sys:String x:Key="StrWpNameMissing">Please enter a name.</sys:String>
+    <sys:String x:Key="StrTDeckRegionNameStates">{0} states</sys:String>
+    <sys:String x:Key="StrTDeckRegionNameGermany">Germany</sys:String>
+    <sys:String x:Key="StrTDeckRegionNameCustom">Custom area</sys:String>
+    <sys:String x:Key="StrTDeckSDLowConfirm" xml:space="preserve">⚠️ The SD card may not have enough free space!
+
+Estimated need: {0}
+Available:      {1}
+
+Continue anyway?</sys:String>
+    <sys:String x:Key="StrMigStatusDone">Finished</sys:String>
+    <sys:String x:Key="StrTtSnrMedian">Signal-to-Noise Ratio in dB. Higher = better reception quality. Typical: &gt;5 dB excellent, -10…5 dB normal, &lt;-10 dB weak.</sys:String>
+    <sys:String x:Key="StrTtRssiMedian">Received Signal Strength Indicator in dBm. Measures absolute signal strength at the receiver. Typical: &gt;-100 dBm good, -100…-115 dBm marginal, &lt;-115 dBm poor.</sys:String>
+    <sys:String x:Key="StrTtSnrVariance">SNR variance indicates signal stability. Low variance = stable link. High variance = fluctuating signal quality.</sys:String>
+    <sys:String x:Key="StrTtBatteryAvg">Average battery charge level (%) during day/night hours. Day/night boundary determined by astronomical sunrise/sunset (NOAA algorithm).</sys:String>
+    <sys:String x:Key="StrTtBatteryNight">Night avg minus day avg of battery level. Negative = battery drops overnight (discharging without solar). Positive = battery rises (solar charging dominates).</sys:String>
+    <sys:String x:Key="StrTtVoltageAvg">Average supply voltage in Volts during day/night hours.</sys:String>
+    <sys:String x:Key="StrTtVoltageNight">Night avg minus day avg of voltage. Negative = voltage drops at night (discharging/darkness). Positive = voltage rises during day (solar feed-in).</sys:String>
+    <sys:String x:Key="StrTtUptime">Device uptime since last reboot, from the most recent telemetry packet.</sys:String>
+    <sys:String x:Key="StrColNode">Node</sys:String>
+    <sys:String x:Key="StrColName">Name</sys:String>
+    <sys:String x:Key="StrFwFilterEsp32">Meshtastic ESP32 firmware (*.bin)|*.bin|All files (*.*)|*.*</sys:String>
+    <sys:String x:Key="StrFwFilterNrf52">Nordic DFU package (*-ota.zip)|*-ota.zip;*.zip|All files (*.*)|*.*</sys:String>
+    <sys:String x:Key="StrFwFilterUf2">UF2 image (*.uf2)|*.uf2|All files (*.*)|*.*</sys:String>
+    <sys:String x:Key="StrFileFilterAll">All files (*.*)|*.*</sys:String>
+    <sys:String x:Key="StrDmSendError">Sending failed: {0}</sys:String>
+    <sys:String x:Key="StrAlertBellTip">Alert Bell / SOS</sys:String>
+    <sys:String x:Key="StrViaMqttBadge">via MQTT</sys:String>
+    <sys:String x:Key="StrTimeAgoNow">now</sys:String>
+    <sys:String x:Key="StrOtherChannel">Other channel ({0})</sys:String>
+    <sys:String x:Key="StrMqttProxyConnectError">MQTT proxy: connection error – {0}</sys:String>
+    <sys:String x:Key="StrMqttProxyActive">MQTT proxy active — {0}:{1} as {2}</sys:String>
+    <sys:String x:Key="StrMqttProxyStopped">MQTT proxy stopped.</sys:String>
+    <sys:String x:Key="StrMqttProxyForwardToRadioError">MQTT proxy: forwarding error broker→radio: {0}</sys:String>
+    <sys:String x:Key="StrMqttProxyForwardToBrokerError">MQTT proxy: forwarding error radio→broker: {0}</sys:String>
+    <sys:String x:Key="StrMqttProxyLost">MQTT proxy: connection lost, trying to reconnect in 5 s …</sys:String>
+    <sys:String x:Key="StrMqttProxyReconnected">MQTT proxy: reconnected ({0})</sys:String>
+    <sys:String x:Key="StrMqttProxyReconnectFailed">MQTT proxy: reconnect failed – {0}</sys:String>
+    <sys:String x:Key="StrInfraNodeTip">Infrastructure node (router / repeater)</sys:String>
+    <sys:String x:Key="StrViaMqttReceivedTip">Received via MQTT</sys:String>
+    <sys:String x:Key="StrConnTypeSerial">📟 Serial</sys:String>
+    <sys:String x:Key="StrConnTypeWifi">🌐 WiFi</sys:String>
+    <sys:String x:Key="StrAge5Min">5 min</sys:String>
+    <sys:String x:Key="StrAge15Min">15 min</sys:String>
+    <sys:String x:Key="StrAge30Min">30 min</sys:String>
+    <sys:String x:Key="StrAge1h">1 h</sys:String>
+    <sys:String x:Key="StrAge6h">6 h</sys:String>
+    <sys:String x:Key="StrAge24h">24 h</sys:String>
+    <sys:String x:Key="StrDays21">21 days</sys:String>
+    <sys:String x:Key="StrDays60">60 days</sys:String>
+    <sys:String x:Key="StrSignalIndicatorsTip" xml:space="preserve">Signal indicators: SNR quality | SNR trend | battery
+Green=good, yellow=medium, red=poor, grey/empty=no data</sys:String>
+    <sys:String x:Key="StrMapZoomIn">Zoom in</sys:String>
+    <sys:String x:Key="StrMapZoomOut">Zoom out</sys:String>
+    <sys:String x:Key="StrDedupe">Dedupe</sys:String>
+    <sys:String x:Key="StrNeighborAgeNow">now</sys:String>
+    <sys:String x:Key="StrPacketCountInitial">Packets: 0</sys:String>
+    <sys:String x:Key="StrNcSerModeDefault">DEFAULT — text messages</sys:String>
+    <sys:String x:Key="StrNcSerModeSimple">SIMPLE — simple output</sys:String>
+    <sys:String x:Key="StrNcSerModeProto">PROTO — protobuf binary</sys:String>
+    <sys:String x:Key="StrNcSerModeTextmsg">TEXTMSG — text packets only</sys:String>
+    <sys:String x:Key="StrNcSerModeNmea">NMEA — GPS NMEA sentences</sys:String>
+    <sys:String x:Key="StrNcSerModeCaltopo">CALTOPO — CalTopo/SARTopo</sys:String>
+    <sys:String x:Key="StrNcSerModeWs85">WS85 — Ecowitt WS85 weather station</sys:String>
+    <sys:String x:Key="StrNcSerModeVeDirect">VE_DIRECT — Victron VE.Direct</sys:String>
+    <sys:String x:Key="StrNcSerModeMsConfig">MS_CONFIG — Meshtastic config console</sys:String>
+    <sys:String x:Key="StrNcSerModeLog">LOG — packet log (all packets)</sys:String>
+    <sys:String x:Key="StrNcSerModeLogText">LOGTEXT — text log (channel &amp; DM)</sys:String>
+    <sys:String x:Key="StrNcSerModeModbus">MODBUS — Modbus RTU bridge</sys:String>
+    <sys:String x:Key="StrNcTakTeamDefault">Default (Cyan)</sys:String>
+    <sys:String x:Key="StrNcTakTeamWhite">White</sys:String>
+    <sys:String x:Key="StrNcTakTeamYellow">Yellow</sys:String>
+    <sys:String x:Key="StrNcTakTeamOrange">Orange</sys:String>
+    <sys:String x:Key="StrNcTakTeamMagenta">Magenta</sys:String>
+    <sys:String x:Key="StrNcTakTeamRed">Red</sys:String>
+    <sys:String x:Key="StrNcTakTeamMaroon">Maroon</sys:String>
+    <sys:String x:Key="StrNcTakTeamPurple">Purple</sys:String>
+    <sys:String x:Key="StrNcTakTeamDarkBlue">Dark Blue</sys:String>
+    <sys:String x:Key="StrNcTakTeamBlue">Blue</sys:String>
+    <sys:String x:Key="StrNcTakTeamCyan">Cyan</sys:String>
+    <sys:String x:Key="StrNcTakTeamTeal">Teal</sys:String>
+    <sys:String x:Key="StrNcTakTeamGreen">Green</sys:String>
+    <sys:String x:Key="StrNcTakTeamDarkGreen">Dark Green</sys:String>
+    <sys:String x:Key="StrNcTakTeamBrown">Brown</sys:String>
+    <sys:String x:Key="StrNcSectionDevice">DEVICE</sys:String>
+    <sys:String x:Key="StrNcCompass0Inv">0° (inverted)</sys:String>
+    <sys:String x:Key="StrNcCompass90Inv">90° (inverted)</sys:String>
+    <sys:String x:Key="StrNcCompass180Inv">180° (inverted)</sys:String>
+    <sys:String x:Key="StrNcCompass270Inv">270° (inverted)</sys:String>
+    <sys:String x:Key="StrNcSerBaudDefault">Default (38400)</sys:String>
+    <sys:String x:Key="StrNcTakRoleDefault">Default (Team Member)</sys:String>
+    <sys:String x:Key="StrRaNoPsk">(no PSK)</sys:String>
+    <sys:String x:Key="StrYes">Yes</sys:String>
+    <sys:String x:Key="StrNo">No</sys:String>
+    <sys:String x:Key="StrMapTracerouteBtn">📡 Traceroutes</sys:String>
+    <sys:String x:Key="StrMapTracerouteBtnTooltip">Load traceroutes from the database or a file onto the map, list and remove them</sys:String>
+    <sys:String x:Key="StrMapSecNeighbors">Neighbor lines</sys:String>
+    <sys:String x:Key="StrMapSecTrDb">From the database</sys:String>
+    <sys:String x:Key="StrMapSecTrOnMap">On the map</sys:String>
+    <sys:String x:Key="StrMapTrNone">No traceroutes on the map.</sys:String>
+    <sys:String x:Key="StrLegendNodes">Nodes</sys:String>
+    <sys:String x:Key="StrLegendNode">Node (in its colour, red without one)</sys:String>
+    <sys:String x:Key="StrLegendNodeEnv">Green ring: reports environment data</sys:String>
+    <sys:String x:Key="StrLegendOwnPosition">Own position</sys:String>
+    <sys:String x:Key="StrLegendNodeStack">Several nodes at the same location</sys:String>
+    <sys:String x:Key="StrLegendTraceLines">Traceroute lines</sys:String>
+    <sys:String x:Key="StrLegendHideTip">Hide the legend</sys:String>
+    <sys:String x:Key="StrLegendOverlayZoomHint">Visible from zoom level {0}. Zoom in further.</sys:String>
+    <sys:String x:Key="StrLegendOverlayNone">None of it lies in this part of the map.</sys:String>
 </ResourceDictionary>

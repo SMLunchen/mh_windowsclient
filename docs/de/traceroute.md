@@ -28,7 +28,7 @@
   * Historische Traceroutes direkt aus der Datenbank laden
 * **Zeitreihenfilter** – Traceroutes nach Zeitraum filtern (3d / 7d / 14d / 30d / 90d / Alle)
 * **Deduplizierung** – nur neueste Traceroute pro Node-Paar anzeigen (optional)
-* **Karten-Legende** – zeigt alle aktiven Traces mit Farbe und ✕-Button zum Entfernen
+* **Menü „📡 Traceroutes“ auf der Karte** – lädt aus Datenbank oder Datei und listet alle Traces auf der Karte mit Farbe und ✕-Button zum Entfernen; die Legende nennt dieselben Farben
 
 ## Screenshots
 

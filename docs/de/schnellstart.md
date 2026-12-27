@@ -73,7 +73,9 @@ Zweite Ursache bei **nRF52-Geräten (RAK4631, T-Echo, ThinkNode M1/M6, T114, T10
 * **Update-Check** – beim Start wird automatisch nach neuen Versionen gesucht; bei verfügbarem Update erscheint ein klickbarer Hinweis in der Statusleiste (offline-fähig: kein Fehler ohne Internet)
 * **Multi-Sprache** – Deutsch und Englisch (umschaltbar in Einstellungen)
 * **Einstellungen in sieben Seiten** – links die Navigation, in der Mitte die gewählte Seite: Allgemein (Sprache, Darstellung, Verbindung, Bluetooth, Zeitabgleich, Remote-Administration), Benachrichtigungen (mit Funk-Echo), Karte, Nachrichten, Daten und Analyse, Kiosk und Debug. „Einstellungen speichern“ gilt für alle Seiten zusammen; der Hinweis „Ungespeicherte Änderungen“ erscheint auch, wenn die geänderte Seite gerade nicht zu sehen ist. Rechts bleiben Node-Konfiguration und Geräteinfo stehen
-* **Dark Mode** & ModernWPF Fluent-Design
+* **Farbschema wählbar** unter Einstellungen → Allgemein: Light Mode, Dark Mode, Windows folgen und fünf Designs (Grau, Marine, Hellblau, Orange, Phosphor). Alle Fenster des Clients folgen dem gewählten Schema. Eine Farbe, die du einem Node gegeben hast, bleibt in jedem Design, die Schrift darauf passt sich an
+* **Schriftgröße in fünf Stufen** (85 bis 150 %), ebenfalls unter Einstellungen → Allgemein: vergrößert Schrift und Bedienelemente in allen Fenstern, die Karte behält ihren Maßstab
+* ModernWPF Fluent-Design
 * **Automatisches Logging** aller Nachrichten (`logs/`)
 * **Debug-Tab** mit Live-Log fürs Troubleshooting
 * **Meshhessen-Schnellkonfiguration** – One-Click für Short Slow + EU868 + Meshhessen-Kanal

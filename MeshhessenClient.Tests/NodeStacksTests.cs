@@ -189,4 +189,51 @@ INSERT INTO rf_link_obs (observer, neighbor, source, snr, timestamp) VALUES (2, 
             Assert.DoesNotContain(inputs.Links, l => l.Observer == 0xFFFFFFFF || l.Neighbor == 0xFFFFFFFF);
         }
     }
+
+    /// <summary>The legend of the map explains and has nothing to switch. It names what is on the map: the
+    /// green ring only while environment data is shown, the scale of the neighbour lines only while they
+    /// are drawn, the traceroutes only while some are loaded. Raster and vector map draw the same model.</summary>
+    [Fact]
+    public void The_map_legend_explains_what_is_on_the_map_and_nothing_else()
+    {
+        static string Loc(string key) => key;
+        var none = Array.Empty<(string Color, string Name)>();
+
+        var plain = MapLegendModel.Build(new MapLegendState(false, false, false, none), Loc);
+        Assert.Equal("StrLegendTitle", plain.Title);
+        Assert.Equal(new[] { "StrLegendNodes", "StrLegendTraceLines" }, plain.Sections.Select(s => s.Title));
+        var nodes = plain.Sections[0].Rows;
+        Assert.Equal(new[] { "StrLegendNode", "StrLegendOwnPosition", "StrLegendNodeStack" }, nodes.Select(r => r.Text));
+        Assert.Equal(LegendRowKind.Sample, nodes[^1].Kind);
+        Assert.Equal("ABC +2", nodes[^1].Sample);                               // as the pin of three nodes is labelled
+        Assert.Equal(3, plain.Sections[1].Rows.Count);
+        Assert.All(plain.Sections[1].Rows, r => Assert.Equal(LegendRowKind.Line, r.Kind));
+        Assert.Null(plain.Sections[1].Rows[0].Dash);                            // a normal hop is a solid line
+        Assert.NotNull(plain.Sections[1].Rows[1].Dash);
+
+        // environment data on: the green ring is explained, in the ring colour the map draws
+        var env = MapLegendModel.Build(new MapLegendState(false, false, true, none), Loc);
+        var ring = env.Sections[0].Rows.Single(r => r.Text == "StrLegendNodeEnv");
+        Assert.Equal(LegendRowKind.Pin, ring.Kind);
+        Assert.Equal(Services.DataColors.Hex(Services.DataColors.MapPinEnvOutline), ring.Ring);
+        Assert.NotEqual(ring.Ring, env.Sections[0].Rows[0].Ring);
+
+        // neighbour lines: one scale, by SNR or by age
+        var snr = MapLegendModel.Build(new MapLegendState(true, false, false, none), Loc).Sections.Single(s => s.Title == "StrMapSecNeighbors");
+        Assert.Equal(3, snr.Rows.Single().Stops!.Count);
+        Assert.Equal("+10 dB", snr.Rows.Single().Right);
+        var age = MapLegendModel.Build(new MapLegendState(true, true, false, none), Loc).Sections.Single(s => s.Title == "StrMapSecNeighbors");
+        Assert.Equal(2, age.Rows.Single().Stops!.Count);
+        Assert.Equal("24 h", age.Rows.Single().Right);
+
+        // traceroutes: colour and name of each, no more
+        var routes = MapLegendModel.Build(new MapLegendState(false, false, false, new[] { ("#00B0FF", "DTGT (27.12 14:30)"), ("#FF9100", "ABC") }), Loc);
+        var list = routes.Sections.Single(s => s.Title == "StrMapTracerouteBtn");
+        Assert.Equal(new[] { "DTGT (27.12 14:30)", "ABC" }, list.Rows.Select(r => r.Text));
+        Assert.All(list.Rows, r => Assert.Equal(LegendRowKind.Dot, r.Kind));
+        Assert.Equal("#00B0FF", list.Rows[0].Color);
+
+        // shown unless the user hid it
+        Assert.True(new Services.AppSettings().MapLegendVisible);
+    }
 }

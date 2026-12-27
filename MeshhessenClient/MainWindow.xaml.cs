@@ -221,7 +221,7 @@ public partial class MainWindow : Window
                 Topmost = true;  // brief topmost pulse reliably steals focus from the shell
                 Topmost = false;
             }),
-            TryFindResource("StrToastSummaryTitle") as string ?? "{0} neue Nachrichten");
+            TryFindResource("StrToastSummaryTitle") as string ?? "{0}"); // i18n-ok: the text comes from StrToastSummaryTitle, the fallback only keeps the format valid
 
         Loaded += (_, _) => _ = CheckForUpdateAsync();
         _midnightTimer = new System.Threading.Timer(_ => CheckMidnight(), null,
@@ -286,7 +286,7 @@ public partial class MainWindow : Window
         var logPath = Services.Logger.GetLogFilePath();
         if (!string.IsNullOrEmpty(logPath))
         {
-            UpdateStatusBar($"Log-Datei: {logPath}");
+            UpdateStatusBar(string.Format(Loc("StrLogFilePath"), logPath));
         }
 
         // Checkbox für verschlüsselte Nachrichten
@@ -395,7 +395,9 @@ public partial class MainWindow : Window
         try
         {
             var settings = SettingsService.Load();
-            DarkModeCheckBox.IsChecked = settings.DarkMode;
+            SelectThemeMode(settings.Theme);
+            SelectUiScale(settings.UiScalePercent);
+            LoadMapLegendState(settings.MapLegendVisible);
             StationNameTextBox.Text = settings.StationName;
             RefreshActiveStationName();
             ShowEncryptedMessagesCheckBox.IsChecked = settings.ShowEncryptedMessages;
@@ -505,8 +507,7 @@ public partial class MainWindow : Window
 
             ApplyMapModeUi(settings.MapMode);
 
-            if (settings.DarkMode)
-                ModernWpf.ThemeManager.Current.ApplicationTheme = ModernWpf.ApplicationTheme.Dark;
+            ApplyThemeMode(settings.Theme);
 
             // Retention ComboBox
             foreach (System.Windows.Controls.ComboBoxItem item in TelemetryRetentionComboBox.Items)
@@ -1173,7 +1174,7 @@ public partial class MainWindow : Window
         try
         {
             ScanBluetoothButton.IsEnabled = false;
-            UpdateStatusBar("Suche Bluetooth-Geräte...");
+            UpdateStatusBar(Loc("StrBtScanning"));
 
             _bluetoothDevices.Clear();
 
@@ -1205,7 +1206,7 @@ public partial class MainWindow : Window
             }
 
             Services.Logger.Info($"[BLE] Total devices added to list: {_bluetoothDevices.Count}");
-            UpdateStatusBar($"{_bluetoothDevices.Count} Bluetooth-Geräte gefunden");
+            UpdateStatusBar(string.Format(Loc("StrBtFoundCount"), _bluetoothDevices.Count));
 
             // Pre-select last used BT device
             if (!string.IsNullOrEmpty(_currentSettings.LastBtDevice))
@@ -1216,7 +1217,7 @@ public partial class MainWindow : Window
 
             if (_bluetoothDevices.Count == 0 && interactive)
             {
-                MessageBox.Show("Keine Bluetooth-Geräte gefunden.\n\nStellen Sie sicher, dass:\n- Bluetooth aktiviert ist\n- Das Gerät eingeschaltet ist\n- Das Gerät im BLE-Modus ist", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(Loc("StrBtNoneFound"), Loc("StrSettingsSavedTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
             }
         }
         catch (Exception ex)
@@ -1285,7 +1286,7 @@ public partial class MainWindow : Window
                 _intentionalDisconnect = true;
                 _isReconnecting = false;
                 ConnectButton.IsEnabled = false;
-                UpdateStatusBar("Trenne Verbindung...");
+                UpdateStatusBar(Loc("StrDisconnecting"));
                 SetConnectionStatus(ConnectionStatus.Disconnecting);
 
                 // Disconnect im Hintergrund, nicht auf UI-Thread blockieren.
@@ -1565,7 +1566,7 @@ public partial class MainWindow : Window
     {
         if (!_connectionService.IsConnected)
         {
-            MessageBox.Show("Nicht verbunden. Bitte zuerst mit einem Gerät verbinden.", "Fehler", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Loc("StrNotConnected"), Loc("StrError"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -1611,7 +1612,7 @@ public partial class MainWindow : Window
 
             // Show our own alert in the chat too (strip the 0x07 control char for display, keep 🔔)
             var activeChannel = _channels.FirstOrDefault(c => c.Index == _activeChannelIndex);
-            var channelName = activeChannel?.Name ?? $"Kanal {_activeChannelIndex}";
+            var channelName = activeChannel?.Name ?? $"Kanal {_activeChannelIndex}"; // i18n-ok: fallback name is part of the key of the channel history file, must not follow the language
             var displayText = alertMessage.Replace(Helpers.EmojiPalette.BellChar, "").Trim();
 
             var sentMessage = new MessageItem
@@ -1645,7 +1646,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Fehler beim Senden des Notrufs: {ex.Message}", "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(string.Format(Loc("StrAlertSendError"), ex.Message), Loc("StrError"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
@@ -1689,7 +1690,7 @@ public partial class MainWindow : Window
 
         if (!_connectionService.IsConnected)
         {
-            MessageBox.Show("Nicht verbunden. Bitte zuerst mit einem Gerät verbinden.", "Fehler", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Loc("StrNotConnected"), Loc("StrError"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -1702,7 +1703,7 @@ public partial class MainWindow : Window
 
         var replyTarget = _replyToMessage;
         var activeChannel = _channels.FirstOrDefault(c => c.Index == _activeChannelIndex);
-        var channelName = activeChannel?.Name ?? $"Kanal {_activeChannelIndex}";
+        var channelName = activeChannel?.Name ?? $"Kanal {_activeChannelIndex}"; // i18n-ok: fallback name is part of the key of the channel history file, must not follow the language
 
         // Show the bubble immediately with a "Sending…" status, then hand it to the radio. The
         // status advances to Sent → Delivered (ACK) / Failed (NAK, error, or timeout → resend).
@@ -2028,19 +2029,13 @@ public partial class MainWindow : Window
     {
         if (_connectionService?.IsConnected != true || _protocolService == null)
         {
-            MessageBox.Show("Kein Gerät verbunden.", "Hinweis", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(Loc("StrFwErrNotConnected"), Loc("StrHint"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
         var confirm = MessageBox.Show(
-            "Das Mesh-Hessen-Profil wird in dieser Reihenfolge geschrieben:\n\n" +
-            "  1. Modem-Preset ShortSlow + Region EU868\n" +
-            "  2. Kanal „Mesh Hessen\" (Uplink + Downlink)\n" +
-            "  3. MQTT (ok_to_mqtt = an, ignore_mqtt = aus) + Hop-Limit 7\n\n" +
-            "Alles wird in einer Edit-Transaktion gebündelt, damit das Gerät nur EINMAL " +
-            "neu startet (kein Zwischen-Reboot, der den Kanal verschluckt). Danach verbindet " +
-            "sich der Client automatisch wieder und liest zur Kontrolle alle Werte zurück.\n\nFortfahren?",
-            "Mesh-Hessen anwenden", MessageBoxButton.OKCancel, MessageBoxImage.Question);
+            Loc("StrMhConfirmText"),
+            Loc("StrMhConfirmTitle"), MessageBoxButton.OKCancel, MessageBoxImage.Question);
         if (confirm != MessageBoxResult.OK) return;
 
         MeshHessenButton.IsEnabled = false;
@@ -2051,7 +2046,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             Services.Logger.Error($"[MeshHessen] Apply error: {ex.Message}");
-            MessageBox.Show($"Fehler beim Schreiben des Mesh-Hessen-Profils: {ex.Message}", "Fehler",
+            MessageBox.Show(string.Format(Loc("StrMhWriteError"), ex.Message), Loc("StrError"),
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
@@ -2079,10 +2074,10 @@ public partial class MainWindow : Window
             MessageBox.Show(r.Error, "Mesh-Hessen", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        UpdateStatusBar(r.Ok ? "Mesh-Hessen: alle Werte gesetzt ✓" : "Mesh-Hessen: einige Werte weichen ab");
+        UpdateStatusBar(Loc(r.Ok ? "StrMhStatusOk" : "StrMhStatusDiff"));
         MessageBox.Show(
-            r.Report + (r.Ok ? "" : "\n\n(Auch nach automatischem Nachziehen blieben Abweichungen — bitte prüfen.)"),
-            "Mesh-Hessen – Ergebnis", MessageBoxButton.OK,
+            r.Report + (r.Ok ? "" : Loc("StrMhResultStillDiff")),
+            Loc("StrMhResultTitle"), MessageBoxButton.OK,
             r.Ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
     }
 
@@ -2090,9 +2085,9 @@ public partial class MainWindow : Window
     private async Task<MeshHessenApplyResult> ApplyMeshHessenProfileCoreAsync()
     {
         if (_connectionService?.IsConnected != true || _protocolService == null)
-            return new MeshHessenApplyResult(false, "", "Kein Gerät verbunden.");
+            return new MeshHessenApplyResult(false, "", Loc("StrFwErrNotConnected"));
         if (_channels.All(c => c.Psk != MeshHessenPsk) && FindFirstFreeChannelIndex() < 0)
-            return new MeshHessenApplyResult(false, "", "Kein freier Kanal-Slot verfügbar (max. 8 Kanäle).");
+            return new MeshHessenApplyResult(false, "", Loc("StrMhNoFreeSlot"));
 
         // Up to two passes: write → reboot → reconnect → read back → and if something is still
         // missing (e.g. the firmware coerced a value), pull exactly that in on a second pass.
@@ -2113,19 +2108,16 @@ public partial class MainWindow : Window
             bool channelMissing = _channels.All(c => c.Psk != MeshHessenPsk);
             int channelIndex = channelMissing ? FindFirstFreeChannelIndex() : -1;
 
-            UpdateStatusBar(pass == 1
-                ? "Mesh-Hessen: schreibe Profil …"
-                : "Mesh-Hessen: ziehe fehlende Werte nach …");
+            UpdateStatusBar(Loc(pass == 1
+                ? "StrMhStatusWriting"
+                : "StrMhStatusPulling"));
             await WriteMeshHessenTransactionAsync(lora, channelMissing && channelIndex >= 0, channelIndex);
 
-            UpdateStatusBar("Mesh-Hessen geschrieben — Gerät startet neu und verbindet sich wieder …");
+            UpdateStatusBar(Loc("StrMhStatusRebooting"));
             bool reconnected = await WaitForReconnectAndInitAsync();
             if (!reconnected)
             {
-                return new MeshHessenApplyResult(false, "",
-                    "Profil wurde geschrieben. Das Gerät startet nach dem Region-Wechsel neu; die automatische " +
-                    "Neuverbindung hat im Zeitfenster aber nicht geklappt. Bitte manuell neu verbinden und die Werte " +
-                    "prüfen (Region EU868, Preset ShortSlow, Hop 7, ok_to_mqtt = an, ignore_mqtt = aus, Kanal „Mesh Hessen\").");
+                return new MeshHessenApplyResult(false, "", Loc("StrMhReconnectFailed"));
             }
 
             // Wait for the re-init to repopulate the LoRa config + channels, then read back + verify.
@@ -2205,24 +2197,24 @@ public partial class MainWindow : Window
         bool ok = true;
         void Check(string label, bool cond) { sb.AppendLine($"  {(cond ? "✓" : "✗")} {label}"); ok &= cond; }
 
-        sb.AppendLine("Rücklesung nach Neustart:\n");
+        sb.AppendLine(Loc("StrMhVerifyHeader"));
         var l = _currentLoRaConfig;
         if (l == null)
         {
-            sb.AppendLine("  ✗ LoRa-Konfiguration konnte nicht gelesen werden");
+            sb.AppendLine(Loc("StrMhVerifyNoLora"));
             ok = false;
         }
         else
         {
-            Check($"Region EU868 (ist: {l.Region})", l.Region == Region.Eu868);
-            Check($"Preset ShortSlow (ist: {l.ModemPreset}, UsePreset={l.UsePreset})", l.ModemPreset == ModemPreset.ShortSlow && l.UsePreset);
-            Check($"Hop-Limit 7 (ist: {l.HopLimit})", l.HopLimit == 7);
-            Check($"ok_to_mqtt = an (ist: {l.ConfigOkToMqtt})", l.ConfigOkToMqtt);
-            Check($"ignore_mqtt = aus (ist: {l.IgnoreMqtt})", !l.IgnoreMqtt);
+            Check(string.Format(Loc("StrMhVerifyRegion"), l.Region), l.Region == Region.Eu868);
+            Check(string.Format(Loc("StrMhVerifyPreset"), l.ModemPreset, l.UsePreset), l.ModemPreset == ModemPreset.ShortSlow && l.UsePreset);
+            Check(string.Format(Loc("StrMhVerifyHop"), l.HopLimit), l.HopLimit == 7);
+            Check(string.Format(Loc("StrMhVerifyOkToMqtt"), l.ConfigOkToMqtt), l.ConfigOkToMqtt);
+            Check(string.Format(Loc("StrMhVerifyIgnoreMqtt"), l.IgnoreMqtt), !l.IgnoreMqtt);
         }
-        Check("Kanal „Mesh Hessen\" vorhanden", _channels.Any(c => c.Psk == MeshHessenPsk));
+        Check(Loc("StrMhVerifyChannel"), _channels.Any(c => c.Psk == MeshHessenPsk));
 
-        sb.AppendLine(ok ? "\nAlles gesetzt. ✓" : "\nEinige Werte weichen ab — siehe oben.");
+        sb.AppendLine(Loc(ok ? "StrMhVerifyAllSet" : "StrMhVerifyDiff"));
         return (ok, sb.ToString());
     }
 
@@ -2307,7 +2299,9 @@ public partial class MainWindow : Window
             // silently resetting to default (the failure mode the old full re-list invited).
             var settings = _currentSettings with
             {
-                DarkMode = DarkModeCheckBox.IsChecked == true,
+                DarkMode = Services.ThemeModes.IsDark(SelectedThemeMode),
+                ThemeMode = SelectedThemeMode,
+                UiScalePercent = SelectedUiScale,
                 StationName = StationNameTextBox.Text,
                 ShowEncryptedMessages = ShowEncryptedMessagesCheckBox.IsChecked == true,
                 OSMTileUrl = osmUrl,
@@ -2402,7 +2396,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Fehler beim Speichern: {ex.Message}", "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(string.Format(Loc("StrNcSaveError"), ex.Message), Loc("StrError"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -2438,13 +2432,8 @@ public partial class MainWindow : Window
                     // Stop analysis timer on disconnect
                     _analysisTimer?.Dispose();
                     _analysisTimer = null;
-                    var gray = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0x75, 0x75, 0x75));
-                    GlobalWeatherLed.Fill  = gray;
-                    GlobalAntennaLed.Fill  = gray;
-                    GlobalNeighborLed.Fill = gray;
-                    GlobalPathLed.Fill     = gray;
-                    GlobalRadioLed.Fill    = gray;
-                    GlobalMeshHealthLed.Fill = gray;
+                    foreach (var led in new[] { GlobalWeatherLed, GlobalAntennaLed, GlobalNeighborLed, GlobalPathLed, GlobalRadioLed, GlobalMeshHealthLed })
+                        led.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, Theme.LedOff);
                     GlobalMeshHealthText.Text = "–";
 
                     _channelsInitialized = false;
@@ -2485,7 +2474,7 @@ public partial class MainWindow : Window
                     {
                         // Unexpected disconnect (e.g. node reboot) – try to reconnect
                         _isReconnecting = true;
-                        StatusIndicator.Fill = Brushes.Orange;
+                        SetStatusLamp(Theme.LedWarn);
                         StatusText.Text = Loc("StrConnectionLost");
                         ConnectButton.Content = Loc("StrDisconnect");
                         if (_lastConnectionType == Services.ConnectionType.Bluetooth)
@@ -2494,7 +2483,7 @@ public partial class MainWindow : Window
                     }
                     else if (!_isReconnecting)
                     {
-                        StatusIndicator.Fill = Brushes.Gray;
+                        SetStatusLamp(Theme.LedOff);
                         StatusText.Text = Loc("StrDisconnected");
                         ConnectButton.Content = Loc("StrConnect");
                         ConnectButton.IsEnabled = true;
@@ -2713,7 +2702,7 @@ public partial class MainWindow : Window
         OnNodeDbCleared(this, EventArgs.Empty);
         Dispatcher.BeginInvoke(() =>
         {
-            StatusIndicator.Fill = Brushes.Gray;
+            SetStatusLamp(Theme.LedOff);
             StatusText.Text = Loc("StrDisconnected");
             ConnectButton.Content = Loc("StrConnect");
             ConnectButton.IsEnabled = true;
@@ -3336,7 +3325,7 @@ public partial class MainWindow : Window
                 var presetName = loraConfig.ModemPreset.ToString();
                 NodeInfoRegionText.Text = regionName;
                 NodeInfoPresetText.Text = presetName;
-                UpdateStatusBar($"LoRa Config: {regionName}, {presetName}");
+                UpdateStatusBar(string.Format(Loc("StrLoraConfigStatus"), regionName, presetName));
             }
             catch (Exception ex)
             {
@@ -3497,9 +3486,7 @@ public partial class MainWindow : Window
         if (VirtualNodeStatusText == null) return;
         var running = _virtualNodeService?.IsRunning == true;
         VirtualNodeStatusText.Text = running ? Loc("StrVirtualNodeRunning") : Loc("StrVirtualNodeStopped");
-        VirtualNodeStatusText.Foreground = running
-            ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(0x2E, 0x7D, 0x32))
-            : new SolidColorBrush(System.Windows.Media.Color.FromRgb(0x75, 0x75, 0x75));
+        VirtualNodeStatusText.SetResourceReference(TextBlock.ForegroundProperty, running ? Theme.Ok : Theme.TextMuted);
 
         var clients = _virtualNodeService?.GetConnectedClients() ?? [];
         VirtualNodeClientCountText.Text = clients.Count.ToString();
@@ -3593,7 +3580,7 @@ public partial class MainWindow : Window
                 }
 
                 // Pass 1: dark outlines (behind color lines)
-                var outline = Mapsui.Styles.Color.FromArgb(200, 20, 20, 20);
+                var outline = Theme.Map(DataColors.MapLineCasing);
                 foreach (var (line, _) in segments)
                 {
                     var gf = new GeometryFeature { Geometry = line };
@@ -3618,21 +3605,21 @@ public partial class MainWindow : Window
     private static Mapsui.Styles.Color LerpColor(Mapsui.Styles.Color a, Mapsui.Styles.Color b, float t)
     {
         t = Math.Clamp(t, 0f, 1f);
-        return Mapsui.Styles.Color.FromArgb(
-            (int)(a.A + (b.A - a.A) * t),
+        return new Mapsui.Styles.Color(
             (int)(a.R + (b.R - a.R) * t),
             (int)(a.G + (b.G - a.G) * t),
-            (int)(a.B + (b.B - a.B) * t));
+            (int)(a.B + (b.B - a.B) * t),
+            (int)(a.A + (b.A - a.A) * t));
     }
 
     // SNR gradient: -20 dB ? red  –  0 dB ? yellow  –  +10 dB ? green
     private static Mapsui.Styles.Color NeighborColorBySnr(float? snr)
     {
-        if (!snr.HasValue) return Mapsui.Styles.Color.FromArgb(160, 128, 128, 128);
+        if (!snr.HasValue) return Theme.Map(DataColors.NeighborSnrNone);
         float t = Math.Clamp((snr.Value + 20f) / 30f, 0f, 1f);
-        var red    = Mapsui.Styles.Color.FromArgb(255, 244,  67,  54);
-        var yellow = Mapsui.Styles.Color.FromArgb(255, 255, 193,   7);
-        var green  = Mapsui.Styles.Color.FromArgb(255,  76, 175,  80);
+        var red    = Theme.Map(DataColors.NeighborSnrBad);
+        var yellow = Theme.Map(DataColors.NeighborSnrMiddle);
+        var green  = Theme.Map(DataColors.NeighborSnrGood);
         return t < 0.5f
             ? LerpColor(red, yellow, t * 2f)
             : LerpColor(yellow, green, (t - 0.5f) * 2f);
@@ -3641,10 +3628,10 @@ public partial class MainWindow : Window
     // Age gradient: 0 min ? cyan  –  24 h ? gray
     private static Mapsui.Styles.Color NeighborColorByAge(DateTime? seenAt)
     {
-        if (!seenAt.HasValue) return Mapsui.Styles.Color.FromArgb(160, 94, 53, 177);
+        if (!seenAt.HasValue) return Theme.Map(DataColors.NeighborAgeNone);
         float t = Math.Clamp((float)(DateTime.Now - seenAt.Value).TotalMinutes / (24f * 60f), 0f, 1f);
-        var fresh = Mapsui.Styles.Color.FromArgb(255,   0, 229, 255);  // cyan
-        var old   = Mapsui.Styles.Color.FromArgb(255,  94,  53, 177);  // deep purple (distinct from hop-gray)
+        var fresh = Theme.Map(DataColors.NeighborAgeFresh);  // cyan
+        var old   = Theme.Map(DataColors.NeighborAgeOld);    // deep purple (distinct from hop-gray)
         return LerpColor(fresh, old, t);
     }
 
@@ -3687,6 +3674,7 @@ public partial class MainWindow : Window
         _showNeighborLines = NeighborLinesCheckBox.IsChecked == true;
         NeighborLinesOptions.Visibility = _showNeighborLines ? Visibility.Visible : Visibility.Collapsed;
         DrawNeighborLines();
+        UpdateMapLegend();      // the legend explains their colours
     }
 
     private void NeighborPermanent_Changed(object sender, RoutedEventArgs e)
@@ -3698,12 +3686,11 @@ public partial class MainWindow : Window
 
     private void NeighborColorMode_Changed(object sender, RoutedEventArgs e)
     {
-        if (NeighborColorAgeRadio == null || NeighborSnrLegendPanel == null || NeighborAgeLegendPanel == null)
+        if (NeighborColorAgeRadio == null || MapLegendBorder == null)
             return;
         _neighborColorByAge = NeighborColorAgeRadio.IsChecked == true;
-        NeighborSnrLegendPanel.Visibility  = _neighborColorByAge ? Visibility.Collapsed : Visibility.Visible;
-        NeighborAgeLegendPanel.Visibility  = _neighborColorByAge ? Visibility.Visible   : Visibility.Collapsed;
         DrawNeighborLines();
+        UpdateMapLegend();
     }
 
     // -- Node-list advanced filters --------------------------------------------
@@ -3803,11 +3790,30 @@ public partial class MainWindow : Window
     // we get to know such a node.
     // channel: send on this channel index instead of the automatic choice (issue #114, MainWindow.RequestChannel.cs).
     private async void SendInfoRequest(uint nodeId, string nodeName, string tag, string? label, ChannelInfo? channel = null)
+        => await SendInfoRequestAsync(nodeId, nodeName, tag, label, channel);
+
+    /// <summary>Open telemetry windows: a refused request is passed on to the window that asked (OnRequestRefused).</summary>
+    private readonly List<TelemetryWindow> _telemetryWindows = new();
+
+    /// <summary>Sends the request and says whether it went out. <paramref name="ownNodeTelemetry"/>: the telemetry
+    /// window may also ask our own node for a Telemetry variant. The firmware answers that to the client without
+    /// sending anything on the air; the menus keep offering only the neighbour table for the own node.</summary>
+    private async Task<bool> SendInfoRequestAsync(uint nodeId, string nodeName, string tag, string? label,
+        ChannelInfo? channel = null, bool ownNodeTelemetry = false)
     {
-        if (_connectionService?.IsConnected != true) return;
-        if (!Enum.TryParse<Services.MeshtasticProtocolService.InfoRequestType>(tag, out var type)) return;
+        if (_connectionService?.IsConnected != true) return false;
+        if (!Enum.TryParse<Services.MeshtasticProtocolService.InfoRequestType>(tag, out var type)) return false;
+        bool telemetry = type is Services.MeshtasticProtocolService.InfoRequestType.DeviceMetrics
+            or Services.MeshtasticProtocolService.InfoRequestType.EnvironmentMetrics
+            or Services.MeshtasticProtocolService.InfoRequestType.AirQualityMetrics
+            or Services.MeshtasticProtocolService.InfoRequestType.PowerMetrics
+            or Services.MeshtasticProtocolService.InfoRequestType.LocalStats
+            or Services.MeshtasticProtocolService.InfoRequestType.HostMetrics;
         // Our own node answers nothing but a neighbour-info request (its neighbour table, like Android asks for it)
-        if (nodeId == 0 || (nodeId == _myNodeId && type != Services.MeshtasticProtocolService.InfoRequestType.NeighborInfo)) return;
+        // and, for the telemetry window, a telemetry request.
+        if (nodeId == 0) return false;
+        if (nodeId == _myNodeId && type != Services.MeshtasticProtocolService.InfoRequestType.NeighborInfo
+            && !(ownNodeTelemetry && telemetry)) return false;
         try
         {
             await _protocolService.RequestNodeInfoAsync(nodeId, type, channel == null ? null : (uint)channel.Index);
@@ -3815,10 +3821,12 @@ public partial class MainWindow : Window
             UpdateStatusBar(channel == null
                 ? string.Format(Loc("StrInfoRequestSent"), label ?? tag, who)
                 : string.Format(Loc("StrInfoRequestSentOnChannel"), label ?? tag, who, channel.Name));
+            return true;
         }
         catch
         {
             UpdateStatusBar(Loc("StrInfoRequestFailed"));
+            return false;
         }
     }
 
@@ -3912,7 +3920,7 @@ public partial class MainWindow : Window
     private void MessageContextMenu_SendDm_Click(object sender, RoutedEventArgs e)
     {
         var node = GetNodeFromSelectedMessage();
-        if (node == null) { MessageBox.Show("Node nicht gefunden.", "Hinweis", MessageBoxButton.OK, MessageBoxImage.Information); return; }
+        if (node == null) { MessageBox.Show(Loc("StrNodeNotFound"), Loc("StrHint"), MessageBoxButton.OK, MessageBoxImage.Information); return; }
         if (node.NodeId == _myNodeId) { MessageBox.Show(Loc("StrNoDmToSelf"), Loc("StrHint"), MessageBoxButton.OK, MessageBoxImage.Information); return; }
         OpenDmToNode(node);
     }
@@ -3920,7 +3928,7 @@ public partial class MainWindow : Window
     private void MessageContextMenu_NodeInfo_Click(object sender, RoutedEventArgs e)
     {
         var node = GetNodeFromSelectedMessage();
-        if (node == null) { MessageBox.Show("Node nicht gefunden.", "Hinweis", MessageBoxButton.OK, MessageBoxImage.Information); return; }
+        if (node == null) { MessageBox.Show(Loc("StrNodeNotFound"), Loc("StrHint"), MessageBoxButton.OK, MessageBoxImage.Information); return; }
         ShowNodeInfoDialog(node);
     }
 
@@ -3936,7 +3944,7 @@ public partial class MainWindow : Window
         if (MessageListView.SelectedItem is MessageItem msg && msg.FromId != 0 && msg.FromId != _myNodeId)
             SendInfoRequest(msg.FromId, msg.From, tag, mi.Header as string);
         else
-            MessageBox.Show("Node nicht gefunden.", "Hinweis", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(Loc("StrNodeNotFound"), Loc("StrHint"), MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     // ===== DM chat-list (sidebar) context menu — operates on the partner's node ID =====
@@ -3982,7 +3990,7 @@ public partial class MainWindow : Window
         var node = _allNodes.FirstOrDefault(n => n.NodeId == dm.PartnerId);
         if (node == null || !node.Latitude.HasValue || !node.Longitude.HasValue)
         {
-            MessageBox.Show("Position für diesen Node ist nicht bekannt.", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(Loc("StrNodePositionUnknown"), Loc("StrSettingsSavedTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         MainTabs.SelectedIndex = 3;
@@ -4080,7 +4088,7 @@ public partial class MainWindow : Window
         var node = GetNodeFromSelectedMessage();
         if (node == null || !node.Latitude.HasValue || !node.Longitude.HasValue)
         {
-            MessageBox.Show("Position für diesen Node ist nicht bekannt.", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(Loc("StrNodePositionUnknown"), Loc("StrSettingsSavedTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -4094,6 +4102,39 @@ public partial class MainWindow : Window
         {
             var node = GetNodeFromSelectedMessage();
             if (node != null) SetNodeColorInternal(node, color);
+        }
+    }
+
+    /// <summary>Fills a "set colour" submenu of the XAML menus when it is first shown (Loaded) or opened.
+    /// <c>Tag</c> names whose colour is set: "node" = the node of the list or tile, "msg" = the sender of
+    /// the selected message.</summary>
+    private void NodeColorMenu_Fill(object sender, RoutedEventArgs e)
+    {
+        // SubmenuOpened bubbles up from the entries below; only the submenu itself is meant.
+        if (sender is not MenuItem menu || !ReferenceEquals(e.OriginalSource, menu)) return;
+        if (menu.Items.OfType<MenuItem>().Any(item => item.Tag is string)) return;   // filled already
+        RoutedEventHandler onPick = SetNodeColor_Click;
+        if ((menu.Tag as string) == "msg") onPick = MessageContextMenu_SetColor_Click;
+        AddNodeColorItems(menu, onPick);
+    }
+
+    /// <summary>Puts the colours a node can be given (<see cref="DataColors.NodePalette"/>) in front of what a
+    /// "set colour" submenu already holds. Each entry shows its name in its colour and carries the colour
+    /// text as <c>Tag</c>, which is what the click handlers read.</summary>
+    private static void AddNodeColorItems(MenuItem menu, RoutedEventHandler onPick)
+    {
+        int at = 0;
+        foreach (var (labelKey, hex) in DataColors.NodePalette)
+        {
+            var label = new TextBlock
+            {
+                FontWeight = FontWeights.Bold,
+                Foreground = new SolidColorBrush(DataColors.FromText(hex)),
+            };
+            label.SetResourceReference(TextBlock.TextProperty, labelKey);
+            var item = new MenuItem { Header = label, Tag = hex };
+            item.Click += onPick;
+            menu.Items.Insert(at++, item);
         }
     }
 
@@ -4189,6 +4230,7 @@ public partial class MainWindow : Window
             {
                 dicts.Insert(0, dict);
             }
+            UpdateMapLegend();      // its texts are built in code
         }
         catch (Exception ex)
         {
@@ -4249,7 +4291,7 @@ public partial class MainWindow : Window
         stack.Children.Add(listBox);
         var btnRow = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal,
             HorizontalAlignment = System.Windows.HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
-        var okBtn = new System.Windows.Controls.Button { Content = "OK", Width = 80, Margin = new Thickness(0, 0, 8, 0),
+        var okBtn = new System.Windows.Controls.Button { Content = Loc("StrOk"), Width = 80, Margin = new Thickness(0, 0, 8, 0),
             IsDefault = true };
         var cancelBtn = new System.Windows.Controls.Button { Content = Loc("StrCancel"), Width = 80, IsCancel = true };
         btnRow.Children.Add(okBtn);
@@ -4282,7 +4324,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             Services.Logger.Error($"ERROR opening NodeConfigWindow: {ex.Message}");
-            MessageBox.Show($"Fehler beim Öffnen der Node-Konfiguration: {ex.Message}", "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(string.Format(Loc("StrNodeConfigOpenError"), ex.Message), Loc("StrError"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -4446,8 +4488,8 @@ public partial class MainWindow : Window
             var csvEntries = LocationLogger.ReadLog(node.NodeId);
             if (csvEntries.Count < 2)
             {
-                MessageBox.Show("Nicht genug Einträge für einen Pfad (mindestens 2 Punkte benötigt).\n\nPositions-Logging ist aktiv und speichert bei jeder empfangenen GPS-Position.",
-                    "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(Loc("StrPathTooFewPoints"),
+                    Loc("StrSettingsSavedTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
             points = csvEntries.Select(e => (e.Latitude, e.Longitude, e.Altitude, e.GroundTrack, e.GroundSpeed, e.Timestamp)).ToList();
@@ -4463,7 +4505,7 @@ public partial class MainWindow : Window
             }
 
             // Base color from node color or default red
-            Mapsui.Styles.Color baseColor = Mapsui.Styles.Color.Red;
+            Mapsui.Styles.Color baseColor = Theme.Map(DataColors.MapPinDefault);
             if (!string.IsNullOrEmpty(node.ColorHex))
             {
                 try
@@ -4535,7 +4577,7 @@ public partial class MainWindow : Window
                 {
                     SymbolType    = SymbolType.Triangle,
                     Fill          = new Mapsui.Styles.Brush(arrowColor),
-                    Outline       = new Mapsui.Styles.Pen(Mapsui.Styles.Color.White, 1),
+                    Outline       = new Mapsui.Styles.Pen(Theme.Map(DataColors.MapPinOutline), 1),
                     SymbolScale   = 0.3,
                     SymbolRotation = rotation
                 });
@@ -4598,7 +4640,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             Services.Logger.Error($"ERROR showing path: {ex.Message}");
-            MessageBox.Show($"Fehler beim Anzeigen des Pfads: {ex.Message}", "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(string.Format(Loc("StrPathShowError"), ex.Message), Loc("StrError"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -4668,7 +4710,7 @@ public partial class MainWindow : Window
                 _alertNodeId = nodeId;
 
                 // Update notification text
-                AlertNotificationText.Text = $"🚨 Notruf von {nodeName}!";
+                AlertNotificationText.Text = string.Format(Loc("StrAlertFrom"), nodeName);
 
                 // Check if we have position for this node
                 var node = _nodes.FirstOrDefault(n => n.NodeId == nodeId);
@@ -4714,7 +4756,7 @@ public partial class MainWindow : Window
             var node = _nodes.FirstOrDefault(n => n.NodeId == _alertNodeId);
             if (node == null || !node.Latitude.HasValue || !node.Longitude.HasValue)
             {
-                MessageBox.Show("Position für diesen Node ist nicht bekannt.", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(Loc("StrNodePositionUnknown"), Loc("StrSettingsSavedTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 
@@ -4732,7 +4774,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             Services.Logger.Error($"Error showing node on map: {ex.Message}");
-            MessageBox.Show($"Fehler beim Anzeigen der Node-Position: {ex.Message}", "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(string.Format(Loc("StrNodePositionShowError"), ex.Message), Loc("StrError"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -4868,7 +4910,7 @@ public partial class MainWindow : Window
             // lightning line; −128 only means "no reading" and gets a neutral grey line.
             var segKind  = result.SnrTowards.Count > i ? TracerouteResult.SegmentKind(result.SnrTowards[i]) : TraceSegmentKind.Rf;
             bool isMqtt  = segKind == TraceSegmentKind.MqttSuspected;
-            var lineColor = segKind == TraceSegmentKind.Unknown ? new Mapsui.Styles.Color(150, 150, 150, 255) : color;
+            var lineColor = segKind == TraceSegmentKind.Unknown ? Theme.Map(DataColors.TraceUnknownHop) : color;
 
             if (hasFrom && hasTo)
             {
@@ -4886,11 +4928,11 @@ public partial class MainWindow : Window
                     var zigGeom = new NetTopologySuite.Geometries.LineString(zigCoords);
 
                     var zigBorder = new GeometryFeature(zigGeom);
-                    zigBorder.Styles.Add(new VectorStyle { Line = new Mapsui.Styles.Pen(Mapsui.Styles.Color.Black, 4.5), Fill = null });
+                    zigBorder.Styles.Add(new VectorStyle { Line = new Mapsui.Styles.Pen(Theme.Map(DataColors.TraceMqttCasing), 4.5), Fill = null });
                     features.Add(zigBorder);
 
                     var zigLine = new GeometryFeature(zigGeom);
-                    zigLine.Styles.Add(new VectorStyle { Line = new Mapsui.Styles.Pen(new Mapsui.Styles.Color(255, 220, 0, 255), 2.5), Fill = null });
+                    zigLine.Styles.Add(new VectorStyle { Line = new Mapsui.Styles.Pen(Theme.Map(DataColors.TraceMqttHop), 2.5), Fill = null });
                     features.Add(zigLine);
                     // Track midpoint for MQTT segments too (T3)
                     var midMqtt = new MPoint((ptFrom.x + ptTo.x) / 2, (ptFrom.y + ptTo.y) / 2);
@@ -4916,7 +4958,7 @@ public partial class MainWindow : Window
                     {
                         SymbolType     = SymbolType.Triangle,
                         Fill           = new Mapsui.Styles.Brush(color),
-                        Outline        = new Mapsui.Styles.Pen(Mapsui.Styles.Color.White, 1),
+                        Outline        = new Mapsui.Styles.Pen(Theme.Map(DataColors.MapPinOutline), 1),
                         SymbolScale    = 0.25,
                         SymbolRotation = mapRotation
                     });
@@ -4927,7 +4969,7 @@ public partial class MainWindow : Window
                     {
                         SymbolType  = SymbolType.Ellipse,
                         Fill        = new Mapsui.Styles.Brush(new Mapsui.Styles.Color(color.R, color.G, color.B, 160)),
-                        Outline     = new Mapsui.Styles.Pen(Mapsui.Styles.Color.White, 1.2f),
+                        Outline     = new Mapsui.Styles.Pen(Theme.Map(DataColors.MapPinOutline), 1.2f),
                         SymbolScale = 0.35,
                     });
                     features.Add(clickDot);
@@ -4974,14 +5016,14 @@ public partial class MainWindow : Window
             {
                 SymbolType = SymbolType.Ellipse,
                 Fill = new Mapsui.Styles.Brush(dotColor),
-                Outline = new Mapsui.Styles.Pen(Mapsui.Styles.Color.White, 1),
+                Outline = new Mapsui.Styles.Pen(Theme.Map(DataColors.MapPinOutline), 1),
                 SymbolScale = 0.2,
             });
             pin.Styles.Add(new LabelStyle
             {
                 Text = label,
-                ForeColor = Mapsui.Styles.Color.Black,
-                BackColor = new Mapsui.Styles.Brush(new Mapsui.Styles.Color(255, 255, 255, 180)),
+                ForeColor = Theme.Map(DataColors.MapLabelText),
+                BackColor = new Mapsui.Styles.Brush(Theme.Map(DataColors.MapLabelHalo)),
                 HorizontalAlignment = LabelStyle.HorizontalAlignmentEnum.Left,
                 VerticalAlignment = LabelStyle.VerticalAlignmentEnum.Center,
                 Offset = new Offset(8, 0),
@@ -5057,7 +5099,7 @@ public partial class MainWindow : Window
             (double Lat, double Lon)? lastKnown = null;
 
             void AddUnknownMarker(double lon, double lat) =>
-                features.Add(PointFeatureGeo(lon, lat, new { label = "?", radius = 4, color = "rgba(120,120,120,0.85)" }));
+                features.Add(PointFeatureGeo(lon, lat, new { label = "?", radius = 4, color = CssColor(Theme.Map(DataColors.TraceUnknownLabelBack)) }));
 
             void AddDashedBridge((double Lat, double Lon) from, (double Lat, double Lon) to)
             {
@@ -5090,13 +5132,13 @@ public partial class MainWindow : Window
                         var zig = BuildMqttZigzag(new MPoint(mFrom.x, mFrom.y), new MPoint(mTo.x, mTo.y))
                             .Select(c => { var ll = SphericalMercator.ToLonLat(c.X, c.Y); return new[] { ll.lon, ll.lat }; })
                             .ToList();
-                        features.Add(LineFeatureCoords(zig, new { outline = 1, color = "rgba(0,0,0,0.85)", width = 4.5 }));
-                        features.Add(LineFeatureCoords(zig, new { color = "#ffdc00", width = 2.5 }));
+                        features.Add(LineFeatureCoords(zig, new { outline = 1, color = CssColor(Theme.Map(DataColors.TraceMqttCasing)), width = 4.5 }));
+                        features.Add(LineFeatureCoords(zig, new { color = DataColors.Hex(DataColors.TraceMqttHop), width = 2.5 }));
                     }
                     else
                     {
                         features.Add(LineFeature(fromPos.Lon, fromPos.Lat, toPos.Lon, toPos.Lat,
-                            new { color = isUnknownSeg ? "#969696" : colorCss, width = 2.5 }));
+                            new { color = isUnknownSeg ? DataColors.Hex(DataColors.TraceUnknownHop) : colorCss, width = 2.5 }));
                     }
 
                     // Clickable midpoint dot -> SNR popup; direction arrow on RF segments
@@ -5107,7 +5149,7 @@ public partial class MainWindow : Window
                         ["toId"] = toId,
                         ["mqtt"] = isMqtt ? 1 : 0,
                         ["unknown"] = isUnknownSeg ? 1 : 0,
-                        ["color"] = isMqtt ? "rgba(255,220,0,0.7)" : CssColor(new Mapsui.Styles.Color(color.R, color.G, color.B, 160)),
+                        ["color"] = isMqtt ? CssColor(Theme.Map(DataColors.TraceMqttHopDot)) : CssColor(new Mapsui.Styles.Color(color.R, color.G, color.B, 160)),
                         ["radius"] = 6
                     };
                     if (segSnr.HasValue) midProps["snr"] = segSnr.Value;
@@ -5198,8 +5240,8 @@ public partial class MainWindow : Window
     {
         var dlg = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "Traceroute laden",
-            Filter = "Traceroute-Dateien (*.json)|*.json",
+            Title = Loc("StrTrLoadTitle"),
+            Filter = Loc("StrTrFileFilter"),
             InitialDirectory = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "traceroutes"),
             Multiselect = true,
         };
@@ -5233,21 +5275,21 @@ public partial class MainWindow : Window
             catch (Exception ex)
             {
                 Services.Logger.Error($"Error loading traceroute {Path.GetFileName(file)}: {ex.Message}");
-                MessageBox.Show($"Fehler beim Laden:\n{ex.Message}", "Traceroute laden", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(string.Format(Loc("StrTrLoadError"), ex.Message), Loc("StrTrLoadTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
     }
 
     private void MapLoadTracerouteFromDb_Click(object sender, RoutedEventArgs e)
     {
-        if (_db == null) { MessageBox.Show("Datenbank nicht verfügbar.", "Traceroute aus DB", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+        if (_db == null) { MessageBox.Show(Loc("StrDbUnavailable"), Loc("StrTrFromDbTitle"), MessageBoxButton.OK, MessageBoxImage.Warning); return; }
 
         int days = 7;
         if (TracerouteAgeFilterCombo.SelectedItem is System.Windows.Controls.ComboBoxItem ci && int.TryParse(ci.Tag?.ToString(), out var d))
             days = d;
 
         var traceroutes = _db.GetRecentTracerouteResults(days);
-        if (traceroutes.Count == 0) { MessageBox.Show($"Keine Traceroutes in den letzten {(days == 0 ? "8" : days.ToString())} Tagen.", "Traceroute aus DB", MessageBoxButton.OK, MessageBoxImage.Information); return; }
+        if (traceroutes.Count == 0) { MessageBox.Show(string.Format(Loc("StrTrNoneInDays"), days == 0 ? "8" : days.ToString()), Loc("StrTrFromDbTitle"), MessageBoxButton.OK, MessageBoxImage.Information); return; }
 
         // T5: node-pair deduplication (only keep newest per A↔B pair)
         bool dedupe = TracerouteDedupeCheckBox?.IsChecked == true;
@@ -5286,11 +5328,11 @@ public partial class MainWindow : Window
         }
 
         if (drawn == 0)
-            MapStatusText.Text = "Alle DB-Traceroutes bereits auf der Karte.";
+            MapStatusText.Text = Loc("StrTrAllOnMap");
         else
         {
             MainTabs.SelectedIndex = 3;
-            MapStatusText.Text = $"{drawn} Traceroute(s) aus DB geladen ({days}d).";
+            MapStatusText.Text = string.Format(Loc("StrTrLoadedFromDb"), drawn, days);
         }
     }
 
@@ -5301,7 +5343,7 @@ public partial class MainWindow : Window
     private static List<IFeature> MakeDashedLine(MPoint? fromPoint, MPoint? toPoint, string unknownLabel, Mapsui.Styles.Color? color = null)
     {
         var result = new List<IFeature>();
-        var dashColor = color ?? Mapsui.Styles.Color.Cyan;
+        var dashColor = color ?? Theme.Map(DataColors.TraceFallback);
 
         if (fromPoint == null)
         {
@@ -5602,7 +5644,7 @@ public partial class MainWindow : Window
             HorizontalAlignment = HorizontalAlignment.Right,
             Margin = new Thickness(0, 14, 0, 0),
         };
-        var ok = new Button { Content = "OK", Width = 80, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
+        var ok = new Button { Content = Loc("StrOk"), Width = 80, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
         var cancel = new Button { Content = Loc("StrCancel"), Width = 95, IsCancel = true };
         ok.Click += (_, _) => { dlg.DialogResult = true; dlg.Close(); };
         btnRow.Children.Add(ok);
@@ -6020,7 +6062,7 @@ public partial class MainWindow : Window
             {
                 Text = lblText,
                 ForeColor = new Mapsui.Styles.Color(color.R, color.G, color.B, 255),
-                BackColor = new Mapsui.Styles.Brush(new Mapsui.Styles.Color(255, 255, 255, 170)),
+                BackColor = new Mapsui.Styles.Brush(Theme.Map(DataColors.MapLabelHalo)),
                 Font = new Mapsui.Styles.Font { FontFamily = "Segoe UI", Size = 9 },
                 HorizontalAlignment = LabelStyle.HorizontalAlignmentEnum.Center,
                 VerticalAlignment = LabelStyle.VerticalAlignmentEnum.Bottom,
@@ -6063,15 +6105,15 @@ public partial class MainWindow : Window
         {
             SymbolType = SymbolType.Triangle,
             Fill = new Mapsui.Styles.Brush(new Mapsui.Styles.Color(color.R, color.G, color.B, 255)),
-            Outline = new Mapsui.Styles.Pen(Mapsui.Styles.Color.White, 2.5),
+            Outline = new Mapsui.Styles.Pen(Theme.Map(DataColors.MapPinOutline), 2.5),
             SymbolScale = 1.0,
         });
         string estLabel = $"📍 ~{target.Name} (±{est.UncertaintyKm:0.#} km)";
         estMarker.Styles.Add(new LabelStyle
         {
             Text = estLabel,
-            ForeColor = Mapsui.Styles.Color.Black,
-            BackColor = new Mapsui.Styles.Brush(new Mapsui.Styles.Color(255, 255, 255, 220)),
+            ForeColor = Theme.Map(DataColors.MapLabelText),
+            BackColor = new Mapsui.Styles.Brush(Theme.Map(DataColors.MapLabelHaloStrong)),
             Font = new Mapsui.Styles.Font { FontFamily = "Segoe UI Emoji", Size = 11, Bold = true },
             HorizontalAlignment = LabelStyle.HorizontalAlignmentEnum.Center,
             VerticalAlignment = LabelStyle.VerticalAlignmentEnum.Top,
@@ -6099,15 +6141,15 @@ public partial class MainWindow : Window
             {
                 SymbolType = SymbolType.Triangle,
                 Fill = new Mapsui.Styles.Brush(new Mapsui.Styles.Color(color.R, color.G, color.B, 150)),
-                Outline = new Mapsui.Styles.Pen(Mapsui.Styles.Color.White, 1.5),
+                Outline = new Mapsui.Styles.Pen(Theme.Map(DataColors.MapPinOutline), 1.5),
                 SymbolScale = 0.7,
             });
             string altLabel = $"📍 {target.Name}? ({Loc("StrTriAltLabel")})";
             altMarker.Styles.Add(new LabelStyle
             {
                 Text = altLabel,
-                ForeColor = new Mapsui.Styles.Color(60, 60, 60, 255),
-                BackColor = new Mapsui.Styles.Brush(new Mapsui.Styles.Color(255, 255, 255, 170)),
+                ForeColor = Theme.Map(DataColors.MapLabelTextSoft),
+                BackColor = new Mapsui.Styles.Brush(Theme.Map(DataColors.MapLabelHalo)),
                 Font = new Mapsui.Styles.Font { FontFamily = "Segoe UI Emoji", Size = 9 },
                 HorizontalAlignment = LabelStyle.HorizontalAlignmentEnum.Center,
                 VerticalAlignment = LabelStyle.VerticalAlignmentEnum.Top,
@@ -6148,20 +6190,20 @@ public partial class MainWindow : Window
 
     private void MapLegendClose_Click(object sender, RoutedEventArgs e)
     {
-        MapLegendBorder.Visibility = Visibility.Collapsed;
+        MapLegendBtn.IsChecked = false;     // releases the button; MapLegendBtn_Toggled hides the legend
     }
 
     private void UpdateTracerouteLegend()
     {
+        // The traceroutes on the map: here in the Traceroutes popup with a button to remove each; the
+        // legend names their colours (UpdateMapLegend).
         TracerouteLegendItems.Items.Clear();
+        bool any = _tracerouteLayers.Count > 0;
+        TracerouteNoneText.Visibility = any ? Visibility.Collapsed : Visibility.Visible;
+        TracerouteClearAllBtn.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
+        UpdateMapLegend();
+        if (!any) return;
 
-        if (_tracerouteLayers.Count == 0)
-        {
-            TracerouteLegend.Visibility = Visibility.Collapsed;
-            return;
-        }
-
-        TracerouteLegend.Visibility = Visibility.Visible;
         foreach (var kv in _tracerouteLayers)
         {
             string layerKey = kv.Key;
@@ -6172,8 +6214,8 @@ public partial class MainWindow : Window
 
             // Colored dot matching the traceroute line color
             var mc = _tracerouteColors.TryGetValue(layerKey, out var tc)
-                ? System.Windows.Media.Color.FromArgb((byte)tc.A, (byte)tc.R, (byte)tc.G, (byte)tc.B)
-                : Colors.Cyan;
+                ? DataColors.FromMap(tc)
+                : DataColors.TraceFallback;
             row.Children.Add(new System.Windows.Shapes.Ellipse
             {
                 Width = 10, Height = 10,
@@ -6193,15 +6235,16 @@ public partial class MainWindow : Window
                 });
 
             // Display name (includes timestamp for loaded routes)
-            row.Children.Add(new TextBlock
+            var nameText = new TextBlock
             {
                 Text = name,
-                Foreground = new SolidColorBrush(Colors.White),
                 FontSize = 11,
                 VerticalAlignment = VerticalAlignment.Center,
                 MaxWidth = 160,
                 TextTrimming = TextTrimming.CharacterEllipsis,
-            });
+            };
+            nameText.SetResourceReference(TextBlock.ForegroundProperty, Theme.Text);
+            row.Children.Add(nameText);
 
             // Clear button
             var clearBtn = new Button
@@ -6210,12 +6253,12 @@ public partial class MainWindow : Window
                 FontSize = 10,
                 Padding = new Thickness(4, 1, 4, 1),
                 Margin = new Thickness(8, 0, 0, 0),
-                Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(100, 255, 80, 80)),
                 BorderThickness = new Thickness(0),
-                Foreground = Brushes.White,
                 Cursor = Cursors.Hand,
                 ToolTip = Loc("StrTrLegendRemoveTip"),
             };
+            clearBtn.SetResourceReference(Control.BackgroundProperty, Theme.AlertSoft);
+            clearBtn.SetResourceReference(Control.ForegroundProperty, Theme.Text);
             string capturedKey = layerKey;
             clearBtn.Click += (_, _) => ClearTracerouteFromMap(capturedKey);
             row.Children.Add(clearBtn);
@@ -6230,15 +6273,15 @@ public partial class MainWindow : Window
         f.Styles.Add(new SymbolStyle
         {
             SymbolType = SymbolType.Ellipse,
-            Fill = new Mapsui.Styles.Brush(new Mapsui.Styles.Color(150, 150, 150, 180)),
-            Outline = new Mapsui.Styles.Pen(Mapsui.Styles.Color.White, 1),
+            Fill = new Mapsui.Styles.Brush(Theme.Map(DataColors.TraceUnknownMarkerFill)),
+            Outline = new Mapsui.Styles.Pen(Theme.Map(DataColors.MapPinOutline), 1),
             SymbolScale = 0.35,
         });
         f.Styles.Add(new LabelStyle
         {
             Text = label,
-            ForeColor = Mapsui.Styles.Color.White,
-            BackColor = new Mapsui.Styles.Brush(new Mapsui.Styles.Color(100, 100, 100, 200)),
+            ForeColor = Theme.Map(DataColors.TraceUnknownLabelText),
+            BackColor = new Mapsui.Styles.Brush(Theme.Map(DataColors.TraceUnknownLabelBack)),
             HorizontalAlignment = LabelStyle.HorizontalAlignmentEnum.Center,
             VerticalAlignment = LabelStyle.VerticalAlignmentEnum.Center,
             Font = new Mapsui.Styles.Font { FontFamily = "Segoe UI Emoji", Size = 9 },
@@ -6316,15 +6359,15 @@ public partial class MainWindow : Window
             pin.Styles.Add(new SymbolStyle
             {
                 SymbolType  = SymbolType.Ellipse,
-                Fill        = new Mapsui.Styles.Brush(new Mapsui.Styles.Color(255, 165, 0, 220)),
-                Outline     = new Mapsui.Styles.Pen(Mapsui.Styles.Color.White, 1.5f),
+                Fill        = new Mapsui.Styles.Brush(Theme.Map(DataColors.MapWaypointFill)),
+                Outline     = new Mapsui.Styles.Pen(Theme.Map(DataColors.MapPinOutline), 1.5f),
                 SymbolScale = 0.55,
             });
             pin.Styles.Add(new LabelStyle
             {
                 Text                = $"{iconText} {wp.Name}",
-                ForeColor           = Mapsui.Styles.Color.Black,
-                BackColor           = new Mapsui.Styles.Brush(new Mapsui.Styles.Color(255, 255, 255, 190)),
+                ForeColor           = Theme.Map(DataColors.MapLabelText),
+                BackColor           = new Mapsui.Styles.Brush(Theme.Map(DataColors.MapLabelHalo)),
                 HorizontalAlignment = LabelStyle.HorizontalAlignmentEnum.Left,
                 VerticalAlignment   = LabelStyle.VerticalAlignmentEnum.Center,
                 Offset              = new Offset(10, 0),
@@ -6387,7 +6430,7 @@ public partial class MainWindow : Window
 
         MapStatusText.Text = dlg.SendToMesh
             ? string.Format(Loc("StrWpCreatedStatus"), entry.Name)
-            : $"Waypoint \"{entry.Name}\" erstellt (nur lokal).";
+            : string.Format(Loc("StrWpCreatedLocalStatus"), entry.Name);
     }
 
     private async void TimeSyncManual_Click(object sender, RoutedEventArgs e)
@@ -6474,8 +6517,8 @@ public partial class MainWindow : Window
                 foreach (var node in _allNodes)
                 {
                     node.SignalTrendColor = trendDict.TryGetValue(node.NodeId, out var trend) && trend.ShortValid
-                        ? (trend.ShortSlope < Services.MeshHealthThresholds.NeighborProblemSlope(shortH) ? "#F44336"
-                           : trend.ShortSlope < Services.MeshHealthThresholds.ShortFallingSlope(shortH) ? "#FFC107" : "#4CAF50")
+                        ? (trend.ShortSlope < Services.MeshHealthThresholds.NeighborProblemSlope(shortH) ? DataColors.ScaleBad
+                           : trend.ShortSlope < Services.MeshHealthThresholds.ShortFallingSlope(shortH) ? DataColors.ScaleMiddle : DataColors.ScaleVeryGood)
                         : string.Empty;
                 }
                 NodesListView.Items.Refresh();
@@ -6563,13 +6606,13 @@ public partial class MainWindow : Window
 
     private static void LedFill(System.Windows.Shapes.Ellipse led, LedState state, string tooltip)
     {
-        led.Fill = state switch
+        led.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, state switch
         {
-            LedState.Good    => new SolidColorBrush(System.Windows.Media.Color.FromRgb(0x4C, 0xAF, 0x50)),
-            LedState.Warning => new SolidColorBrush(System.Windows.Media.Color.FromRgb(0xFF, 0xC1, 0x07)),
-            LedState.Alert   => new SolidColorBrush(System.Windows.Media.Color.FromRgb(0xF4, 0x43, 0x36)),
-            _                => new SolidColorBrush(System.Windows.Media.Color.FromRgb(0xBD, 0xBD, 0xBD)),
-        };
+            LedState.Good    => Theme.LedOk,
+            LedState.Warning => Theme.LedWarn,
+            LedState.Alert   => Theme.LedAlert,
+            _                => Theme.LedOff,
+        });
         ToolTipService.SetToolTip(led, tooltip);
     }
 
@@ -6585,6 +6628,10 @@ public partial class MainWindow : Window
         win.TriangulateRequested += (_, n) => TriangulateNodeOnMap(n);
         win.TriangulateExpertRequested += (_, n) => TriangulateNodeOnMap(n, expertMode: true);
         win.LinkProfileRequested += (_, neighborId) => ShowLinkProfile(node, neighborId);
+        // Request buttons of the tabs (#129). Our own node answers telemetry requests too, as in the Android app.
+        win.RequestInfo = (tag, label) => SendInfoRequestAsync(node.NodeId, node.Name, tag, label, ownNodeTelemetry: true);
+        _telemetryWindows.Add(win);
+        win.Closed += (_, _) => _telemetryWindows.Remove(win);
         win.Show();
         win.Activate();
     }
@@ -6691,7 +6738,7 @@ public partial class MainWindow : Window
             {
                 Dispatcher.Invoke(() =>
                 {
-                    UpdateHintRun.Text = $"🔔 Update verfügbar: {tagName}";
+                    UpdateHintRun.Text = string.Format(Loc("StrUpdateAvailable"), tagName);
                     UpdateHintLink.NavigateUri = new Uri(htmlUrl);
                     UpdateBanner.Visibility = Visibility.Visible;
                     Services.Logger.Info($"Update available: {tagName} ? {htmlUrl}");
@@ -6788,7 +6835,7 @@ public partial class MainWindow : Window
         if (MessageListView.SelectedItem is not MessageItem msg) return;
         if (msg.Id == 0)
         {
-            MessageBox.Show("Auf diese Nachricht kann nicht reagiert werden (keine ID).", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(Loc("StrReactNoId"), Loc("StrSettingsSavedTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         // DM (ToId is a specific node): react back to sender; channel broadcast: react to all on that channel
@@ -6808,7 +6855,7 @@ public partial class MainWindow : Window
     private string ResolveChannelName(uint index)
     {
         var ch = _channels.FirstOrDefault(c => c.Index == index);
-        return !string.IsNullOrEmpty(ch?.Name) ? ch!.Name : $"Kanal {index}";
+        return !string.IsNullOrEmpty(ch?.Name) ? ch!.Name : $"Kanal {index}"; // i18n-ok: fallback name is part of the key of the channel history file, must not follow the language
     }
 
     /// <summary>Re-resolve channel display names for all messages from the current channel
@@ -6928,17 +6975,14 @@ public partial class MainWindow : Window
         var lines = new[]
         {
             "- - - - - - - - - - - - - - - - - - - -",
-            $"SENDESTELLE {myShortName.ToUpper()} — OSTEREI",
-            "AM-SENDELEISTUNG WIRD JETZT REDUZIERT",
-            "Ionosphäre aktiv: AM-Signale reichen nachts",
-            "hunderte km weit (Skywave-Propagation).",
-            "FCC-Nachtpflicht seit 1934 · LoRa: unaffected",
+            string.Format(Loc("StrEggStationLine"), myShortName.ToUpper()),
+            Loc("StrEggBody"),
             "- - - - - - - - - - - - - - - - - - - -"
         };
         var msg = new MessageItem
         {
             Time        = "00:00",
-            From        = "⚡ SENDESTELLE OSTEREI",
+            From        = Loc("StrEggFrom"),
             Message     = string.Join("\n", lines),
             ChannelName = "SYSTEM",
             IsOwnMessage = false

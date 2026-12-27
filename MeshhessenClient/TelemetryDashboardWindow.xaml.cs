@@ -9,7 +9,6 @@ using System.Windows.Shapes;
 using System.Windows.Threading;
 using MeshhessenClient.Models;
 using MeshhessenClient.Services;
-using ModernWpf;
 using OxyPlot;
 using OxyPlot.Annotations;
 using OxyPlot.Axes;
@@ -31,37 +30,49 @@ public partial class TelemetryDashboardWindow : Window
     private static string ReadAllText(string path) => System.IO.File.ReadAllText(path);
     private static void WriteAllText(string path, string text) => System.IO.File.WriteAllText(path, text);
 
-    // ── Palette (same for both themes) ────────────────────────────────────────
-    private static readonly OxyColor[] Palette =
-    {
-        OxyColor.FromRgb( 31, 111, 235),
-        OxyColor.FromRgb( 63, 185, 126),
-        OxyColor.FromRgb(255, 171,  76),
-        OxyColor.FromRgb(240,  76,  76),
-        OxyColor.FromRgb(162, 116, 255),
-        OxyColor.FromRgb(  0, 205, 218),
-        OxyColor.FromRgb(255, 123,  84),
-        OxyColor.FromRgb( 82, 174, 255),
-    };
+    // ── Colours ───────────────────────────────────────────────────────────────
+    // The window has no colours of its own. Elements built in code take theirs by key of the colour
+    // vocabulary (Paint), so they follow a change of the colour scheme by themselves. What is drawn into
+    // a chart, and colours with an opacity of their own, are read from the scheme when a widget is
+    // built; OnThemeChanged builds the widgets again. Series colours are data colours (DataColors).
 
-    private static readonly Color[] WpfPalette =
+    /// <summary>Gives an element its colours by key of the vocabulary (<see cref="Theme"/>): lettering,
+    /// background, border line. Foreground, Background and BorderBrush are the same dependency properties
+    /// on TextBlock, Control, Panel and Border, so one helper serves them all.</summary>
+    internal static T Paint<T>(T element, string? fg = null, string? bg = null, string? border = null)
+        where T : FrameworkElement
     {
-        Color.FromRgb( 31, 111, 235),
-        Color.FromRgb( 63, 185, 126),
-        Color.FromRgb(255, 171,  76),
-        Color.FromRgb(240,  76,  76),
-        Color.FromRgb(162, 116, 255),
-        Color.FromRgb(  0, 205, 218),
-        Color.FromRgb(255, 123,  84),
-        Color.FromRgb( 82, 174, 255),
-    };
+        if (fg != null)     element.SetResourceReference(TextBlock.ForegroundProperty, fg);
+        if (bg != null)     element.SetResourceReference(Panel.BackgroundProperty, bg);
+        if (border != null) element.SetResourceReference(Border.BorderBrushProperty, border);
+        return element;
+    }
 
-    // ── Theme colors (instance; re-initialized when the app theme changes live) ──
-    private bool _isDark;
-    private Color _bgCard, _bgPage, _bgHeader, _borderCol;
-    private Color _fgMain, _fgSub, _fgMuted;
-    private OxyColor _oxyText, _oxyTick, _oxyGrid, _oxyLegendBg;
-    private Color[] _uiPalette = Array.Empty<Color>();  // theme-adjusted accent colors for text/UI (not charts)
+    /// <summary>The ground the widgets lie on: series colours are checked against it.</summary>
+    private static Color CardGround => Theme.Color(Theme.Surface);
+
+    /// <summary>Colour of the n-th series as a line, bar or dot of a chart.</summary>
+    private static OxyColor SeriesColor(int index) => Theme.Oxy(DataColors.ChartSeriesOn(CardGround, index));
+
+    /// <summary>Colour of the n-th series as lettering or a thin outline on a card.</summary>
+    private static Color SeriesLettering(int index) => DataColors.ChartSeriesLetteringOn(CardGround, index);
+
+    /// <summary>Brush of a data colour (a series colour has no key an element could follow).</summary>
+    private static SolidColorBrush Solid(Color color)
+    {
+        var brush = new SolidColorBrush(color);
+        brush.Freeze();
+        return brush;
+    }
+
+    /// <summary>See-through brush of a data colour: the tint of a tile in its series colour.</summary>
+    private static SolidColorBrush Tint(Color color, byte alpha) => Solid(ColorSchemes.WithAlpha(color, alpha));
+
+    // Chart chrome
+    private static OxyColor OxyText     => Theme.Oxy(Theme.TextMuted);   // axis numbers and titles
+    private static OxyColor OxyTick     => Theme.Oxy(Theme.Border);      // tick marks, plot frame
+    private static OxyColor OxyGrid     => Theme.Oxy(Theme.Overlay);     // grid lines
+    private static OxyColor OxyLegendBg => Theme.Oxy(Theme.Glass);       // legend lying on the chart
 
     // Fullscreen (F11) state
     private bool _isFullscreen;
@@ -199,16 +210,14 @@ public partial class TelemetryDashboardWindow : Window
             _clockTimers.Clear();
             _renderGeneration++; // cancel any in-flight prefetch result
             // Static event — would otherwise root this window instance forever
-            ThemeManager.Current.ActualApplicationThemeChanged -= OnAppThemeChanged;
+            Theme.Changed -= OnThemeChanged;
             SaveWindowPlacement();
             SaveStore();
         };
 
-        InitThemeColors();
-        ApplyThemeToWindow();
-        // Follow live Windows/app theme changes (colors above are plain fields, so the
-        // window would otherwise keep the stale palette until reopened)
-        ThemeManager.Current.ActualApplicationThemeChanged += OnAppThemeChanged;
+        // Charts and see-through tints are drawn with the colours of the moment: draw again
+        // when the colour scheme changes
+        Theme.Changed += OnThemeChanged;
 
         LoadStore();                // before the combo: it preselects the stored interval
         RestoreWindowPlacement();
@@ -233,58 +242,10 @@ public partial class TelemetryDashboardWindow : Window
         };
     }
 
-    private void InitThemeColors()
+    private void OnThemeChanged()
     {
-        _isDark = ThemeManager.Current.ActualApplicationTheme == ApplicationTheme.Dark;
-
-        if (_isDark)
-        {
-            _bgCard    = Color.FromRgb( 22,  27,  34);
-            _bgPage    = Color.FromRgb( 13,  17,  23);
-            _bgHeader  = Color.FromRgb( 21,  26,  35);
-            _borderCol = Color.FromRgb( 48,  57,  74);
-            _fgMain    = Color.FromRgb(201, 209, 217);
-            _fgSub     = Color.FromRgb(139, 148, 158);
-            _fgMuted   = Color.FromRgb( 72,  79,  88);
-        }
-        else
-        {
-            _bgCard    = Color.FromRgb(254, 254, 254);
-            _bgPage    = Color.FromRgb(244, 246, 248);
-            _bgHeader  = Color.FromRgb(248, 249, 252);
-            _borderCol = Color.FromRgb(216, 220, 226);
-            _fgMain    = Color.FromRgb( 30,  34,  40);
-            _fgSub     = Color.FromRgb( 90,  99, 110);
-            _fgMuted   = Color.FromRgb(160, 166, 174);
-        }
-
-        // Lighter accent colors for dark mode so text is readable on dark backgrounds
-        _uiPalette = _isDark ? new[]
-        {
-            Color.FromRgb( 88, 166, 255),   // blue  (#58A6FF)
-            Color.FromRgb( 87, 201, 150),   // green
-            Color.FromRgb(255, 199, 103),   // amber
-            Color.FromRgb(248, 107, 107),   // red
-            Color.FromRgb(183, 148, 255),   // purple
-            Color.FromRgb( 51, 225, 235),   // cyan
-            Color.FromRgb(255, 157, 120),   // orange
-            Color.FromRgb(128, 196, 255),   // light blue
-        } : WpfPalette;
-
-        _oxyText     = OxyColor.FromRgb(_fgSub.R, _fgSub.G, _fgSub.B);
-        _oxyTick     = OxyColor.FromRgb(_borderCol.R, _borderCol.G, _borderCol.B);
-        _oxyGrid     = OxyColor.FromArgb(60, _borderCol.R, _borderCol.G, _borderCol.B);
-        _oxyLegendBg = _isDark
-            ? OxyColor.FromArgb(180,  13, 17, 23)
-            : OxyColor.FromArgb(220, 255, 255, 255);
+        if (IsLoaded) RenderCurrentDashboard();
     }
-
-    private void OnAppThemeChanged(ThemeManager sender, object? args) => Dispatcher.Invoke(() =>
-    {
-        InitThemeColors();
-        ApplyThemeToWindow();
-        RenderCurrentDashboard();
-    });
 
     private void ToggleFullscreen()
     {
@@ -344,31 +305,6 @@ public partial class TelemetryDashboardWindow : Window
             _store.WindowTop    = b.Top;
         }
         _store.LastDashboard = _current?.Name;
-    }
-
-    private void ApplyThemeToWindow()
-    {
-        // Theme-aware brushes consumed by the XAML button styles via DynamicResource
-        // (their custom templates bypass ModernWPF's theme foreground — issue #47)
-        Resources["DashFg"]     = new SolidColorBrush(_fgMain);
-        Resources["DashFgSub"]  = new SolidColorBrush(_fgSub);
-        Resources["DashBorder"] = new SolidColorBrush(_borderCol);
-
-        Background               = new SolidColorBrush(_bgPage);
-        RootPanel.Background     = new SolidColorBrush(_bgPage);
-        ToolbarBorder.Background = new SolidColorBrush(_bgCard);
-        ToolbarBorder.BorderBrush = new SolidColorBrush(_borderCol);
-        StatusBorder.Background  = new SolidColorBrush(_bgCard);
-        StatusBorder.BorderBrush = new SolidColorBrush(_borderCol);
-        CanvasScroller.Background = new SolidColorBrush(_bgPage);
-
-        var subBrush = new SolidColorBrush(_fgSub);
-        DashboardLabelText.Foreground = subBrush;
-        AutoRefreshLabel.Foreground   = subBrush;
-        StatusText.Foreground         = subBrush;
-        LastRefreshText.Foreground    = new SolidColorBrush(_fgMuted);
-        EmptyStateIcon.Foreground     = new SolidColorBrush(_fgMuted);
-        EmptyStateText.Foreground     = new SolidColorBrush(_fgMuted);
     }
 
     // ── Auto-refresh ─────────────────────────────────────────────────────────
@@ -637,34 +573,33 @@ public partial class TelemetryDashboardWindow : Window
         var plan    = svc.GetPlanSnapshot();
         var entries = new List<TelemetryPollingService.PollEntry>(plan.Entries);
 
-        var dlg = new Window
+        var dlg = Paint(new Window
         {
             Title  = Loc("StrDashPollTitle"),
             Width  = 700,
             MinWidth = 700,
             SizeToContent = SizeToContent.Height,
             Owner  = this,
-            Background = new SolidColorBrush(_bgCard),
             ResizeMode = ResizeMode.NoResize,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
-        };
+        }, bg: Theme.Surface);
+        // Title bar and frame in the colours of the scheme
+        ModernWpf.Controls.Primitives.WindowHelper.SetUseModernWindowStyle(dlg, true);
 
         var stack = new StackPanel { Margin = new Thickness(16) };
-        stack.Children.Add(new TextBlock
+        stack.Children.Add(Paint(new TextBlock
         {
             Text = Loc("StrDashPollHint"),
-            Foreground = new SolidColorBrush(_fgSub),
             FontSize = 11, TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 0, 0, 10),
-        });
+        }, fg: Theme.TextMuted));
 
-        var enabledCb = new CheckBox
+        var enabledCb = Paint(new CheckBox
         {
             Content = Loc("StrDashPollEnabled"),
             IsChecked = plan.Enabled,
-            Foreground = new SolidColorBrush(_fgMain),
             Margin = new Thickness(0, 0, 0, 10),
-        };
+        }, fg: Theme.Text);
         stack.Children.Add(enabledCb);
 
         var listPanel = new StackPanel { Margin = new Thickness(0, 0, 0, 10) };
@@ -681,21 +616,20 @@ public partial class TelemetryDashboardWindow : Window
                 rm.Click += (_, _) => { entries.Remove(captured); RebuildList(); };
                 DockPanel.SetDock(rm, Dock.Right);
                 row.Children.Add(rm);
-                row.Children.Add(new TextBlock
+                row.Children.Add(Paint(new TextBlock
                 {
                     Text = $"{NodeLabel(entry.NodeId)}  —  {Loc(PollTypeLabelKey(entry.Type))}  —  " +
                            string.Format(Loc("StrDashPollEvery"), entry.IntervalMinutes),
-                    Foreground = new SolidColorBrush(_fgMain),
                     FontSize = 12, VerticalAlignment = System.Windows.VerticalAlignment.Center,
-                });
+                }, fg: Theme.Text));
                 listPanel.Children.Add(row);
             }
             if (entries.Count == 0)
-                listPanel.Children.Add(new TextBlock
+                listPanel.Children.Add(Paint(new TextBlock
                 {
                     Text = Loc("StrDashboardNoData"),
-                    Foreground = new SolidColorBrush(_fgMuted), FontSize = 11,
-                });
+                    FontSize = 11,
+                }, fg: Theme.TextFaint));
         }
         RebuildList();
 
@@ -759,7 +693,7 @@ public partial class TelemetryDashboardWindow : Window
             HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
             Margin = new Thickness(0, 14, 0, 0),
         };
-        var ok     = new Button { Content = "OK", Width = 80, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
+        var ok     = new Button { Content = Loc("StrOk"), Width = 80, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
         var cancel = new Button { Content = Loc("StrCancel"), Width = 95, IsCancel = true };
         ok.Click += (_, _) =>
         {
@@ -982,33 +916,29 @@ public partial class TelemetryDashboardWindow : Window
             Tag    = w,
         };
 
-        var card = new Border
+        var card = Paint(new Border
         {
-            Background      = new SolidColorBrush(_bgCard),
-            BorderBrush     = new SolidColorBrush(_borderCol),
             BorderThickness = new Thickness(1),
             CornerRadius    = new CornerRadius(8),
             ClipToBounds    = true,
             Tag             = "card",
             Effect = new DropShadowEffect
             {
-                Color      = _isDark ? Color.FromRgb(0, 0, 0) : Color.FromRgb(120, 128, 138),
+                Color      = Colors.Black,   // colour-ok: shadow
                 BlurRadius = 16,
                 ShadowDepth = 3,
-                Opacity    = _isDark ? 0.55 : 0.15,
+                Opacity    = Theme.IsDark ? 0.55 : 0.08,   // a dark ground needs more of it to show
             },
-        };
+        }, bg: Theme.Surface, border: Theme.Border);
 
         var dock = new DockPanel { LastChildFill = true };
 
         // Header
-        var headerBorder = new Border
+        var headerBorder = Paint(new Border
         {
-            Background      = new SolidColorBrush(_bgHeader),
             BorderThickness = new Thickness(0, 0, 0, 1),
-            BorderBrush     = new SolidColorBrush(_borderCol),
             Padding         = new Thickness(8, 6, 6, 6),
-        };
+        }, bg: Theme.SurfaceHigh, border: Theme.Border);
         DockPanel.SetDock(headerBorder, Dock.Top);
 
         var header = new DockPanel();
@@ -1023,7 +953,6 @@ public partial class TelemetryDashboardWindow : Window
             Tag     = w,
             ToolTip = Loc("StrDashboardEditWidget"),
             Style   = TryFindResource("CardIconBtn") as Style,
-            Foreground = new SolidColorBrush(_fgSub),
         };
         editBtn.Click += EditWidget_Click;
         rightButtons.Children.Add(editBtn);
@@ -1034,7 +963,6 @@ public partial class TelemetryDashboardWindow : Window
             Tag     = w,
             ToolTip = Loc("StrDashboardRemoveWidget"),
             Style   = TryFindResource("CardCloseBtn") as Style,
-            Foreground = new SolidColorBrush(_fgSub),
             FontSize   = 14,
         };
         closeBtn.Click += RemoveWidget_Click;
@@ -1042,16 +970,15 @@ public partial class TelemetryDashboardWindow : Window
         header.Children.Add(rightButtons);
 
         // Drag handle (left)
-        var dragHandle = new TextBlock
+        var dragHandle = Paint(new TextBlock
         {
             Text       = "⠿",
             FontSize   = 13,
-            Foreground = new SolidColorBrush(_fgMuted),
             VerticalAlignment = System.Windows.VerticalAlignment.Center,
             Cursor     = System.Windows.Input.Cursors.SizeAll,
             Margin     = new Thickness(0, 0, 6, 0),
             Padding    = new Thickness(2, 0, 2, 0),
-        };
+        }, fg: Theme.TextFaint);
         DockPanel.SetDock(dragHandle, Dock.Left);
         // Track start point; only initiate DoDragDrop after minimum system drag distance
         var dragStartPoint = new System.Windows.Point(-1, -1);
@@ -1078,8 +1005,8 @@ public partial class TelemetryDashboardWindow : Window
 
         var badge = new Border
         {
-            Background      = new SolidColorBrush(Color.FromArgb(40, typeColor.R, typeColor.G, typeColor.B)),
-            BorderBrush     = new SolidColorBrush(Color.FromArgb(80, typeColor.R, typeColor.G, typeColor.B)),
+            Background      = Tint(typeColor, 40),
+            BorderBrush     = Tint(typeColor, 80),
             BorderThickness = new Thickness(1),
             CornerRadius    = new CornerRadius(3),
             Padding         = new Thickness(5, 1, 5, 1),
@@ -1088,22 +1015,21 @@ public partial class TelemetryDashboardWindow : Window
             Child = new TextBlock
             {
                 Text       = typeIcon,
-                Foreground = new SolidColorBrush(typeColor),
+                Foreground = Solid(typeColor),
                 FontSize   = 10,
             },
         };
         DockPanel.SetDock(badge, Dock.Left);
         header.Children.Add(badge);
 
-        var titleText = new TextBlock
+        var titleText = Paint(new TextBlock
         {
             Text      = w.Title,
-            Foreground = new SolidColorBrush(_fgMain),
             FontWeight = System.Windows.FontWeights.SemiBold,
             FontSize   = 12,
             VerticalAlignment = System.Windows.VerticalAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis,
-        };
+        }, fg: Theme.Text);
         DockPanel.SetDock(titleText, Dock.Left);
         header.Children.Add(titleText);
 
@@ -1158,7 +1084,7 @@ public partial class TelemetryDashboardWindow : Window
         {
             if (!e.Data.GetDataPresent("widget_id")) return;
             string srcId = (string)e.Data.GetData("widget_id")!;
-            if (srcId != w.Id) card.BorderBrush = new SolidColorBrush(_uiPalette[0]);
+            if (srcId != w.Id) Paint(card, border: Theme.AccentFill);
             e.Effects = DragDropEffects.Move;
             e.Handled = true;
         };
@@ -1167,7 +1093,7 @@ public partial class TelemetryDashboardWindow : Window
             // Only reset when cursor truly leaves the card bounds (not just crossing child boundaries)
             var pos = e.GetPosition(card);
             if (pos.X < 0 || pos.Y < 0 || pos.X > card.ActualWidth || pos.Y > card.ActualHeight)
-                card.BorderBrush = new SolidColorBrush(_borderCol);
+                Paint(card, border: Theme.Border);
         };
         card.DragOver += (_, e) =>
         {
@@ -1175,7 +1101,7 @@ public partial class TelemetryDashboardWindow : Window
         };
         card.Drop += (_, e) =>
         {
-            card.BorderBrush = new SolidColorBrush(_borderCol);
+            Paint(card, border: Theme.Border);
             if (!e.Data.GetDataPresent("widget_id")) return;
             string srcId = (string)e.Data.GetData("widget_id")!;
             if (srcId != w.Id) ReorderWidgets(srcId, w.Id);
@@ -1191,7 +1117,7 @@ public partial class TelemetryDashboardWindow : Window
             VerticalAlignment   = System.Windows.VerticalAlignment.Bottom,
             Cursor   = System.Windows.Input.Cursors.SizeNWSE,
             Opacity  = 0.8,
-            Template = BuildResizeGripTemplate(_fgSub),
+            Template = BuildResizeGripTemplate(),
         };
         string widgetId = w.Id;
         grip.DragDelta += (_, delta) =>
@@ -1237,33 +1163,34 @@ public partial class TelemetryDashboardWindow : Window
         }
         catch (Exception ex)
         {
-            return new TextBlock
+            return Paint(new TextBlock
             {
-                Text         = $"Error: {ex.Message}",
-                Foreground   = new SolidColorBrush(Color.FromRgb(240, 76, 76)),
+                Text         = string.Format(Loc("StrErrorDetail"), ex.Message),
                 Margin       = new Thickness(12),
                 TextWrapping = TextWrapping.Wrap,
-            };
+            }, fg: Theme.Alert);
         }
     }
 
+    /// <summary>Colour of the badge that marks the kind of a widget: one of the series colours
+    /// (by its number in the palette), or the muted lettering for an unknown kind.</summary>
     private static Color TypeColor(string type) => type switch
     {
-        "line"        => Color.FromRgb( 31, 111, 235),
-        "area"        => Color.FromRgb( 63, 185, 126),
-        "bar"         => Color.FromRgb(255, 171,  76),
-        "gauge"       => Color.FromRgb(162, 116, 255),
-        "stat"        => Color.FromRgb(  0, 205, 218),
-        "heatmap"     => Color.FromRgb(255, 123,  84),
-        "scatter"     => Color.FromRgb( 82, 174, 255),
-        "clock"       => Color.FromRgb(255, 171,  76),
-        "histogram"   => Color.FromRgb( 63, 185, 126),
-        "candlestick" => Color.FromRgb(240,  76,  76),
-        "stateline"   => Color.FromRgb(  0, 205, 218),
-        "ranking"     => Color.FromRgb( 63, 185, 126),
-        "multistat"   => Color.FromRgb(  0, 205, 218),
-        "meshhealth"  => Color.FromRgb(255, 171,  76),
-        _             => Color.FromRgb(139, 148, 158),
+        "line"        => SeriesLettering(0),
+        "area"        => SeriesLettering(1),
+        "bar"         => SeriesLettering(2),
+        "gauge"       => SeriesLettering(4),
+        "stat"        => SeriesLettering(5),
+        "heatmap"     => SeriesLettering(6),
+        "scatter"     => SeriesLettering(7),
+        "clock"       => SeriesLettering(2),
+        "histogram"   => SeriesLettering(1),
+        "candlestick" => SeriesLettering(3),
+        "stateline"   => SeriesLettering(5),
+        "ranking"     => SeriesLettering(1),
+        "multistat"   => SeriesLettering(5),
+        "meshhealth"  => SeriesLettering(2),
+        _             => Theme.Color(Theme.TextMuted),
     };
 
     private static string TypeIcon(string type) => type switch
@@ -1285,7 +1212,7 @@ public partial class TelemetryDashboardWindow : Window
         _             => "▪",
     };
 
-    private static ControlTemplate BuildResizeGripTemplate(Color dotColor)
+    private static ControlTemplate BuildResizeGripTemplate()
     {
         var factory = new FrameworkElementFactory(typeof(Canvas));
         factory.SetValue(FrameworkElement.WidthProperty, 30.0);
@@ -1298,7 +1225,7 @@ public partial class TelemetryDashboardWindow : Window
             var dot = new FrameworkElementFactory(typeof(Ellipse));
             dot.SetValue(FrameworkElement.WidthProperty, 2.8);
             dot.SetValue(FrameworkElement.HeightProperty, 2.8);
-            dot.SetValue(Shape.FillProperty, new SolidColorBrush(dotColor));
+            dot.SetResourceReference(Shape.FillProperty, Theme.TextMuted);
             dot.SetValue(Canvas.LeftProperty, x);
             dot.SetValue(Canvas.TopProperty, y);
             factory.AppendChild(dot);
@@ -1394,15 +1321,14 @@ public partial class TelemetryDashboardWindow : Window
         // Empty chart: overlay a "no data" hint instead of a bare coordinate system
         var overlay = new Grid();
         overlay.Children.Add(view);
-        overlay.Children.Add(new TextBlock
+        overlay.Children.Add(Paint(new TextBlock
         {
             Text                = Loc("StrDashboardNoData"),
-            Foreground          = new SolidColorBrush(_fgMuted),
             FontSize            = 12,
             HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
             VerticalAlignment   = System.Windows.VerticalAlignment.Center,
             IsHitTestVisible    = false,
-        });
+        }, fg: Theme.TextFaint));
         return overlay;
     }
 
@@ -1431,29 +1357,26 @@ public partial class TelemetryDashboardWindow : Window
             Margin = new Thickness(16),
         };
 
-        var localTime = new TextBlock
+        var localTime = Paint(new TextBlock
         {
             FontSize   = 52,
             FontWeight = System.Windows.FontWeights.Light,
-            Foreground = new SolidColorBrush(_fgMain),
             HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
             FontFamily = new FontFamily("Consolas"),
-        };
-        var utcTime = new TextBlock
+        }, fg: Theme.Text);
+        var utcTime = Paint(new TextBlock
         {
             FontSize   = 22,
-            Foreground = new SolidColorBrush(_fgSub),
             HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
             FontFamily = new FontFamily("Consolas"),
             Margin     = new Thickness(0, 6, 0, 0),
-        };
-        var date = new TextBlock
+        }, fg: Theme.TextMuted);
+        var date = Paint(new TextBlock
         {
             FontSize   = 12,
-            Foreground = new SolidColorBrush(_fgMuted),
             HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
             Margin     = new Thickness(0, 8, 0, 0),
-        };
+        }, fg: Theme.TextFaint);
 
         void Update()
         {
@@ -1497,10 +1420,8 @@ public partial class TelemetryDashboardWindow : Window
         // Zone-based color when warn/alarm levels are configured (Grafana-style) —
         // the old low=red→high=green ramp was simply wrong for "high is bad" metrics
         // like channel utilization. Without levels: neutral accent.
-        Color zoneGreen = Color.FromRgb( 63, 185, 126);
-        Color zoneWarn  = Color.FromRgb(255, 171,  76);
-        Color zoneAlarm = Color.FromRgb(240,  76,  76);
-        Color arcColor;
+        const string zoneGreen = Theme.Ok, zoneWarn = Theme.Warn, zoneAlarm = Theme.Alert;
+        string arcColor;   // key of the vocabulary
         if (w.HasAlarmLevels)
         {
             var zone = DashboardAlarms.Classify(w, val);
@@ -1510,7 +1431,7 @@ public partial class TelemetryDashboardWindow : Window
         }
         else
         {
-            arcColor = _uiPalette.Length > 0 ? _uiPalette[0] : Color.FromRgb(82, 174, 255);
+            arcColor = Theme.AccentFill;
         }
 
         string nodeName = nodeId != 0 && _nodeNames.TryGetValue(nodeId, out var nn) ? nn : "–";
@@ -1536,7 +1457,7 @@ public partial class TelemetryDashboardWindow : Window
 
         // Track arc (background)
         canvas.Children.Add(BuildArcPath(cx, cy, r, startVisual, sweep,
-            _isDark ? Color.FromRgb(33, 38, 45) : Color.FromRgb(226, 229, 234),
+            Theme.SurfaceHigh,
             strokeW));
 
         // Zone ring just outside the track: green/orange/red segments show where the
@@ -1546,12 +1467,12 @@ public partial class TelemetryDashboardWindow : Window
             double ringR = r + 9;
             const double ringW = 3;
             double P(double v) => Math.Clamp((v - min) / (max - min), 0, 1);
-            var cuts = new List<(double from, double to, Color color)>();
+            var cuts = new List<(double from, double to, string color)>();
             double lo = 0;
             if (!double.IsNaN(w.AlarmLow)) { cuts.Add((lo, P(w.AlarmLow), zoneAlarm)); lo = P(w.AlarmLow); }
             if (!double.IsNaN(w.WarnLow) && P(w.WarnLow) > lo) { cuts.Add((lo, P(w.WarnLow), zoneWarn)); lo = P(w.WarnLow); }
             double hi = 1;
-            var tail = new List<(double from, double to, Color color)>();
+            var tail = new List<(double from, double to, string color)>();
             if (!double.IsNaN(w.AlarmHigh)) { tail.Add((P(w.AlarmHigh), hi, zoneAlarm)); hi = P(w.AlarmHigh); }
             if (!double.IsNaN(w.WarnHigh) && P(w.WarnHigh) < hi) { tail.Add((P(w.WarnHigh), hi, zoneWarn)); hi = P(w.WarnHigh); }
             if (hi > lo) cuts.Add((lo, hi, zoneGreen));
@@ -1568,27 +1489,25 @@ public partial class TelemetryDashboardWindow : Window
                 arcColor, strokeW));
 
         // Center value
-        var valText = new TextBlock
+        var valText = Paint(new TextBlock
         {
             Text       = double.IsNaN(val) ? "–" : $"{val:F1}",
             FontSize   = 30,
             FontWeight = System.Windows.FontWeights.Light,
-            Foreground = new SolidColorBrush(_fgMain),
             Width          = 100,
             TextAlignment  = TextAlignment.Center,
-        };
+        }, fg: Theme.Text);
         Canvas.SetLeft(valText, cx - 50);
         Canvas.SetTop(valText,  cy - 26);
         canvas.Children.Add(valText);
 
-        var unitText = new TextBlock
+        var unitText = Paint(new TextBlock
         {
             Text       = unit,
             FontSize   = 11,
-            Foreground = new SolidColorBrush(_fgSub),
             Width          = 60,
             TextAlignment  = TextAlignment.Center,
-        };
+        }, fg: Theme.TextMuted);
         Canvas.SetLeft(unitText, cx - 30);
         Canvas.SetTop(unitText,  cy + 10);
         canvas.Children.Add(unitText);
@@ -1596,8 +1515,8 @@ public partial class TelemetryDashboardWindow : Window
         // Min / max labels at arc endpoints
         var (sx, sy) = VisualPoint(cx, cy, r, startVisual);
         var (ex, ey) = VisualPoint(cx, cy, r, startVisual + sweep);
-        AddCanvasLabel(canvas, $"{min:G4}", sx - 20, sy + 6,  9, _fgMuted);
-        AddCanvasLabel(canvas, $"{max:G4}", ex - 10, ey + 6,  9, _fgMuted);
+        AddCanvasLabel(canvas, $"{min:G4}", sx - 20, sy + 6,  9, Theme.TextFaint);
+        AddCanvasLabel(canvas, $"{max:G4}", ex - 10, ey + 6,  9, Theme.TextFaint);
 
         var subPanel = new StackPanel
         {
@@ -1609,19 +1528,17 @@ public partial class TelemetryDashboardWindow : Window
 
         string ts = last != null ? last.Timestamp.ToLocalTime().ToString("dd.MM HH:mm") : "–";
 
-        subPanel.Children.Add(new TextBlock
+        subPanel.Children.Add(Paint(new TextBlock
         {
             Text       = nodeName,
             FontSize   = 10,
-            Foreground = new SolidColorBrush(arcColor),
             Margin     = new Thickness(0, 0, 6, 0),
-        });
-        subPanel.Children.Add(new TextBlock
+        }, fg: arcColor));
+        subPanel.Children.Add(Paint(new TextBlock
         {
             Text       = ts,
             FontSize   = 10,
-            Foreground = new SolidColorBrush(_fgMuted),
-        });
+        }, fg: Theme.TextFaint));
 
         grid.Children.Add(canvas);
         grid.Children.Add(subPanel);
@@ -1630,14 +1547,13 @@ public partial class TelemetryDashboardWindow : Window
     }
 
     private static void AddCanvasLabel(Canvas c, string text, double left, double top,
-        double fontSize, Color color)
+        double fontSize, string colorKey)
     {
-        var tb = new TextBlock
+        var tb = Paint(new TextBlock
         {
             Text       = text,
             FontSize   = fontSize,
-            Foreground = new SolidColorBrush(color),
-        };
+        }, fg: colorKey);
         Canvas.SetLeft(tb, left);
         Canvas.SetTop(tb,  top);
         c.Children.Add(tb);
@@ -1654,7 +1570,7 @@ public partial class TelemetryDashboardWindow : Window
     }
 
     private static System.Windows.Shapes.Path BuildArcPath(double cx, double cy, double r,
-        double visualStartDeg, double sweepDeg, Color color, double thickness)
+        double visualStartDeg, double sweepDeg, string colorKey, double thickness)
     {
         var (x1, y1) = VisualPoint(cx, cy, r, visualStartDeg);
         var (x2, y2) = VisualPoint(cx, cy, r, visualStartDeg + sweepDeg);
@@ -1670,23 +1586,15 @@ public partial class TelemetryDashboardWindow : Window
         });
         geo.Figures.Add(figure);
 
-        return new System.Windows.Shapes.Path
+        var arc = new System.Windows.Shapes.Path
         {
             Data               = geo,
-            Stroke             = new SolidColorBrush(color),
             StrokeThickness    = thickness,
             StrokeStartLineCap = PenLineCap.Round,
             StrokeEndLineCap   = PenLineCap.Round,
         };
-    }
-
-    private static Color InterpolateColor(Color a, Color b, double t)
-    {
-        t = Math.Clamp(t, 0, 1);
-        return Color.FromRgb(
-            (byte)(a.R + (b.R - a.R) * t),
-            (byte)(a.G + (b.G - a.G) * t),
-            (byte)(a.B + (b.B - a.B) * t));
+        arc.SetResourceReference(Shape.StrokeProperty, colorKey);
+        return arc;
     }
 
     // ── Stat card ─────────────────────────────────────────────────────────────
@@ -1710,7 +1618,6 @@ public partial class TelemetryDashboardWindow : Window
         bool stale = lastTs.HasValue && (DateTime.UtcNow - lastTs.Value) > TimeSpan.FromHours(24);
 
         string nodeName   = nodeId != 0 && _nodeNames.TryGetValue(nodeId, out var nn) ? nn : "–";
-        Color accentColor = _uiPalette[0];
 
         var grid = new Grid { Margin = new Thickness(12, 10, 12, 10) };
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -1718,82 +1625,74 @@ public partial class TelemetryDashboardWindow : Window
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-        var chip = new Border
+        var chip = Paint(new Border
         {
-            Background      = new SolidColorBrush(Color.FromArgb(40, accentColor.R, accentColor.G, accentColor.B)),
-            BorderBrush     = new SolidColorBrush(Color.FromArgb(80, accentColor.R, accentColor.G, accentColor.B)),
+            BorderBrush     = Theme.Brush(Theme.AccentFill, 80 / 255.0),
             BorderThickness = new Thickness(1),
             CornerRadius    = new CornerRadius(3),
             Padding         = new Thickness(6, 2, 6, 2),
             HorizontalAlignment = System.Windows.HorizontalAlignment.Left,
-        };
-        chip.Child = new TextBlock
+        }, bg: Theme.Overlay);
+        chip.Child = Paint(new TextBlock
         {
             Text       = w.Metric.ToUpperInvariant(),
             FontSize   = 9,
-            Foreground = new SolidColorBrush(accentColor),
             FontWeight = System.Windows.FontWeights.SemiBold,
-        };
+        }, fg: Theme.AccentFill);
         Grid.SetRow(chip, 0);
 
         // Value color follows the configured warn/alarm zones (stale wins: a dead node
         // must not look like a healthy green one)
-        Color valColor = _fgMain;
+        string valColor = Theme.Text;   // key of the vocabulary
         if (!stale && w.HasAlarmLevels && !double.IsNaN(current))
         {
             var zone = DashboardAlarms.Classify(w, current);
-            valColor = DashboardAlarms.IsAlarm(zone) ? Color.FromRgb(240,  76,  76)
-                     : DashboardAlarms.IsWarn(zone)  ? Color.FromRgb(255, 171,  76)
-                     : Color.FromRgb( 63, 185, 126);
+            valColor = DashboardAlarms.IsAlarm(zone) ? Theme.Alert
+                     : DashboardAlarms.IsWarn(zone)  ? Theme.Warn
+                     : Theme.Ok;
         }
-        var bigVal = new TextBlock
+        var bigVal = Paint(new TextBlock
         {
             Text = double.IsNaN(current) ? "–" : $"{current:F1}",
             FontSize   = 48,
             FontWeight = System.Windows.FontWeights.Light,
-            Foreground = new SolidColorBrush(stale ? _fgMuted : valColor),
             HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
             VerticalAlignment   = System.Windows.VerticalAlignment.Center,
-        };
+        }, fg: stale ? Theme.TextFaint : valColor);
         Grid.SetRow(bigVal, 1);
 
-        var unitText = new TextBlock
+        var unitText = Paint(new TextBlock
         {
             Text       = unit,
             FontSize   = 14,
-            Foreground = new SolidColorBrush(_fgSub),
             HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
             Margin     = new Thickness(0, 0, 0, 4),
-        };
+        }, fg: Theme.TextMuted);
         Grid.SetRow(unitText, 2);
 
         var footer = new DockPanel { Margin = new Thickness(0, 4, 0, 0) };
         Grid.SetRow(footer, 3);
 
-        var nodeLabel = new TextBlock
+        var nodeLabel = Paint(new TextBlock
         {
             Text = lastTs.HasValue
                 ? $"{nodeName} · {lastTs.Value.ToLocalTime():dd.MM HH:mm}"
                 : nodeName,
             FontSize   = 10,
-            Foreground = new SolidColorBrush(_fgMuted),
             VerticalAlignment = System.Windows.VerticalAlignment.Center,
-        };
+        }, fg: Theme.TextFaint);
         DockPanel.SetDock(nodeLabel, Dock.Left);
 
         if (!double.IsNaN(delta))
         {
             bool up = delta >= 0;
-            var deltaText = new TextBlock
+            var deltaText = Paint(new TextBlock
             {
                 Text       = $"{(up ? "↑" : "↓")} {Math.Abs(delta):F2}",
                 FontSize   = 11,
-                Foreground = new SolidColorBrush(up
-                    ? Color.FromRgb(63, 185, 126)
-                    : Color.FromRgb(240,  76,  76)),
                 VerticalAlignment   = System.Windows.VerticalAlignment.Center,
                 HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
-            };
+            }, fg: up ? Theme.Ok : Theme.Alert);
             DockPanel.SetDock(deltaText, Dock.Right);
             footer.Children.Add(deltaText);
         }
@@ -1821,7 +1720,7 @@ public partial class TelemetryDashboardWindow : Window
         {
             var pts = GetSeries(nodeId, w.Metric, w.Days);
             if (pts.Count == 0) continue;
-            var oxy  = Palette[ci % Palette.Length];
+            var oxy  = SeriesColor(ci);
             var line = new LineSeries
             {
                 Title               = NodeLabel(nodeId),
@@ -1875,7 +1774,7 @@ public partial class TelemetryDashboardWindow : Window
         {
             var pts = GetSeries(nodeId, w.Metric, w.Days);
             if (pts.Count == 0) continue;
-            var oxy    = Palette[ci % Palette.Length];
+            var oxy    = SeriesColor(ci);
             var series = new AreaSeries
             {
                 Title           = NodeLabel(nodeId),
@@ -1916,8 +1815,8 @@ public partial class TelemetryDashboardWindow : Window
         return model;
     }
 
-    private static readonly OxyColor AlarmColor = OxyColor.FromRgb(240,  76,  76);
-    private static readonly OxyColor WarnColor  = OxyColor.FromRgb(255, 171,  76);
+    private static OxyColor AlarmColor => Theme.Oxy(Theme.Alert);
+    private static OxyColor WarnColor  => Theme.Oxy(Theme.Warn);
 
     /// <summary>Grafana-style zone annotations: dashed warn (orange) / alarm (red) lines,
     /// plus a faint red fill beyond the alarm bounds. Horizontal for time charts; for the
@@ -1995,8 +1894,8 @@ public partial class TelemetryDashboardWindow : Window
         var categoryAxis = new CategoryAxis
         {
             Position           = AxisPosition.Left,
-            TextColor          = _oxyText,
-            TicklineColor      = _oxyTick,
+            TextColor          = OxyText,
+            TicklineColor      = OxyTick,
             MajorGridlineStyle = LineStyle.None,
             Minimum            = -0.5,
         };
@@ -2009,10 +1908,10 @@ public partial class TelemetryDashboardWindow : Window
             Minimum            = baseVal, Maximum = max,
             Title              = unit,
             MajorGridlineStyle = LineStyle.Dot,
-            MajorGridlineColor = _oxyGrid,
-            TextColor          = _oxyText,
-            TicklineColor      = _oxyTick,
-            TitleColor         = _oxyText,
+            MajorGridlineColor = OxyGrid,
+            TextColor          = OxyText,
+            TicklineColor      = OxyTick,
+            TitleColor         = OxyText,
         });
 
         int ci = 0;
@@ -2027,7 +1926,7 @@ public partial class TelemetryDashboardWindow : Window
 
             var barSeries = new BarSeries
             {
-                FillColor           = Palette[ci % Palette.Length],
+                FillColor           = SeriesColor(ci),
                 StrokeColor         = OxyColors.Transparent,
                 StrokeThickness     = 0,
                 BaseValue           = baseVal,
@@ -2099,14 +1998,14 @@ public partial class TelemetryDashboardWindow : Window
             Title     = Loc("StrDashboardHourOfDay"),
             Minimum   = -0.5, Maximum = 23.5,
             MajorStep = 6,
-            TextColor = _oxyText, TitleColor = _oxyText,
+            TextColor = OxyText, TitleColor = OxyText,
             IsZoomEnabled = false, IsPanEnabled = false,
         });
         model.Axes.Add(new LinearAxis
         {
             Position   = AxisPosition.Bottom,
             Minimum    = -0.5, Maximum = days - 0.5,
-            TextColor  = _oxyText, TitleColor = _oxyText,
+            TextColor  = OxyText, TitleColor = OxyText,
             IsZoomEnabled  = false, IsPanEnabled = false,
             LabelFormatter = d => startDate.AddDays(Math.Round(d)).ToString("dd.MM"),
         });
@@ -2114,13 +2013,13 @@ public partial class TelemetryDashboardWindow : Window
         {
             Position   = AxisPosition.Right,
             Minimum    = colorMin, Maximum = colorMax,
-            Palette    = OxyPalettes.Viridis(64),
+            Palette    = DataColors.HeatmapScale(64),
             Title      = unit,
-            TextColor  = _oxyText, TitleColor = _oxyText,
+            TextColor  = OxyText, TitleColor = OxyText,
             IsZoomEnabled = false, IsPanEnabled = false,
             // NaN cells ("no data") get a neutral background color clearly outside the
             // Viridis ramp — previously they were mapped to min-1 and looked like minima
-            InvalidNumberColor = _isDark ? OxyColor.FromRgb(33, 38, 45) : OxyColor.FromRgb(230, 232, 236),
+            InvalidNumberColor = Theme.Oxy(Theme.SurfaceHigh),
         });
 
         model.Series.Add(new HeatMapSeries
@@ -2144,7 +2043,7 @@ public partial class TelemetryDashboardWindow : Window
         {
             var pts = GetSeries(nodeId, w.Metric, w.Days);
             if (pts.Count == 0) continue;
-            var oxy    = Palette[ci % Palette.Length];
+            var oxy    = SeriesColor(ci);
             var series = new ScatterSeries
             {
                 Title                  = NodeLabel(nodeId),
@@ -2209,11 +2108,11 @@ public partial class TelemetryDashboardWindow : Window
             Position           = AxisPosition.Bottom,
             Title              = unit,
             Minimum            = min, Maximum = max,
-            TextColor          = _oxyText,
-            TicklineColor      = _oxyTick,
-            TitleColor         = _oxyText,
+            TextColor          = OxyText,
+            TicklineColor      = OxyTick,
+            TitleColor         = OxyText,
             MajorGridlineStyle = LineStyle.Dot,
-            MajorGridlineColor = _oxyGrid,
+            MajorGridlineColor = OxyGrid,
             IsZoomEnabled      = false, IsPanEnabled = false,
         });
         model.Axes.Add(new LinearAxis
@@ -2221,18 +2120,18 @@ public partial class TelemetryDashboardWindow : Window
             Position           = AxisPosition.Left,
             Title              = Loc("StrDashboardCount"),
             Minimum            = 0,
-            TextColor          = _oxyText,
-            TicklineColor      = _oxyTick,
-            TitleColor         = _oxyText,
+            TextColor          = OxyText,
+            TicklineColor      = OxyTick,
+            TitleColor         = OxyText,
             MajorGridlineStyle = LineStyle.Dot,
-            MajorGridlineColor = _oxyGrid,
+            MajorGridlineColor = OxyGrid,
             IsZoomEnabled      = false, IsPanEnabled = false,
         });
 
         var series = new RectangleBarSeries
         {
-            FillColor       = OxyColor.FromAColor(200, Palette[0]),
-            StrokeColor     = OxyColor.FromAColor(230, Palette[0]),
+            FillColor       = OxyColor.FromAColor(200, SeriesColor(0)),
+            StrokeColor     = OxyColor.FromAColor(230, SeriesColor(0)),
             StrokeThickness = 1,
         };
         for (int i = 0; i < buckets; i++)
@@ -2264,8 +2163,8 @@ public partial class TelemetryDashboardWindow : Window
 
         var series = new CandleStickSeries
         {
-            IncreasingColor = OxyColor.FromRgb( 63, 185, 126),
-            DecreasingColor = OxyColor.FromRgb(240,  76,  76),
+            IncreasingColor = Theme.Oxy(DataColors.CandleRising),
+            DecreasingColor = Theme.Oxy(DataColors.CandleFalling),
             CandleWidth     = 0.6,
             StrokeThickness = 1.5,
         };
@@ -2276,8 +2175,8 @@ public partial class TelemetryDashboardWindow : Window
         double dojiEps = Math.Max(span * 0.03, 1e-9);
         var neutral = new CandleStickSeries
         {
-            IncreasingColor = OxyColor.FromRgb(139, 148, 158),
-            DecreasingColor = OxyColor.FromRgb(139, 148, 158),
+            IncreasingColor = OxyText,
+            DecreasingColor = OxyText,
             CandleWidth     = 0.6,
             StrokeThickness = 1.5,
         };
@@ -2314,14 +2213,14 @@ public partial class TelemetryDashboardWindow : Window
             Title      = Loc("StrDashboardHourOfDay"),
             Minimum    = -0.5, Maximum = 23.5,
             MajorStep  = 6,
-            TextColor  = _oxyText, TitleColor = _oxyText,
+            TextColor  = OxyText, TitleColor = OxyText,
             IsZoomEnabled = false, IsPanEnabled = false,
         });
         model.Axes.Add(new LinearAxis
         {
             Position   = AxisPosition.Bottom,
             Minimum    = -0.5, Maximum = days - 0.5,
-            TextColor  = _oxyText, TitleColor = _oxyText,
+            TextColor  = OxyText, TitleColor = OxyText,
             IsZoomEnabled  = false, IsPanEnabled = false,
             LabelFormatter = d => startDate.AddDays(Math.Round(d)).ToString("dd.MM"),
         });
@@ -2330,8 +2229,8 @@ public partial class TelemetryDashboardWindow : Window
             Position = AxisPosition.None,
             Minimum  = 0, Maximum = 1,
             Palette  = OxyPalette.Interpolate(2,
-                _isDark ? OxyColor.FromRgb(33, 38, 45) : OxyColor.FromRgb(230, 232, 236),
-                OxyColor.FromRgb(63, 185, 126)),
+                Theme.Oxy(Theme.SurfaceHigh),
+                Theme.Oxy(DataColors.StateActive)),
         });
 
         model.Series.Add(new HeatMapSeries
@@ -2347,18 +2246,18 @@ public partial class TelemetryDashboardWindow : Window
     {
         var model = new PlotModel
         {
-            Background              = OxyColor.FromArgb(0, 0, 0, 0),
-            PlotAreaBorderColor     = _oxyTick,
+            Background              = OxyColors.Transparent,
+            PlotAreaBorderColor     = OxyTick,
             PlotAreaBorderThickness = new OxyThickness(1),
-            TextColor               = _oxyText,
+            TextColor               = OxyText,
         };
         model.Legends.Add(new Legend
         {
             LegendPosition        = LegendPosition.TopLeft,
-            LegendBackground      = _oxyLegendBg,
-            LegendBorder          = OxyColor.FromAColor(80, _oxyTick),
+            LegendBackground      = OxyLegendBg,
+            LegendBorder          = OxyColor.FromAColor(80, OxyTick),
             LegendBorderThickness = 1,
-            LegendTextColor       = OxyColor.FromRgb(_fgMain.R, _fgMain.G, _fgMain.B),
+            LegendTextColor       = Theme.Oxy(Theme.Text),
             LegendFontSize        = 10,
         });
         return model;
@@ -2376,9 +2275,9 @@ public partial class TelemetryDashboardWindow : Window
             Position           = AxisPosition.Bottom,
             StringFormat       = fmt,
             MajorGridlineStyle = LineStyle.Dot,
-            MajorGridlineColor = _oxyGrid,
-            TextColor          = _oxyText,
-            TicklineColor      = _oxyTick,
+            MajorGridlineColor = OxyGrid,
+            TextColor          = OxyText,
+            TicklineColor      = OxyTick,
         });
     }
 
@@ -2394,9 +2293,7 @@ public partial class TelemetryDashboardWindow : Window
             foreach (var p in s.Points) { if (p.X < minX) minX = p.X; if (p.X > maxX) maxX = p.X; }
         if (double.IsInfinity(minX) || maxX - minX > 32) return; // X is in days (OADate)
 
-        var fill = _isDark
-            ? OxyColor.FromAColor(60, OxyColor.FromRgb(0, 0, 0))
-            : OxyColor.FromAColor(16, OxyColor.FromRgb(31, 60, 110));
+        var fill = Theme.Oxy(DataColors.NightBand);
 
         var day = DateTimeAxis.ToDateTime(minX).Date.AddDays(-1);
         var end = DateTimeAxis.ToDateTime(maxX).Date.AddDays(1);
@@ -2422,10 +2319,10 @@ public partial class TelemetryDashboardWindow : Window
             Minimum            = min, Maximum = max,
             Title              = unit,
             MajorGridlineStyle = LineStyle.Dot,
-            MajorGridlineColor = _oxyGrid,
-            TextColor          = _oxyText,
-            TicklineColor      = _oxyTick,
-            TitleColor         = _oxyText,
+            MajorGridlineColor = OxyGrid,
+            TextColor          = OxyText,
+            TicklineColor      = OxyTick,
+            TitleColor         = OxyText,
             // Grafana-style interaction: zoom/pan happen on the TIME axis only; the
             // value axis stays fixed so wheel-zoom never shears the chart diagonally.
             IsZoomEnabled      = false,
@@ -2563,23 +2460,23 @@ public partial class TelemetryDashboardWindow : Window
 
     private string? PromptString(string title, string prompt, string defaultValue = "")
     {
-        var dlg = new Window
+        var dlg = Paint(new Window
         {
             Title  = title,
             Width  = 380, Height = 165,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             ResizeMode = ResizeMode.NoResize,
-            Background = new SolidColorBrush(_bgCard),
-        };
+        }, bg: Theme.Surface);
+        // Title bar and frame in the colours of the scheme
+        ModernWpf.Controls.Primitives.WindowHelper.SetUseModernWindowStyle(dlg, true);
         if (Application.Current.MainWindow is Window mw) dlg.Owner = mw;
 
         var stack = new StackPanel { Margin = new Thickness(16) };
-        stack.Children.Add(new TextBlock
+        stack.Children.Add(Paint(new TextBlock
         {
             Text = prompt,
-            Foreground = new SolidColorBrush(_fgSub),
             Margin = new Thickness(0, 0, 0, 8),
-        });
+        }, fg: Theme.TextMuted));
         var box = new TextBox { Text = defaultValue };
         stack.Children.Add(box);
         var btnRow = new StackPanel
@@ -2588,7 +2485,7 @@ public partial class TelemetryDashboardWindow : Window
             HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
             Margin = new Thickness(0, 12, 0, 0),
         };
-        var ok     = new Button { Content = "OK", Width = 70, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
+        var ok     = new Button { Content = Loc("StrOk"), Width = 70, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
         var cancel = new Button { Content = Loc("StrCancel"), Width = 90, IsCancel = true };
         ok.Click += (_, _) => { dlg.DialogResult = true; dlg.Close(); };
         btnRow.Children.Add(ok);
@@ -2620,17 +2517,16 @@ public partial class TelemetryDashboardWindow : Window
         foreach (var (days, label) in presets)
         {
             bool active = w.Days == days;
-            var btn = new Button
+            var btn = Paint(new Button
             {
                 Content    = label,
                 Margin     = new Thickness(0, 0, 3, 0),
                 Padding    = new Thickness(5, 1, 5, 1),
                 FontSize   = 10,
                 Tag        = (w.Id, days),
-                Foreground = new SolidColorBrush(active ? _uiPalette[0] : _fgSub),
                 FontWeight = active ? System.Windows.FontWeights.SemiBold
                                     : System.Windows.FontWeights.Normal,
-            };
+            }, fg: active ? Theme.AccentFill : Theme.TextMuted);
             btn.Click += (_, _) =>
             {
                 var (wid, d) = ((string, int))btn.Tag!;
@@ -2644,15 +2540,14 @@ public partial class TelemetryDashboardWindow : Window
         // into the widget editor (✎) entirely.
         if (w.Type is "line" or "area")
         {
-            panel.Children.Add(new TextBlock
+            panel.Children.Add(Paint(new TextBlock
             {
                 Text = " | ",
-                Foreground = new SolidColorBrush(_fgMuted),
                 VerticalAlignment = System.Windows.VerticalAlignment.Center,
                 FontSize = 10,
-            });
+            }, fg: Theme.TextFaint));
 
-            var maBtn = new Button
+            var maBtn = Paint(new Button
             {
                 Content    = "⌀ MA",
                 Margin     = new Thickness(0, 0, 3, 0),
@@ -2660,22 +2555,19 @@ public partial class TelemetryDashboardWindow : Window
                 FontSize   = 10,
                 ToolTip    = Loc("StrDashboardMovingAvg"),
                 Tag        = w.Id,
-                Foreground = new SolidColorBrush(w.ShowMovingAverage ? _uiPalette[0] : _fgSub),
                 FontWeight = w.ShowMovingAverage ? System.Windows.FontWeights.SemiBold
                                                  : System.Windows.FontWeights.Normal,
-            };
+            }, fg: w.ShowMovingAverage ? Theme.AccentFill : Theme.TextMuted);
             maBtn.Click += (_, _) => ToggleMovingAverage((string)maBtn.Tag!);
             panel.Children.Add(maBtn);
         }
 
-        return new Border
+        return Paint(new Border
         {
-            Background      = new SolidColorBrush(_bgHeader),
             BorderThickness = new Thickness(0, 0, 0, 1),
-            BorderBrush     = new SolidColorBrush(_borderCol),
             Child           = panel,
             Tag             = "presetsbar",
-        };
+        }, bg: Theme.SurfaceHigh, border: Theme.Border);
     }
 
     private void UpdateWidgetDays(string widgetId, int newDays)
@@ -2764,20 +2656,19 @@ public partial class TelemetryDashboardWindow : Window
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        AddRankingCell(grid, "#",                0, 0, _fgMuted, true);
-        AddRankingCell(grid, Loc("StrRankingNode"), 1, 0, _fgMuted, true);
-        AddRankingCell(grid, unit,               2, 0, _fgMuted, true);
+        AddRankingCell(grid, "#",                0, 0, Theme.TextFaint, true);
+        AddRankingCell(grid, Loc("StrRankingNode"), 1, 0, Theme.TextFaint, true);
+        AddRankingCell(grid, unit,               2, 0, Theme.TextFaint, true);
 
         if (rows.Count == 0)
         {
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            var noData = new TextBlock
+            var noData = Paint(new TextBlock
             {
                 Text       = Loc("StrDashboardNoData"),
-                Foreground = new SolidColorBrush(_fgMuted),
                 FontSize   = 11,
                 Margin     = new Thickness(4, 8, 4, 4),
-            };
+            }, fg: Theme.TextFaint);
             Grid.SetRow(noData, 1);
             Grid.SetColumnSpan(noData, 3);
             grid.Children.Add(noData);
@@ -2787,14 +2678,16 @@ public partial class TelemetryDashboardWindow : Window
             for (int i = 0; i < rows.Count; i++)
             {
                 var (id, val) = rows[i];
-                Color rowColor = i == 0 ? _uiPalette[1]
-                               : i == 1 ? _uiPalette[2]
-                               : _fgMain;
+                // The first two places stand out in the series colours green and amber
+                Brush? rowColor = i == 0 ? Solid(SeriesLettering(1))
+                                : i == 1 ? Solid(SeriesLettering(2))
+                                : null;
                 grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                 int row = i + 1;
-                AddRankingCell(grid, $"{i + 1}",  0, row, rowColor, false);
-                AddRankingCell(grid, NodeLabel(id), 1, row, _fgMain, false);
-                AddRankingCell(grid, $"{val:F1}",  2, row, rowColor, false);
+                var place = AddRankingCell(grid, $"{i + 1}",  0, row, Theme.Text, false);
+                AddRankingCell(grid, NodeLabel(id), 1, row, Theme.Text, false);
+                var value = AddRankingCell(grid, $"{val:F1}",  2, row, Theme.Text, false);
+                if (rowColor != null) { place.Foreground = rowColor; value.Foreground = rowColor; }
             }
         }
 
@@ -2810,21 +2703,21 @@ public partial class TelemetryDashboardWindow : Window
         };
     }
 
-    private void AddRankingCell(Grid grid, string text, int col, int row, Color color, bool header)
+    private TextBlock AddRankingCell(Grid grid, string text, int col, int row, string colorKey, bool header)
     {
-        var tb = new TextBlock
+        var tb = Paint(new TextBlock
         {
             Text         = text,
-            Foreground   = new SolidColorBrush(color),
             FontSize     = header ? 10 : 11,
             FontWeight   = header ? System.Windows.FontWeights.SemiBold
                                   : System.Windows.FontWeights.Normal,
             Padding      = new Thickness(3, 2, 3, 2),
             TextTrimming = TextTrimming.CharacterEllipsis,
-        };
+        }, fg: colorKey);
         Grid.SetRow(tb,    row);
         Grid.SetColumn(tb, col);
         grid.Children.Add(tb);
+        return tb;
     }
 
     // ── Multi-Node-Stat widget ────────────────────────────────────────────────
@@ -2849,13 +2742,13 @@ public partial class TelemetryDashboardWindow : Window
             double max = values.Count > 0 ? values.Max() : double.NaN;
             double avg = values.Count > 0 ? values.Average() : double.NaN;
 
-            Color accent = _uiPalette[ci % _uiPalette.Length];
+            Color accent = SeriesLettering(ci);
             string name  = NodeLabel(id);
 
             var tile = new Border
             {
-                Background      = new SolidColorBrush(Color.FromArgb(20, accent.R, accent.G, accent.B)),
-                BorderBrush     = new SolidColorBrush(Color.FromArgb(60, accent.R, accent.G, accent.B)),
+                Background      = Tint(accent, 20),
+                BorderBrush     = Tint(accent, 60),
                 BorderThickness = new Thickness(1),
                 CornerRadius    = new CornerRadius(5),
                 Margin          = new Thickness(3),
@@ -2873,25 +2766,24 @@ public partial class TelemetryDashboardWindow : Window
                 Text         = name.Length > 14 ? name[..14] : name,
                 FontSize     = 10,
                 FontWeight   = System.Windows.FontWeights.SemiBold,
-                Foreground   = new SolidColorBrush(accent),
+                Foreground   = Solid(accent),
                 TextTrimming = TextTrimming.CharacterEllipsis,
             };
             Grid.SetRow(nameText, 0);
 
-            var bigText = new TextBlock
+            var bigText = Paint(new TextBlock
             {
                 Text                = double.IsNaN(last) ? "–" : $"{last:F1}",
                 FontSize            = 22,
                 FontWeight          = System.Windows.FontWeights.Light,
-                Foreground          = new SolidColorBrush(_fgMain),
                 HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
-            };
+            }, fg: Theme.Text);
             Grid.SetRow(bigText, 1);
 
             var statsRow = new StackPanel { Orientation = Orientation.Horizontal };
-            statsRow.Children.Add(MakeMultiStatMini("↓", min, _fgMuted));
-            statsRow.Children.Add(MakeMultiStatMini(" ⌀", avg, _fgSub));
-            statsRow.Children.Add(MakeMultiStatMini(" ↑", max, _fgMuted));
+            statsRow.Children.Add(MakeMultiStatMini("↓", min, Theme.TextFaint));
+            statsRow.Children.Add(MakeMultiStatMini(" ⌀", avg, Theme.TextMuted));
+            statsRow.Children.Add(MakeMultiStatMini(" ↑", max, Theme.TextFaint));
             Grid.SetRow(statsRow, 2);
 
             tileGrid.Children.Add(nameText);
@@ -2913,13 +2805,12 @@ public partial class TelemetryDashboardWindow : Window
         };
     }
 
-    private TextBlock MakeMultiStatMini(string prefix, double val, Color color) => new()
+    private TextBlock MakeMultiStatMini(string prefix, double val, string colorKey) => Paint(new TextBlock
     {
         Text       = double.IsNaN(val) ? $"{prefix}–" : $"{prefix}{val:F1}",
         FontSize   = 9,
-        Foreground = new SolidColorBrush(color),
         Margin     = new Thickness(0, 0, 3, 0),
-    };
+    }, fg: colorKey);
 
     // ── Mesh-Health widget ────────────────────────────────────────────────────
 
@@ -2933,36 +2824,32 @@ public partial class TelemetryDashboardWindow : Window
 
         // ── Global mesh health score ──────────────────────────────────────────
         var global = Cached($"mhs|{days}", () => _db.GetMeshHealthScore(days));
-        var globalTile = new Border
+        var globalTile = Paint(new Border
         {
-            Background      = new SolidColorBrush(_isDark ? Color.FromRgb(21, 26, 35) : Color.FromRgb(245, 247, 250)),
-            BorderBrush     = new SolidColorBrush(_borderCol),
             BorderThickness = new Thickness(1),
             CornerRadius    = new CornerRadius(5),
             Margin          = new Thickness(0, 0, 0, 6),
             Padding         = new Thickness(10, 7, 10, 7),
             ToolTip         = Services.MeshHealthText.Summary(global, Loc),
-        };
+        }, bg: Theme.SurfaceHigh, border: Theme.Border);
         var gRow = new StackPanel { Orientation = Orientation.Horizontal };
         gRow.Children.Add(MeshLed(global.State, 12));
-        gRow.Children.Add(new TextBlock
+        gRow.Children.Add(Paint(new TextBlock
         {
             Text       = " " + Services.MeshHealthText.ScoreLine(global, Loc),
             FontSize   = 12,
             FontWeight = System.Windows.FontWeights.SemiBold,
-            Foreground = new SolidColorBrush(_fgMain),
             VerticalAlignment = System.Windows.VerticalAlignment.Center,
-        });
-        var gDetails = new TextBlock
+        }, fg: Theme.Text));
+        var gDetails = Paint(new TextBlock
         {
             Text       = $"   {Loc("StrMeshHealthAvgPath")}: {global.AvgPathCost:F2}  |  " +
                          $"{Loc("StrMeshHealthRoutes")}: {global.RouteChangeShare * 100:0}%  |  " +
                          $"{Loc("StrMeshHealthRx")}: {global.RxScore * 100:0}%  |  " +
                          $"{Loc("StrMeshHealthChannel")}: {global.ChannelUtilization:F1}%",
             FontSize   = 10,
-            Foreground = new SolidColorBrush(_fgSub),
             VerticalAlignment = System.Windows.VerticalAlignment.Center,
-        };
+        }, fg: Theme.TextMuted);
         gRow.Children.Add(gDetails);
         globalTile.Child = gRow;
         stack.Children.Add(globalTile);
@@ -2978,11 +2865,11 @@ public partial class TelemetryDashboardWindow : Window
                 .DefaultIfEmpty(LedState.NoData)
                 .Max();
 
-            Color accent = LedColor(overallState);
+            string accent = LedKey(overallState);
             var tile = new Border
             {
-                Background      = new SolidColorBrush(Color.FromArgb(10, accent.R, accent.G, accent.B)),
-                BorderBrush     = new SolidColorBrush(Color.FromArgb(35, accent.R, accent.G, accent.B)),
+                Background      = Theme.Brush(accent, 10 / 255.0),
+                BorderBrush     = Theme.Brush(accent, 35 / 255.0),
                 BorderThickness = new Thickness(1),
                 CornerRadius    = new CornerRadius(5),
                 Margin          = new Thickness(0, 0, 0, 4),
@@ -2994,13 +2881,12 @@ public partial class TelemetryDashboardWindow : Window
             // Name row
             var nameRow = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
             nameRow.Children.Add(MeshLed(overallState, 10));
-            nameRow.Children.Add(new TextBlock
+            nameRow.Children.Add(Paint(new TextBlock
             {
                 Text       = " " + name,
                 FontSize   = 11,
                 FontWeight = System.Windows.FontWeights.SemiBold,
-                Foreground = new SolidColorBrush(_fgMain),
-            });
+            }, fg: Theme.Text));
             tileStack.Children.Add(nameRow);
 
             // LED bubbles row
@@ -3027,24 +2913,22 @@ public partial class TelemetryDashboardWindow : Window
                 factors.Add($"⚠ {analysis.ProblemNeighborName}");
 
             if (factors.Count > 0)
-                tileStack.Children.Add(new TextBlock
+                tileStack.Children.Add(Paint(new TextBlock
                 {
                     Text       = string.Join("   ", factors),
                     FontSize   = 9,
-                    Foreground = new SolidColorBrush(_fgMuted),
-                });
+                }, fg: Theme.TextFaint));
 
             tile.Child = tileStack;
             stack.Children.Add(tile);
         }
 
         if (nodeIds.Count == 0)
-            stack.Children.Add(new TextBlock
+            stack.Children.Add(Paint(new TextBlock
             {
                 Text       = Loc("StrDashboardNoData"),
-                Foreground = new SolidColorBrush(_fgMuted),
                 FontSize   = 11,
-            });
+            }, fg: Theme.TextFaint));
 
         return new Border
         {
@@ -3057,25 +2941,28 @@ public partial class TelemetryDashboardWindow : Window
         };
     }
 
-    private static Color LedColor(LedState state) => state switch
+    /// <summary>Key of the lamp colour of a state.</summary>
+    private static string LedKey(LedState state) => state switch
     {
-        LedState.Good    => Color.FromRgb(76, 175, 80),
-        LedState.Warning => Color.FromRgb(255, 193, 7),
-        LedState.Alert   => Color.FromRgb(244, 67, 54),
-        _                => Color.FromRgb(189, 189, 189),
+        LedState.Good    => Theme.LedOk,
+        LedState.Warning => Theme.LedWarn,
+        LedState.Alert   => Theme.LedAlert,
+        _                => Theme.LedOff,
     };
 
     private static System.Windows.UIElement MeshLed(LedState state, int size)
     {
-        var c = LedColor(state);
-        return new System.Windows.Shapes.Ellipse
+        string key = LedKey(state);
+        var led = new System.Windows.Shapes.Ellipse
         {
             Width  = size, Height = size,
-            Fill   = new SolidColorBrush(c),
-            Effect = new DropShadowEffect { Color = c, BlurRadius = 5, ShadowDepth = 0, Opacity = 0.65 },
+            // the glow of the lamp, in its own colour
+            Effect = new DropShadowEffect { Color = Theme.Color(key), BlurRadius = 5, ShadowDepth = 0, Opacity = 0.65 },
             Margin = new Thickness(0, 0, 5, 0),
             VerticalAlignment = System.Windows.VerticalAlignment.Center,
         };
+        led.SetResourceReference(Shape.FillProperty, key);
+        return led;
     }
 
     private FrameworkElement MeshLedCell(LedState state, string label)
@@ -3090,13 +2977,12 @@ public partial class TelemetryDashboardWindow : Window
         led.Margin = new Thickness(0);
         led.HorizontalAlignment = System.Windows.HorizontalAlignment.Center;
         cell.Children.Add(led);
-        cell.Children.Add(new TextBlock
+        cell.Children.Add(Paint(new TextBlock
         {
             Text       = label,
             FontSize   = 8,
-            Foreground = new SolidColorBrush(_fgMuted),
             HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
-        });
+        }, fg: Theme.TextFaint));
         return cell;
     }
 

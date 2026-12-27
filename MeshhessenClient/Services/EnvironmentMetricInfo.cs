@@ -218,6 +218,17 @@ public static class EnvironmentMetricInfo
 
     /// <summary>Format a raw value for display, e.g. 21.4 → "21.4 °C". Uses invariant-ish
     /// decimals; unit appended with a thin space (none when unitless).</summary>
+    /// <summary>Dew point in °C from air temperature (°C) and relative humidity (%), Magnus formula over
+    /// water. Null where it has no meaning (humidity not above 0 or over 100, temperature far outside the
+    /// formula's range).</summary>
+    public static double? DewPoint(double temperatureC, double humidityPercent)
+    {
+        if (humidityPercent <= 0 || humidityPercent > 100 || temperatureC < -45 || temperatureC > 60) return null;
+        const double a = 17.62, b = 243.12;
+        double gamma = Math.Log(humidityPercent / 100.0) + a * temperatureC / (b + temperatureC);
+        return b * gamma / (a - gamma);
+    }
+
     public static string Format(string key, double value)
     {
         var m = ByKey(key);

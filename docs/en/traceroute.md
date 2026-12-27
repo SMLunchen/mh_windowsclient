@@ -22,7 +22,7 @@
 * **Save & Load** – traceroutes are automatically saved to `traceroutes/` as JSON; compare routes over time, load multiple files, load historical traceroutes from the database
 * **Time range filter** – filter traceroutes by period (3d / 7d / 14d / 30d / 90d / All)
 * **Deduplication** – show only the latest traceroute per node pair (optional)
-* **Map legend** – shows all active traces with color and individual ✕ remove button
+* **"📡 Traceroutes" menu on the map** – loads from the database or a file and lists all traces on the map with color and an individual ✕ remove button; the legend names the same colours
 
 ## Screenshots
 

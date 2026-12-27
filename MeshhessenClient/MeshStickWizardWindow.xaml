@@ -23,24 +23,24 @@
             <Setter Property="Margin" Value="0,0,0,10"/>
         </Style>
         <Style x:Key="MstWarnBox" TargetType="Border">
-            <Setter Property="Background" Value="#33E0A800"/>
-            <Setter Property="BorderBrush" Value="#E0A800"/>
+            <Setter Property="Background" Value="{DynamicResource MhWarnSoft}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource MhWarn}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="4"/>
             <Setter Property="Padding" Value="10,8"/>
             <Setter Property="Margin" Value="0,0,0,10"/>
         </Style>
         <Style x:Key="MstInfoBox" TargetType="Border">
-            <Setter Property="Background" Value="#261E6AB8"/>
-            <Setter Property="BorderBrush" Value="#1E6AB8"/>
+            <Setter Property="Background" Value="{DynamicResource MhInfoSoft}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource MhInfo}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="4"/>
             <Setter Property="Padding" Value="10,8"/>
             <Setter Property="Margin" Value="0,0,0,10"/>
         </Style>
         <Style x:Key="MstOkBox" TargetType="Border">
-            <Setter Property="Background" Value="#26198754"/>
-            <Setter Property="BorderBrush" Value="#198754"/>
+            <Setter Property="Background" Value="{DynamicResource MhOkSoft}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource MhOk}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="4"/>
             <Setter Property="Padding" Value="10,8"/>
@@ -76,14 +76,14 @@
         </Grid.RowDefinitions>
 
         <!-- ── HEADER ── -->
-        <Border Grid.Row="0" Background="#1E3A5F" Padding="16,10">
+        <Border Grid.Row="0" Background="{DynamicResource MhAccentFill}" Padding="16,10">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock x:Name="StepTitleText" Foreground="White" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                <TextBlock x:Name="StepIndicatorText" Grid.Column="1" Foreground="#A0C4E8" FontSize="12" VerticalAlignment="Center"/>
+                <TextBlock x:Name="StepTitleText" Foreground="{DynamicResource MhOnAccent}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                <TextBlock x:Name="StepIndicatorText" Grid.Column="1" Foreground="{DynamicResource MhOnAccent}" Opacity="0.75" FontSize="12" VerticalAlignment="Center"/>
             </Grid>
         </Border>
 
@@ -257,7 +257,7 @@
                     <StackPanel>
                         <TextBlock Text="{DynamicResource StrMstMeshHessenHint}" TextWrapping="Wrap" Margin="0,0,0,8"/>
                         <Button x:Name="MeshHessenBtn" Content="{DynamicResource StrMstMeshHessenBtn}" HorizontalAlignment="Left"
-                                Padding="16,8" Background="#FF2E7D32" Foreground="White" FontWeight="Bold" Click="MeshHessen_Click"/>
+                                Padding="16,8" Background="{DynamicResource MhOkFill}" Foreground="{DynamicResource MhOnFill}" FontWeight="Bold" Click="MeshHessen_Click"/>
                     </StackPanel>
                 </Border>
                 <Grid Grid.Row="2" Margin="0,0,0,8">

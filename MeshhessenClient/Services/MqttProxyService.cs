@@ -106,7 +106,7 @@ public sealed class MqttProxyService : IDisposable
         }
         catch (Exception ex)
         {
-            RaiseStatus($"MQTT Proxy: Verbindungsfehler – {ex.Message}");
+            RaiseStatus(string.Format(Loc("StrMqttProxyConnectError"), ex.Message));
             _mqtt.Dispose();
             _mqtt = null;
             return;
@@ -123,7 +123,7 @@ public sealed class MqttProxyService : IDisposable
         _protocol.MqttProxyMessageReceived += OnRadioMqttMessage;
 
         _running = true;
-        RaiseStatus($"MQTT Proxy aktiv — {host}:{port} als {clientId}");
+        RaiseStatus(string.Format(Loc("StrMqttProxyActive"), host, port, clientId));
     }
 
     public async Task StopAsync()
@@ -141,7 +141,7 @@ public sealed class MqttProxyService : IDisposable
         _mqtt = null;
 
         if (wasRunning)
-            RaiseStatus("MQTT Proxy gestoppt.");
+            RaiseStatus(Loc("StrMqttProxyStopped"));
     }
 
     // ─── broker → radio ──────────────────────────────────────────────────────
@@ -164,7 +164,7 @@ public sealed class MqttProxyService : IDisposable
         }
         catch (Exception ex)
         {
-            RaiseStatus($"MQTT Proxy: Weiterleitungsfehler Broker→Radio: {ex.Message}");
+            RaiseStatus(string.Format(Loc("StrMqttProxyForwardToRadioError"), ex.Message));
         }
     }
 
@@ -195,7 +195,7 @@ public sealed class MqttProxyService : IDisposable
         }
         catch (Exception ex)
         {
-            RaiseStatus($"MQTT Proxy: Weiterleitungsfehler Radio→Broker: {ex.Message}");
+            RaiseStatus(string.Format(Loc("StrMqttProxyForwardToBrokerError"), ex.Message));
         }
     }
 
@@ -205,7 +205,7 @@ public sealed class MqttProxyService : IDisposable
     {
         if (!_running || _config == null) return;
 
-        RaiseStatus("MQTT Proxy: Verbindung verloren, versuche Reconnect in 5 s …");
+        RaiseStatus(Loc("StrMqttProxyLost"));
         await Task.Delay(5_000);
 
         if (!_running || _mqtt == null) return;
@@ -215,15 +215,17 @@ public sealed class MqttProxyService : IDisposable
             var host = _mqtt.Options.ChannelOptions is MqttClientTcpOptions tcp
                        ? tcp.RemoteEndpoint?.ToString() ?? "?" : "?";
             await _mqtt.ReconnectAsync();
-            RaiseStatus($"MQTT Proxy: Reconnect erfolgreich ({host})");
+            RaiseStatus(string.Format(Loc("StrMqttProxyReconnected"), host));
         }
         catch (Exception ex)
         {
-            RaiseStatus($"MQTT Proxy: Reconnect fehlgeschlagen – {ex.Message}");
+            RaiseStatus(string.Format(Loc("StrMqttProxyReconnectFailed"), ex.Message));
         }
     }
 
     // ─── helpers ─────────────────────────────────────────────────────────────
+
+    private static string Loc(string key) => System.Windows.Application.Current?.Resources[key] as string ?? key;
 
     private void RaiseStatus(string msg) =>
         StatusChanged?.Invoke(this, msg);

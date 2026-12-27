@@ -6,6 +6,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using BruTile;
 using MeshhessenClient.Models;
+using MeshhessenClient.Services;
 using MeshhessenClient.Services.Observatory;
 
 namespace MeshhessenClient.Controls;
@@ -39,7 +40,10 @@ public sealed class ObservatoryMapView : FrameworkElement
     private readonly Dictionary<uint, NodeLoad> _loads = new();
     private bool _quietLinks, _showSpof;
 
-    public bool IsDark { get; set; } = true;
+    /// <summary>The style of the map: pulled back with a dark veil or a light one, as the look of the client
+    /// underneath is. Everything on it is drawn in data colours (<see cref="DataColors"/>), which read on that map.</summary>
+    public bool IsDark { get => _dark; set { if (_dark == value) return; _dark = value; InvalidateVisual(); } }
+    private bool _dark = true;
     /// <summary>The node selected last (0 = none). With Ctrl+click several nodes can be selected.</summary>
     public uint SelectedNode { get; private set; }
     public IReadOnlyCollection<uint> SelectedNodes => _selected;
@@ -81,6 +85,15 @@ public sealed class ObservatoryMapView : FrameworkElement
         Focusable = true;
         SnapsToDevicePixels = true;
         RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.Linear);     // the coverage surface is a coarse grid: smooth it
+        // another colour scheme: the veil of the map follows the look underneath
+        Loaded += (_, _) => { Theme.Changed -= OnThemeChanged; Theme.Changed += OnThemeChanged; };
+        Unloaded += (_, _) => Theme.Changed -= OnThemeChanged;
+    }
+
+    private void OnThemeChanged()
+    {
+        IsDark = Theme.IsDark;
+        InvalidateVisual();
     }
 
     public void SetTileSource(Func<ITileSource?>? source) => _tileSource = source;
@@ -292,10 +305,10 @@ public sealed class ObservatoryMapView : FrameworkElement
         if (score <= LinkPredictor.PlausibleScore)
         {
             double t = Math.Clamp((LinkPredictor.PlausibleScore - score) / 25.0, 0, 1);
-            return (0x20, 0xC9, 0x97, (byte)(120 + 90 * t));
+            return (DataColors.ObsPlausible.R, DataColors.ObsPlausible.G, DataColors.ObsPlausible.B, (byte)(120 + 90 * t));
         }
         double u = (LinkPredictor.PossibleScore - score) / (LinkPredictor.PossibleScore - LinkPredictor.PlausibleScore);
-        return (0xFF, 0xC1, 0x07, (byte)(62 + 58 * u));
+        return (DataColors.ObsPossible.R, DataColors.ObsPossible.G, DataColors.ObsPossible.B, (byte)(62 + 58 * u));
     }
 
     /// <summary>The planned node and its computed links. Null removes them.</summary>
@@ -535,10 +548,6 @@ public sealed class ObservatoryMapView : FrameworkElement
     // ── drawing ──
 
     private static Color Hex(string hex) => (Color)ColorConverter.ConvertFromString(hex);
-    private static readonly Color Accent = Hex("#20C997"), Red = Hex("#F04C4C"), Yellow = Hex("#FFC107");
-    /// <summary>The colour of a node that carries the mesh.</summary>
-    public static readonly Color Violet = Hex("#B197FC");
-
     /// <summary>Radius around a node that is painted as "affected" when it loses its path, in kilometres.</summary>
     public const double AffectedRadiusKm = 3.0;
     public const int MaxSpofRegions = 40;
@@ -546,16 +555,16 @@ public sealed class ObservatoryMapView : FrameworkElement
     protected override void OnRender(DrawingContext dc)
     {
         double w = ActualWidth, h = ActualHeight;
-        var ground = IsDark ? Color.FromRgb(13, 17, 23) : Color.FromRgb(236, 239, 242);
-        dc.DrawRectangle(new SolidColorBrush(ground), null, new Rect(0, 0, w, h));
+        var ground = DataColors.ObsMapVeil(IsDark);
+        dc.DrawRectangle(DataColors.Paint(ground), null, new Rect(0, 0, w, h));
         if (w < 10 || h < 10) return;
 
         DrawTiles(dc, w, h, ground);
         if (_graph == null) return;
         Layout();
 
-        var fg = IsDark ? Color.FromRgb(230, 237, 243) : Color.FromRgb(31, 35, 40);
-        var muted = IsDark ? Color.FromRgb(139, 148, 158) : Color.FromRgb(96, 105, 115);
+        var fg = DataColors.ObsMapInk(IsDark);
+        var muted = DataColors.ObsMapQuiet(IsDark);
         var labels = new List<(Point P, string Text, bool Strong, bool Left)>();
         double kmPerPx = 40075.0 * Math.Cos(_vp.CenterLat * Math.PI / 180.0) / (MapViewport.TileSize * Math.Pow(2, _vp.Zoom));
         double regionR = Math.Clamp(AffectedRadiusKm / kmPerPx, 16, 120);
@@ -574,13 +583,13 @@ public sealed class ObservatoryMapView : FrameworkElement
             double half = 0.5 / CoverageUpsample;
             dc.DrawImage(_coverageImage, new Rect(Cell(-half, -half), Cell(size - 1 + half, size - 1 + half)));
             // the two edges as lines: where "plausible" ends and where "possible" ends
-            var casing = new Pen(new SolidColorBrush(Color.FromArgb(110, ground.R, ground.G, ground.B)), 3.4) { LineJoin = PenLineJoin.Round };
-            foreach (var (loops, col, alpha, width) in new[] { (_coveragePossible, Yellow, (byte)190, 1.3), (_coveragePlausible, Accent, (byte)245, 1.9) })
+            var casing = new Pen(DataColors.Paint(ground, 110), 3.4) { LineJoin = PenLineJoin.Round };
+            foreach (var (loops, col, alpha, width) in new[] { (_coveragePossible, DataColors.ObsPossible, (byte)190, 1.3), (_coveragePlausible, DataColors.ObsPlausible, (byte)245, 1.9) })
             {
                 var edge = ToLines(loops, p => Cell(p.X, p.Y));
                 if (edge == null) continue;
                 dc.DrawGeometry(null, casing, edge);
-                dc.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromArgb(alpha, col.R, col.G, col.B)), width) { LineJoin = PenLineJoin.Round }, edge);
+                dc.DrawGeometry(null, new Pen(DataColors.Paint(col, alpha), width) { LineJoin = PenLineJoin.Round }, edge);
             }
         }
         // Areas that hang on single nodes: each node of the mesh in one area only. The node that nearly
@@ -591,20 +600,20 @@ public sealed class ObservatoryMapView : FrameworkElement
         var bridges = areasShown.ToDictionary(a => a.Node.Id, a => a.Members.ToHashSet());
         foreach (var area in Enumerable.Reverse(areasShown))                          // the largest last
         {
-            var col = area.Node.Confirmed ? Red : Yellow;
+            var col = area.Node.Confirmed ? DataColors.ObsCritical : DataColors.ObsOpen;
             var shape = Blob(area.Members, regionR * 0.85, w, h);
             if (shape == null) continue;
-            var pen = new Pen(new SolidColorBrush(Color.FromArgb(225, col.R, col.G, col.B)), 1.6) { LineJoin = PenLineJoin.Round };
+            var pen = new Pen(DataColors.Paint(col, 225), 1.6) { LineJoin = PenLineJoin.Round };
             if (!area.Node.Confirmed) pen.DashStyle = new DashStyle(new double[] { 3, 2 }, 0);
-            dc.DrawGeometry(new SolidColorBrush(Color.FromArgb(area.Node.Confirmed ? (byte)74 : (byte)46, col.R, col.G, col.B)), pen, shape);
+            dc.DrawGeometry(DataColors.Paint(col, area.Node.Confirmed ? (byte)74 : (byte)46), pen, shape);
         }
         if (failing && OutOfReach.Count > 0)
         {
             // still on a path, but beyond the hop limit: a lighter, dashed surface
             var shape = Blob(OutOfReach, regionR * 0.85, w, h);
             if (shape != null)
-                dc.DrawGeometry(new SolidColorBrush(Color.FromArgb(40, Yellow.R, Yellow.G, Yellow.B)),
-                    new Pen(new SolidColorBrush(Color.FromArgb(220, Yellow.R, Yellow.G, Yellow.B)), 1.6) { LineJoin = PenLineJoin.Round, DashStyle = new DashStyle(new double[] { 3, 2 }, 0) }, shape);
+                dc.DrawGeometry(DataColors.Paint(DataColors.ObsOpen, 40),
+                    new Pen(DataColors.Paint(DataColors.ObsOpen, 220), 1.6) { LineJoin = PenLineJoin.Round, DashStyle = new DashStyle(new double[] { 3, 2 }, 0) }, shape);
         }
         if (failing && Lost.Count > 0)
         {
@@ -612,9 +621,9 @@ public sealed class ObservatoryMapView : FrameworkElement
             var shape = Blob(Lost, regionR, w, h);
             if (shape != null)
             {
-                dc.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromArgb(44, Red.R, Red.G, Red.B)), 9) { LineJoin = PenLineJoin.Round }, shape);
-                dc.DrawGeometry(new SolidColorBrush(Color.FromArgb(64, Red.R, Red.G, Red.B)), null, shape);
-                dc.DrawGeometry(Hatch(Red, 84), new Pen(new SolidColorBrush(Color.FromArgb(240, Red.R, Red.G, Red.B)), 2) { LineJoin = PenLineJoin.Round }, shape);
+                dc.DrawGeometry(null, new Pen(DataColors.Paint(DataColors.ObsCritical, 44), 9) { LineJoin = PenLineJoin.Round }, shape);
+                dc.DrawGeometry(DataColors.Paint(DataColors.ObsCritical, 64), null, shape);
+                dc.DrawGeometry(Hatch(DataColors.ObsCritical, 84), new Pen(DataColors.Paint(DataColors.ObsCritical, 240), 2) { LineJoin = PenLineJoin.Round }, shape);
             }
         }
 
@@ -628,13 +637,13 @@ public sealed class ObservatoryMapView : FrameworkElement
             bool lost = failing && (_failed.Contains(e.A) || _failed.Contains(e.B) || Lost.Contains(e.A) || Lost.Contains(e.B));
             bool spof = bridges.Count > 0 && (bridges.TryGetValue(e.A, out var ma) && ma.Contains(e.B) || bridges.TryGetValue(e.B, out var mb) && mb.Contains(e.A));
             Color col = e.WeakestSnr is float snr ? Hex(SignalRating.ColorHex(snr)) : muted;
-            if (lost) col = Red;
+            if (lost) col = DataColors.ObsCritical;
             double alpha = sel || lost ? 1.0
                          : _quietLinks ? 0.10
                          : spof ? 0.95
                          : spofShown.Count > 0 ? 0.20
                          : anySelected || Highlighted.Count > 0 ? 0.28 : 0.7;
-            var pen = new Pen(new SolidColorBrush(Color.FromArgb((byte)(alpha * 255), col.R, col.G, col.B)),
+            var pen = new Pen(DataColors.Paint(col, (byte)(alpha * 255)),
                 (e.Bidirectional ? 2.2 : 1.4) + (sel ? 0.8 : 0) + (spof ? 1.2 : 0));
             // only known from the online source: dashed; taken out by the simulation: dotted
             if (lost) pen.DashStyle = new DashStyle(new double[] { 1, 3 }, 0);
@@ -650,8 +659,8 @@ public sealed class ObservatoryMapView : FrameworkElement
             double dLat = half / 111_320.0, dLon = dLat / Math.Cos(sn.Lat!.Value * Math.PI / 180.0);
             var (x0, y0) = _vp.ToScreen(sn.Lat.Value + dLat, sn.Lon!.Value - dLon);
             var (x1, y1) = _vp.ToScreen(sn.Lat.Value - dLat, sn.Lon.Value + dLon);
-            var cellPen = new Pen(new SolidColorBrush(Color.FromArgb(160, fg.R, fg.G, fg.B)), 1) { DashStyle = DashStyles.Dash };
-            dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(28, fg.R, fg.G, fg.B)), cellPen, new Rect(new Point(x0, y0), new Point(x1, y1)));
+            var cellPen = new Pen(DataColors.Paint(fg, 160), 1) { DashStyle = DashStyles.Dash };
+            dc.DrawRectangle(DataColors.Paint(fg, 28), cellPen, new Rect(new Point(x0, y0), new Point(x1, y1)));
         }
 
         // where the directional antenna of a selected node points
@@ -685,16 +694,16 @@ public sealed class ObservatoryMapView : FrameworkElement
                     && (Highlighted.Count > 0 || anySelected && !partnersOfSelection.Contains(n.Id)
                         || _showSpof && !failing && (spofShown.Count > 0 || _loads.Count > 0) && !spofMembers.Contains(n.Id) && !_critical.ContainsKey(n.Id));
             double r = n.IsOwn ? 7.5 : Math.Clamp(3.5 + Math.Sqrt(n.Partners.Count) * 1.3, 3.5, 9);
-            Color col = n.IsOwn ? Accent
+            Color col = n.IsOwn ? DataColors.ObsNodeOwn
                       : n.KnownOnlyFromMap ? muted
-                      : n.OnlyViaMqtt ? Hex("#DB9A44")
-                      : n.HeardOverRf ? Hex("#58A6FF")
+                      : n.OnlyViaMqtt ? DataColors.ObsNodeMqtt
+                      : n.HeardOverRf ? DataColors.ObsNodeRf
                       : muted;
-            if (inFailure) col = Red;
-            else if (beyond) col = Yellow;
+            if (inFailure) col = DataColors.ObsCritical;
+            else if (beyond) col = DataColors.ObsOpen;
             byte a = (byte)(dim ? 80 : 255);
-            var fill = new SolidColorBrush(Color.FromArgb(a, col.R, col.G, col.B));
-            var edge = new Pen(new SolidColorBrush(Color.FromArgb(a, ground.R, ground.G, ground.B)), 1.2);
+            var fill = DataColors.Paint(col, a);
+            var edge = new Pen(DataColors.Paint(ground, a), 1.2);
             if (n.Antenna is { IsDirectional: true } dir)
             {
                 // a directional antenna: a short stroke out of the dot, in its main direction
@@ -703,12 +712,12 @@ public sealed class ObservatoryMapView : FrameworkElement
                 dc.DrawLine(stroke, new Point(p.X + Math.Sin(rad) * r, p.Y - Math.Cos(rad) * r), new Point(p.X + Math.Sin(rad) * (r + 7), p.Y - Math.Cos(rad) * (r + 7)));
             }
             dc.DrawEllipse(fill, edge, p, r, r);
-            if (n.PositionPinned) dc.DrawEllipse(new SolidColorBrush(Color.FromArgb(a, ground.R, ground.G, ground.B)), null, p, 1.8, 1.8);
-            if (!n.Relays) dc.DrawLine(new Pen(new SolidColorBrush(Color.FromArgb(a, ground.R, ground.G, ground.B)), 1.6), new Point(p.X - r * 0.55, p.Y), new Point(p.X + r * 0.55, p.Y));
+            if (n.PositionPinned) dc.DrawEllipse(DataColors.Paint(ground, a), null, p, 1.8, 1.8);
+            if (!n.Relays) dc.DrawLine(new Pen(DataColors.Paint(ground, a), 1.6), new Point(p.X - r * 0.55, p.Y), new Point(p.X + r * 0.55, p.Y));
 
             if (isCritical && _rings)
             {
-                var ringPen = new Pen(new SolidColorBrush(crit!.Confirmed ? Red : Yellow), 2);
+                var ringPen = new Pen(DataColors.Paint(crit!.Confirmed ? DataColors.ObsCritical : DataColors.ObsOpen), 2);
                 if (!crit.Confirmed) ringPen.DashStyle = new DashStyle(new double[] { 2, 2 }, 0);
                 dc.DrawEllipse(null, ringPen, p, r + 3.5, r + 3.5);
             }
@@ -716,19 +725,19 @@ public sealed class ObservatoryMapView : FrameworkElement
             {
                 // carries the mesh: a second ring, the firmer the more runs through the node. A node that is
                 // only listed for its router role gets a thin dotted one.
-                var c = load!.LoadBearing ? Violet : Color.FromArgb(200, Violet.R, Violet.G, Violet.B);
-                var loadPen = new Pen(new SolidColorBrush(c), load.Heavy ? 3 : load.LoadBearing ? 2 : 1.2);
+                var c = load!.LoadBearing ? DataColors.ObsLoadBearing : ColorSchemes.WithAlpha(DataColors.ObsLoadBearing, 200);
+                var loadPen = new Pen(DataColors.Paint(c), load.Heavy ? 3 : load.LoadBearing ? 2 : 1.2);
                 if (!load.LoadBearing) loadPen.DashStyle = new DashStyle(new double[] { 1, 2 }, 0);
                 double rr = r + (isCritical && _rings ? 7.5 : 4);
                 dc.DrawEllipse(null, loadPen, p, rr, rr);
             }
             if (_failed.Contains(n.Id))
             {
-                var x = new Pen(new SolidColorBrush(fg), 2.2);
+                var x = new Pen(DataColors.Paint(fg), 2.2);
                 dc.DrawLine(x, new Point(p.X - r - 2, p.Y - r - 2), new Point(p.X + r + 2, p.Y + r + 2));
                 dc.DrawLine(x, new Point(p.X - r - 2, p.Y + r + 2), new Point(p.X + r + 2, p.Y - r - 2));
             }
-            if (sel || hi) dc.DrawEllipse(null, new Pen(new SolidColorBrush(fg), sel ? 2 : 1.3), p, r + (sel ? 6.5 : 5.5), r + (sel ? 6.5 : 5.5));
+            if (sel || hi) dc.DrawEllipse(null, new Pen(DataColors.Paint(fg), sel ? 2 : 1.3), p, r + (sel ? 6.5 : 5.5), r + (sel ? 6.5 : 5.5));
 
             bool spofLabel = isCritical && spofShown.Count > 0;
             bool loadLabel = carries && load!.LoadBearing;
@@ -762,22 +771,22 @@ public sealed class ObservatoryMapView : FrameworkElement
             for (int k = 0; k < _routes.Count; k++)
             {
                 if (k == _routeSelected) continue;
-                var other = new Pen(new SolidColorBrush(Color.FromArgb(150, fg.R, fg.G, fg.B)), 1.5) { DashStyle = new DashStyle(new double[] { 3, 3 }, 0) };
+                var other = new Pen(DataColors.Paint(fg, 150), 1.5) { DashStyle = new DashStyle(new double[] { 3, 3 }, 0) };
                 var stops = _routes[k].Stops;
                 for (int i = 1; i < stops.Count; i++) dc.DrawLine(other, At(stops[i - 1]), At(stops[i]));
-                foreach (var s in stops.Where(s => s.IsNew)) dc.DrawEllipse(new SolidColorBrush(ground), new Pen(new SolidColorBrush(Color.FromArgb(190, fg.R, fg.G, fg.B)), 1.4), At(s), 4, 4);
+                foreach (var s in stops.Where(s => s.IsNew)) dc.DrawEllipse(DataColors.Paint(ground), new Pen(DataColors.Paint(fg, 190), 1.4), At(s), 4, 4);
             }
             if (_routeSelected >= 0 && _routeSelected < _routes.Count)
             {
                 var route = _routes[_routeSelected];
-                var casing = new Pen(new SolidColorBrush(Color.FromArgb(200, ground.R, ground.G, ground.B)), 6.5) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+                var casing = new Pen(DataColors.Paint(ground, 200), 6.5) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
                 for (int i = 1; i < route.Stops.Count; i++)
                 {
                     var leg = route.Legs[i - 1];
-                    Color c = leg.Measured ? Hex("#58A6FF") : leg.Likelihood == LinkLikelihood.Plausible ? Accent : Yellow;
+                    Color c = leg.Measured ? DataColors.ObsMeasured : leg.Likelihood == LinkLikelihood.Plausible ? DataColors.ObsPlausible : DataColors.ObsPossible;
                     Point p0 = At(route.Stops[i - 1]), p1 = At(route.Stops[i]);
                     dc.DrawLine(casing, p0, p1);
-                    dc.DrawLine(new Pen(new SolidColorBrush(c), 3.4) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, p0, p1);
+                    dc.DrawLine(new Pen(DataColors.Paint(c), 3.4) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, p0, p1);
                 }
                 foreach (var s in route.Stops.Where(s => s.IsNew))
                 {
@@ -790,7 +799,7 @@ public sealed class ObservatoryMapView : FrameworkElement
                         gc.LineTo(new Point(p.X, p.Y + 9), true, false);
                         gc.LineTo(new Point(p.X - 9, p.Y), true, false);
                     }
-                    dc.DrawGeometry(new SolidColorBrush(Accent), new Pen(new SolidColorBrush(fg), 1.8), mark);
+                    dc.DrawGeometry(DataColors.Paint(DataColors.ObsPlausible), new Pen(DataColors.Paint(fg), 1.8), mark);
                     labels.Add((new Point(p.X + 12, p.Y - 7), string.Format(NewSiteFormat, s.Name), true, false));
                 }
             }
@@ -804,8 +813,8 @@ public sealed class ObservatoryMapView : FrameworkElement
             foreach (var l in _planLinks)
             {
                 if (l.Likelihood == LinkLikelihood.Unlikely || !_screen.TryGetValue(l.NodeId, out var to)) continue;
-                var c = l.Likelihood == LinkLikelihood.Plausible ? Accent : Yellow;
-                var pen = new Pen(new SolidColorBrush(Color.FromArgb(l.Likelihood == LinkLikelihood.Plausible ? (byte)245 : (byte)170, c.R, c.G, c.B)),
+                var c = l.Likelihood == LinkLikelihood.Plausible ? DataColors.ObsPlausible : DataColors.ObsPossible;
+                var pen = new Pen(DataColors.Paint(c, l.Likelihood == LinkLikelihood.Plausible ? (byte)245 : (byte)170),
                     l.Likelihood == LinkLikelihood.Plausible ? 2.4 : 1.4) { DashStyle = new DashStyle(new double[] { 1, 2.2 }, 0), DashCap = PenLineCap.Round };
                 dc.DrawLine(pen, site, to);
             }
@@ -818,17 +827,17 @@ public sealed class ObservatoryMapView : FrameworkElement
                 g.LineTo(new Point(site.X, site.Y + 10), true, false);
                 g.LineTo(new Point(site.X - 10, site.Y), true, false);
             }
-            dc.DrawGeometry(new SolidColorBrush(Accent), new Pen(new SolidColorBrush(fg), 2), diamond);
+            dc.DrawGeometry(DataColors.Paint(DataColors.ObsPlausible), new Pen(DataColors.Paint(fg), 2), diamond);
         }
 
         var face = new Typeface("Segoe UI");
         double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
         foreach (var (anchor, text, strong, left) in labels.Take(120))
         {
-            var ft = new FormattedText(text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, face, strong ? 12 : 10.5, new SolidColorBrush(fg), dpi);
+            var ft = new FormattedText(text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, face, strong ? 12 : 10.5, DataColors.Paint(fg), dpi);
             if (strong) ft.SetFontWeight(FontWeights.SemiBold);
             var p = left ? new Point(anchor.X - ft.Width, anchor.Y) : anchor;
-            dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(150, ground.R, ground.G, ground.B)), null, new Rect(p.X - 2, p.Y, ft.Width + 4, ft.Height));
+            dc.DrawRectangle(DataColors.Paint(ground, 150), null, new Rect(p.X - 2, p.Y, ft.Width + 4, ft.Height));
             dc.DrawText(ft, p);
         }
     }
@@ -874,7 +883,7 @@ public sealed class ObservatoryMapView : FrameworkElement
     /// <summary>Diagonal stripes for a surface that means "out of service".</summary>
     private static Brush Hatch(Color c, byte alpha)
     {
-        Color on = Color.FromArgb(alpha, c.R, c.G, c.B), off = Color.FromArgb(0, c.R, c.G, c.B);
+        Color on = ColorSchemes.WithAlpha(c, alpha), off = ColorSchemes.WithAlpha(c, 0);
         var b = new LinearGradientBrush
         {
             MappingMode = BrushMappingMode.Absolute, StartPoint = new Point(0, 0), EndPoint = new Point(6, 6),
@@ -905,7 +914,7 @@ public sealed class ObservatoryMapView : FrameworkElement
                     any = true;
                 }
         // The map is the ground, the graph is the picture: pull the map back.
-        if (any) dc.DrawRectangle(new SolidColorBrush(Color.FromArgb((byte)(IsDark ? 150 : 110), ground.R, ground.G, ground.B)), null, new Rect(0, 0, w, h));
+        if (any) dc.DrawRectangle(DataColors.Paint(ground, (byte)(IsDark ? 150 : 110)), null, new Rect(0, 0, w, h));
     }
 
     /// <summary>Screen position of every node that has a place on the map: the nodes with a known
@@ -948,8 +957,8 @@ public sealed class ObservatoryMapView : FrameworkElement
 
     private void DrawWedge(DrawingContext dc, Point at, double beamAngle, double orientation, Color c)
     {
-        dc.DrawGeometry(new SolidColorBrush(Color.FromArgb(46, c.R, c.G, c.B)),
-            new Pen(new SolidColorBrush(Color.FromArgb(200, c.R, c.G, c.B)), 1.3) { LineJoin = PenLineJoin.Round },
+        dc.DrawGeometry(DataColors.Paint(c, 46),
+            new Pen(DataColors.Paint(c, 200), 1.3) { LineJoin = PenLineJoin.Round },
             Wedge(at, beamAngle, orientation, WedgeRadius));
     }
 }

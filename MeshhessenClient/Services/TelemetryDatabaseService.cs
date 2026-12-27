@@ -1627,6 +1627,81 @@ ORDER BY e.node_id, e.timestamp DESC, e.id DESC";
         return result;
     }
 
+    // ── Query: Sensor values of one node (telemetry window, tab "Messwerte") ──
+
+    /// <summary>One sensor metric of a node within a period: its newest value with the time it was heard,
+    /// and the spread over the period.</summary>
+    public sealed record SensorSummary(EnvMetric Metric, double Latest, DateTime LatestAt, double Min, double Max, double Avg, int Count);
+
+    /// <summary>Every sensor metric the node reported within the last <paramref name="days"/> days (0 = all),
+    /// in registry order. Each Telemetry variant is stored as a row of its own, so the newest value of each
+    /// metric is looked up on its own: a node's newest row may hold its air quality and not its temperature.</summary>
+    public List<SensorSummary> GetSensorSummary(uint nodeId, int days)
+    {
+        var cols = EnvironmentMetricInfo.EnvOnly;
+        long since = Since(days);
+        var result = new List<SensorSummary>();
+
+        using var con = Open();
+        var agg = new (double Min, double Max, double Avg, int Count)[cols.Count];
+        using (var cmd = con.CreateCommand())
+        {
+            cmd.CommandText = "SELECT " + string.Join(", ", cols.Select(m =>
+                    $"MIN({m.Column}), MAX({m.Column}), AVG({m.Column}), COUNT({m.Column})")) +
+                " FROM environment_telemetry WHERE node_id=$n AND timestamp>=$s";
+            cmd.Parameters.AddWithValue("$n", (long)nodeId);
+            cmd.Parameters.AddWithValue("$s", since);
+            using var r = cmd.ExecuteReader();
+            if (!r.Read()) return result;
+            for (int i = 0; i < cols.Count; i++)
+            {
+                int count = r.GetInt32(i * 4 + 3);
+                if (count > 0) agg[i] = (r.GetDouble(i * 4), r.GetDouble(i * 4 + 1), r.GetDouble(i * 4 + 2), count);
+            }
+        }
+
+        var latest = new (double Value, long At)?[cols.Count];
+        int open = agg.Count(a => a.Count > 0);
+        if (open == 0) return result;
+        using (var cmd = con.CreateCommand())
+        {
+            cmd.CommandText = "SELECT timestamp, " + string.Join(", ", cols.Select(m => m.Column)) +
+                " FROM environment_telemetry WHERE node_id=$n AND timestamp>=$s ORDER BY timestamp DESC, id DESC";
+            cmd.Parameters.AddWithValue("$n", (long)nodeId);
+            cmd.Parameters.AddWithValue("$s", since);
+            using var r = cmd.ExecuteReader();
+            while (open > 0 && r.Read())
+                for (int i = 0; i < cols.Count; i++)
+                    if (latest[i] == null && !r.IsDBNull(i + 1))
+                    {
+                        latest[i] = (r.GetDouble(i + 1), r.GetInt64(0));
+                        open--;
+                    }
+        }
+
+        for (int i = 0; i < cols.Count; i++)
+            if (agg[i].Count > 0 && latest[i] is { } l)
+                result.Add(new SensorSummary(cols[i], l.Value, FromUnix(l.At), agg[i].Min, agg[i].Max, agg[i].Avg, agg[i].Count));
+        return result;
+    }
+
+    /// <summary>Newest stored row of a node in one of the telemetry tables or of its reported neighbour
+    /// table ("neighborinfo"), in local time, or null. The telemetry
+    /// window compares it before and after a request to see whether the node has answered.</summary>
+    public DateTime? GetNewestTelemetryTime(uint nodeId, string table)
+    {
+        if (table is not ("device_telemetry" or "environment_telemetry" or "local_stats" or "packet_rx" or "neighborinfo")) return null;
+        using var con = Open();
+        using var cmd = con.CreateCommand();
+        // "neighborinfo": the node's own neighbour table, as it reported it (rf_links rows it observed)
+        cmd.CommandText = table == "neighborinfo"
+            ? "SELECT MAX(last_seen) FROM rf_links WHERE observer=$n AND source='neighborinfo'"
+            : $"SELECT MAX(timestamp) FROM {table} WHERE node_id=$n";
+        cmd.Parameters.AddWithValue("$n", (long)nodeId);
+        var v = cmd.ExecuteScalar();
+        return v == null || v is DBNull ? null : FromUnix(Convert.ToInt64(v));
+    }
+
     // ── Query: Packet count per time bucket ─────────────────────────────────
 
     /// <summary>

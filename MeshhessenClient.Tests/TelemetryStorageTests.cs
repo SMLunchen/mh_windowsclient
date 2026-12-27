@@ -315,6 +315,83 @@ public class TelemetryStorageTests : IDisposable
         Assert.True(Near(reading.Timestamp, t.ToLocalTime()));
     }
 
+    // ── Telemetry window: sensor tab and request buttons (#129) ──
+
+    [Fact]
+    public void The_sensor_tab_lists_every_reported_value_with_its_own_time_and_spread()
+    {
+        using var db = new TelemetryDatabaseService(_dbPath);
+        var t = DateTime.UtcNow;
+        db.InsertEnvironmentTelemetry(A, t.AddDays(-9), new Dictionary<string, double> { ["temperature"] = -3.0 });     // outside 7 days
+        db.InsertEnvironmentTelemetry(A, t.AddHours(-5), new Dictionary<string, double> { ["temperature"] = 3.0, ["humidity"] = 60 });
+        db.InsertEnvironmentTelemetry(A, t.AddMinutes(-20), new Dictionary<string, double> { ["temperature"] = 5.0, ["humidity"] = 53 });
+        db.InsertEnvironmentTelemetry(A, t.AddMinutes(-5), new Dictionary<string, double> { ["pm25_standard"] = 12 });  // newest row, other variant
+        db.InsertEnvironmentTelemetry(0xB2, t, new Dictionary<string, double> { ["temperature"] = 30.0 });              // another node
+
+        var week = db.GetSensorSummary(A, 7);
+        var temp = week.Single(s => s.Metric.Key == "temperature");
+        Assert.Equal(5.0, temp.Latest);
+        Assert.True(Near(temp.LatestAt, t.AddMinutes(-20).ToLocalTime()));
+        Assert.Equal((3.0, 5.0, 4.0, 2), (temp.Min, temp.Max, temp.Avg, temp.Count));
+        Assert.Equal(12, week.Single(s => s.Metric.Key == "pm25_standard").Latest);
+        Assert.Equal(EnvMetricGroup.AirQuality, week.Single(s => s.Metric.Key == "pm25_standard").Metric.Group);
+        Assert.Equal(3, week.Count);                                                       // nothing the node never sent
+
+        Assert.Equal(-3.0, db.GetSensorSummary(A, 0).Single(s => s.Metric.Key == "temperature").Min);   // 0 = whole history
+        Assert.Empty(db.GetSensorSummary(0xC3, 7));
+
+        // the table of the tab: dew point after humidity, as the Android app shows it for 5 °C and 53 %
+        var rows = TelemetryWindow.SensorRows(week, EnvMetricGroup.Environment, key => key);
+        Assert.Equal(new[] { "StrEnvTemperature", "StrEnvHumidity", "StrEnvDewPoint" }, rows.Select(r => r.Label));
+        Assert.StartsWith("-3", rows[2].Latest);
+        Assert.Equal("–", rows[2].Avg);
+        Assert.Single(TelemetryWindow.SensorRows(week, EnvMetricGroup.AirQuality, key => key));
+        Assert.Equal("–", TelemetryWindow.SensorRows(week, EnvMetricGroup.AirQuality, key => key)[0].Min);   // one reading has no spread
+        Assert.Empty(TelemetryWindow.SensorRows(week, EnvMetricGroup.Host, key => key));
+    }
+
+    [Fact]
+    public void Dew_point_follows_the_magnus_formula_and_refuses_values_without_meaning()
+    {
+        Assert.Equal(-3.8, EnvironmentMetricInfo.DewPoint(5, 53)!.Value, 1);
+        Assert.Equal(20.0, EnvironmentMetricInfo.DewPoint(20, 100)!.Value, 1);            // saturated air
+        Assert.Equal(9.3, EnvironmentMetricInfo.DewPoint(20, 50)!.Value, 1);
+        Assert.Null(EnvironmentMetricInfo.DewPoint(20, 0));
+        Assert.Null(EnvironmentMetricInfo.DewPoint(20, 130));
+        Assert.Null(EnvironmentMetricInfo.DewPoint(-80, 50));
+    }
+
+    [Fact]
+    public void A_request_counts_as_answered_only_by_a_row_newer_than_before()
+    {
+        using var db = new TelemetryDatabaseService(_dbPath);
+        var before = DateTime.UtcNow.AddMinutes(-30);
+        Assert.Null(db.GetNewestTelemetryTime(A, "environment_telemetry"));
+        Assert.Null(db.GetNewestTelemetryTime(A, "sqlite_master"));                        // not one of the tables
+        db.InsertEnvironmentTelemetry(A, before, new Dictionary<string, double> { ["temperature"] = 4.0 });
+        var baseline = db.GetNewestTelemetryTime(A, "environment_telemetry");
+        Assert.True(Near(baseline, before.ToLocalTime()));
+
+        Assert.False(TelemetryWindow.IsAnswered(baseline, db.GetNewestTelemetryTime(A, "environment_telemetry")));
+        Assert.False(TelemetryWindow.IsAnswered(null, null));                              // nothing before, nothing now
+        db.InsertEnvironmentTelemetry(A, DateTime.UtcNow, new Dictionary<string, double> { ["temperature"] = 4.5 });
+        Assert.True(TelemetryWindow.IsAnswered(baseline, db.GetNewestTelemetryTime(A, "environment_telemetry")));
+        Assert.True(TelemetryWindow.IsAnswered(null, db.GetNewestTelemetryTime(A, "environment_telemetry")));   // first row ever
+
+        // the neighbour table a node reported: rows it observed, not rows others observed of it
+        Assert.Null(db.GetNewestTelemetryTime(A, "neighborinfo"));
+        db.UpsertRfLink(A, 0xB2, 4.5f, "neighborinfo", DateTime.UtcNow);
+        Assert.NotNull(db.GetNewestTelemetryTime(A, "neighborinfo"));
+        Assert.Null(db.GetNewestTelemetryTime(0xB2, "neighborinfo"));
+
+        // The firmware takes one Telemetry packet from the client every 10 s (PhoneAPI.cpp, TEN_SECONDS_MS):
+        // every telemetry button waits out that pause, the neighbour table is a packet of another kind.
+        Assert.True(TelemetryWindow.TelemetryGapSeconds > 10);
+        foreach (var tag in new[] { "DeviceMetrics", "EnvironmentMetrics", "AirQualityMetrics", "PowerMetrics", "LocalStats", "HostMetrics" })
+            Assert.True(TelemetryWindow.SharesTelemetryLimit(tag));
+        Assert.False(TelemetryWindow.SharesTelemetryLimit("NeighborInfo"));
+    }
+
     // ── Registry ─────────────────────────────────────────────────────────────
 
     [Fact]

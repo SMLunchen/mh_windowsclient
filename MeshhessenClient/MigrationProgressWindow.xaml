@@ -3,25 +3,25 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="http://schemas.modernwpf.com/2019"
         ui:WindowHelper.UseModernWindowStyle="True"
-        Title="Tiles werden migriert..."
+        Title="{DynamicResource StrMigTitle}"
         Width="450"
         Height="180"
         ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner"
         WindowStyle="ToolWindow">
     <StackPanel Margin="20">
-        <TextBlock Text="Die Tile-Ordnerstruktur wird aktualisiert..."
+        <TextBlock Text="{DynamicResource StrMigHeadline}"
                    FontWeight="Bold"
                    FontSize="14"
                    Margin="0,0,0,10"/>
 
         <TextBlock TextWrapping="Wrap"
-                   Foreground="Gray"
+                   Foreground="{DynamicResource MhTextMuted}"
                    FontSize="11"
                    Margin="0,0,0,15">
-            <Run Text="Bestehende OSM-Tiles werden in den neuen Ordner "/>
+            <Run Text="{DynamicResource StrMigBodyBefore}"/>
             <Run FontWeight="Bold" Text="maptiles/osm/"/>
-            <Run Text=" verschoben. Dies kann bei vielen Tiles einen Moment dauern."/>
+            <Run Text="{DynamicResource StrMigBodyAfter}"/>
         </TextBlock>
 
         <ProgressBar x:Name="MigrationProgress"

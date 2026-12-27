@@ -9,6 +9,11 @@ namespace MeshhessenClient;
 
 public partial class SegmentSnrWindow : Window
 {
+    private static string Loc(string key) => Application.Current?.Resources[key] as string ?? key;
+
+    private readonly List<TelemetryDatabaseService.SegmentSnrPoint> _points;
+    private readonly double _myLat, _myLon;
+
     public SegmentSnrWindow(
         string fromLabel,
         string toLabel,
@@ -18,19 +23,46 @@ public partial class SegmentSnrWindow : Window
         double myLon)
     {
         InitializeComponent();
+        _points = points;
+        _myLat  = myLat;
+        _myLon  = myLon;
 
         TitleText.Text = $"SNR: {fromLabel} → {toLabel}";
 
         if (points.Count == 0)
         {
-            StatusText.Text = "No historical SNR data for this segment in DB.";
+            StatusText.Text = Loc("StrSegSnrNoData");
             return;
         }
 
+        BuildPlot();
+        // The chart is drawn with the colours of the moment: draw it again when the colour scheme changes
+        Theme.Changed += BuildPlot;
+        Closed += (_, _) => Theme.Changed -= BuildPlot;
+
+        // Status line with stats
+        if (stats != null)
+            StatusText.Text = string.Format(Loc("StrSegSnrStats"), points.Count, stats.Min, stats.Avg, stats.Max);
+        else
+            StatusText.Text = string.Format(Loc("StrSegSnrCount"), points.Count);
+    }
+
+    private void BuildPlot()
+    {
+        var points = _points;
+        double myLat = _myLat, myLon = _myLon;
+
+        // Chart chrome in the colours of the scheme; night bands and the SNR line are data colours
+        var oxyText  = Theme.Oxy(Theme.TextMuted);
+        var oxyLine  = Theme.Oxy(Theme.BorderStrong);
+        var oxyGrid  = Theme.Oxy(Theme.Overlay);
+        var oxyNight = Theme.Oxy(DataColors.NightBand);
+        var oxySnr   = Theme.Oxy(DataColors.ChartSeriesOn(Theme.Color(Theme.Bg), 0));
+
         var model = new PlotModel
         {
-            Background          = OxyColor.FromArgb(0, 0, 0, 0),
-            PlotAreaBorderColor = OxyColor.FromRgb(100, 100, 100),
+            Background          = OxyColors.Transparent,
+            PlotAreaBorderColor = oxyLine,
         };
 
         // X axis: time
@@ -39,9 +71,9 @@ public partial class SegmentSnrWindow : Window
             Position           = AxisPosition.Bottom,
             StringFormat       = "dd.MM HH:mm",
             MajorGridlineStyle = LineStyle.Dot,
-            MajorGridlineColor = OxyColor.FromArgb(60, 150, 150, 150),
-            TextColor          = OxyColors.LightGray,
-            TicklineColor      = OxyColors.LightGray,
+            MajorGridlineColor = oxyGrid,
+            TextColor          = oxyText,
+            TicklineColor      = oxyLine,
         };
         model.Axes.Add(xAxis);
 
@@ -50,10 +82,10 @@ public partial class SegmentSnrWindow : Window
             Position           = AxisPosition.Left,
             Title              = "SNR (dB)",
             MajorGridlineStyle = LineStyle.Dot,
-            MajorGridlineColor = OxyColor.FromArgb(50, 150, 150, 150),
-            TextColor          = OxyColors.LightGray,
-            TicklineColor      = OxyColors.LightGray,
-            TitleColor         = OxyColors.LightGray,
+            MajorGridlineColor = oxyGrid,
+            TextColor          = oxyText,
+            TicklineColor      = oxyLine,
+            TitleColor         = oxyText,
         };
         model.Axes.Add(yAxis);
 
@@ -72,7 +104,7 @@ public partial class SegmentSnrWindow : Window
                 {
                     MinimumX   = nightStart,
                     MaximumX   = sunriseD,
-                    Fill       = OxyColor.FromArgb(30, 0, 80, 180),
+                    Fill       = oxyNight,
                     Layer      = AnnotationLayer.BelowSeries,
                 });
                 // Night after sunset
@@ -82,7 +114,7 @@ public partial class SegmentSnrWindow : Window
                 {
                     MinimumX   = sunsetD,
                     MaximumX   = nightEnd,
-                    Fill       = OxyColor.FromArgb(30, 0, 80, 180),
+                    Fill       = oxyNight,
                     Layer      = AnnotationLayer.BelowSeries,
                 });
             }
@@ -92,22 +124,16 @@ public partial class SegmentSnrWindow : Window
         var series = new LineSeries
         {
             Title           = "SNR",
-            Color           = OxyColor.FromRgb(33, 150, 243),
+            Color           = oxySnr,
             StrokeThickness = 1.8,
             MarkerType      = points.Count < 200 ? MarkerType.Circle : MarkerType.None,
             MarkerSize      = 3,
-            MarkerFill      = OxyColor.FromRgb(33, 150, 243),
+            MarkerFill      = oxySnr,
         };
         foreach (var pt in points)
             series.Points.Add(DateTimeAxis.CreateDataPoint(pt.Timestamp, pt.Snr));
         model.Series.Add(series);
 
         Plot.Model = model;
-
-        // Status line with stats
-        if (stats != null)
-            StatusText.Text = $"{points.Count} samples | Min: {stats.Min:F1} dB | Avg: {stats.Avg:F1} dB | Max: {stats.Max:F1} dB  (blue = night)";
-        else
-            StatusText.Text = $"{points.Count} samples  (blue = night)";
     }
 }

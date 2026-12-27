@@ -10,7 +10,7 @@
         WindowStartupLocation="CenterOwner">
     <StackPanel Margin="20">
         <!-- Dokumentation -->
-        <TextBlock TextWrapping="Wrap" Margin="0,0,0,15" FontSize="11" Foreground="Gray">
+        <TextBlock TextWrapping="Wrap" Margin="0,0,0,15" FontSize="11" Foreground="{DynamicResource MhTextMuted}">
             <Run Text="{DynamicResource StrTdDocLine1}"/><LineBreak/>
             <Run Text="{DynamicResource StrTdDocLine2}"/><LineBreak/>
             <Run Text="{DynamicResource StrTdDocLine3}"/><LineBreak/>
@@ -32,25 +32,25 @@
                  SelectionChanged="BundeslandComboBox_SelectionChanged"
                  Margin="0,0,0,14">
             <ComboBoxItem Content="{DynamicResource StrTdManualEntry}" Tag=""/>
-            <ComboBoxItem Content="Baden-Württemberg" Tag="49.8,47.5,10.5,7.5"/>
-            <ComboBoxItem Content="Bayern" Tag="50.6,47.3,13.8,8.9"/>
-            <ComboBoxItem Content="Berlin" Tag="52.7,52.3,13.8,13.1"/>
-            <ComboBoxItem Content="Brandenburg" Tag="53.6,51.4,14.8,11.3"/>
-            <ComboBoxItem Content="Bremen" Tag="53.6,53.0,8.9,8.5"/>
-            <ComboBoxItem Content="Hamburg" Tag="53.8,53.4,10.3,9.7"/>
-            <ComboBoxItem Content="Hessen" Tag="51.7,49.4,10.3,7.8"/>
-            <ComboBoxItem Content="Mecklenburg-Vorpommern" Tag="54.7,53.1,14.4,10.6"/>
-            <ComboBoxItem Content="Niedersachsen" Tag="53.9,51.3,11.6,6.7"/>
-            <ComboBoxItem Content="Nordrhein-Westfalen" Tag="52.5,50.3,9.5,5.9"/>
-            <ComboBoxItem Content="Rheinland-Pfalz" Tag="50.9,48.9,8.5,6.1"/>
-            <ComboBoxItem Content="Saarland" Tag="49.6,49.1,7.4,6.4"/>
-            <ComboBoxItem Content="Sachsen" Tag="51.7,50.2,15.0,11.9"/>
-            <ComboBoxItem Content="Sachsen-Anhalt" Tag="53.0,50.9,13.2,10.6"/>
-            <ComboBoxItem Content="Schleswig-Holstein" Tag="55.1,53.4,11.3,8.4"/>
-            <ComboBoxItem Content="Thüringen" Tag="51.6,50.2,12.7,9.9"/>
+            <ComboBoxItem Content="{DynamicResource StrStateBW}" Tag="49.8,47.5,10.5,7.5"/>
+            <ComboBoxItem Content="{DynamicResource StrStateBY}" Tag="50.6,47.3,13.8,8.9"/>
+            <ComboBoxItem Content="{DynamicResource StrStateBE}" Tag="52.7,52.3,13.8,13.1"/>
+            <ComboBoxItem Content="{DynamicResource StrStateBB}" Tag="53.6,51.4,14.8,11.3"/>
+            <ComboBoxItem Content="{DynamicResource StrStateHB}" Tag="53.6,53.0,8.9,8.5"/>
+            <ComboBoxItem Content="{DynamicResource StrStateHH}" Tag="53.8,53.4,10.3,9.7"/>
+            <ComboBoxItem Content="{DynamicResource StrStateHE}" Tag="51.7,49.4,10.3,7.8"/>
+            <ComboBoxItem Content="{DynamicResource StrStateMV}" Tag="54.7,53.1,14.4,10.6"/>
+            <ComboBoxItem Content="{DynamicResource StrStateNI}" Tag="53.9,51.3,11.6,6.7"/>
+            <ComboBoxItem Content="{DynamicResource StrStateNW}" Tag="52.5,50.3,9.5,5.9"/>
+            <ComboBoxItem Content="{DynamicResource StrStateRP}" Tag="50.9,48.9,8.5,6.1"/>
+            <ComboBoxItem Content="{DynamicResource StrStateSL}" Tag="49.6,49.1,7.4,6.4"/>
+            <ComboBoxItem Content="{DynamicResource StrStateSN}" Tag="51.7,50.2,15.0,11.9"/>
+            <ComboBoxItem Content="{DynamicResource StrStateST}" Tag="53.0,50.9,13.2,10.6"/>
+            <ComboBoxItem Content="{DynamicResource StrStateSH}" Tag="55.1,53.4,11.3,8.4"/>
+            <ComboBoxItem Content="{DynamicResource StrStateTH}" Tag="51.6,50.2,12.7,9.9"/>
         </ComboBox>
 
-        <TextBlock Text="Bounding Box (WGS84)" FontWeight="Bold" FontSize="14" Margin="0,0,0,10"/>
+        <TextBlock Text="{DynamicResource StrTdBoundingBox}" FontWeight="Bold" FontSize="14" Margin="0,0,0,10"/>
 
         <Grid>
             <Grid.ColumnDefinitions>
@@ -91,7 +91,7 @@
             <TextBox Grid.Column="3" x:Name="MaxZoomBox" Text="14" TextChanged="ZoomChanged"/>
         </Grid>
 
-        <TextBlock x:Name="EstimateText" Text="{DynamicResource StrTdEstimate}" Margin="0,10,0,4" FontStyle="Italic" Foreground="Gray"/>
+        <TextBlock x:Name="EstimateText" Text="{DynamicResource StrTdEstimate}" Margin="0,10,0,4" FontStyle="Italic" Foreground="{DynamicResource MhTextMuted}"/>
 
         <ProgressBar x:Name="DownloadProgress" Height="20" Minimum="0" Maximum="100" Value="0" Margin="0,0,0,4"/>
         <TextBlock x:Name="StatusText" Text="" FontSize="11"/>

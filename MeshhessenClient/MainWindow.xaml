@@ -7,7 +7,9 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:converters="clr-namespace:MeshhessenClient.Converters"
+        xmlns:controls="clr-namespace:MeshhessenClient.Controls"
         xmlns:helpers="clr-namespace:MeshhessenClient.Helpers"
+        xmlns:svc="clr-namespace:MeshhessenClient.Services"
         xmlns:emoji="clr-namespace:Emoji.Wpf;assembly=Emoji.Wpf"
         mc:Ignorable="d"
         ui:WindowHelper.UseModernWindowStyle="True"
@@ -24,6 +26,7 @@
         <converters:HexToColorConverter x:Key="HexToColorConverter"/>
         <converters:HexToAccentBrushConverter x:Key="HexToAccentBrushConverter"/>
         <converters:HexToTintBrushConverter x:Key="HexToTintBrushConverter"/>
+        <converters:HexToTextOnBrushConverter x:Key="HexToTextOnBrushConverter"/>
         <converters:IsNotEmptyConverter x:Key="IsNotEmptyConverter"/>
         <converters:NoteToParenthesesConverter x:Key="NoteToParenthesesConverter"/>
         <converters:MessageDocumentConverter x:Key="MsgDocConverter"/>
@@ -68,15 +71,7 @@
                         <MenuItem Header="{DynamicResource StrNodeInfo}"       Click="NodeContextMenu_NodeInfo_Click"/>
                         <MenuItem Header="{DynamicResource StrShowOnMap}"      Click="NodeContextMenu_ShowOnMap_Click"/>
                         <Separator/>
-                        <MenuItem Header="{DynamicResource StrSetColor}">
-                            <MenuItem Tag="#00FF00" Click="SetNodeColor_Click"><MenuItem.Header><TextBlock Text="{DynamicResource StrColorGreen}"  Foreground="#00FF00" FontWeight="Bold"/></MenuItem.Header></MenuItem>
-                            <MenuItem Tag="#0080FF" Click="SetNodeColor_Click"><MenuItem.Header><TextBlock Text="{DynamicResource StrColorBlue}"   Foreground="#0080FF" FontWeight="Bold"/></MenuItem.Header></MenuItem>
-                            <MenuItem Tag="#FFFF00" Click="SetNodeColor_Click"><MenuItem.Header><TextBlock Text="{DynamicResource StrColorYellow}" Foreground="#FFFF00" FontWeight="Bold"/></MenuItem.Header></MenuItem>
-                            <MenuItem Tag="#FF8000" Click="SetNodeColor_Click"><MenuItem.Header><TextBlock Text="{DynamicResource StrColorOrange}" Foreground="#FF8000" FontWeight="Bold"/></MenuItem.Header></MenuItem>
-                            <MenuItem Tag="#8000FF" Click="SetNodeColor_Click"><MenuItem.Header><TextBlock Text="{DynamicResource StrColorPurple}" Foreground="#8000FF" FontWeight="Bold"/></MenuItem.Header></MenuItem>
-                            <MenuItem Tag="#804000" Click="SetNodeColor_Click"><MenuItem.Header><TextBlock Text="{DynamicResource StrColorBrown}"  Foreground="#804000" FontWeight="Bold"/></MenuItem.Header></MenuItem>
-                            <MenuItem Tag="#FF00FF" Click="SetNodeColor_Click"><MenuItem.Header><TextBlock Text="{DynamicResource StrColorPink}"   Foreground="#FF00FF" FontWeight="Bold"/></MenuItem.Header></MenuItem>
-                            <MenuItem Tag="#00FFFF" Click="SetNodeColor_Click"><MenuItem.Header><TextBlock Text="{DynamicResource StrColorCyan}"   Foreground="#00FFFF" FontWeight="Bold"/></MenuItem.Header></MenuItem>
+                        <MenuItem Header="{DynamicResource StrSetColor}" Tag="node" Loaded="NodeColorMenu_Fill" SubmenuOpened="NodeColorMenu_Fill">
                             <Separator/>
                             <MenuItem Header="{DynamicResource StrRemoveColor}" Click="RemoveNodeColor_Click"/>
                         </MenuItem>
@@ -132,7 +127,8 @@
                                         VerticalAlignment="Top" Margin="0,0,8,0">
                                 <Border CornerRadius="5" Padding="5,2"
                                         Background="{Binding TileColor, Converter={StaticResource HexToColorConverter}}">
-                                    <TextBlock Text="{Binding ShortName}" Foreground="White"
+                                    <TextBlock Text="{Binding ShortName}"
+                                               Foreground="{Binding TileColor, Converter={StaticResource HexToTextOnBrushConverter}}"
                                                FontWeight="Bold" FontSize="13"/>
                                 </Border>
                                 <TextBlock Text="{Binding PkiStatusIcon}"
@@ -144,7 +140,7 @@
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <emoji:TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="12"
                                            TextTrimming="CharacterEllipsis"/>
-                                <TextBlock Text="{Binding TimeAgoDisplay}" FontSize="10" Foreground="Gray"/>
+                                <TextBlock Text="{Binding TimeAgoDisplay}" FontSize="10" Foreground="{DynamicResource MhTextMuted}"/>
                             </StackPanel>
 
                             <!-- Icons: Favorit, Infrastruktur, MQTT -->
@@ -165,10 +161,10 @@
                                 </TextBlock>
                                 <TextBlock Text="📡" FontSize="12" Margin="3,0,0,0"
                                            Visibility="{Binding IsInfrastructure, Converter={StaticResource BoolToVis}}"
-                                           ToolTip="Infrastruktur-Node (Router / Repeater)"/>
+                                           ToolTip="{DynamicResource StrInfraNodeTip}"/>
                                 <TextBlock Text="☁" FontSize="12" Margin="3,0,0,0"
                                            Visibility="{Binding IsViaMqtt, Converter={StaticResource BoolToVis}}"
-                                           ToolTip="Via MQTT empfangen"/>
+                                           ToolTip="{DynamicResource StrViaMqttReceivedTip}"/>
                                 <TextBlock Text="📶" FontSize="12" Margin="3,0,0,0"
                                            Visibility="{Binding ShowRfHeard, Converter={StaticResource BoolToVis}}"
                                            ToolTip="{DynamicResource StrRfHeardTooltip}"/>
@@ -178,7 +174,7 @@
                             </StackPanel>
                         </Grid>
 
-                        <Border BorderBrush="#20808080" BorderThickness="0,1,0,0" Margin="0,5,0,4"/>
+                        <Border BorderBrush="{DynamicResource MhOverlay}" BorderThickness="0,1,0,0" Margin="0,5,0,4"/>
 
                         <!-- ── Zeile 2: Strom + Entfernung/Höhe ──────────── -->
                         <Grid>
@@ -248,19 +244,19 @@
                                 <TextBlock Text="↗ " FontSize="10"/>
                                 <TextBlock Text="{Binding HopsToReach}" FontSize="11"/>
                                 <TextBlock Text=" Hop(s)" FontSize="11"/>
-                                <TextBlock Text="  ☁" FontSize="11" Foreground="Gray"
+                                <TextBlock Text="  ☁" FontSize="11" Foreground="{DynamicResource MhTextMuted}"
                                            Visibility="{Binding IsViaMqtt, Converter={StaticResource BoolToVis}}"/>
                             </StackPanel>
                             <!-- Rechts: RSSI · SNR · Qualität — nur bei eigenem Empfang (nicht Relay/MQTT) -->
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
                                         Visibility="{Binding ShowLinkQuality, Converter={StaticResource BoolToVis}}">
-                                <TextBlock Text="RSSI: " FontSize="10" Foreground="Gray"
+                                <TextBlock Text="RSSI: " FontSize="10" Foreground="{DynamicResource MhTextMuted}"
                                            Visibility="{Binding HasRssi, Converter={StaticResource BoolToVis}}"/>
                                 <TextBlock Text="{Binding Rssi}"
                                            Foreground="{Binding RssiGradientColor, Converter={StaticResource HexToColorConverter}}"
                                            FontSize="11" FontWeight="Bold" FontFamily="Consolas"
                                            Visibility="{Binding HasRssi, Converter={StaticResource BoolToVis}}"/>
-                                <TextBlock Text="  SNR: " FontSize="10" Foreground="Gray"
+                                <TextBlock Text="  SNR: " FontSize="10" Foreground="{DynamicResource MhTextMuted}"
                                            Visibility="{Binding HasSnr, Converter={StaticResource BoolToVis}}"/>
                                 <TextBlock Text="{Binding Snr}"
                                            Foreground="{Binding SnrGradientColor, Converter={StaticResource HexToColorConverter}}"
@@ -299,15 +295,15 @@
                                        ToolTip="{Binding Status}"/>
                         </StackPanel>
 
-                        <Border BorderBrush="#20808080" BorderThickness="0,1,0,0" Margin="0,5,0,4"/>
+                        <Border BorderBrush="{DynamicResource MhOverlay}" BorderThickness="0,1,0,0" Margin="0,5,0,4"/>
 
                         <!-- ── Zeile 5: HW-Modell · Rolle · Node-ID ──────── -->
                         <Grid>
-                            <TextBlock Text="{Binding HardwareModel}" FontSize="10" Foreground="Gray"
+                            <TextBlock Text="{Binding HardwareModel}" FontSize="10" Foreground="{DynamicResource MhTextMuted}"
                                        HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" MaxWidth="90"/>
-                            <TextBlock Text="{Binding RoleDisplay}" FontSize="10" Foreground="Gray"
+                            <TextBlock Text="{Binding RoleDisplay}" FontSize="10" Foreground="{DynamicResource MhTextMuted}"
                                        HorizontalAlignment="Center"/>
-                            <TextBlock Text="{Binding Id}" FontSize="10" Foreground="Gray"
+                            <TextBlock Text="{Binding Id}" FontSize="10" Foreground="{DynamicResource MhTextMuted}"
                                        HorizontalAlignment="Right"/>
                         </Grid>
 
@@ -330,19 +326,19 @@
         <!-- Alert Bell Overlay (Blinkt bei Notruf) -->
         <Border x:Name="AlertBellOverlay"
                 Grid.RowSpan="5"
-                BorderBrush="Red"
+                BorderBrush="{DynamicResource MhLedAlert}"
                 BorderThickness="8"
                 Visibility="Collapsed"
                 IsHitTestVisible="False">
             <Border.Effect>
-                <DropShadowEffect Color="Red" ShadowDepth="0" BlurRadius="20" Opacity="0.8"/>
+                <DropShadowEffect Color="{Binding BorderBrush.Color, ElementName=AlertBellOverlay}" ShadowDepth="0" BlurRadius="20" Opacity="0.8"/>
             </Border.Effect>
         </Border>
 
         <!-- Alert Notification Bar -->
         <Border x:Name="AlertNotificationBar"
                 Grid.Row="0"
-                Background="#FFCC0000"
+                Background="{DynamicResource MhAlertFill}"
                 Padding="10,8"
                 Visibility="Collapsed">
             <Grid>
@@ -362,7 +358,7 @@
                 <TextBlock x:Name="AlertNotificationText"
                           Grid.Column="1"
                           Text="{DynamicResource StrAlertReceived}"
-                          Foreground="White"
+                          Foreground="{DynamicResource MhOnFill}"
                           FontWeight="Bold"
                           VerticalAlignment="Center"/>
 
@@ -371,8 +367,8 @@
                        Content="{DynamicResource StrGoToMap}"
                        Margin="10,0,10,0"
                        Padding="10,5"
-                       Background="White"
-                       Foreground="Black"
+                       Background="{DynamicResource MhOnFill}"
+                       Foreground="{DynamicResource MhAlertFill}"
                        FontWeight="Bold"
                        Click="ShowOnMap_Click"
                        Visibility="Collapsed"/>
@@ -381,7 +377,7 @@
                        Content="✖"
                        Padding="8,2"
                        Background="Transparent"
-                       Foreground="White"
+                       Foreground="{DynamicResource MhOnFill}"
                        BorderThickness="0"
                        FontWeight="Bold"
                        FontSize="14"
@@ -392,18 +388,16 @@
 
         <!-- Toolbar -->
         <Border Grid.Row="1" Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}" Padding="10">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
+            <!-- Left: connection, right: windows and state. Side by side while they fit, else two rows:
+                 a narrow window or a larger text size used to cut the connect button off. -->
+            <controls:SplitWrapPanel>
 
                 <!-- Connection Controls -->
                 <StackPanel Grid.Column="0" Orientation="Horizontal">
                     <!-- Connection Type Radio Buttons -->
                     <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
                         <RadioButton x:Name="SerialRadioButton"
-                                    Content="📟 Serial"
+                                    Content="{DynamicResource StrConnTypeSerial}"
                                     GroupName="ConnectionType"
                                     IsChecked="True"
                                     Checked="ConnectionTypeRadio_Changed"
@@ -424,7 +418,7 @@
                                     FontSize="12"
                                     MinWidth="0"/>
                         <RadioButton x:Name="WifiRadioButton"
-                                    Content="🌐 WiFi"
+                                    Content="{DynamicResource StrConnTypeWifi}"
                                     GroupName="ConnectionType"
                                     Checked="ConnectionTypeRadio_Changed"
                                     Tag="Tcp"
@@ -513,7 +507,7 @@
                                Text=""
                                FontSize="14"
                                FontWeight="Bold"
-                               Foreground="Red"
+                               Foreground="{DynamicResource MhAlert}"
                                VerticalAlignment="Center"
                                Margin="10,0,4,0"/>
                     <Button x:Name="StationNameEditButton"
@@ -539,7 +533,7 @@
                                   Checked="DmAutoPopup_Changed"
                                   Unchecked="DmAutoPopup_Changed"/>
                         <Border x:Name="DmUnreadBadge"
-                                Background="#E53935"
+                                Background="{DynamicResource MhAlertFill}"
                                 CornerRadius="8"
                                 Padding="6,1"
                                 Margin="0,0,6,0"
@@ -548,7 +542,7 @@
                                 ToolTip="{DynamicResource StrDmUnreadTip}">
                             <TextBlock x:Name="DmUnreadBadgeText"
                                        Text="0"
-                                       Foreground="White"
+                                       Foreground="{DynamicResource MhOnFill}"
                                        FontSize="11"
                                        FontWeight="Bold"
                                        HorizontalAlignment="Center"/>
@@ -556,7 +550,7 @@
                         <!-- Red glow fades via Opacity on DmPulseGlow (reliable vs ColorAnimation). -->
                         <Grid Margin="0,0,8,0" VerticalAlignment="Center">
                             <Border x:Name="DmPulseGlow"
-                                    Background="#E53935"
+                                    Background="{DynamicResource MhLedAlert}"
                                     CornerRadius="4"
                                     Opacity="0"
                                     IsHitTestVisible="False"/>
@@ -585,7 +579,7 @@
                     <Ellipse x:Name="StatusIndicator"
                             Width="12"
                             Height="12"
-                            Fill="Gray"
+                            Fill="{DynamicResource MhLedOff}"
                             Margin="0,0,8,0"/>
                     <TextBlock x:Name="StatusText"
                               Text="{DynamicResource StrDisconnected}"
@@ -641,7 +635,7 @@
                            AllowsTransparency="True" StaysOpen="True">
                         <Border x:Name="DeviceNoticeBorder"
                                 Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}"
-                                BorderBrush="#FFC107" BorderThickness="1" CornerRadius="6"
+                                BorderBrush="{DynamicResource MhWarn}" BorderThickness="1" CornerRadius="6"
                                 Padding="12,8" MaxWidth="440" Cursor="Hand"
                                 MouseLeftButtonUp="DeviceNoticeFlyout_Click">
                             <StackPanel>
@@ -653,7 +647,7 @@
                         </Border>
                     </Popup>
                 </StackPanel>
-            </Grid>
+            </controls:SplitWrapPanel>
         </Border>
 
         <!-- Global Signal & Health Status Strip -->
@@ -686,7 +680,7 @@
                     <TextBlock Text="{DynamicResource StrHdrWeather}" FontSize="9" Opacity="0.55"
                                HorizontalAlignment="Center" Margin="0,0,0,1"/>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                        <Ellipse x:Name="GlobalWeatherLed" Width="11" Height="11" Fill="#757575"
+                        <Ellipse x:Name="GlobalWeatherLed" Width="11" Height="11" Fill="{DynamicResource MhLedOff}"
                                  Margin="0,0,2,0" SnapsToDevicePixels="True" VerticalAlignment="Center"
                                  ToolTip="{DynamicResource StrWeatherLedTooltip}"/>
                         <TextBlock x:Name="GlobalWeatherArrow" Text="" FontSize="11" VerticalAlignment="Center"
@@ -699,7 +693,7 @@
                     <TextBlock Text="{DynamicResource StrHdrAntenna}" FontSize="9" Opacity="0.55"
                                HorizontalAlignment="Center" Margin="0,0,0,1"/>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                        <Ellipse x:Name="GlobalAntennaLed" Width="11" Height="11" Fill="#757575"
+                        <Ellipse x:Name="GlobalAntennaLed" Width="11" Height="11" Fill="{DynamicResource MhLedOff}"
                                  Margin="0,0,2,0" SnapsToDevicePixels="True" VerticalAlignment="Center"
                                  ToolTip="{DynamicResource StrAntennaLedTooltip}"/>
                         <TextBlock x:Name="GlobalAntennaArrow" Text="" FontSize="11" VerticalAlignment="Center"
@@ -712,7 +706,7 @@
                     <TextBlock Text="{DynamicResource StrHdrNeighbor}" FontSize="9" Opacity="0.55"
                                HorizontalAlignment="Center" Margin="0,0,0,1"/>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                        <Ellipse x:Name="GlobalNeighborLed" Width="11" Height="11" Fill="#757575"
+                        <Ellipse x:Name="GlobalNeighborLed" Width="11" Height="11" Fill="{DynamicResource MhLedOff}"
                                  Margin="0,0,2,0" SnapsToDevicePixels="True" VerticalAlignment="Center"
                                  ToolTip="{DynamicResource StrNeighborLedTooltip}"/>
                         <TextBlock x:Name="GlobalNeighborArrow" Text="" FontSize="11" VerticalAlignment="Center"
@@ -726,7 +720,7 @@
                         <TextBlock Text="{DynamicResource StrHdrPath}" FontSize="9" Opacity="0.55"
                                    HorizontalAlignment="Center" Margin="0,0,0,1"/>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                            <Ellipse x:Name="GlobalPathLed" Width="11" Height="11" Fill="#757575"
+                            <Ellipse x:Name="GlobalPathLed" Width="11" Height="11" Fill="{DynamicResource MhLedOff}"
                                      Margin="0,0,2,0" SnapsToDevicePixels="True" VerticalAlignment="Center"
                                      ToolTip="{DynamicResource StrPathLedTooltip}"/>
                             <TextBlock x:Name="GlobalPathArrow" Text="" FontSize="11" VerticalAlignment="Center"
@@ -737,7 +731,7 @@
                         <TextBlock Text="{DynamicResource StrHdrRadio}" FontSize="9" Opacity="0.55"
                                    HorizontalAlignment="Center" Margin="0,0,0,1"
                                    ToolTip="{DynamicResource StrRadioLedTooltip}"/>
-                        <Ellipse x:Name="GlobalRadioLed" Width="11" Height="11" Fill="#757575"
+                        <Ellipse x:Name="GlobalRadioLed" Width="11" Height="11" Fill="{DynamicResource MhLedOff}"
                                  HorizontalAlignment="Center" SnapsToDevicePixels="True"
                                  AutomationProperties.Name="{DynamicResource StrHdrRadio}"
                                  ToolTip="{DynamicResource StrRadioLedTooltip}"/>
@@ -760,7 +754,7 @@
                                HorizontalAlignment="Center" Margin="0,0,0,1"
                                ToolTip="{DynamicResource StrObsOpenTip}"/>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                        <Ellipse x:Name="GlobalMeshHealthLed" Width="11" Height="11" Fill="#757575"
+                        <Ellipse x:Name="GlobalMeshHealthLed" Width="11" Height="11" Fill="{DynamicResource MhLedOff}"
                                  VerticalAlignment="Center" Margin="0,0,4,0" SnapsToDevicePixels="True"
                                  ToolTip="{DynamicResource StrMeshHealthTooltip}"/>
                         <TextBlock x:Name="GlobalMeshHealthText" Text="–" FontWeight="SemiBold" FontSize="12"
@@ -797,7 +791,7 @@
                         <Grid HorizontalAlignment="Center" Width="30" Height="18">
                         <!-- expanding pulse ring (animated from code; color = request type) -->
                         <Ellipse x:Name="FunkEchoPulse" Width="14" Height="14" Opacity="0"
-                                 Stroke="#20C997" StrokeThickness="2.2"
+                                 Stroke="{DynamicResource MhBrand}" StrokeThickness="2.2"
                                  HorizontalAlignment="Center" VerticalAlignment="Center"
                                  RenderTransformOrigin="0.5,0.5">
                             <Ellipse.RenderTransform>
@@ -806,7 +800,7 @@
                         </Ellipse>
                         <!-- static radar ring + mast (simplified from img/HF_ICON.svg);
                              mast uses the theme foreground so it reads in light AND dark -->
-                        <Ellipse x:Name="FunkEchoRing" Width="17" Height="17" Stroke="#20C997" StrokeThickness="1.2"
+                        <Ellipse x:Name="FunkEchoRing" Width="17" Height="17" Stroke="{DynamicResource MhBrand}" StrokeThickness="1.2"
                                  StrokeDashArray="2 2" Opacity="0.95"
                                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         <Path x:Name="FunkEchoMast"
@@ -824,12 +818,12 @@
                               IsHitTestVisible="False" Visibility="Collapsed"
                               Data="M-7,-6 L7,6"/>
                         <!-- unread badge -->
-                        <Border x:Name="FunkEchoBadge" Background="#20C997" CornerRadius="7"
+                        <Border x:Name="FunkEchoBadge" Background="{DynamicResource MhOkFill}" CornerRadius="7"
                                 MinWidth="14" Height="14" Padding="3,0"
                                 HorizontalAlignment="Right" VerticalAlignment="Top"
                                 Margin="0,-3,-4,0" Visibility="Collapsed">
                             <TextBlock x:Name="FunkEchoBadgeText" Text="0" FontSize="9" FontWeight="Bold"
-                                       Foreground="#0D1117" HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource MhOnFill}" HorizontalAlignment="Center"
                                        VerticalAlignment="Center"/>
                         </Border>
                         </Grid>
@@ -857,7 +851,7 @@
                        Placement="Bottom" HorizontalOffset="-40" VerticalOffset="6"
                        AllowsTransparency="True" StaysOpen="True" IsHitTestVisible="False">
                     <Border Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}"
-                            BorderBrush="#20C997" BorderThickness="1" CornerRadius="6"
+                            BorderBrush="{DynamicResource MhBrand}" BorderThickness="1" CornerRadius="6"
                             Padding="10,6" MaxWidth="340">
                         <TextBlock x:Name="FunkEchoFlyoutText" FontSize="12" TextWrapping="Wrap"/>
                     </Border>
@@ -900,10 +894,10 @@
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0" Text="{Binding Name}" VerticalAlignment="Center"
                                                    TextTrimming="CharacterEllipsis"/>
-                                        <Border Grid.Column="1" Background="#25D366" CornerRadius="10" Height="20" MinWidth="20"
+                                        <Border Grid.Column="1" Background="{DynamicResource MhOkFill}" CornerRadius="10" Height="20" MinWidth="20"
                                                 Padding="6,0" VerticalAlignment="Center"
                                                 Visibility="{Binding HasUnread, Converter={StaticResource BoolToVis}}">
-                                            <TextBlock Text="{Binding UnreadText}" Foreground="White" FontSize="11"
+                                            <TextBlock Text="{Binding UnreadText}" Foreground="{DynamicResource MhOnFill}" FontSize="11"
                                                        FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                         </Border>
                                     </Grid>
@@ -1045,7 +1039,7 @@
                                                     </DataTrigger>
                                                     <!-- Messages that brought a hidden DM back: green ring while the chat is first opened. -->
                                                     <DataTrigger Binding="{Binding HighlightFresh}" Value="True">
-                                                        <Setter Property="BorderBrush" Value="#25D366"/>
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource MhOk}"/>
                                                         <Setter Property="BorderThickness" Value="2"/>
                                                     </DataTrigger>
                                                 </Style.Triggers>
@@ -1125,8 +1119,8 @@
 
                                                 <!-- ── Reply quote block ── -->
                                                 <Border Visibility="{Binding HasReply, Converter={StaticResource BoolToVis}}"
-                                                        Background="#120078D4"
-                                                        BorderBrush="#0078D4"
+                                                        Background="{DynamicResource MhInfoSoft}"
+                                                        BorderBrush="{DynamicResource MhInfo}"
                                                         BorderThickness="3,0,0,0"
                                                         CornerRadius="0,3,3,0"
                                                         Padding="7,3,6,3"
@@ -1160,7 +1154,7 @@
                                                         <TextBlock Text="🔔" FontSize="12"
                                                                    Foreground="{DynamicResource MsgAlertFg}"
                                                                    Margin="0,0,5,0" VerticalAlignment="Center"
-                                                                   ToolTip="Alert Bell / SOS">
+                                                                   ToolTip="{DynamicResource StrAlertBellTip}">
                                                             <TextBlock.Style>
                                                                 <Style TargetType="TextBlock">
                                                                     <Setter Property="Visibility" Value="Collapsed"/>
@@ -1299,12 +1293,12 @@
                                                                    ToolTip="{Binding StatusTooltip}" VerticalAlignment="Center" Margin="0,0,6,0"
                                                                    Visibility="{Binding ShowStatus, Converter={StaticResource BoolToVis}}"/>
                                                         <Button Content="↻" FontSize="12" Padding="4,0" MinWidth="0" Cursor="Hand"
-                                                                Background="Transparent" BorderThickness="0" Foreground="#E53935"
+                                                                Background="Transparent" BorderThickness="0" Foreground="{DynamicResource MhAlert}"
                                                                 ToolTip="{DynamicResource StrResend}" Click="ResendButton_Click"
                                                                 VerticalAlignment="Center" Margin="0,0,6,0"
                                                                 Visibility="{Binding CanResend, Converter={StaticResource BoolToVis}}"/>
                                                         <!-- @mention of our own node (#93) -->
-                                                        <TextBlock Text="@" FontSize="11" FontWeight="Bold" Foreground="#20C997"
+                                                        <TextBlock Text="@" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource MhBrand}"
                                                                    ToolTip="{DynamicResource StrMentionBadgeTip}" VerticalAlignment="Center" Margin="0,0,6,0"
                                                                    Visibility="{Binding MentionsMe, Converter={StaticResource BoolToVis}}"/>
                                                         <!-- DM encryption: 🔒 PKI end-to-end, 🔓 channel key -->
@@ -1347,47 +1341,7 @@
                                 <MenuItem Header="{DynamicResource StrNodeInfo}" Click="MessageContextMenu_NodeInfo_Click"/>
                                 <MenuItem Header="{DynamicResource StrShowOnMap}" Click="MessageContextMenu_ShowOnMap_Click"/>
                                 <Separator/>
-                                <MenuItem Header="{DynamicResource StrSetColor}">
-                                    <MenuItem Tag="#00FF00" Click="MessageContextMenu_SetColor_Click">
-                                        <MenuItem.Header>
-                                            <TextBlock Text="{DynamicResource StrColorGreen}" Foreground="#00FF00" FontWeight="Bold"/>
-                                        </MenuItem.Header>
-                                    </MenuItem>
-                                    <MenuItem Tag="#0080FF" Click="MessageContextMenu_SetColor_Click">
-                                        <MenuItem.Header>
-                                            <TextBlock Text="{DynamicResource StrColorBlue}" Foreground="#0080FF" FontWeight="Bold"/>
-                                        </MenuItem.Header>
-                                    </MenuItem>
-                                    <MenuItem Tag="#FFFF00" Click="MessageContextMenu_SetColor_Click">
-                                        <MenuItem.Header>
-                                            <TextBlock Text="{DynamicResource StrColorYellow}" Foreground="#FFFF00" FontWeight="Bold"/>
-                                        </MenuItem.Header>
-                                    </MenuItem>
-                                    <MenuItem Tag="#FF8000" Click="MessageContextMenu_SetColor_Click">
-                                        <MenuItem.Header>
-                                            <TextBlock Text="{DynamicResource StrColorOrange}" Foreground="#FF8000" FontWeight="Bold"/>
-                                        </MenuItem.Header>
-                                    </MenuItem>
-                                    <MenuItem Tag="#8000FF" Click="MessageContextMenu_SetColor_Click">
-                                        <MenuItem.Header>
-                                            <TextBlock Text="{DynamicResource StrColorPurple}" Foreground="#8000FF" FontWeight="Bold"/>
-                                        </MenuItem.Header>
-                                    </MenuItem>
-                                    <MenuItem Tag="#804000" Click="MessageContextMenu_SetColor_Click">
-                                        <MenuItem.Header>
-                                            <TextBlock Text="{DynamicResource StrColorBrown}" Foreground="#804000" FontWeight="Bold"/>
-                                        </MenuItem.Header>
-                                    </MenuItem>
-                                    <MenuItem Tag="#FF00FF" Click="MessageContextMenu_SetColor_Click">
-                                        <MenuItem.Header>
-                                            <TextBlock Text="{DynamicResource StrColorPink}" Foreground="#FF00FF" FontWeight="Bold"/>
-                                        </MenuItem.Header>
-                                    </MenuItem>
-                                    <MenuItem Tag="#00FFFF" Click="MessageContextMenu_SetColor_Click">
-                                        <MenuItem.Header>
-                                            <TextBlock Text="{DynamicResource StrColorCyan}" Foreground="#00FFFF" FontWeight="Bold"/>
-                                        </MenuItem.Header>
-                                    </MenuItem>
+                                <MenuItem Header="{DynamicResource StrSetColor}" Tag="msg" Loaded="NodeColorMenu_Fill" SubmenuOpened="NodeColorMenu_Fill">
                                     <Separator/>
                                     <MenuItem Header="{DynamicResource StrRemoveColor}" Click="MessageContextMenu_RemoveColor_Click"/>
                                 </MenuItem>
@@ -1425,8 +1379,8 @@
                         <!-- Reply indicator bar -->
                         <Border x:Name="ReplyIndicatorPanel"
                                 Visibility="Collapsed"
-                                Background="#150078D4"
-                                BorderBrush="#0078D4"
+                                Background="{DynamicResource MhInfoSoft}"
+                                BorderBrush="{DynamicResource MhInfo}"
                                 BorderThickness="0,2,0,0"
                                 Padding="10,4">
                             <Grid>
@@ -1479,7 +1433,7 @@
                             <TextBlock Text="😀" FontFamily="Segoe UI Emoji"/>
                         </Button>
                         <!-- Bytes of the current text vs. what one packet carries (#98) -->
-                        <TextBlock x:Name="MessageByteCounter" FontSize="10" Foreground="Gray"
+                        <TextBlock x:Name="MessageByteCounter" FontSize="10" Foreground="{DynamicResource MhTextMuted}"
                                    VerticalAlignment="Center" Margin="10,0,0,0"
                                    ToolTip="{DynamicResource StrMsgByteCounterTip}"/>
                     </StackPanel>
@@ -1509,8 +1463,8 @@
                                Content="🚨 SOS"
                                Width="80"
                                Margin="10,0,0,0"
-                               Background="#FFCC0000"
-                               Foreground="White"
+                               Background="{DynamicResource MhAlertFill}"
+                               Foreground="{DynamicResource MhOnFill}"
                                FontWeight="Bold"
                                ToolTip="{DynamicResource StrSosTooltip}"
                                Click="AlertBell_Click"/>
@@ -1566,17 +1520,17 @@
                             <ComboBox x:Name="NodeLastSeenFilterComboBox" Width="80" FontSize="11"
                                       SelectionChanged="NodeAdvancedFilter_Changed">
                                 <ComboBoxItem Tag="0" IsSelected="True">—</ComboBoxItem>
-                                <ComboBoxItem Tag="5">5 Min</ComboBoxItem>
-                                <ComboBoxItem Tag="15">15 Min</ComboBoxItem>
-                                <ComboBoxItem Tag="30">30 Min</ComboBoxItem>
-                                <ComboBoxItem Tag="60">1 Std</ComboBoxItem>
-                                <ComboBoxItem Tag="360">6 Std</ComboBoxItem>
-                                <ComboBoxItem Tag="1440">24 Std</ComboBoxItem>
-                                <ComboBoxItem Tag="10080">7 Tage</ComboBoxItem>
-                                <ComboBoxItem Tag="20160">14 Tage</ComboBoxItem>
-                                <ComboBoxItem Tag="30240">21 Tage</ComboBoxItem>
-                                <ComboBoxItem Tag="43200">30 Tage</ComboBoxItem>
-                                <ComboBoxItem Tag="86400">60 Tage</ComboBoxItem>
+                                <ComboBoxItem Tag="5" Content="{DynamicResource StrAge5Min}"/>
+                                <ComboBoxItem Tag="15" Content="{DynamicResource StrAge15Min}"/>
+                                <ComboBoxItem Tag="30" Content="{DynamicResource StrAge30Min}"/>
+                                <ComboBoxItem Tag="60" Content="{DynamicResource StrAge1h}"/>
+                                <ComboBoxItem Tag="360" Content="{DynamicResource StrAge6h}"/>
+                                <ComboBoxItem Tag="1440" Content="{DynamicResource StrAge24h}"/>
+                                <ComboBoxItem Tag="10080" Content="{DynamicResource StrDays7}"/>
+                                <ComboBoxItem Tag="20160" Content="{DynamicResource StrDays14}"/>
+                                <ComboBoxItem Tag="30240" Content="{DynamicResource StrDays21}"/>
+                                <ComboBoxItem Tag="43200" Content="{DynamicResource StrDays30}"/>
+                                <ComboBoxItem Tag="86400" Content="{DynamicResource StrDays60}"/>
                             </ComboBox>
                         </StackPanel>
                         <CheckBox x:Name="HideMqttNodesCheckBox"
@@ -1674,7 +1628,7 @@
                         </ListView>
 
                         <TextBlock x:Name="TileNodeCountText" Grid.Row="1"
-                                   FontSize="10" Foreground="Gray" Margin="4,2,0,0"/>
+                                   FontSize="10" Foreground="{DynamicResource MhTextMuted}" Margin="4,2,0,0"/>
                     </Grid>
 
                     <ListView x:Name="NodesListView" Grid.Row="2"
@@ -1703,7 +1657,7 @@
                                     </GridViewColumn.Header>
                                     <GridViewColumn.CellTemplate>
                                         <DataTemplate>
-                                            <TextBlock Text="★" FontSize="13" Foreground="#FFC107"
+                                            <TextBlock Text="★" FontSize="13" Foreground="{DynamicResource MhLedWarn}"
                                                        HorizontalAlignment="Center" VerticalAlignment="Center">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
@@ -1726,7 +1680,7 @@
                                         <GridViewColumnHeader Click="NodeColumnHeader_Click" Tag="Name" AutomationProperties.Name="Name">
                                             <!-- second TextBlock: sort arrow, set by UpdateNodeSortIndicator (#118) -->
                                             <StackPanel Orientation="Horizontal">
-                                                <TextBlock Text="Name"/>
+                                                <TextBlock Text="{DynamicResource StrColName}"/>
                                                 <TextBlock Margin="5,0,0,0" FontSize="10" VerticalAlignment="Center" Foreground="{DynamicResource SystemControlHighlightAccentBrush}"/>
                                             </StackPanel>
                                         </GridViewColumnHeader>
@@ -1748,7 +1702,7 @@
                                                                HorizontalAlignment="Center"
                                                                VerticalAlignment="Center"
                                                                FontSize="9" FontWeight="Bold"
-                                                               Foreground="White"/>
+                                                               Foreground="{Binding AvatarColor, Converter={StaticResource HexToTextOnBrushConverter}}"/>
                                                 </Border>
                                                 <emoji:TextBlock Grid.Column="1" Text="{Binding Name}"
                                                            VerticalAlignment="Center"
@@ -1911,7 +1865,7 @@
                                 <!-- Signal-Indikatoren (●●●) -->
                                 <GridViewColumn Width="56">
                                     <GridViewColumn.Header>
-                                        <GridViewColumnHeader ToolTip="Signal-Indikatoren: SNR-Qualität | SNR-Trend | Batterie&#xa;Grün=gut, Gelb=mittel, Rot=schlecht, Grau/leer=keine Daten"/>
+                                        <GridViewColumnHeader ToolTip="{DynamicResource StrSignalIndicatorsTip}"/>
                                     </GridViewColumn.Header>
                                     <GridViewColumn.CellTemplate>
                                         <DataTemplate>
@@ -1942,47 +1896,7 @@
                                 <MenuItem Header="{DynamicResource StrNodeInfo}" Click="NodeContextMenu_NodeInfo_Click"/>
                                 <MenuItem Header="{DynamicResource StrShowOnMap}" Click="NodeContextMenu_ShowOnMap_Click"/>
                                 <Separator/>
-                                <MenuItem Header="{DynamicResource StrSetColor}">
-                                    <MenuItem Tag="#00FF00" Click="SetNodeColor_Click">
-                                        <MenuItem.Header>
-                                            <TextBlock Text="{DynamicResource StrColorGreen}" Foreground="#00FF00" FontWeight="Bold"/>
-                                        </MenuItem.Header>
-                                    </MenuItem>
-                                    <MenuItem Tag="#0080FF" Click="SetNodeColor_Click">
-                                        <MenuItem.Header>
-                                            <TextBlock Text="{DynamicResource StrColorBlue}" Foreground="#0080FF" FontWeight="Bold"/>
-                                        </MenuItem.Header>
-                                    </MenuItem>
-                                    <MenuItem Tag="#FFFF00" Click="SetNodeColor_Click">
-                                        <MenuItem.Header>
-                                            <TextBlock Text="{DynamicResource StrColorYellow}" Foreground="#FFFF00" FontWeight="Bold"/>
-                                        </MenuItem.Header>
-                                    </MenuItem>
-                                    <MenuItem Tag="#FF8000" Click="SetNodeColor_Click">
-                                        <MenuItem.Header>
-                                            <TextBlock Text="{DynamicResource StrColorOrange}" Foreground="#FF8000" FontWeight="Bold"/>
-                                        </MenuItem.Header>
-                                    </MenuItem>
-                                    <MenuItem Tag="#8000FF" Click="SetNodeColor_Click">
-                                        <MenuItem.Header>
-                                            <TextBlock Text="{DynamicResource StrColorPurple}" Foreground="#8000FF" FontWeight="Bold"/>
-                                        </MenuItem.Header>
-                                    </MenuItem>
-                                    <MenuItem Tag="#804000" Click="SetNodeColor_Click">
-                                        <MenuItem.Header>
-                                            <TextBlock Text="{DynamicResource StrColorBrown}" Foreground="#804000" FontWeight="Bold"/>
-                                        </MenuItem.Header>
-                                    </MenuItem>
-                                    <MenuItem Tag="#FF00FF" Click="SetNodeColor_Click">
-                                        <MenuItem.Header>
-                                            <TextBlock Text="{DynamicResource StrColorPink}" Foreground="#FF00FF" FontWeight="Bold"/>
-                                        </MenuItem.Header>
-                                    </MenuItem>
-                                    <MenuItem Tag="#00FFFF" Click="SetNodeColor_Click">
-                                        <MenuItem.Header>
-                                            <TextBlock Text="{DynamicResource StrColorCyan}" Foreground="#00FFFF" FontWeight="Bold"/>
-                                        </MenuItem.Header>
-                                    </MenuItem>
+                                <MenuItem Header="{DynamicResource StrSetColor}" Tag="node" Loaded="NodeColorMenu_Fill" SubmenuOpened="NodeColorMenu_Fill">
                                     <Separator/>
                                     <MenuItem Header="{DynamicResource StrRemoveColor}" Click="RemoveNodeColor_Click"/>
                                 </MenuItem>
@@ -2063,10 +1977,10 @@
                                             <Rectangle Width="4" MinHeight="38" HorizontalAlignment="Left" Margin="-6,-3,2,-3">
                                                 <Rectangle.Style>
                                                     <Style TargetType="Rectangle">
-                                                        <Setter Property="Fill" Value="#546E7A"/>
+                                                        <Setter Property="Fill" Value="{DynamicResource MhOffFill}"/>
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding IsPrimary}" Value="True">
-                                                                <Setter Property="Fill" Value="#20C997"/>
+                                                                <Setter Property="Fill" Value="{DynamicResource MhBrand}"/>
                                                             </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
@@ -2084,16 +1998,16 @@
                                                 <Ellipse>
                                                     <Ellipse.Style>
                                                         <Style TargetType="Ellipse">
-                                                            <Setter Property="Fill" Value="#546E7A"/>
+                                                            <Setter Property="Fill" Value="{DynamicResource MhOffFill}"/>
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding IsPrimary}" Value="True">
-                                                                    <Setter Property="Fill" Value="#198754"/>
+                                                                    <Setter Property="Fill" Value="{DynamicResource MhOkFill}"/>
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
                                                     </Ellipse.Style>
                                                 </Ellipse>
-                                                <TextBlock Text="{Binding Index}" Foreground="White" FontWeight="Bold" FontSize="13"
+                                                <TextBlock Text="{Binding Index}" Foreground="{DynamicResource MhOnFill}" FontWeight="Bold" FontSize="13"
                                                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             </Grid>
                                         </DataTemplate>
@@ -2358,7 +2272,7 @@
                         <Button Content="{DynamicResource StrBrowseChannels}" Margin="0,0,10,0" Click="BrowseChannels_Click"/>
                         <Button x:Name="MeshHessenButton" Content="{DynamicResource StrMeshHessenChannel}"
                                 Margin="0,0,10,0" Click="AddMeshHessenChannel_Click"
-                                Background="#FF198754" Foreground="White" FontWeight="Bold"/>
+                                Background="{DynamicResource MhOkFill}" Foreground="{DynamicResource MhOnFill}" FontWeight="Bold"/>
                     </StackPanel>
                 </Grid>
             </TabItem>
@@ -2371,6 +2285,26 @@
                     </ContextMenu>
                 </TabItem.ContextMenu>
                 <Grid x:Name="MapTabRoot">
+                    <Grid.Resources>
+                        <!-- One look for the popups of the map toolbar -->
+                        <Style x:Key="MapPopupFrame" TargetType="Border">
+                            <Setter Property="Background" Value="{DynamicResource MhBg}"/>
+                            <Setter Property="BorderBrush" Value="{DynamicResource MhBorderStrong}"/>
+                            <Setter Property="BorderThickness" Value="1"/>
+                            <Setter Property="CornerRadius" Value="4"/>
+                            <Setter Property="Padding" Value="12,10"/>
+                        </Style>
+                        <Style x:Key="MapPopupHeading" TargetType="TextBlock">
+                            <Setter Property="FontWeight" Value="SemiBold"/>
+                            <Setter Property="FontSize" Value="12"/>
+                            <Setter Property="Margin" Value="0,0,0,4"/>
+                        </Style>
+                        <Style x:Key="MapPopupRule" TargetType="Border">
+                            <Setter Property="BorderBrush" Value="{DynamicResource MhBorder}"/>
+                            <Setter Property="BorderThickness" Value="0,1,0,0"/>
+                            <Setter Property="Margin" Value="0,10,0,8"/>
+                        </Style>
+                    </Grid.Resources>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
@@ -2381,117 +2315,153 @@
                         <WrapPanel ItemHeight="32">
                             <!-- Zoom -->
                             <Button Content="+" Width="32" Height="32" Margin="0,0,4,0"
-                                    Click="MapZoomIn_Click" ToolTip="Zoom In"/>
+                                    Click="MapZoomIn_Click" ToolTip="{DynamicResource StrMapZoomIn}"/>
                             <Button Content="-" Width="32" Height="32" Margin="0,0,8,0"
-                                    Click="MapZoomOut_Click" ToolTip="Zoom Out"/>
+                                    Click="MapZoomOut_Click" ToolTip="{DynamicResource StrMapZoomOut}"/>
 
-                            <Border Width="1" Background="#40808080" Margin="4,3,14,3"/>
+                            <Border Width="1" Background="{DynamicResource MhOverlayStrong}" Margin="4,3,14,3"/>
 
-                            <!-- Traceroutes von Festplatte laden -->
-                            <Button Content="{DynamicResource StrLoadTraceroute}" Height="28" Margin="0,0,0,0"
-                                    Padding="8,2"
-                                    Click="MapLoadTraceroute_Click"
-                                    ToolTip="{DynamicResource StrLoadTracerouteTooltip}"/>
+                            <!-- Three buttons, the same on the raster and on the vector map:
+                                 Layers      = everything that can be switched on the map
+                                 Traceroutes = loading, listing and removing traceroutes
+                                 Legend      = what lines and colours mean; nothing to switch in it -->
 
-                            <Border Width="1" Background="#40808080" Margin="14,3,14,3"/>
-
-                            <!-- Traceroutes aus DB laden (mit Zeiteinstellung) -->
-                            <ComboBox x:Name="TracerouteAgeFilterCombo" Height="28" Width="70"
-                                      Margin="0,0,4,0" ToolTip="{DynamicResource StrTracerouteDbTimeTooltip}">
-                                <ComboBoxItem Content="3d"  Tag="3"   />
-                                <ComboBoxItem Content="7d"  Tag="7"   IsSelected="True"/>
-                                <ComboBoxItem Content="14d" Tag="14"  />
-                                <ComboBoxItem Content="30d" Tag="30"  />
-                                <ComboBoxItem Content="90d" Tag="90"  />
-                                <ComboBoxItem Content="{DynamicResource StrAllTimeRange}" Tag="0"  />
-                            </ComboBox>
-                            <Button Content="{DynamicResource StrLoadFromDb}" Height="28" Padding="8,2" Margin="0,0,6,0"
-                                    Click="MapLoadTracerouteFromDb_Click"
-                                    ToolTip="{DynamicResource StrLoadFromDbTooltip}"/>
-                            <CheckBox x:Name="TracerouteDedupeCheckBox" VerticalAlignment="Center"
-                                      IsChecked="True" Margin="0,0,0,0"
-                                      ToolTip="{DynamicResource StrDedupeTooltip}">
-                                <TextBlock Text="Dedupe" FontSize="11"/>
-                            </CheckBox>
-
-                            <Border Width="1" Background="#40808080" Margin="14,3,14,3"/>
-
-                            <!-- Alle Traceroutes löschen -->
-                            <Button Content="{DynamicResource StrRemoveAllTraceroutes}" Height="28" Padding="8,2" Margin="0,0,0,0"
-                                    Click="ClearAllTraceroutes_Click"
-                                    ToolTip="{DynamicResource StrRemoveAllTooltip}"/>
-
-                            <Border x:Name="MapOverlaySeparator" Width="1" Background="#40808080" Margin="14,3,14,3"
-                                    Visibility="Collapsed"/>
-
-                            <!-- Zusatz-Layer (nur Vektor-Modus): Button öffnet Auswahl-Popup -->
+                            <!-- Layers -->
                             <Button x:Name="MapLayersBtn" Height="28" Padding="8,2"
-                                    Visibility="Collapsed" Click="MapLayersBtn_Click"
+                                    Click="MapLayersBtn_Click"
                                     Content="{DynamicResource StrMapLayersBtn}"
                                     ToolTip="{DynamicResource StrMapLayersBtnTooltip}"/>
                             <Popup x:Name="MapLayersPopup" StaysOpen="False" Placement="Bottom"
                                    AllowsTransparency="True">
-                                <Border Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
-                                        BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"
-                                        BorderThickness="1" CornerRadius="4" Padding="12,10">
-                                    <StackPanel>
-                                        <TextBlock Text="{DynamicResource StrVectorOverlaysTitle}"
-                                                   FontWeight="SemiBold" FontSize="12" Margin="0,0,0,8"/>
-                                        <StackPanel x:Name="MapLayersPopupPanel"/>
-                                    </StackPanel>
+                                <Border Style="{StaticResource MapPopupFrame}">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="600">
+                                        <StackPanel MinWidth="250" MaxWidth="300" Margin="0,0,4,0">
+
+                                            <!-- Neighbour lines -->
+                                            <TextBlock Style="{StaticResource MapPopupHeading}" Text="{DynamicResource StrMapSecNeighbors}"/>
+                                            <CheckBox x:Name="NeighborLinesCheckBox" Content="{DynamicResource StrNeighborLines}"
+                                                      Checked="NeighborLines_Changed" Unchecked="NeighborLines_Changed"/>
+                                            <StackPanel x:Name="NeighborLinesOptions" Visibility="Collapsed" Margin="20,0,0,0">
+                                                <CheckBox x:Name="NeighborPermanentCheckBox" Content="{DynamicResource StrNeighborPermanent}"
+                                                          Checked="NeighborPermanent_Changed" Unchecked="NeighborPermanent_Changed"/>
+                                                <!-- All RF links from neighbour info and traceroutes, not only our own -->
+                                                <CheckBox x:Name="NeighborAllLinksCheckBox" Content="{DynamicResource StrNeighborAllLinks}"
+                                                          Checked="NeighborAllLinks_Changed" Unchecked="NeighborAllLinks_Changed"
+                                                          ToolTip="{DynamicResource StrNeighborAllLinksTip}"/>
+                                                <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                                    <RadioButton x:Name="NeighborColorSnrRadio" GroupName="NeighborColor"
+                                                                 Content="{DynamicResource StrNeighborColorSnr}"
+                                                                 IsChecked="True" Checked="NeighborColorMode_Changed"/>
+                                                    <RadioButton x:Name="NeighborColorAgeRadio" GroupName="NeighborColor"
+                                                                 Content="{DynamicResource StrNeighborColorAge}"
+                                                                 Margin="8,0,0,0" Checked="NeighborColorMode_Changed"/>
+                                                </StackPanel>
+                                            </StackPanel>
+
+                                            <!-- Environment data (when switched on in the settings) -->
+                                            <StackPanel x:Name="MapEnvSection" Visibility="Collapsed">
+                                                <Border Style="{StaticResource MapPopupRule}"/>
+                                                <TextBlock Style="{StaticResource MapPopupHeading}" Text="{DynamicResource StrEnvGroup}"/>
+                                                <TextBlock Text="{DynamicResource StrEnvBoxes}" FontSize="11" Margin="0,0,0,2"/>
+                                                <ComboBox x:Name="EnvBoxModeCombo" SelectionChanged="EnvBoxModeCombo_Changed"
+                                                          HorizontalAlignment="Stretch" Margin="0,0,0,8">
+                                                    <ComboBoxItem Tag="off"    Content="{DynamicResource StrEnvBoxModeOff}"/>
+                                                    <ComboBoxItem Tag="always" Content="{DynamicResource StrEnvBoxModeAlways}"/>
+                                                    <ComboBoxItem Tag="hover"  Content="{DynamicResource StrEnvBoxModeHover}"/>
+                                                </ComboBox>
+                                                <CheckBox x:Name="EnvHeatmapCheck" Content="{DynamicResource StrEnvHeatmap}"
+                                                          Checked="EnvHeatmapCheck_Changed" Unchecked="EnvHeatmapCheck_Changed"/>
+                                                <TextBlock x:Name="EnvHeatmapEmptyHint"
+                                                           FontStyle="Italic" Foreground="{DynamicResource MhTextMuted}" TextWrapping="Wrap" FontSize="11"
+                                                           Margin="0,0,0,6" Visibility="Collapsed"/>
+                                                <TextBlock Text="{DynamicResource StrEnvMetric}" FontSize="11" Margin="0,4,0,2"/>
+                                                <ComboBox x:Name="EnvMetricCombo" SelectionChanged="EnvMetricCombo_Changed"
+                                                          HorizontalAlignment="Stretch" Margin="0,0,0,6"/>
+                                                <Expander Header="{DynamicResource StrEnvExcludeNodes}" IsExpanded="False">
+                                                    <StackPanel Margin="0,4,0,0">
+                                                        <TextBlock Text="{DynamicResource StrEnvExcludeHint}"
+                                                                   FontStyle="Italic" Foreground="{DynamicResource MhTextMuted}" TextWrapping="Wrap" FontSize="11" Margin="0,0,0,4"/>
+                                                        <ScrollViewer MaxHeight="180" VerticalScrollBarVisibility="Auto">
+                                                            <StackPanel x:Name="EnvNodesPanel"/>
+                                                        </ScrollViewer>
+                                                    </StackPanel>
+                                                </Expander>
+                                            </StackPanel>
+
+                                            <!-- Extra layers of the vector map -->
+                                            <StackPanel x:Name="MapVectorLayersSection" Visibility="Collapsed">
+                                                <Border Style="{StaticResource MapPopupRule}"/>
+                                                <TextBlock Style="{StaticResource MapPopupHeading}" Text="{DynamicResource StrVectorOverlaysTitle}"/>
+                                                <StackPanel x:Name="MapLayersPopupPanel"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </ScrollViewer>
                                 </Border>
                             </Popup>
 
-                            <!-- Legende (nur Vektor-Modus: WPF-Overlays sind über dem WebView
-                                 unsichtbar, daher wandert die Legende hier in ein Popup) -->
-                            <Button x:Name="MapLegendBtn" Height="28" Padding="8,2" Margin="6,0,0,0"
-                                    Visibility="Collapsed" Click="MapLegendBtn_Click"
-                                    Content="{DynamicResource StrMapLegendBtn}"
-                                    ToolTip="{DynamicResource StrMapLegendBtnTooltip}"/>
-                            <Popup x:Name="MapLegendPopup" StaysOpen="False" Placement="Bottom"
+                            <!-- Traceroutes -->
+                            <Button x:Name="MapTracerouteBtn" Height="28" Padding="8,2" Margin="6,0,0,0"
+                                    Click="MapTracerouteBtn_Click"
+                                    Content="{DynamicResource StrMapTracerouteBtn}"
+                                    ToolTip="{DynamicResource StrMapTracerouteBtnTooltip}"/>
+                            <Popup x:Name="MapTraceroutePopup" StaysOpen="False" Placement="Bottom"
                                    AllowsTransparency="True">
-                                <StackPanel x:Name="VectorLegendHost"/>
-                            </Popup>
+                                <Border Style="{StaticResource MapPopupFrame}">
+                                    <StackPanel MinWidth="280" MaxWidth="340">
+                                        <!-- from the database -->
+                                        <TextBlock Style="{StaticResource MapPopupHeading}" Text="{DynamicResource StrMapSecTrDb}"/>
+                                        <StackPanel Orientation="Horizontal">
+                                            <ComboBox x:Name="TracerouteAgeFilterCombo" Width="78"
+                                                      Margin="0,0,6,0" ToolTip="{DynamicResource StrTracerouteDbTimeTooltip}">
+                                                <ComboBoxItem Content="3d"  Tag="3"   />
+                                                <ComboBoxItem Content="7d"  Tag="7"   IsSelected="True"/>
+                                                <ComboBoxItem Content="14d" Tag="14"  />
+                                                <ComboBoxItem Content="30d" Tag="30"  />
+                                                <ComboBoxItem Content="90d" Tag="90"  />
+                                                <ComboBoxItem Content="{DynamicResource StrAllTimeRange}" Tag="0"  />
+                                            </ComboBox>
+                                            <Button Content="{DynamicResource StrLoadFromDb}" Padding="8,4"
+                                                    Click="MapLoadTracerouteFromDb_Click"
+                                                    ToolTip="{DynamicResource StrLoadFromDbTooltip}"/>
+                                        </StackPanel>
+                                        <CheckBox x:Name="TracerouteDedupeCheckBox" Content="{DynamicResource StrDedupe}"
+                                                  IsChecked="True" Margin="0,4,0,0"
+                                                  ToolTip="{DynamicResource StrDedupeTooltip}"/>
 
-                            <!-- Umweltdaten (beide Karten-Modi, wenn in den Einstellungen aktiviert) -->
-                            <Button x:Name="EnvBtn" Height="28" Padding="8,2" Margin="6,0,0,0"
-                                    Visibility="Collapsed" Click="EnvBtn_Click"
-                                    Content="{DynamicResource StrEnvBtn}"
-                                    ToolTip="{DynamicResource StrEnvBtnTooltip}"/>
-                            <Popup x:Name="EnvPopup" StaysOpen="False" Placement="Bottom"
-                                   AllowsTransparency="True">
-                                <Border Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
-                                        BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"
-                                        BorderThickness="1" CornerRadius="4" Padding="12,10">
-                                    <StackPanel MinWidth="230" MaxWidth="280">
-                                        <TextBlock Text="{DynamicResource StrEnvBoxes}" FontSize="11" Margin="0,0,0,2"/>
-                                        <ComboBox x:Name="EnvBoxModeCombo" SelectionChanged="EnvBoxModeCombo_Changed" Margin="0,0,0,8">
-                                            <ComboBoxItem Tag="off"    Content="{DynamicResource StrEnvBoxModeOff}"/>
-                                            <ComboBoxItem Tag="always" Content="{DynamicResource StrEnvBoxModeAlways}"/>
-                                            <ComboBoxItem Tag="hover"  Content="{DynamicResource StrEnvBoxModeHover}"/>
-                                        </ComboBox>
-                                        <CheckBox x:Name="EnvHeatmapCheck" Content="{DynamicResource StrEnvHeatmap}"
-                                                  Margin="0,0,0,2" Checked="EnvHeatmapCheck_Changed" Unchecked="EnvHeatmapCheck_Changed"/>
-                                        <TextBlock x:Name="EnvHeatmapRasterHint" Text="{DynamicResource StrEnvHeatmapRasterHint}"
-                                                   FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap" FontSize="11"
-                                                   Margin="0,0,0,6" Visibility="Collapsed"/>
-                                        <TextBlock Text="{DynamicResource StrEnvMetric}" FontSize="11" Margin="0,4,0,2"/>
-                                        <ComboBox x:Name="EnvMetricCombo" SelectionChanged="EnvMetricCombo_Changed" Margin="0,0,0,8"/>
-                                        <TextBlock Text="{DynamicResource StrEnvExcludeNodes}"
-                                                   FontWeight="SemiBold" FontSize="12" Margin="0,4,0,2"/>
-                                        <TextBlock Text="{DynamicResource StrEnvExcludeHint}"
-                                                   FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap" FontSize="11" Margin="0,0,0,4"/>
-                                        <ScrollViewer MaxHeight="200" VerticalScrollBarVisibility="Auto">
-                                            <StackPanel x:Name="EnvNodesPanel"/>
+                                        <!-- from a file -->
+                                        <Border Style="{StaticResource MapPopupRule}"/>
+                                        <Button Content="{DynamicResource StrLoadTraceroute}" Padding="8,4" HorizontalAlignment="Left"
+                                                Click="MapLoadTraceroute_Click"
+                                                ToolTip="{DynamicResource StrLoadTracerouteTooltip}"/>
+
+                                        <!-- what is on the map -->
+                                        <Border Style="{StaticResource MapPopupRule}"/>
+                                        <TextBlock Style="{StaticResource MapPopupHeading}" Text="{DynamicResource StrMapSecTrOnMap}"/>
+                                        <TextBlock x:Name="TracerouteNoneText" Text="{DynamicResource StrMapTrNone}"
+                                                   FontStyle="Italic" Foreground="{DynamicResource MhTextMuted}" FontSize="11"/>
+                                        <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto">
+                                            <ItemsControl x:Name="TracerouteLegendItems"/>
                                         </ScrollViewer>
+                                        <Button x:Name="TracerouteClearAllBtn" Content="{DynamicResource StrRemoveAllTraceroutes}"
+                                                Padding="8,4" Margin="0,8,0,0" HorizontalAlignment="Left" Visibility="Collapsed"
+                                                Click="ClearAllTraceroutes_Click"
+                                                ToolTip="{DynamicResource StrRemoveAllTooltip}"/>
                                     </StackPanel>
                                 </Border>
                             </Popup>
+
+                            <!-- Legend: a button that stays down while the legend is shown. On the raster map it is
+                                 a panel on the map; on the vector map the map page draws the same legend itself
+                                 (WPF cannot draw over the vector map). Shown by default. -->
+                            <ToggleButton x:Name="MapLegendBtn" Height="28" Padding="8,2" Margin="6,0,0,0"
+                                          Checked="MapLegendBtn_Toggled" Unchecked="MapLegendBtn_Toggled"
+                                          Content="{DynamicResource StrMapLegendBtn}"
+                                          ToolTip="{DynamicResource StrMapLegendBtnTooltip}"/>
                         </WrapPanel>
                         <!-- Status of the map on a line of its own, always there. Behind the buttons it had no room
                              (in vector mode none at all), and a line that only appears with its text would push the
                              map down under the pointer at every click. Too long: ellipsis, the whole text as tooltip -->
-                        <TextBlock x:Name="MapStatusText" Height="16" FontSize="11" Foreground="Gray" FontStyle="Italic"
+                        <TextBlock x:Name="MapStatusText" Height="16" FontSize="11" Foreground="{DynamicResource MhTextMuted}" FontStyle="Italic"
                                    Margin="2,0,0,0" TextTrimming="CharacterEllipsis"
                                    ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
                     </StackPanel>
@@ -2506,138 +2476,34 @@
                         <!-- Environment heatmap legend (raster map only; bottom-left) -->
                         <Border x:Name="EnvLegendPanel" Visibility="Collapsed" IsHitTestVisible="False"
                                 HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10"
-                                Background="#E6FFFFFF" BorderBrush="#40000000" BorderThickness="1"
+                                Background="{DynamicResource MhGlass}" BorderBrush="{DynamicResource MhOverlayStrong}" BorderThickness="1"
                                 CornerRadius="5" Padding="6,5">
                             <StackPanel>
                                 <TextBlock x:Name="EnvLegendTitle" FontWeight="SemiBold" FontSize="11"
-                                           Foreground="#111111" Margin="0,0,0,4"/>
+                                           Foreground="{DynamicResource MhText}" Margin="0,0,0,4"/>
                                 <StackPanel x:Name="EnvLegendRows"/>
                             </StackPanel>
                         </Border>
 
-                        <!-- Traceroute Legend (top-left overlay) -->
-                        <Border x:Name="TracerouteLegend"
-                                HorizontalAlignment="Left" VerticalAlignment="Top"
-                                Margin="8,8,0,0"
-                                Background="#CC1E1E1E"
-                                BorderBrush="#44FFFFFF"
-                                BorderThickness="1"
-                                CornerRadius="5"
-                                Padding="8,6"
-                                Visibility="Collapsed">
-                            <StackPanel>
-                                <TextBlock Text="📡 Traceroutes" FontSize="11" FontWeight="SemiBold"
-                                           Foreground="#BBDDDDDD" Margin="0,0,0,4"/>
-                                <ItemsControl x:Name="TracerouteLegendItems"/>
-                            </StackPanel>
-                        </Border>
-
-                        <!-- Map Line Types Legend (top-right overlay) -->
+                        <!-- Legend of the raster map (top right). Its content is built from Models/MapLegend.cs
+                             in MainWindow.Map.cs; the vector map draws the same content in its own page. -->
                     <Border x:Name="MapLegendBorder" HorizontalAlignment="Right" VerticalAlignment="Top"
-                            Margin="0,8,8,0" Padding="8,6" CornerRadius="6"
-                            Background="#CC000000" BorderBrush="#44FFFFFF" BorderThickness="1"
+                            Margin="0,8,8,0" Padding="8,6" CornerRadius="6" Visibility="Collapsed"
+                            Background="{DynamicResource MhGlass}" BorderBrush="{DynamicResource MhOverlayStrong}" BorderThickness="1"
                             Panel.ZIndex="10">
-                        <StackPanel>
-                            <DockPanel>
-                                <Button DockPanel.Dock="Right" Content="✕" Width="18" Height="18"
-                                        Padding="0" FontSize="10" Margin="6,0,0,0"
-                                        Click="MapLegendClose_Click"/>
-                                <TextBlock Text="{DynamicResource StrLegendTitle}"
-                                           FontWeight="Bold" Foreground="White" FontSize="11"/>
-                            </DockPanel>
-                            <!-- Normal hop line: solid gray -->
-                            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                                <Line X1="0" Y1="5" X2="30" Y2="5" Stroke="Gray" StrokeThickness="2" Width="30" Height="10"/>
-                                <TextBlock Text="{DynamicResource StrLegendNormalHop}" Foreground="White" FontSize="10" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="420">
+                            <StackPanel>
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="✕" Width="18" Height="18"
+                                            Padding="0" FontSize="10" Margin="6,0,0,0"
+                                            ToolTip="{DynamicResource StrLegendHideTip}"
+                                            Click="MapLegendClose_Click"/>
+                                    <TextBlock x:Name="MapLegendTitle"
+                                               FontWeight="Bold" Foreground="{DynamicResource MhText}" FontSize="11"/>
+                                </DockPanel>
+                                <StackPanel x:Name="MapLegendContent"/>
                             </StackPanel>
-                            <!-- MQTT dashed: yellow -->
-                            <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
-                                <Line X1="0" Y1="5" X2="30" Y2="5" Stroke="Yellow" StrokeThickness="2"
-                                      StrokeDashArray="3,2" Width="30" Height="10"/>
-                                <TextBlock Text="{DynamicResource StrLegendMqttHop}" Foreground="White" FontSize="10" Margin="6,0,0,0" VerticalAlignment="Center"/>
-                            </StackPanel>
-                            <!-- Unknown dashed: dashed gray -->
-                            <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
-                                <Line X1="0" Y1="5" X2="30" Y2="5" Stroke="Gray" StrokeThickness="2"
-                                      StrokeDashArray="4,3" Width="30" Height="10"/>
-                                <TextBlock Text="{DynamicResource StrLegendUnknownHop}" Foreground="White" FontSize="10" Margin="6,0,0,0" VerticalAlignment="Center"/>
-                            </StackPanel>
-                            <!-- SNR click hint -->
-                            <TextBlock Text="{DynamicResource StrLegendSnrHint}" Foreground="#AAAAAA" FontSize="9"
-                                       Margin="0,4,0,0" TextWrapping="Wrap" MaxWidth="160"/>
-
-                            <!-- Separator -->
-                            <Border BorderBrush="#44FFFFFF" BorderThickness="0,1,0,0" Margin="0,6,0,4"/>
-
-                            <!-- Nachbar-Linien Toggle -->
-                            <CheckBox x:Name="NeighborLinesCheckBox"
-                                      Checked="NeighborLines_Changed"
-                                      Unchecked="NeighborLines_Changed">
-                                <TextBlock Text="{DynamicResource StrNeighborLines}" Foreground="White" FontSize="11"/>
-                            </CheckBox>
-
-                            <!-- Optionen (nur wenn aktiviert) -->
-                            <StackPanel x:Name="NeighborLinesOptions" Visibility="Collapsed" Margin="0,4,0,0">
-                                <!-- Dauerhaft anzeigen -->
-                                <CheckBox x:Name="NeighborPermanentCheckBox"
-                                          Margin="0,0,0,4"
-                                          Checked="NeighborPermanent_Changed"
-                                          Unchecked="NeighborPermanent_Changed">
-                                    <TextBlock Text="{DynamicResource StrNeighborPermanent}" Foreground="White" FontSize="11"/>
-                                </CheckBox>
-                                <!-- Alle HF-Links aus Nachbarinfo + Traceroute (nicht nur die eigenen) -->
-                                <CheckBox x:Name="NeighborAllLinksCheckBox"
-                                          Margin="0,0,0,4"
-                                          Checked="NeighborAllLinks_Changed"
-                                          Unchecked="NeighborAllLinks_Changed"
-                                          ToolTip="{DynamicResource StrNeighborAllLinksTip}">
-                                    <TextBlock Text="{DynamicResource StrNeighborAllLinks}" Foreground="White" FontSize="11"/>
-                                </CheckBox>
-                                <!-- Farb-Modus -->
-                                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                                    <RadioButton x:Name="NeighborColorSnrRadio" GroupName="NeighborColor"
-                                                 IsChecked="True" Checked="NeighborColorMode_Changed">
-                                        <TextBlock Text="{DynamicResource StrNeighborColorSnr}" Foreground="White" FontSize="11"/>
-                                    </RadioButton>
-                                    <RadioButton x:Name="NeighborColorAgeRadio" GroupName="NeighborColor"
-                                                 Margin="8,0,0,0" Checked="NeighborColorMode_Changed">
-                                        <TextBlock Text="{DynamicResource StrNeighborColorAge}" Foreground="White" FontSize="11"/>
-                                    </RadioButton>
-                                </StackPanel>
-                                <!-- SNR-Legende (Gradient) -->
-                                <StackPanel x:Name="NeighborSnrLegendPanel" Margin="0,4,0,0">
-                                    <Rectangle Width="130" Height="5" VerticalAlignment="Center">
-                                        <Rectangle.Fill>
-                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                                <GradientStop Color="#F44336" Offset="0"/>
-                                                <GradientStop Color="#FFC107" Offset="0.5"/>
-                                                <GradientStop Color="#4CAF50" Offset="1"/>
-                                            </LinearGradientBrush>
-                                        </Rectangle.Fill>
-                                    </Rectangle>
-                                    <Grid Margin="0,2,0,0" Width="130">
-                                        <TextBlock Text="−20 dB" Foreground="#AAAAAA" FontSize="9" HorizontalAlignment="Left"/>
-                                        <TextBlock Text="0" Foreground="#AAAAAA" FontSize="9" HorizontalAlignment="Center"/>
-                                        <TextBlock Text="+10 dB" Foreground="#AAAAAA" FontSize="9" HorizontalAlignment="Right"/>
-                                    </Grid>
-                                </StackPanel>
-                                <!-- Alters-Legende (Gradient) -->
-                                <StackPanel x:Name="NeighborAgeLegendPanel" Visibility="Collapsed" Margin="0,4,0,0">
-                                    <Rectangle Width="130" Height="5" VerticalAlignment="Center">
-                                        <Rectangle.Fill>
-                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                                <GradientStop Color="#00E5FF" Offset="0"/>
-                                                <GradientStop Color="#5E35B1" Offset="1"/>
-                                            </LinearGradientBrush>
-                                        </Rectangle.Fill>
-                                    </Rectangle>
-                                    <Grid Margin="0,2,0,0" Width="130">
-                                        <TextBlock Text="jetzt" Foreground="#AAAAAA" FontSize="9" HorizontalAlignment="Left"/>
-                                        <TextBlock Text="24 h" Foreground="#AAAAAA" FontSize="9" HorizontalAlignment="Right"/>
-                                    </Grid>
-                                </StackPanel>
-                            </StackPanel>
-                        </StackPanel>
+                        </ScrollViewer>
                     </Border>
 
                     <!-- Copyright Hinweis rechts unten -->
@@ -2646,8 +2512,8 @@
                                    VerticalAlignment="Bottom"
                                    Margin="0,0,8,4"
                                    FontSize="10"
-                                   Foreground="Gray"
-                                   Background="#99FFFFFF"
+                                   Foreground="{DynamicResource MhTextMuted}"
+                                   Background="{DynamicResource MhGlass}"
                                    Padding="4,2"
                                    TextWrapping="Wrap"
                                    MaxWidth="400"
@@ -2730,19 +2596,23 @@
                                             <TextBox x:Name="StationNameTextBox" Width="200"/>
                                         </StackPanel>
                                         <TextBlock Text="{DynamicResource StrStationNameHint}"
-                                                  FontStyle="Italic" Foreground="Gray" FontSize="11" Margin="0,0,0,10"/>
-                                        <CheckBox x:Name="DarkModeCheckBox"
-                                                 Content="{DynamicResource StrDarkMode}"
-                                                 IsChecked="False"
-                                                 Checked="DarkMode_Changed"
-                                                 Unchecked="DarkMode_Changed"
-                                                 Margin="0,0,0,6"/>
+                                                  FontStyle="Italic" Foreground="{DynamicResource MhTextMuted}" FontSize="11" Margin="0,0,0,10"/>
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                            <TextBlock Text="{DynamicResource StrThemeMode}" Width="120" VerticalAlignment="Center"/>
+                                            <!-- Entries: Services/ColorSchemes.cs -->
+                                            <ComboBox x:Name="ThemeModeComboBox" Width="200" SelectionChanged="ThemeMode_Changed"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                            <TextBlock Text="{DynamicResource StrUiScale}" Width="120" VerticalAlignment="Center"/>
+                                            <ComboBox x:Name="UiScaleComboBox" Width="200" SelectionChanged="UiScale_Changed"
+                                                      ToolTip="{DynamicResource StrUiScaleTip}"/>
+                                        </StackPanel>
                                         <CheckBox x:Name="FancyNodeListCheckBox"
                                                   Content="{DynamicResource StrFancyNodeListEnable}"
                                                   Checked="FancyNodeList_Changed"
                                                   Unchecked="FancyNodeList_Changed"/>
                                         <TextBlock Text="{DynamicResource StrFancyNodeListEnableHint}"
-                                                  FontStyle="Italic" Foreground="Gray" FontSize="11"
+                                                  FontStyle="Italic" Foreground="{DynamicResource MhTextMuted}" FontSize="11"
                                                   TextWrapping="Wrap" Margin="0,4,0,0"/>
                                     </StackPanel>
                                 </GroupBox>
@@ -2751,7 +2621,7 @@
                                         <CheckBox x:Name="AutoConnectCheckBox"
                                                  Content="{DynamicResource StrAutoConnectOnStart}" Margin="0,0,0,6"/>
                                         <TextBlock Text="{DynamicResource StrAutoConnectOnStartHint}"
-                                                   TextWrapping="Wrap" FontSize="11" Foreground="Gray"/>
+                                                   TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MhTextMuted}"/>
                                     </StackPanel>
                                 </GroupBox>
                                 <GroupBox Header="{DynamicResource StrBleSettingsGroup}" Margin="0,0,0,16">
@@ -2759,7 +2629,7 @@
                                         <CheckBox x:Name="BleGentleModeCheckBox"
                                                  Content="{DynamicResource StrBleGentleMode}" Margin="0,0,0,6"/>
                                         <TextBlock Text="{DynamicResource StrBleGentleModeHint}"
-                                                   TextWrapping="Wrap" FontSize="11" Foreground="Gray"/>
+                                                   TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MhTextMuted}"/>
                                     </StackPanel>
                                 </GroupBox>
                                 <GroupBox Header="{DynamicResource StrTimeSyncGroup}" Margin="0,0,0,16">
@@ -2769,7 +2639,7 @@
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,4">
                                             <TextBlock Text="{DynamicResource StrTimeSyncDriftLabel}" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="11"/>
                                             <TextBox x:Name="TimeSyncDriftBox" Width="60" Text="300" FontSize="11"/>
-                                            <TextBlock Text="{DynamicResource StrTimeSyncDriftZero}" VerticalAlignment="Center" Margin="8,0,0,0" FontSize="10" Foreground="Gray"/>
+                                            <TextBlock Text="{DynamicResource StrTimeSyncDriftZero}" VerticalAlignment="Center" Margin="8,0,0,0" FontSize="10" Foreground="{DynamicResource MhTextMuted}"/>
                                         </StackPanel>
                                         <Button Content="{DynamicResource StrTimeSyncNow}" HorizontalAlignment="Left"
                                                 Padding="8,3" FontSize="11"
@@ -2781,7 +2651,7 @@
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <TextBlock Text="{DynamicResource StrRemoteAdminTimeoutLabel}" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="11"/>
                                             <TextBox x:Name="RemoteAdminTimeoutTextBox" Width="50" Text="30" FontSize="11"/>
-                                            <TextBlock Text="s" VerticalAlignment="Center" Margin="4,0,0,0" FontSize="11" Foreground="Gray"/>
+                                            <TextBlock Text="s" VerticalAlignment="Center" Margin="4,0,0,0" FontSize="11" Foreground="{DynamicResource MhTextMuted}"/>
                                         </StackPanel>
                                     </StackPanel>
                                 </GroupBox>
@@ -2795,12 +2665,12 @@
                                                  Content="{DynamicResource StrAlertBellSound}"
                                                  Margin="0,0,0,4"/>
                                         <TextBlock Text="{DynamicResource StrAlertBellSoundHint}"
-                                                  FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap" FontSize="11"/>
+                                                  FontStyle="Italic" Foreground="{DynamicResource MhTextMuted}" TextWrapping="Wrap" FontSize="11"/>
                                         <CheckBox x:Name="MessageToastsCheckBox"
                                                  Content="{DynamicResource StrMessageToasts}"
                                                  Margin="0,10,0,4"/>
                                         <TextBlock Text="{DynamicResource StrMessageToastsHint}"
-                                                  FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap" FontSize="11"/>
+                                                  FontStyle="Italic" Foreground="{DynamicResource MhTextMuted}" TextWrapping="Wrap" FontSize="11"/>
                                     </StackPanel>
                                 </GroupBox>
                                 <GroupBox Header="{DynamicResource StrFunkEchoGroup}" Margin="0,0,0,16">
@@ -2834,7 +2704,7 @@
                                                  Checked="OwnPositionSource_Changed" Unchecked="OwnPositionSource_Changed"
                                                  Margin="0,0,0,4"/>
                                         <TextBlock Text="{DynamicResource StrOwnPositionFromNodeHint}"
-                                                  FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap" FontSize="11" Margin="0,0,0,12"/>
+                                                  FontStyle="Italic" Foreground="{DynamicResource MhTextMuted}" TextWrapping="Wrap" FontSize="11" Margin="0,0,0,12"/>
 
                                         <!-- Kartendarstellung: Raster / Vektor -->
                                         <TextBlock Text="{DynamicResource StrMapRenderMode}" Margin="0,0,0,6" FontWeight="SemiBold"/>
@@ -2843,25 +2713,25 @@
                                                     Content="{DynamicResource StrMapRenderRaster}"
                                                     Margin="0,0,0,2" Checked="MapRenderModeRadio_Changed"/>
                                         <TextBlock Text="{DynamicResource StrMapRenderRasterDesc}"
-                                                  FontSize="11" Foreground="Gray" FontStyle="Italic"
+                                                  FontSize="11" Foreground="{DynamicResource MhTextMuted}" FontStyle="Italic"
                                                   TextWrapping="Wrap" Margin="20,0,0,8"/>
 
                                         <RadioButton x:Name="MapRenderVectorRadio" GroupName="MapRenderMode"
                                                     Content="{DynamicResource StrMapRenderVector}"
                                                     Margin="0,0,0,2" Checked="MapRenderModeRadio_Changed"/>
                                         <TextBlock Text="{DynamicResource StrMapRenderVectorDesc}"
-                                                  FontSize="11" Foreground="Gray" FontStyle="Italic"
+                                                  FontSize="11" Foreground="{DynamicResource MhTextMuted}" FontStyle="Italic"
                                                   TextWrapping="Wrap" Margin="20,0,0,4"/>
                                         <Border x:Name="VectorPreviewHintBorder"
                                                Margin="20,2,0,8" Padding="8,6"
-                                               Background="#E3F2FD" BorderBrush="#1E6AB8" BorderThickness="1"
+                                               Background="{DynamicResource MhInfoSoft}" BorderBrush="{DynamicResource MhInfo}" BorderThickness="1"
                                                CornerRadius="3" Visibility="Collapsed">
                                             <TextBlock Text="{DynamicResource StrMapRenderVectorPreviewHint}"
-                                                      FontSize="11" TextWrapping="Wrap" Foreground="#0D3C61"/>
+                                                      FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MhText}"/>
                                         </Border>
                                         <TextBlock x:Name="VectorOsmFallbackHint"
                                                   Text="{DynamicResource StrVectorOsmRasterFallback}"
-                                                  FontSize="11" FontStyle="Italic" Foreground="#B26500"
+                                                  FontSize="11" FontStyle="Italic" Foreground="{DynamicResource MhWarn}"
                                                   TextWrapping="Wrap" Margin="20,0,0,8" Visibility="Collapsed"/>
 
                                         <!-- Zusatz-Layer-Auswahl (nur Vektor-Modus) -->
@@ -2870,7 +2740,7 @@
                                                   FontWeight="SemiBold" Margin="0,4,0,4" Visibility="Collapsed"/>
                                         <TextBlock x:Name="VectorOverlaysHint"
                                                   Text="{DynamicResource StrVectorOverlaysHint}"
-                                                  FontSize="11" Foreground="Gray" FontStyle="Italic"
+                                                  FontSize="11" Foreground="{DynamicResource MhTextMuted}" FontStyle="Italic"
                                                   TextWrapping="Wrap" Margin="0,0,0,4" Visibility="Collapsed"/>
                                         <StackPanel x:Name="VectorOverlaysPanel" Margin="0,0,0,8" Visibility="Collapsed"/>
 
@@ -2887,7 +2757,7 @@
                                         </ComboBox>
                                         <TextBlock x:Name="MapSourceLockedHint"
                                                   Text="{DynamicResource StrMapModeOnlineOsmSourceLocked}"
-                                                  FontSize="11" FontStyle="Italic" Foreground="Gray"
+                                                  FontSize="11" FontStyle="Italic" Foreground="{DynamicResource MhTextMuted}"
                                                   Margin="0,-10,0,10" Visibility="Collapsed"/>
 
                                         <!-- Karten-Modus -->
@@ -2898,7 +2768,7 @@
                                                     Content="{DynamicResource StrMapModeOffline}"
                                                     Margin="0,0,0,2" Checked="MapModeRadio_Changed"/>
                                         <TextBlock Text="{DynamicResource StrMapModeOfflineDesc}"
-                                                  FontSize="11" Foreground="Gray" FontStyle="Italic"
+                                                  FontSize="11" Foreground="{DynamicResource MhTextMuted}" FontStyle="Italic"
                                                   TextWrapping="Wrap" Margin="20,0,0,8"/>
 
                                         <!-- Online Meshhessen -->
@@ -2906,7 +2776,7 @@
                                                     Content="{DynamicResource StrMapModeOnlineOwn}"
                                                     Margin="0,0,0,2" Checked="MapModeRadio_Changed"/>
                                         <TextBlock Text="{DynamicResource StrMapModeOnlineOwnDesc}"
-                                                  FontSize="11" Foreground="Gray" FontStyle="Italic"
+                                                  FontSize="11" Foreground="{DynamicResource MhTextMuted}" FontStyle="Italic"
                                                   TextWrapping="Wrap" Margin="20,0,0,8"/>
 
                                         <!-- Online custom tile server -->
@@ -2914,7 +2784,7 @@
                                                     Content="{DynamicResource StrMapModeOnlineCustom}"
                                                     Margin="0,0,0,2" Checked="MapModeRadio_Changed"/>
                                         <TextBlock Text="{DynamicResource StrMapModeOnlineCustomDesc}"
-                                                  FontSize="11" Foreground="Gray" FontStyle="Italic"
+                                                  FontSize="11" Foreground="{DynamicResource MhTextMuted}" FontStyle="Italic"
                                                   TextWrapping="Wrap" Margin="20,0,0,8"/>
 
                                         <!-- Online OSM -->
@@ -2923,10 +2793,10 @@
                                                     Margin="0,0,0,2" Checked="MapModeRadio_Changed"/>
                                         <Border x:Name="OsmWarnBorder"
                                                Margin="20,2,0,10" Padding="8,6"
-                                               Background="#FFF8E1" BorderBrush="#FFB300" BorderThickness="1"
+                                               Background="{DynamicResource MhWarnSoft}" BorderBrush="{DynamicResource MhWarn}" BorderThickness="1"
                                                CornerRadius="3" Visibility="Collapsed">
                                             <TextBlock Text="{DynamicResource StrMapModeOnlineOsmWarn}"
-                                                      FontSize="11" TextWrapping="Wrap" Foreground="#7B4700"/>
+                                                      FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MhText}"/>
                                         </Border>
 
                                         <!-- Tile-Server URL (ausgeblendet im OSM-Online-Modus und im Vektor-Modus) -->
@@ -2934,7 +2804,7 @@
                                             <TextBlock Text="{DynamicResource StrTileServerUrl}" Margin="0,4,0,4"/>
                                             <TextBox x:Name="TileServerUrlTextBox" HorizontalAlignment="Stretch" Margin="0,0,0,4"/>
                                             <TextBlock Text="{DynamicResource StrTileServerUrlHint}"
-                                                      FontStyle="Italic" Foreground="Gray" FontSize="11" Margin="0,0,0,10"/>
+                                                      FontStyle="Italic" Foreground="{DynamicResource MhTextMuted}" FontSize="11" Margin="0,0,0,10"/>
                                         </StackPanel>
 
                                         <!-- Vector-Style URL (nur im Vektor-Modus mit eigenem Server) -->
@@ -2942,7 +2812,7 @@
                                             <TextBlock Text="{DynamicResource StrVectorStyleUrl}" Margin="0,4,0,4"/>
                                             <TextBox x:Name="VectorStyleUrlTextBox" HorizontalAlignment="Stretch" Margin="0,0,0,4"/>
                                             <TextBlock Text="{DynamicResource StrVectorStyleUrlHint}"
-                                                      FontStyle="Italic" Foreground="Gray" FontSize="11" Margin="0,0,0,10"/>
+                                                      FontStyle="Italic" Foreground="{DynamicResource MhTextMuted}" FontSize="11" Margin="0,0,0,10"/>
                                         </StackPanel>
 
                                         <!-- Download/Import (nur im Offline-Modus, Raster) -->
@@ -2958,14 +2828,14 @@
                                             <Button Content="{DynamicResource StrDownloadVectorTiles}" MinWidth="240" HorizontalAlignment="Left"
                                                    Margin="0,0,0,4" Click="DownloadVectorTiles_Click"/>
                                             <TextBlock Text="{DynamicResource StrDownloadVectorTilesHint}"
-                                                      FontStyle="Italic" Foreground="Gray" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                                      FontStyle="Italic" Foreground="{DynamicResource MhTextMuted}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,6"/>
                                         </StackPanel>
 
                                     </StackPanel>
                                 </GroupBox>
                                 <GroupBox Header="{DynamicResource StrPositionHistoryGroup}" Margin="0,0,0,16">
                                     <StackPanel Margin="10">
-                                        <TextBlock FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap" FontSize="11" Margin="0,0,0,8"
+                                        <TextBlock FontStyle="Italic" Foreground="{DynamicResource MhTextMuted}" TextWrapping="Wrap" FontSize="11" Margin="0,0,0,8"
                                                    Text="{DynamicResource StrPositionHistoryHint}"/>
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <TextBlock Text="{DynamicResource StrPositionHistoryShow}" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="11"/>
@@ -2985,7 +2855,7 @@
                                                  Content="{DynamicResource StrEnvEnable}"
                                                  Margin="0,0,0,4"/>
                                         <TextBlock Text="{DynamicResource StrEnvEnableHint}"
-                                                  FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap" FontSize="11"/>
+                                                  FontStyle="Italic" Foreground="{DynamicResource MhTextMuted}" TextWrapping="Wrap" FontSize="11"/>
                                         <CheckBox x:Name="RadiationSievertCheckBox"
                                                  Content="{DynamicResource StrRadiationSievert}"
                                                  ToolTip="{DynamicResource StrRadiationSievertTip}"
@@ -3002,13 +2872,13 @@
                                                  Content="{DynamicResource StrShowEncrypted}"
                                                  IsChecked="False"/>
                                         <TextBlock Text="{DynamicResource StrShowEncryptedHint}"
-                                                  FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap" FontSize="11" Margin="0,4,0,0"/>
+                                                  FontStyle="Italic" Foreground="{DynamicResource MhTextMuted}" TextWrapping="Wrap" FontSize="11" Margin="0,4,0,0"/>
                                         <CheckBox x:Name="DmInlineCheckBox"
                                                  Content="{DynamicResource StrDmInline}"
                                                  Checked="DmInline_Changed" Unchecked="DmInline_Changed"
                                                  Margin="0,10,0,4"/>
                                         <TextBlock Text="{DynamicResource StrDmInlineHint}"
-                                                  FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap" FontSize="11"/>
+                                                  FontStyle="Italic" Foreground="{DynamicResource MhTextMuted}" TextWrapping="Wrap" FontSize="11"/>
                                     </StackPanel>
                                 </GroupBox>
                                 <GroupBox Header="{DynamicResource StrMsgDbGroup}" Margin="0,0,0,16">
@@ -3017,7 +2887,7 @@
                                                  Content="{DynamicResource StrMsgDbEnable}"
                                                  Margin="0,0,0,4"/>
                                         <TextBlock Text="{DynamicResource StrMsgDbEnableHint}"
-                                                  FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap"
+                                                  FontStyle="Italic" Foreground="{DynamicResource MhTextMuted}" TextWrapping="Wrap"
                                                   FontSize="11" Margin="0,0,0,10"/>
 
                                         <TextBlock Text="{DynamicResource StrMsgDbRetention}" Margin="0,0,0,4"/>
@@ -3031,7 +2901,7 @@
                                         <Separator Margin="0,4,0,8"/>
 
                                         <TextBlock Text="{DynamicResource StrMsgDbClearHint}"
-                                                  FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap"
+                                                  FontStyle="Italic" Foreground="{DynamicResource MhTextMuted}" TextWrapping="Wrap"
                                                   FontSize="11" Margin="0,0,0,6"/>
 
                                         <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
@@ -3054,7 +2924,7 @@
                                 <GroupBox Header="{DynamicResource StrNodeKeyGroup}" Margin="0,0,0,16">
                                     <StackPanel Margin="10">
                                         <TextBlock Text="{DynamicResource StrNodeKeyHint}"
-                                                  FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap" FontSize="11" Margin="0,0,0,8"/>
+                                                  FontStyle="Italic" Foreground="{DynamicResource MhTextMuted}" TextWrapping="Wrap" FontSize="11" Margin="0,0,0,8"/>
                                         <RadioButton x:Name="PskWarnRadio"
                                                     Content="{DynamicResource StrPskWarn}"
                                                     GroupName="PskAction" Margin="0,0,0,4"/>
@@ -3083,7 +2953,7 @@
                                 </GroupBox>
                                 <GroupBox Header="{DynamicResource StrSignalAnalysisGroup}" Margin="0,0,0,16">
                                     <StackPanel Margin="10">
-                                        <TextBlock FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap"
+                                        <TextBlock FontStyle="Italic" Foreground="{DynamicResource MhTextMuted}" TextWrapping="Wrap"
                                                    FontSize="11" Margin="0,0,0,8"
                                                    Text="{DynamicResource StrSignalAnalysisHint}"/>
                                         <Grid>
@@ -3111,7 +2981,7 @@
                                                  Content="{DynamicResource StrLocationLogging}"
                                                  Margin="0,0,0,4"/>
                                         <TextBlock Text="{DynamicResource StrLocationLoggingHint}"
-                                                  FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap" FontSize="11"/>
+                                                  FontStyle="Italic" Foreground="{DynamicResource MhTextMuted}" TextWrapping="Wrap" FontSize="11"/>
                                     </StackPanel>
                                 </GroupBox>
                             </StackPanel>
@@ -3121,7 +2991,7 @@
                                 <GroupBox x:Name="KioskGroupBox" Header="{DynamicResource StrKioskSection}" Margin="0,0,0,16">
                                     <StackPanel Margin="10">
                                         <TextBlock Text="{DynamicResource StrKioskHint}"
-                                                  FontStyle="Italic" Foreground="Gray" FontSize="11"
+                                                  FontStyle="Italic" Foreground="{DynamicResource MhTextMuted}" FontSize="11"
                                                   TextWrapping="Wrap" Margin="0,0,0,8"/>
                                         <CheckBox x:Name="KioskEnableCheckBox"
                                                   Content="{DynamicResource StrKioskEnable}"
@@ -3150,7 +3020,7 @@
                                             <CheckBox x:Name="KioskLockFunkEchoCheckBox"    Content="{DynamicResource StrKioskLockFunkEcho}"    Margin="0,0,14,4"/>
                                         </WrapPanel>
                                         <TextBlock Text="{DynamicResource StrKioskForgotHint}"
-                                                  FontStyle="Italic" Foreground="Gray" FontSize="11"
+                                                  FontStyle="Italic" Foreground="{DynamicResource MhTextMuted}" FontSize="11"
                                                   TextWrapping="Wrap" Margin="0,8,0,0"/>
                                     </StackPanel>
                                 </GroupBox>
@@ -3197,7 +3067,7 @@
                                    Click="SaveSettings_Click"/>
                             <TextBlock x:Name="SettingsUnsavedIndicator"
                                        Text="{DynamicResource StrSettingsUnsaved}"
-                                       Foreground="#E67E00" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource MhWarn}" FontWeight="SemiBold"
                                        VerticalAlignment="Center" Margin="14,0,0,0"
                                        Visibility="Collapsed"/>
                         </StackPanel>
@@ -3215,13 +3085,13 @@
                                 <GroupBox Header="{DynamicResource StrNodeConfigGroup}" Margin="0,0,0,16">
                                     <StackPanel Margin="10">
                                         <TextBlock Text="{DynamicResource StrNodeConfigHint}"
-                                                  FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap"
+                                                  FontStyle="Italic" Foreground="{DynamicResource MhTextMuted}" TextWrapping="Wrap"
                                                   FontSize="11" Margin="0,0,0,10"/>
                                         <Button x:Name="NodeConfigButton" Content="{DynamicResource StrNodeConfig}"
                                                IsEnabled="False" Click="NodeConfig_Click"/>
                                         <Separator Margin="0,10,0,10"/>
                                         <TextBlock Text="{DynamicResource StrRemoteAdminHint}"
-                                                  FontStyle="Italic" Foreground="Gray" TextWrapping="Wrap"
+                                                  FontStyle="Italic" Foreground="{DynamicResource MhTextMuted}" TextWrapping="Wrap"
                                                   FontSize="11" Margin="0,0,0,10"/>
                                         <Button x:Name="RemoteAdminButton" Content="{DynamicResource StrRemoteAdmin}"
                                                IsEnabled="False" Click="RemoteAdmin_Click"/>
@@ -3231,22 +3101,22 @@
                                 <!-- Geräteinfo (nur Anzeige) -->
                                 <GroupBox Header="{DynamicResource StrDeviceInfoGroup}">
                                     <StackPanel Margin="10">
-                                        <TextBlock Text="{DynamicResource StrDeviceName}" FontSize="11" Foreground="Gray" Margin="0,4,0,1"/>
+                                        <TextBlock Text="{DynamicResource StrDeviceName}" FontSize="11" Foreground="{DynamicResource MhTextMuted}" Margin="0,4,0,1"/>
                                         <TextBlock x:Name="NodeInfoLongNameText" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,6"/>
 
-                                        <TextBlock Text="{DynamicResource StrDeviceShortName}" FontSize="11" Foreground="Gray" Margin="0,0,0,1"/>
+                                        <TextBlock Text="{DynamicResource StrDeviceShortName}" FontSize="11" Foreground="{DynamicResource MhTextMuted}" Margin="0,0,0,1"/>
                                         <TextBlock x:Name="NodeInfoShortNameText" FontWeight="SemiBold" Margin="0,0,0,6"/>
 
-                                        <TextBlock Text="{DynamicResource StrDeviceHardware}" FontSize="11" Foreground="Gray" Margin="0,0,0,1"/>
+                                        <TextBlock Text="{DynamicResource StrDeviceHardware}" FontSize="11" Foreground="{DynamicResource MhTextMuted}" Margin="0,0,0,1"/>
                                         <TextBlock x:Name="HardwareModelText" TextWrapping="Wrap" Margin="0,0,0,6"/>
 
-                                        <TextBlock Text="{DynamicResource StrDeviceFirmware}" FontSize="11" Foreground="Gray" Margin="0,0,0,1"/>
+                                        <TextBlock Text="{DynamicResource StrDeviceFirmware}" FontSize="11" Foreground="{DynamicResource MhTextMuted}" Margin="0,0,0,1"/>
                                         <TextBlock x:Name="FirmwareVersionText" Margin="0,0,0,6"/>
 
-                                        <TextBlock Text="{DynamicResource StrDeviceRegion}" FontSize="11" Foreground="Gray" Margin="0,0,0,1"/>
+                                        <TextBlock Text="{DynamicResource StrDeviceRegion}" FontSize="11" Foreground="{DynamicResource MhTextMuted}" Margin="0,0,0,1"/>
                                         <TextBlock x:Name="NodeInfoRegionText" Margin="0,0,0,6"/>
 
-                                        <TextBlock Text="{DynamicResource StrDevicePreset}" FontSize="11" Foreground="Gray" Margin="0,0,0,1"/>
+                                        <TextBlock Text="{DynamicResource StrDevicePreset}" FontSize="11" Foreground="{DynamicResource MhTextMuted}" Margin="0,0,0,1"/>
                                         <TextBlock x:Name="NodeInfoPresetText"/>
                                     </StackPanel>
                                 </GroupBox>
@@ -3262,7 +3132,7 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="20">
                         <TextBlock Text="Meshhessen Client" FontSize="24" FontWeight="Bold" Margin="0,0,0,4"/>
-                        <TextBlock x:Name="AboutVersionText" FontSize="16" Foreground="Gray" Margin="0,0,0,16"/>
+                        <TextBlock x:Name="AboutVersionText" FontSize="16" Foreground="{DynamicResource MhTextMuted}" Margin="0,0,0,16"/>
                         <TextBlock Text="{DynamicResource StrAboutDescription}"
                                   TextWrapping="Wrap" Margin="0,0,0,20"/>
 
@@ -3272,10 +3142,10 @@
                             <StackPanel>
                                 <TextBlock Text="OpenStreetMap" FontWeight="Bold"/>
                                 <TextBlock Text="{DynamicResource StrOsmData}" TextWrapping="Wrap"/>
-                                <TextBlock Foreground="Gray" FontSize="11">
+                                <TextBlock Foreground="{DynamicResource MhTextMuted}" FontSize="11">
                                     <Run Text="{DynamicResource StrLicense}"/><Run Text=": Open Data Commons Open Database License (ODbL)"/>
                                 </TextBlock>
-                                <TextBlock TextWrapping="Wrap" FontSize="11" Foreground="Gray">
+                                <TextBlock TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MhTextMuted}">
                                     <Hyperlink NavigateUri="https://www.openstreetmap.org/copyright" RequestNavigate="Hyperlink_RequestNavigate">
                                         <Run Text="openstreetmap.org/copyright"/>
                                     </Hyperlink>
@@ -3287,10 +3157,10 @@
                             <StackPanel>
                                 <TextBlock Text="OpenTopoMap" FontWeight="Bold"/>
                                 <TextBlock Text="{DynamicResource StrOsmTopoData}" TextWrapping="Wrap"/>
-                                <TextBlock Foreground="Gray" FontSize="11">
+                                <TextBlock Foreground="{DynamicResource MhTextMuted}" FontSize="11">
                                     <Run Text="{DynamicResource StrLicense}"/><Run Text=": CC-BY-SA"/>
                                 </TextBlock>
-                                <TextBlock TextWrapping="Wrap" FontSize="11" Foreground="Gray">
+                                <TextBlock TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MhTextMuted}">
                                     <Hyperlink NavigateUri="https://opentopomap.org/about" RequestNavigate="Hyperlink_RequestNavigate">
                                         <Run Text="opentopomap.org/about"/>
                                     </Hyperlink>
@@ -3302,10 +3172,10 @@
                             <StackPanel>
                                 <TextBlock Text="Meshtastic" FontWeight="Bold"/>
                                 <TextBlock Text="{DynamicResource StrMeshtasticDesc}" TextWrapping="Wrap"/>
-                                <TextBlock Foreground="Gray" FontSize="11">
+                                <TextBlock Foreground="{DynamicResource MhTextMuted}" FontSize="11">
                                     <Run Text="{DynamicResource StrLicense}"/><Run Text=": GPL-3.0"/>
                                 </TextBlock>
-                                <TextBlock TextWrapping="Wrap" FontSize="11" Foreground="Gray">
+                                <TextBlock TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MhTextMuted}">
                                     <Hyperlink NavigateUri="https://meshtastic.org" RequestNavigate="Hyperlink_RequestNavigate">
                                         <Run Text="meshtastic.org"/>
                                     </Hyperlink>
@@ -3317,10 +3187,10 @@
                             <StackPanel>
                                 <TextBlock Text="Mapsui" FontWeight="Bold"/>
                                 <TextBlock Text="{DynamicResource StrMapsuiDesc}" TextWrapping="Wrap"/>
-                                <TextBlock Foreground="Gray" FontSize="11">
+                                <TextBlock Foreground="{DynamicResource MhTextMuted}" FontSize="11">
                                     <Run Text="{DynamicResource StrLicense}"/><Run Text=": LGPL-3.0"/>
                                 </TextBlock>
-                                <TextBlock TextWrapping="Wrap" FontSize="11" Foreground="Gray">
+                                <TextBlock TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MhTextMuted}">
                                     <Hyperlink NavigateUri="https://mapsui.com" RequestNavigate="Hyperlink_RequestNavigate">
                                         <Run Text="mapsui.com"/>
                                     </Hyperlink>
@@ -3332,7 +3202,7 @@
                             <StackPanel>
                                 <TextBlock Text="BruTile" FontWeight="Bold"/>
                                 <TextBlock Text="{DynamicResource StrBruTileDesc}" TextWrapping="Wrap"/>
-                                <TextBlock Foreground="Gray" FontSize="11">
+                                <TextBlock Foreground="{DynamicResource MhTextMuted}" FontSize="11">
                                     <Run Text="{DynamicResource StrLicense}"/><Run Text=": Apache 2.0"/>
                                 </TextBlock>
                             </StackPanel>
@@ -3342,7 +3212,7 @@
                             <StackPanel>
                                 <TextBlock Text="ModernWPF" FontWeight="Bold"/>
                                 <TextBlock Text="{DynamicResource StrModernWpfDesc}" TextWrapping="Wrap"/>
-                                <TextBlock Foreground="Gray" FontSize="11">
+                                <TextBlock Foreground="{DynamicResource MhTextMuted}" FontSize="11">
                                     <Run Text="{DynamicResource StrLicense}"/><Run Text=": MIT"/>
                                 </TextBlock>
                             </StackPanel>
@@ -3352,7 +3222,7 @@
                             <StackPanel>
                                 <TextBlock Text="Google Protobuf" FontWeight="Bold"/>
                                 <TextBlock Text="{DynamicResource StrProtobufDesc}" TextWrapping="Wrap"/>
-                                <TextBlock Foreground="Gray" FontSize="11">
+                                <TextBlock Foreground="{DynamicResource MhTextMuted}" FontSize="11">
                                     <Run Text="{DynamicResource StrLicense}"/><Run Text=": BSD-3-Clause"/>
                                 </TextBlock>
                             </StackPanel>
@@ -3362,10 +3232,10 @@
                             <StackPanel>
                                 <TextBlock Text="Meshtastic Site Planner" FontWeight="Bold"/>
                                 <TextBlock Text="{DynamicResource StrSitePlannerDesc}" TextWrapping="Wrap"/>
-                                <TextBlock Foreground="Gray" FontSize="11">
+                                <TextBlock Foreground="{DynamicResource MhTextMuted}" FontSize="11">
                                     <Run Text="{DynamicResource StrLicense}"/><Run Text=": GPL-3.0"/>
                                 </TextBlock>
-                                <TextBlock TextWrapping="Wrap" FontSize="11" Foreground="Gray">
+                                <TextBlock TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MhTextMuted}">
                                     <Hyperlink NavigateUri="https://github.com/meshtastic/meshtastic-site-planner" RequestNavigate="Hyperlink_RequestNavigate">
                                         <Run Text="https://github.com/meshtastic/meshtastic-site-planner"/>
                                     </Hyperlink>
@@ -3377,7 +3247,7 @@
                             <StackPanel>
                                 <TextBlock Text="Copernicus DEM (WorldDEM-30)" FontWeight="Bold"/>
                                 <TextBlock Text="{DynamicResource StrCopernicusDesc}" TextWrapping="Wrap"/>
-                                <TextBlock Foreground="Gray" FontSize="11">
+                                <TextBlock Foreground="{DynamicResource MhTextMuted}" FontSize="11">
                                     <Run Text="{DynamicResource StrLicense}"/><Run Text=": Copernicus / ESA"/>
                                 </TextBlock>
                             </StackPanel>
@@ -3387,7 +3257,7 @@
                             <StackPanel>
                                 <TextBlock Text="ATKIS-DGM1 Hessen" FontWeight="Bold"/>
                                 <TextBlock Text="{DynamicResource StrDgm1Desc}" TextWrapping="Wrap"/>
-                                <TextBlock Foreground="Gray" FontSize="11">
+                                <TextBlock Foreground="{DynamicResource MhTextMuted}" FontSize="11">
                                     <Run Text="{DynamicResource StrLicense}"/><Run Text=": Datenlizenz Deutschland Zero 2.0"/>
                                 </TextBlock>
                             </StackPanel>
@@ -3397,10 +3267,10 @@
                             <StackPanel>
                                 <TextBlock Text="OpenMapTiles" FontWeight="Bold"/>
                                 <TextBlock Text="{DynamicResource StrOpenMapTilesDesc}" TextWrapping="Wrap"/>
-                                <TextBlock Foreground="Gray" FontSize="11">
+                                <TextBlock Foreground="{DynamicResource MhTextMuted}" FontSize="11">
                                     <Run Text="{DynamicResource StrLicense}"/><Run Text=": CC-BY 4.0 / ODbL"/>
                                 </TextBlock>
-                                <TextBlock TextWrapping="Wrap" FontSize="11" Foreground="Gray">
+                                <TextBlock TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MhTextMuted}">
                                     <Hyperlink NavigateUri="https://openmaptiles.org/" RequestNavigate="Hyperlink_RequestNavigate">
                                         <Run Text="openmaptiles.org"/>
                                     </Hyperlink>
@@ -3412,10 +3282,10 @@
                             <StackPanel>
                                 <TextBlock Text="MapLibre GL JS" FontWeight="Bold"/>
                                 <TextBlock Text="{DynamicResource StrMapLibreDesc}" TextWrapping="Wrap"/>
-                                <TextBlock Foreground="Gray" FontSize="11">
+                                <TextBlock Foreground="{DynamicResource MhTextMuted}" FontSize="11">
                                     <Run Text="{DynamicResource StrLicense}"/><Run Text=": BSD-3-Clause"/>
                                 </TextBlock>
-                                <TextBlock TextWrapping="Wrap" FontSize="11" Foreground="Gray">
+                                <TextBlock TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MhTextMuted}">
                                     <Hyperlink NavigateUri="https://maplibre.org/" RequestNavigate="Hyperlink_RequestNavigate">
                                         <Run Text="maplibre.org"/>
                                     </Hyperlink>
@@ -3427,10 +3297,10 @@
                             <StackPanel>
                                 <TextBlock Text="Noto Sans" FontWeight="Bold"/>
                                 <TextBlock Text="{DynamicResource StrNotoSansDesc}" TextWrapping="Wrap"/>
-                                <TextBlock Foreground="Gray" FontSize="11">
+                                <TextBlock Foreground="{DynamicResource MhTextMuted}" FontSize="11">
                                     <Run Text="{DynamicResource StrLicense}"/><Run Text=": SIL Open Font License 1.1"/>
                                 </TextBlock>
-                                <TextBlock TextWrapping="Wrap" FontSize="11" Foreground="Gray">
+                                <TextBlock TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MhTextMuted}">
                                     <Hyperlink NavigateUri="https://openfontlicense.org/" RequestNavigate="Hyperlink_RequestNavigate">
                                         <Run Text="openfontlicense.org"/>
                                     </Hyperlink>
@@ -3461,7 +3331,7 @@
                         <TextBlock Text="{DynamicResource StrFwToolsSection}"
                                    FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6"/>
                         <TextBlock Text="{DynamicResource StrFwToolsDesc}"
-                                   TextWrapping="Wrap" Foreground="#555" Margin="0,0,0,10"/>
+                                   TextWrapping="Wrap" Foreground="{DynamicResource MhTextMuted}" Margin="0,0,0,10"/>
                         <StackPanel Orientation="Horizontal">
                             <Button x:Name="FirmwareUpdateBtn"
                                     Content="{DynamicResource StrFwToolsBtn}"
@@ -3480,7 +3350,7 @@
                         <TextBlock Text="{DynamicResource StrMstToolsSection}"
                                    FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6"/>
                         <TextBlock Text="{DynamicResource StrMstToolsDesc}"
-                                   TextWrapping="Wrap" Foreground="#555" Margin="0,0,0,10"/>
+                                   TextWrapping="Wrap" Foreground="{DynamicResource MhTextMuted}" Margin="0,0,0,10"/>
                         <StackPanel Orientation="Horizontal">
                             <Button x:Name="MeshStickWizardBtn"
                                     Content="{DynamicResource StrMstToolsBtn}"
@@ -3494,7 +3364,7 @@
                         <TextBlock Text="{DynamicResource StrCfgToolsSection}"
                                    FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6"/>
                         <TextBlock Text="{DynamicResource StrCfgToolsDesc}"
-                                   TextWrapping="Wrap" Foreground="#555" Margin="0,0,0,10"/>
+                                   TextWrapping="Wrap" Foreground="{DynamicResource MhTextMuted}" Margin="0,0,0,10"/>
                         <StackPanel Orientation="Horizontal">
                             <Button x:Name="ConfigBackupBtn"
                                     Content="{DynamicResource StrCfgBackupBtn}"
@@ -3514,7 +3384,7 @@
                             <TextBlock Text="{DynamicResource StrToolsMirrorSection}"
                                        FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6"/>
                             <TextBlock Text="{DynamicResource StrToolsMirrorDesc}"
-                                       TextWrapping="Wrap" Foreground="#555" Margin="0,0,0,10"/>
+                                       TextWrapping="Wrap" Foreground="{DynamicResource MhTextMuted}" Margin="0,0,0,10"/>
                             <Button x:Name="DisplayMirrorBtn"
                                     Content="{DynamicResource StrToolsMirrorBtn}"
                                     HorizontalAlignment="Left" Padding="16,8"
@@ -3526,9 +3396,9 @@
                         <TextBlock Text="{DynamicResource StrToolsTDeckSection}"
                                    FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6"/>
                         <TextBlock Text="{DynamicResource StrToolsTDeckDesc}"
-                                   TextWrapping="Wrap" Foreground="#555" Margin="0,0,0,10"/>
+                                   TextWrapping="Wrap" Foreground="{DynamicResource MhTextMuted}" Margin="0,0,0,10"/>
                         <TextBlock Text="{DynamicResource StrTDeckGermanyOnly}"
-                                   TextWrapping="Wrap" Foreground="#1E6AB8" Margin="0,0,0,10"
+                                   TextWrapping="Wrap" Foreground="{DynamicResource MhInfo}" Margin="0,0,0,10"
                                    FontStyle="Italic"/>
                         <Button x:Name="TDeckMapBtn"
                                 Content="{DynamicResource StrToolsTDeckBtn}"
@@ -3541,7 +3411,7 @@
                         <TextBlock Text="{DynamicResource StrToolsExportSection}"
                                    FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6"/>
                         <TextBlock Text="{DynamicResource StrToolsExportDesc}"
-                                   TextWrapping="Wrap" Foreground="#555" Margin="0,0,0,10"/>
+                                   TextWrapping="Wrap" Foreground="{DynamicResource MhTextMuted}" Margin="0,0,0,10"/>
                         <Button x:Name="TDeckExportBtn"
                                 Content="{DynamicResource StrToolsExportBtn}"
                                 HorizontalAlignment="Left" Padding="16,8"
@@ -3553,7 +3423,7 @@
                         <TextBlock Text="{DynamicResource StrVirtualNodeSection}"
                                    FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6"/>
                         <TextBlock Text="{DynamicResource StrVirtualNodeDesc}"
-                                   TextWrapping="Wrap" Foreground="#555" Margin="0,0,0,10"/>
+                                   TextWrapping="Wrap" Foreground="{DynamicResource MhTextMuted}" Margin="0,0,0,10"/>
                         <Border Background="{DynamicResource ChipWarnBg}" CornerRadius="4"
                                 Padding="8,6" Margin="0,0,0,10">
                             <TextBlock Text="{DynamicResource StrVirtualNodeSecurityHint}"
@@ -3600,7 +3470,7 @@
                         <TextBlock x:Name="VirtualNodeClientListText"
                                    Margin="0,4,0,0"
                                    FontFamily="Consolas" FontSize="11"
-                                   Foreground="#555"
+                                   Foreground="{DynamicResource MhTextMuted}"
                                    TextWrapping="Wrap"/>
 
                     </StackPanel>
@@ -3665,7 +3535,7 @@
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,20,0">
                     <TextBlock x:Name="PacketCountText"
-                              Text="Pakete: 0"
+                              Text="{DynamicResource StrPacketCountInitial}"
                               VerticalAlignment="Center"/>
                     <TextBlock Text="{DynamicResource StrOwnNodeIdLabel}" Margin="10,0,0,0" VerticalAlignment="Center"/>
                     <TextBlock x:Name="OwnNodeIdText" Margin="4,0,0,0" Text="-" VerticalAlignment="Center"/>
@@ -3680,14 +3550,14 @@
                             Click="KioskLock_Click"/>
                     <!-- Update hint: shown when a newer release is detected -->
                     <Border x:Name="UpdateBanner" Visibility="Collapsed"
-                            Background="#33FF8800" CornerRadius="3" Padding="6,2" Margin="0,0,12,0">
+                            Background="{DynamicResource MhWarnSoft}" CornerRadius="3" Padding="6,2" Margin="0,0,12,0">
                         <TextBlock FontSize="11" VerticalAlignment="Center">
                             <Hyperlink x:Name="UpdateHintLink" RequestNavigate="UpdateHint_RequestNavigate">
                                 <Run x:Name="UpdateHintRun"/>
                             </Hyperlink>
                         </TextBlock>
                     </Border>
-                    <TextBlock x:Name="FooterVersionText" VerticalAlignment="Center" Foreground="Gray" Margin="0,0,12,0" FontSize="11"/>
+                    <TextBlock x:Name="FooterVersionText" VerticalAlignment="Center" Foreground="{DynamicResource MhTextMuted}" Margin="0,0,12,0" FontSize="11"/>
                     <Image Source="pack://application:,,,/Resources/app.ico" Width="16" Height="16" Margin="0,0,6,0" VerticalAlignment="Center"/>
                     <TextBlock VerticalAlignment="Center">
                         <Hyperlink NavigateUri="https://www.meshhessen.de" RequestNavigate="Hyperlink_RequestNavigate">

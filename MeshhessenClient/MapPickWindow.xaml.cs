@@ -40,8 +40,8 @@ public partial class MapPickWindow : Window
             feat.Styles.Add(new SymbolStyle
             {
                 SymbolScale = 0.6,
-                Fill = new Mapsui.Styles.Brush(Mapsui.Styles.Color.FromArgb(200, 255, 140, 0)),
-                Outline = new Mapsui.Styles.Pen(Mapsui.Styles.Color.White, 2),
+                Fill = new Mapsui.Styles.Brush(Services.Theme.Map(Services.DataColors.MapReferencePin)),
+                Outline = new Mapsui.Styles.Pen(Services.Theme.Map(Services.DataColors.MapPinRim), 2),
             });
             map.Layers.Add(new MemoryLayer("Reference") { Features = new[] { feat } });
         }

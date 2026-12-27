@@ -141,7 +141,7 @@
 
                             <!-- ── Reply quote block ── -->
                             <Border Visibility="{Binding HasReply, Converter={StaticResource BoolToVis}}"
-                                    Background="#120078D4" BorderBrush="#0078D4"
+                                    Background="{DynamicResource MhInfoSoft}" BorderBrush="{DynamicResource MhInfo}"
                                     BorderThickness="3,0,0,0" CornerRadius="0,3,3,0"
                                     Padding="7,3,6,3" Margin="0,0,0,5"
                                     Cursor="Hand" ToolTip="{DynamicResource StrJumpToReplied}"
@@ -186,7 +186,7 @@
                                     <TextBlock Text="🔔" FontSize="12"
                                                Foreground="{DynamicResource MsgAlertFg}"
                                                Margin="0,0,5,0" VerticalAlignment="Center"
-                                               ToolTip="Alert Bell / SOS">
+                                               ToolTip="{DynamicResource StrAlertBellTip}">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock">
                                                 <Setter Property="Visibility" Value="Collapsed"/>
@@ -290,7 +290,7 @@
                                                ToolTip="{Binding StatusTooltip}" VerticalAlignment="Center" Margin="0,0,6,0"
                                                Visibility="{Binding ShowStatus, Converter={StaticResource BoolToVis}}"/>
                                     <Button Content="↻" FontSize="12" Padding="4,0" MinWidth="0" Cursor="Hand"
-                                            Background="Transparent" BorderThickness="0" Foreground="#E53935"
+                                            Background="Transparent" BorderThickness="0" Foreground="{DynamicResource MhAlert}"
                                             ToolTip="{DynamicResource StrResend}" Click="DmResend_Click"
                                             VerticalAlignment="Center" Margin="0,0,10,0"
                                             Visibility="{Binding CanResend, Converter={StaticResource BoolToVis}}"/>
@@ -315,12 +315,12 @@
         <!-- Alert Bell Overlay (Blinkt bei Notruf) -->
         <Border x:Name="AlertBellOverlay"
                 Grid.RowSpan="2"
-                BorderBrush="Red"
+                BorderBrush="{DynamicResource MhLedAlert}"
                 BorderThickness="8"
                 Visibility="Collapsed"
                 IsHitTestVisible="False">
             <Border.Effect>
-                <DropShadowEffect Color="Red" ShadowDepth="0" BlurRadius="20" Opacity="0.8"/>
+                <DropShadowEffect x:Name="AlertBellGlow" ShadowDepth="0" BlurRadius="20" Opacity="0.8"/>
             </Border.Effect>
         </Border>
 

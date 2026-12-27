@@ -33,10 +33,6 @@ public class DisplayMirrorWindow : Window
     private bool _lastFrameRgb;
     private int _panelWidth, _panelHeight;
 
-    private static readonly SolidColorBrush Accent = new(Color.FromRgb(0x20, 0xC9, 0x97));
-    private static readonly SolidColorBrush Subtle = new(Color.FromRgb(0x8B, 0x94, 0x9E));
-    private static readonly SolidColorBrush Warn   = new(Color.FromRgb(0xFF, 0xC1, 0x07));
-
     private static string Loc(string key) =>
         Application.Current.TryFindResource(key) as string ?? key;
 
@@ -47,7 +43,8 @@ public class DisplayMirrorWindow : Window
         Width = 620; Height = 460;
         MinWidth = 420; MinHeight = 300;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        Background = new SolidColorBrush(Color.FromRgb(13, 17, 23));
+        SetResourceReference(BackgroundProperty, Theme.Bg);
+        ModernWpf.Controls.Primitives.WindowHelper.SetUseModernWindowStyle(this, true);
         Focusable = true;
 
         _image = new Image { Stretch = Stretch.Uniform, Margin = new Thickness(12) };
@@ -59,7 +56,6 @@ public class DisplayMirrorWindow : Window
         _waitText = new TextBlock
         {
             Text = Loc("StrMirrorWaiting"),
-            Foreground = Accent,
             FontSize = 14,
             TextWrapping = TextWrapping.Wrap,
             TextAlignment = TextAlignment.Center,
@@ -67,6 +63,8 @@ public class DisplayMirrorWindow : Window
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center
         };
+
+        _waitText.SetResourceReference(TextBlock.ForegroundProperty, Theme.Brand);
 
         var screen = new Grid();
         screen.Children.Add(_image);
@@ -113,12 +111,13 @@ public class DisplayMirrorWindow : Window
 
         _hintText = new TextBlock
         {
-            Foreground = Subtle,
             FontSize = 11.5,
             TextWrapping = TextWrapping.Wrap,
             TextAlignment = TextAlignment.Center,
             Margin = new Thickness(12, 0, 12, 8),
         };
+
+        _hintText.SetResourceReference(TextBlock.ForegroundProperty, Theme.TextMuted);
 
         var root = new DockPanel();
         DockPanel.SetDock(_hintText, Dock.Bottom);
@@ -192,7 +191,7 @@ public class DisplayMirrorWindow : Window
     private void UpdateRemoteState()
     {
         foreach (var b in _navButtons) b.IsEnabled = RemoteOn;
-        _hintText.Foreground = Subtle;
+        _hintText.SetResourceReference(TextBlock.ForegroundProperty, Theme.TextMuted);
         _hintText.Text = !RemoteOn ? Loc("StrMirrorHintOff")
                        : TouchCapable ? Loc("StrMirrorHintOnTouch")
                        : Loc("StrMirrorHintOn");
@@ -217,12 +216,12 @@ public class DisplayMirrorWindow : Window
         if (problem == null) return;
         if (_gotFrame)
         {
-            _hintText.Foreground = Warn;
+            _hintText.SetResourceReference(TextBlock.ForegroundProperty, Theme.Warn);
             _hintText.Text = problem;
         }
         else
         {
-            _waitText.Foreground = Warn;
+            _waitText.SetResourceReference(TextBlock.ForegroundProperty, Theme.Warn);
             _waitText.Text = problem;
         }
     }

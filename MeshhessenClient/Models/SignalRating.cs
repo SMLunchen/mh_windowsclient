@@ -63,11 +63,11 @@ public static class SignalRating
     /// <summary>Colour of the level for dots and tiles.</summary>
     public static string ColorHex(float snr) => Level(snr) switch
     {
-        SnrReserveLevel.VeryGood   => "#4CAF50",
-        SnrReserveLevel.Good       => "#8BC34A",
-        SnrReserveLevel.Sufficient => "#FFC107",
-        SnrReserveLevel.Marginal   => "#FF9800",
-        _                          => "#F44336",
+        SnrReserveLevel.VeryGood   => Services.DataColors.ScaleVeryGood,
+        SnrReserveLevel.Good       => Services.DataColors.ScaleGood,
+        SnrReserveLevel.Sufficient => Services.DataColors.ScaleMiddle,
+        SnrReserveLevel.Marginal   => Services.DataColors.ScaleMarginal,
+        _                          => Services.DataColors.ScaleBad,
     };
 
     /// <summary>Position on a red-yellow-green scale: 0 at the decoding limit, 1 from 15 dB reserve.</summary>

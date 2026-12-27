@@ -73,7 +73,9 @@ Second cause on **nRF52 boards (RAK4631, T-Echo, ThinkNode M1/M6, T114, T1000-E 
 * **Update check** – automatically checks for new versions on startup; a clickable hint appears in the status bar if an update is available (offline-safe)
 * **Multi-language** – German and English (switchable in settings)
 * **Settings on seven pages** – the navigation on the left, the chosen page in the middle: General (language, appearance, connection, Bluetooth, time sync, remote administration), Notifications (with radio echo), Map, Messages, Data and analysis, Kiosk and Debug. "Save settings" applies to all pages together; the "Unsaved changes" hint also appears when the changed page is not on screen. Node configuration and device info stay on the right
-* **Dark mode** & ModernWPF Fluent design
+* **Selectable colour scheme** under Settings → General: light mode, dark mode, follow Windows and five designs (grey, navy, light blue, orange, phosphor). Every window of the client follows the chosen scheme. A colour you gave a node stays in every design, and the lettering on it adapts
+* **Text size in five steps** (85 to 150 %), also under Settings → General: makes text and controls larger or smaller in all windows, the map keeps its scale
+* ModernWPF Fluent design
 * **Automatic logging** of all messages (`logs/`)
 * **Debug tab** with live log for troubleshooting
 * **Meshhessen quick-config** – one-click Short Slow + EU868 + Meshhessen channel setup

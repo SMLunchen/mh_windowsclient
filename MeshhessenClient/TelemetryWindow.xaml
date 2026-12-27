@@ -63,22 +63,22 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" Margin="0,0,14,4">
-                    <Ellipse x:Name="NodeSignalLed" Width="14" Height="14" Fill="#757575"
+                    <Ellipse x:Name="NodeSignalLed" Width="14" Height="14" Fill="{DynamicResource MhLedOff}"
                              Margin="0,0,5,0" VerticalAlignment="Center"/>
                     <TextBlock Text="{DynamicResource StrTelSignal}" FontSize="10" Opacity="0.7" VerticalAlignment="Center"/>
                 </StackPanel>
                 <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,4">
-                    <Ellipse x:Name="NodeBatteryLed" Width="14" Height="14" Fill="#757575"
+                    <Ellipse x:Name="NodeBatteryLed" Width="14" Height="14" Fill="{DynamicResource MhLedOff}"
                              Margin="0,0,5,0" VerticalAlignment="Center"/>
                     <TextBlock Text="{DynamicResource StrTelEnergy}" FontSize="10" Opacity="0.7" VerticalAlignment="Center"/>
                 </StackPanel>
                 <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal" Margin="0,0,14,0">
-                    <Ellipse x:Name="NodeAckLed" Width="14" Height="14" Fill="#757575"
+                    <Ellipse x:Name="NodeAckLed" Width="14" Height="14" Fill="{DynamicResource MhLedOff}"
                              Margin="0,0,5,0" VerticalAlignment="Center"/>
                     <TextBlock Text="{DynamicResource StrTelTrend}" FontSize="10" Opacity="0.7" VerticalAlignment="Center"/>
                 </StackPanel>
                 <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal">
-                    <Ellipse x:Name="NodeChanLed" Width="14" Height="14" Fill="#757575"
+                    <Ellipse x:Name="NodeChanLed" Width="14" Height="14" Fill="{DynamicResource MhLedOff}"
                              Margin="0,0,5,0" VerticalAlignment="Center"/>
                     <TextBlock Text="{DynamicResource StrTelChannel}" FontSize="10" Opacity="0.7" VerticalAlignment="Center"/>
                 </StackPanel>
@@ -102,6 +102,7 @@
             <TabItem Header="{DynamicResource StrTelTabSignal}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4">
                     <StackPanel Margin="8">
+                        <StackPanel x:Name="SignalRequestBar" Orientation="Horizontal" Margin="0,0,0,2"/>
                         <TextBlock Style="{StaticResource SectionHeader}" Text="{DynamicResource StrTelSnrSection}"/>
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -120,12 +121,12 @@
                             <TextBlock Grid.Row="0" Grid.Column="2" Text="{DynamicResource StrTelNightLabel}" Style="{StaticResource StatLabel}" HorizontalAlignment="Center"/>
 
                             <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource StrTelSnrMedian}" Style="{StaticResource StatLabel}"
-                                       ToolTip="Signal-to-Noise Ratio in dB. Higher = better reception quality. Typical: &gt;5 dB excellent, -10…5 dB normal, &lt;-10 dB weak."/>
+                                       ToolTip="{DynamicResource StrTtSnrMedian}"/>
                             <TextBlock Grid.Row="1" Grid.Column="1" x:Name="SnrDayMedian" Style="{StaticResource StatValue}" HorizontalAlignment="Center"/>
                             <TextBlock Grid.Row="1" Grid.Column="2" x:Name="SnrNightMedian" Style="{StaticResource StatValue}" HorizontalAlignment="Center"/>
 
                             <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource StrTelRssiMedian}" Style="{StaticResource StatLabel}"
-                                       ToolTip="Received Signal Strength Indicator in dBm. Measures absolute signal strength at the receiver. Typical: &gt;-100 dBm good, -100…-115 dBm marginal, &lt;-115 dBm poor."/>
+                                       ToolTip="{DynamicResource StrTtRssiMedian}"/>
                             <TextBlock Grid.Row="2" Grid.Column="1" x:Name="RssiDayMedian" Style="{StaticResource StatValue}" HorizontalAlignment="Center"/>
                             <TextBlock Grid.Row="2" Grid.Column="2" x:Name="RssiNightMedian" Style="{StaticResource StatValue}" HorizontalAlignment="Center"/>
 
@@ -154,7 +155,7 @@
                                        ToolTip="{DynamicResource StrTtSnrMinMax}"/>
                             <TextBlock Grid.Row="0" Grid.Column="1" x:Name="SnrMinMax" Style="{StaticResource StatValue}"/>
                             <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource StrTelSnrVariance}" Style="{StaticResource StatLabel}"
-                                       ToolTip="SNR variance indicates signal stability. Low variance = stable link. High variance = fluctuating signal quality."/>
+                                       ToolTip="{DynamicResource StrTtSnrVariance}"/>
                             <TextBlock Grid.Row="1" Grid.Column="1" x:Name="SnrVariance" Style="{StaticResource StatValue}"/>
                             <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource StrTelRssiMinMax}" Style="{StaticResource StatLabel}"
                                        ToolTip="{DynamicResource StrTtRssiMinMax}"/>
@@ -171,6 +172,7 @@
             <TabItem Header="{DynamicResource StrTelTabPower}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4">
                     <StackPanel Margin="8">
+                        <StackPanel x:Name="PowerRequestBar" Orientation="Horizontal" Margin="0,0,0,2"/>
                         <TextBlock Style="{StaticResource SectionHeader}" Text="{DynamicResource StrTelBatterySection}"/>
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -192,21 +194,21 @@
                             <TextBlock Grid.Row="0" Grid.Column="2" Text="{DynamicResource StrTelNightLabel}" Style="{StaticResource StatLabel}" HorizontalAlignment="Center"/>
 
                             <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource StrTelBatteryAvg}" Style="{StaticResource StatLabel}"
-                                       ToolTip="Average battery charge level (%) during day/night hours. Day/night boundary determined by astronomical sunrise/sunset (NOAA algorithm)."/>
+                                       ToolTip="{DynamicResource StrTtBatteryAvg}"/>
                             <TextBlock Grid.Row="1" Grid.Column="1" x:Name="BatDayAvg" Style="{StaticResource StatValue}" HorizontalAlignment="Center"/>
                             <TextBlock Grid.Row="1" Grid.Column="2" x:Name="BatNightAvg" Style="{StaticResource StatValue}" HorizontalAlignment="Center"/>
 
                             <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource StrTelBatteryNight}" Style="{StaticResource StatLabel}"
-                                       ToolTip="Night avg minus day avg of battery level. Negative = battery drops overnight (discharging without solar). Positive = battery rises (solar charging dominates)."/>
+                                       ToolTip="{DynamicResource StrTtBatteryNight}"/>
                             <TextBlock Grid.Row="2" Grid.Column="1" x:Name="BatNightDrop" Style="{StaticResource StatValue}" HorizontalAlignment="Center" Grid.ColumnSpan="2"/>
 
                             <TextBlock Grid.Row="3" Grid.Column="0" Text="{DynamicResource StrTelVoltageAvg}" Style="{StaticResource StatLabel}"
-                                       ToolTip="Average supply voltage in Volts during day/night hours."/>
+                                       ToolTip="{DynamicResource StrTtVoltageAvg}"/>
                             <TextBlock Grid.Row="3" Grid.Column="1" x:Name="VoltDayAvg" Style="{StaticResource StatValue}" HorizontalAlignment="Center"/>
                             <TextBlock Grid.Row="3" Grid.Column="2" x:Name="VoltNightAvg" Style="{StaticResource StatValue}" HorizontalAlignment="Center"/>
 
                             <TextBlock Grid.Row="4" Grid.Column="0" Text="{DynamicResource StrTelVoltageNight}" Style="{StaticResource StatLabel}"
-                                       ToolTip="Night avg minus day avg of voltage. Negative = voltage drops at night (discharging/darkness). Positive = voltage rises during day (solar feed-in)."/>
+                                       ToolTip="{DynamicResource StrTtVoltageNight}"/>
                             <TextBlock Grid.Row="4" Grid.Column="1" x:Name="VoltNightDrop" Style="{StaticResource StatValue}" HorizontalAlignment="Center" Grid.ColumnSpan="2"/>
 
                             <TextBlock Grid.Row="5" Grid.Column="0" Text="{DynamicResource StrTelVoltageMinMax}" Style="{StaticResource StatLabel}"
@@ -214,7 +216,7 @@
                             <TextBlock Grid.Row="5" Grid.Column="1" x:Name="VoltMinMax" Style="{StaticResource StatValue}" Grid.ColumnSpan="2"/>
 
                             <TextBlock Grid.Row="6" Grid.Column="0" Text="{DynamicResource StrTelUptime}" Style="{StaticResource StatLabel}"
-                                       ToolTip="Device uptime since last reboot, from the most recent telemetry packet."/>
+                                       ToolTip="{DynamicResource StrTtUptime}"/>
                             <TextBlock Grid.Row="6" Grid.Column="1" x:Name="LastUptime" Style="{StaticResource StatValue}" Grid.ColumnSpan="2"/>
 
                             <TextBlock Grid.Row="7" Grid.Column="0" Text="{DynamicResource StrTelReadingsTotal}" Style="{StaticResource StatLabel}"
@@ -229,6 +231,7 @@
             <TabItem Header="{DynamicResource StrTelTabAirtime}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4">
                     <StackPanel Margin="8">
+                        <StackPanel x:Name="AirtimeRequestBar" Orientation="Horizontal" Margin="0,0,0,2"/>
                         <TextBlock Style="{StaticResource SectionHeader}" Text="{DynamicResource StrTelChannelSection}"/>
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -272,6 +275,7 @@
             <TabItem Header="{DynamicResource StrTelTabRouting}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4">
                     <StackPanel Margin="8">
+                        <StackPanel x:Name="RoutingRequestBar" Orientation="Horizontal" Margin="0,0,0,2"/>
                         <TextBlock Style="{StaticResource SectionHeader}" Text="{DynamicResource StrTelHopSection}"/>
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -372,25 +376,34 @@
                 </ScrollViewer>
             </TabItem>
 
+            <!-- ── Sensor values (environment, air quality, power, host …): built in TelemetryWindow.Requests.cs ── -->
+            <TabItem Header="{DynamicResource StrTelTabSensors}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4">
+                    <StackPanel x:Name="SensorsPanel" Margin="8"/>
+                </ScrollViewer>
+            </TabItem>
+
             <!-- ── Neighbors ── -->
             <TabItem Header="{DynamicResource StrTelNeighbors}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
-                    <TextBlock Grid.Row="0" x:Name="NeighborSectionText"
+                    <StackPanel Grid.Row="0" x:Name="NeighborRequestBar" Orientation="Horizontal" Margin="8,8,8,0"/>
+                    <TextBlock Grid.Row="1" x:Name="NeighborSectionText"
                                Margin="8,8,8,4" FontSize="11" FontStyle="Italic" Opacity="0.6"
                                TextWrapping="Wrap"
                                Text="{DynamicResource StrTtNeighborSection}"/>
-                    <DataGrid Grid.Row="1" x:Name="NeighborGrid"
+                    <DataGrid Grid.Row="2" x:Name="NeighborGrid"
                               AutoGenerateColumns="False"
                               IsReadOnly="True"
                               Margin="4"
                               GridLinesVisibility="Horizontal"
                               HeadersVisibility="Column">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Node" Binding="{Binding NeighborName}" Width="150"/>
+                            <DataGridTextColumn Header="{DynamicResource StrColNode}" Binding="{Binding NeighborName}" Width="150"/>
                             <DataGridTextColumn Header="{DynamicResource StrRfHears}" Binding="{Binding SnrInDisplay}" Width="110"/>
                             <DataGridTextColumn Header="{DynamicResource StrRfHeardBy}" Binding="{Binding SnrOutDisplay}" Width="130"/>
                             <DataGridTextColumn Header="{DynamicResource StrRfSources}" Binding="{Binding SourcesDisplay}" Width="170"/>

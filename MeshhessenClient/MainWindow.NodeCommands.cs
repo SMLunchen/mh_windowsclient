@@ -138,7 +138,7 @@ public partial class MainWindow
             var buttonPanel = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 10, 0, 0) };
             Grid.SetRow(buttonPanel, 1);
 
-            var okButton = new Button { Content = "OK", Width = 80, Margin = new Thickness(0, 0, 10, 0), IsDefault = true };
+            var okButton = new Button { Content = Loc("StrOk"), Width = 80, Margin = new Thickness(0, 0, 10, 0), IsDefault = true };
             okButton.Click += (s, ev) => { dialog.DialogResult = true; dialog.Close(); };
             buttonPanel.Children.Add(okButton);
 

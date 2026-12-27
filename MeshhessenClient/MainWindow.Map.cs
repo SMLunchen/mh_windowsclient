@@ -80,8 +80,7 @@ public partial class MainWindow
             MapControl.Visibility = Visibility.Visible;
             VectorMapView.Visibility = Visibility.Collapsed;
             MapCopyrightText.Visibility = Visibility.Visible;
-            MapOverlaySeparator.Visibility = Visibility.Collapsed;
-            MapLayersBtn.Visibility = Visibility.Collapsed;
+            MapVectorLayersSection.Visibility = Visibility.Collapsed;   // extra layers exist on the vector map only
             PlaceMapLegendsForRenderMode();
 
             // A reload (other map source, other mode) builds a new Mapsui map, and a new map starts at its
@@ -253,8 +252,7 @@ public partial class MainWindow
             // Attribution (© OpenMapTiles © OSM) is rendered inside the map page –
             // WPF cannot draw on top of the WebView2 HWND (airspace)
             MapCopyrightText.Visibility = Visibility.Collapsed;
-            MapOverlaySeparator.Visibility = Visibility.Visible;
-            MapLayersBtn.Visibility = Visibility.Visible;
+            MapVectorLayersSection.Visibility = Visibility.Visible;
             PlaceMapLegendsForRenderMode();
 
             var baseDir = AppDomain.CurrentDomain.BaseDirectory;
@@ -374,6 +372,7 @@ public partial class MainWindow
             PushNodePinsToVectorMap();
             PushWaypointsToVectorMap();
             PushNeighborLinesToVectorMap();
+            UpdateMapLegend();
             // Restore cached line overlays (traceroutes, paths) e.g. after raster->vector switch
             foreach (var (key, json) in _vectorLineJson.ToList())
                 ExecVectorScript($"setLines({JsonSerializer.Serialize(key)}, {json})");
@@ -437,6 +436,7 @@ public partial class MainWindow
         Services.Logger.Info($"Map overlays changed: [{csv}]");
         PushOverlaysToVectorMap();
         SyncOverlayCheckboxes();
+        UpdateMapLegend();      // the legend lists the pictograms of the layers that are on
     }
 
     /// <summary>Creates one checkbox per registered overlay in the settings panel
@@ -519,58 +519,237 @@ public partial class MainWindow
         }
     }
 
+    // -- The three buttons of the map toolbar: layers, traceroutes, legend (the same on both maps) --
+
+    /// <summary>Layers: everything that can be switched on the map (neighbour lines, environment data,
+    /// extra layers of the vector map).</summary>
     private void MapLayersBtn_Click(object sender, RoutedEventArgs e)
     {
         MapLayersPopup.PlacementTarget = MapLayersBtn;
         MapLayersPopup.IsOpen = !MapLayersPopup.IsOpen;
+        // the environment section shows values of this moment (heatmap hint, list of nodes)
+        if (MapLayersPopup.IsOpen && _currentSettings?.ShowEnvironmentData == true) RefreshEnvironmentData();
     }
 
-    private void MapLegendBtn_Click(object sender, RoutedEventArgs e)
+    /// <summary>Traceroutes: load from the database or a file, the list of what is on the map, remove.</summary>
+    private void MapTracerouteBtn_Click(object sender, RoutedEventArgs e)
     {
-        MapLegendBorder.Visibility = Visibility.Visible;   // re-show after ✕ inside the popup
-        MapLegendPopup.PlacementTarget = MapLegendBtn;
-        MapLegendPopup.IsOpen = !MapLegendPopup.IsOpen;
+        MapTraceroutePopup.PlacementTarget = MapTracerouteBtn;
+        MapTraceroutePopup.IsOpen = !MapTraceroutePopup.IsOpen;
+    }
+
+    // ── Legend ──
+
+    private bool _legendLoading;
+    private bool _legendThemeHooked;
+
+    /// <summary>The legend button stays down while the legend is shown; the choice is remembered.</summary>
+    private void MapLegendBtn_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (!_legendLoading && _currentSettings != null)
+        {
+            _currentSettings = _currentSettings with { MapLegendVisible = MapLegendBtn.IsChecked == true };
+            try { Services.SettingsService.Save(_currentSettings); }
+            catch (Exception ex) { Services.Logger.Error($"[Settings] legend: {ex.Message}"); }
+        }
+        UpdateMapLegend();
+    }
+
+    /// <summary>Sets the button from the settings without writing them back.</summary>
+    private void LoadMapLegendState(bool visible)
+    {
+        if (!_legendThemeHooked)
+        {
+            _legendThemeHooked = true;
+            Theme.Changed += UpdateMapLegend;      // the legend in the vector map page gets its colours from the client
+        }
+        _legendLoading = true;
+        try { MapLegendBtn.IsChecked = visible; }
+        finally { _legendLoading = false; }
+        UpdateMapLegend();
+    }
+
+    private void PlaceMapLegendsForRenderMode() => UpdateMapLegend();
+
+    /// <summary>What the legend has to explain at this moment.</summary>
+    private Models.MapLegendState LegendState()
+    {
+        var routes = new List<(string Color, string Name)>();
+        foreach (var kv in _tracerouteLayers)
+        {
+            string name = _tracerouteNames.TryGetValue(kv.Key, out var given) ? given : kv.Key;
+            var color = _tracerouteColors.TryGetValue(kv.Key, out var tc) ? DataColors.FromMap(tc) : DataColors.TraceFallback;
+            routes.Add((DataColors.Hex(color), (kv.Key.StartsWith("live_") ? "📡 " : "") + name));
+        }
+        return new Models.MapLegendState(_showNeighborLines, _neighborColorByAge,
+            _currentSettings?.ShowEnvironmentData == true, routes);
     }
 
     /// <summary>
-    /// The legend and the traceroute list are WPF overlays inside the map grid.
-    /// Over the WebView2 HWND they are invisible (airspace), so in vector mode
-    /// they are reparented into the legend button popup and back for raster.
+    /// Draws the legend where the map in use can show it: as a WPF panel on the raster map, inside the
+    /// map page on the vector map (over the WebView2 window WPF cannot draw). Both come from the same
+    /// description (Models/MapLegend.cs). Called whenever something the legend explains changes.
     /// </summary>
-    private void PlaceMapLegendsForRenderMode()
+    private void UpdateMapLegend()
     {
-        if (MapLegendBorder == null || VectorLegendHost == null) return;
+        if (MapLegendBtn == null || MapLegendBorder == null) return;
+        bool on = MapLegendBtn.IsChecked == true;
+        var model = on ? Models.MapLegendModel.Build(LegendState(), Loc) : null;
 
         if (UseVectorMap)
         {
-            if (MapLegendBorder.Parent == MapAreaGrid)
-            {
-                MapAreaGrid.Children.Remove(MapLegendBorder);
-                VectorLegendHost.Children.Add(MapLegendBorder);
-            }
-            if (TracerouteLegend.Parent == MapAreaGrid)
-            {
-                MapAreaGrid.Children.Remove(TracerouteLegend);
-                VectorLegendHost.Children.Add(TracerouteLegend);
-            }
-            MapLegendBorder.Visibility = Visibility.Visible;   // may have been closed via ✕ on the raster map
-            MapLegendBtn.Visibility = Visibility.Visible;
+            MapLegendBorder.Visibility = Visibility.Collapsed;
+            PushLegendToVectorMap(model);
         }
         else
         {
-            MapLegendPopup.IsOpen = false;
-            if (VectorLegendHost.Children.Contains(MapLegendBorder))
-            {
-                VectorLegendHost.Children.Remove(MapLegendBorder);
-                MapAreaGrid.Children.Add(MapLegendBorder);
-            }
-            if (VectorLegendHost.Children.Contains(TracerouteLegend))
-            {
-                VectorLegendHost.Children.Remove(TracerouteLegend);
-                MapAreaGrid.Children.Add(TracerouteLegend);
-            }
-            MapLegendBtn.Visibility = Visibility.Collapsed;
+            MapLegendBorder.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+            if (model != null) DrawRasterLegend(model);
         }
+    }
+
+    private void DrawRasterLegend(Models.MapLegendModel model)
+    {
+        MapLegendTitle.Text = model.Title;
+        MapLegendContent.Children.Clear();
+        bool first = true;
+        foreach (var section in model.Sections)
+        {
+            if (!first)
+            {
+                var rule = new Border { BorderThickness = new Thickness(0, 1, 0, 0), Margin = new Thickness(0, 6, 0, 4) };
+                rule.SetResourceReference(Border.BorderBrushProperty, Theme.OverlayStrong);
+                MapLegendContent.Children.Add(rule);
+            }
+            first = false;
+            if (!string.IsNullOrEmpty(section.Title))
+                MapLegendContent.Children.Add(LegendText(section.Title, Theme.Text, 10, bold: true, new Thickness(0, 4, 0, 2)));
+
+            foreach (var row in section.Rows)
+                MapLegendContent.Children.Add(LegendRowElement(row));
+
+            if (!string.IsNullOrEmpty(section.Hint))
+            {
+                var hint = LegendText(section.Hint, Theme.TextMuted, 9, bold: false, new Thickness(0, 3, 0, 0));
+                hint.TextWrapping = TextWrapping.Wrap;
+                hint.MaxWidth = 190;
+                MapLegendContent.Children.Add(hint);
+            }
+        }
+    }
+
+    private static TextBlock LegendText(string text, string colorKey, double size, bool bold, Thickness margin)
+    {
+        var block = new TextBlock
+        {
+            Text = text, FontSize = size, Margin = margin, VerticalAlignment = VerticalAlignment.Center,
+            FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal,
+            MaxWidth = 190, TextTrimming = TextTrimming.CharacterEllipsis,
+        };
+        block.SetResourceReference(TextBlock.ForegroundProperty, colorKey);
+        return block;
+    }
+
+    private static FrameworkElement LegendRowElement(Models.LegendRow row)
+    {
+        static System.Windows.Media.SolidColorBrush Paint(string? hex) => new(DataColors.FromText(hex ?? DataColors.ScaleNone));
+
+        if (row.Kind == Models.LegendRowKind.Gradient)
+        {
+            var scale = new System.Windows.Media.LinearGradientBrush { StartPoint = new System.Windows.Point(0, 0), EndPoint = new System.Windows.Point(1, 0) };
+            var stops = row.Stops ?? Array.Empty<string>();
+            for (int i = 0; i < stops.Count; i++)
+                scale.GradientStops.Add(new System.Windows.Media.GradientStop(DataColors.FromText(stops[i]), stops.Count == 1 ? 0 : i / (double)(stops.Count - 1)));
+            var labels = new Grid { Width = 130, Margin = new Thickness(0, 2, 0, 0) };
+            void Label(string? text, HorizontalAlignment at)
+            {
+                if (string.IsNullOrEmpty(text)) return;
+                var l = LegendText(text, Theme.TextMuted, 9, bold: false, new Thickness(0));
+                l.HorizontalAlignment = at;
+                labels.Children.Add(l);
+            }
+            Label(row.Left, HorizontalAlignment.Left);
+            Label(row.Middle, HorizontalAlignment.Center);
+            Label(row.Right, HorizontalAlignment.Right);
+            var block = new StackPanel { Margin = new Thickness(0, 2, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
+            block.Children.Add(new System.Windows.Shapes.Rectangle { Width = 130, Height = 5, Fill = scale });
+            block.Children.Add(labels);
+            return block;
+        }
+
+        var line = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 0, 0) };
+        FrameworkElement mark = row.Kind switch
+        {
+            Models.LegendRowKind.Line => new System.Windows.Shapes.Line
+            {
+                X1 = 0, Y1 = 5, X2 = 30, Y2 = 5, Width = 30, Height = 10, StrokeThickness = 2, Stroke = Paint(row.Color),
+                StrokeDashArray = row.Dash == null ? null : new System.Windows.Media.DoubleCollection(row.Dash),
+            },
+            Models.LegendRowKind.Pin => new System.Windows.Shapes.Ellipse
+            {
+                Width = 12, Height = 12, Fill = Paint(row.Color), Stroke = Paint(row.Ring), StrokeThickness = 2,
+                Margin = new Thickness(9, 0, 9, 0),
+            },
+            Models.LegendRowKind.Sample => new Border
+            {
+                Background = new System.Windows.Media.SolidColorBrush(DataColors.MapLabelHalo), CornerRadius = new CornerRadius(2),
+                Padding = new Thickness(3, 0, 3, 0), MinWidth = 30,
+                Child = new TextBlock
+                {
+                    Text = row.Sample ?? "", FontSize = 9, Foreground = new System.Windows.Media.SolidColorBrush(DataColors.MapLabelText),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                },
+            },
+            _ => new System.Windows.Shapes.Ellipse { Width = 9, Height = 9, Fill = Paint(row.Color), Margin = new Thickness(10, 0, 11, 0) },
+        };
+        mark.VerticalAlignment = VerticalAlignment.Center;
+        line.Children.Add(mark);
+        line.Children.Add(LegendText(row.Text, Theme.Text, 10, bold: false, new Thickness(6, 0, 0, 0)));
+        return line;
+    }
+
+    /// <summary>Hands the legend to the page of the vector map (null hides it). The page adds the
+    /// pictograms of the extra layers that are switched on: it has their pictures.</summary>
+    private void PushLegendToVectorMap(Models.MapLegendModel? model)
+    {
+        if (!_vectorMapReady) return;
+        if (model == null) { ExecVectorScript("setLegend(null)"); return; }
+
+        static string Css(System.Windows.Media.Color c) => string.Create(System.Globalization.CultureInfo.InvariantCulture,
+            $"rgba({c.R},{c.G},{c.B},{c.A / 255.0:0.###})");
+        var active = Services.MapOverlayRegistry.ParseActive(_currentSettings?.MapOverlays);
+        var payload = new
+        {
+            title = model.Title,
+            lang = _currentSettings?.Language ?? "de",
+            scale = Services.UiScale.Factor,
+            hideTip = Loc("StrLegendHideTip"),
+            colors = new
+            {
+                bg = Css(Theme.Color(Theme.Glass)), text = Css(Theme.Color(Theme.Text)),
+                muted = Css(Theme.Color(Theme.TextMuted)), rule = Css(Theme.Color(Theme.OverlayStrong)),
+                labelBack = Css(DataColors.MapLabelHalo), labelText = Css(DataColors.MapLabelText),
+            },
+            sections = model.Sections.Select(s => new
+            {
+                title = s.Title,
+                hint = s.Hint,
+                rows = s.Rows.Select(r => new
+                {
+                    kind = r.Kind.ToString().ToLowerInvariant(),
+                    text = r.Text, color = r.Color, dash = r.Dash, ring = r.Ring,
+                    stops = r.Stops, left = r.Left, middle = r.Middle, right = r.Right, sample = r.Sample,
+                }),
+            }),
+            overlays = Services.MapOverlayRegistry.All.Where(o => active.Contains(o.Key)).Select(o => new
+            {
+                prefix = o.LayerPrefix,
+                title = Loc(o.NameResourceKey),
+                zoomHint = string.Format(Loc("StrLegendOverlayZoomHint"), o.MinZoom),
+                none = Loc("StrLegendOverlayNone"),
+            }),
+        };
+        ExecVectorScript($"setLegend({JsonSerializer.Serialize(payload)})");
     }
 
     private async void PushOverlaysToVectorMap()
@@ -668,6 +847,10 @@ public partial class MainWindow
                 case "enverror":
                     Services.Logger.Error($"[Env] JS error ({(root.TryGetProperty("where", out var wEl) ? wEl.GetString() : "?")}): " +
                                               $"{(root.TryGetProperty("msg", out var meEl) ? meEl.GetString() : "?")}");
+                    break;
+
+                case "legendclose":
+                    MapLegendBtn.IsChecked = false;     // closed with its own button in the map page
                     break;
 
                 case "nodeclick":
@@ -811,8 +994,7 @@ public partial class MainWindow
         // The map tree changes windows: no tooltip may stay open across that (ToolTipGuard).
         Services.ToolTipGuard.DismissOpenToolTips();
         try { MapLayersPopup.IsOpen = false; } catch { }
-        try { MapLegendPopup.IsOpen = false; } catch { }
-        try { EnvPopup.IsOpen = false; } catch { }
+        try { MapTraceroutePopup.IsOpen = false; } catch { }
 
         var win = new Window
         {
@@ -1009,7 +1191,7 @@ public partial class MainWindow
                 id = stack[0].NodeId,
                 lon = stack[0].Longitude!.Value,
                 lat = stack[0].Latitude!.Value,
-                color = CssColorFromHex(stack[0].ColorHex, "#e53935"),
+                color = CssColorFromHex(stack[0].ColorHex, DataColors.Hex(DataColors.MapPinDefault)),
                 label = Models.NodeStacks.Label(Models.NodeStacks.PinLabel(stack[0]), stack.Count),
                 hasEnv = _currentSettings.ShowEnvironmentData && stack.Any(n => _envNodeIds.Contains(n.NodeId))
             })
@@ -1089,7 +1271,7 @@ public partial class MainWindow
             if (myLat != 0 || myLon != 0)
             {
                 var cutoff = _neighborPermanent ? DateTime.MinValue : DateTime.Now - NodeInfo.RfMemory;
-                var outlineCss = CssColor(Mapsui.Styles.Color.FromArgb(200, 20, 20, 20));
+                var outlineCss = CssColor(Theme.Map(DataColors.MapLineCasing));
 
                 foreach (var node in _allNodes)
                 {
@@ -1140,16 +1322,16 @@ public partial class MainWindow
         feature.Styles.Add(new SymbolStyle
         {
             SymbolType = SymbolType.Ellipse,
-            Fill = new Mapsui.Styles.Brush(Mapsui.Styles.Color.Blue),
-            Outline = new Mapsui.Styles.Pen(Mapsui.Styles.Color.White, 2),
+            Fill = new Mapsui.Styles.Brush(Theme.Map(DataColors.MapOwnPosition)),
+            Outline = new Mapsui.Styles.Pen(Theme.Map(DataColors.MapPinOutline), 2),
             SymbolScale = 0.6
         });
         feature.Styles.Add(new LabelStyle
         {
             Text = label,
             Font = new Mapsui.Styles.Font { FontFamily = "Segoe UI Emoji" },
-            ForeColor = Mapsui.Styles.Color.Blue,
-            BackColor = new Mapsui.Styles.Brush(Mapsui.Styles.Color.White),
+            ForeColor = Theme.Map(DataColors.MapOwnPosition),
+            BackColor = new Mapsui.Styles.Brush(Theme.Map(DataColors.MapLabelHaloStrong)),
             HorizontalAlignment = LabelStyle.HorizontalAlignmentEnum.Center,
             VerticalAlignment = LabelStyle.VerticalAlignmentEnum.Top,
             Offset = new Offset(0, -20)
@@ -1211,7 +1393,7 @@ public partial class MainWindow
         feature["place"] = place;
 
         // Determine pin color
-        Mapsui.Styles.Color pinColor = Mapsui.Styles.Color.Red; // Default
+        Mapsui.Styles.Color pinColor = Theme.Map(DataColors.MapPinDefault); // Default
         if (!string.IsNullOrEmpty(node.ColorHex))
         {
             try
@@ -1227,7 +1409,7 @@ public partial class MainWindow
 
         // Green outline signals the node reports environment data (when the feature is on).
         bool hasEnv = _currentSettings.ShowEnvironmentData && stack.Any(n => _envNodeIds.Contains(n.NodeId));
-        var outlineColor = hasEnv ? new Mapsui.Styles.Color(46, 204, 64) : Mapsui.Styles.Color.White;
+        var outlineColor = Theme.Map(hasEnv ? DataColors.MapPinEnvOutline : DataColors.MapPinOutline);
         feature.Styles.Add(new SymbolStyle
         {
             SymbolType = SymbolType.Ellipse,
@@ -1243,8 +1425,8 @@ public partial class MainWindow
         {
             Text = labelText,
             Font = new Mapsui.Styles.Font { FontFamily = "Segoe UI Emoji" },
-            ForeColor = Mapsui.Styles.Color.Black,
-            BackColor = new Mapsui.Styles.Brush(new Mapsui.Styles.Color(255, 255, 255, 180)),
+            ForeColor = Theme.Map(DataColors.MapLabelText),
+            BackColor = new Mapsui.Styles.Brush(Theme.Map(DataColors.MapLabelHalo)),
             HorizontalAlignment = LabelStyle.HorizontalAlignmentEnum.Center,
             VerticalAlignment = LabelStyle.VerticalAlignmentEnum.Top,
             Offset = new Offset(0, -20)
@@ -1329,34 +1511,11 @@ public partial class MainWindow
 
                 // Color submenu
                 var colorMenu = new MenuItem { Header = Loc("StrSetColor") };
-                var colors = new[]
+                AddNodeColorItems(colorMenu, (s, ev) =>
                 {
-                    ("StrColorGreen", "#00FF00"),
-                    ("StrColorBlue", "#0080FF"),
-                    ("StrColorYellow", "#FFFF00"),
-                    ("StrColorOrange", "#FF8000"),
-                    ("StrColorPurple", "#8000FF"),
-                    ("StrColorBrown", "#804000"),
-                    ("StrColorPink", "#FF00FF"),
-                    ("StrColorCyan", "#00FFFF")
-                };
-
-                foreach (var (key, colorHex) in colors)
-                {
-                    var textBlock = new TextBlock
-                    {
-                        Text = Loc(key),
-                        Foreground = new SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(colorHex)),
-                        FontWeight = FontWeights.Bold
-                    };
-                    var colorItem = new MenuItem { Header = textBlock, Tag = colorHex };
-                    colorItem.Click += (s, ev) =>
-                    {
-                        if (_mapContextMenuNode != null && s is MenuItem mi && mi.Tag is string c)
-                            SetNodeColorInternal(_mapContextMenuNode, c);
-                    };
-                    colorMenu.Items.Add(colorItem);
-                }
+                    if (_mapContextMenuNode != null && s is MenuItem mi && mi.Tag is string c)
+                        SetNodeColorInternal(_mapContextMenuNode, c);
+                });
 
                 colorMenu.Items.Add(new Separator());
                 var removeColorItem = new MenuItem { Header = Loc("StrRemoveColor") };
@@ -2011,8 +2170,8 @@ public partial class MainWindow
     {
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "Zip-Datei mit Tiles auswählen",
-            Filter = "Zip-Dateien (*.zip)|*.zip|Alle Dateien (*.*)|*.*",
+            Title = Loc("StrZipPickTitle"),
+            Filter = Loc("StrZipPickFilter"),
             CheckFileExists = true
         };
 

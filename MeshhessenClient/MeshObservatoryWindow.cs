@@ -8,7 +8,6 @@ using MeshhessenClient.Controls;
 using MeshhessenClient.Models;
 using MeshhessenClient.Services;
 using MeshhessenClient.Services.Observatory;
-using ModernWpf;
 
 namespace MeshhessenClient;
 
@@ -41,11 +40,6 @@ public sealed class MeshObservatoryWindow : Window
     /// <summary>Asks a node for its position over the radio; false = nothing was sent (not connected).</summary>
     private readonly Func<uint, bool>? _requestPosition;
 
-    private readonly bool _isDark;
-    private readonly Color _bgCard, _borderCol, _fgMain, _fgSub, _fgMuted;
-    private static readonly Color Accent = Color.FromRgb(0x20, 0xC9, 0x97);
-    private static readonly Color Red = Color.FromRgb(0xF0, 0x4C, 0x4C), Yellow = Color.FromRgb(0xFF, 0xC1, 0x07), Blue = Color.FromRgb(0x58, 0xA6, 0xFF), Orange = Color.FromRgb(0xDB, 0x9A, 0x44);
-
     private readonly ObservatoryMapView _map = new();
     // The scroll bar of the theme lies over the content: keep the cards clear of it.
     private readonly StackPanel _findingsPanel = new() { Margin = new Thickness(0, 0, 14, 0) };
@@ -73,7 +67,6 @@ public sealed class MeshObservatoryWindow : Window
     private int _hops = GraphAnalysis.DefaultHopLimit;
     private int HopLimit => _hops;
     private readonly ComboBox _hopCombo = new() { MinWidth = 62, VerticalAlignment = VerticalAlignment.Center };
-    private static readonly Color Violet = ObservatoryMapView.Violet;
     private ObservatoryContext? _ctx;
     private IReadOnlyList<GraphNodeInput> _inputNodes = Array.Empty<GraphNodeInput>();
     private IReadOnlyList<GraphLinkInput> _inputLinks = Array.Empty<GraphLinkInput>();
@@ -130,7 +123,7 @@ public sealed class MeshObservatoryWindow : Window
 
     private TextBlock TerrainLine(PlanTerrain? fine, bool any) => Text(Loc(
         fine == null ? (any ? "StrObsTerrainCoarse" : "StrObsTerrainNone")
-        : fine.Ground && fine.Copernicus ? "StrObsTerrainGroundAnd30" : fine.Ground ? "StrObsTerrainGround" : "StrObsTerrain30"), 11, _fgMuted);
+        : fine.Ground && fine.Copernicus ? "StrObsTerrainGroundAnd30" : fine.Ground ? "StrObsTerrainGround" : "StrObsTerrain30"), 11, Theme.TextFaint);
 
     /// <summary>Where forest is, for a bounding box. Null = switched off, or no data.</summary>
     private async Task<Func<double, double, bool?>?> ForestAsync(double minLat, double minLon, double maxLat, double maxLon)
@@ -145,10 +138,10 @@ public sealed class MeshObservatoryWindow : Window
     {
         if (!_planForest) return null;
         bool? inForest = forest?.Invoke(lat, lon);
-        return inForest == null ? Text(Loc("StrObsPlanForestNoData"), 11.5, _fgSub)
-             : inForest == false ? Text(Loc("StrObsPlanForestNone"), 11.5, _fgSub)
-             : heightM >= LinkPredictor.ForestHeightM ? Text(Fmt("StrObsPlanForestAbove", LinkPredictor.ForestHeightM), 11.5, _fgSub)
-             : Text(Fmt("StrObsPlanForestOn", LinkPredictor.ForestLossDbBelowCrowns, LinkPredictor.ForestHeightM), 11.5, Yellow);
+        return inForest == null ? Text(Loc("StrObsPlanForestNoData"), 11.5, Theme.TextMuted)
+             : inForest == false ? Text(Loc("StrObsPlanForestNone"), 11.5, Theme.TextMuted)
+             : heightM >= LinkPredictor.ForestHeightM ? Text(Fmt("StrObsPlanForestAbove", LinkPredictor.ForestHeightM), 11.5, Theme.TextMuted)
+             : Text(Fmt("StrObsPlanForestOn", LinkPredictor.ForestLossDbBelowCrowns, LinkPredictor.ForestHeightM), 11.5, Theme.Warn);
     }
     /// <summary>Where built-up area is, for a bounding box. Null = switched off, or no data.</summary>
     private async Task<Func<double, double, byte?>?> LandUseAsync(double minLat, double minLon, double maxLat, double maxLon)
@@ -178,19 +171,19 @@ public sealed class MeshObservatoryWindow : Window
     private IEnumerable<TextBlock> BuiltLines(SiteClutter? clutter, BuildingMap? map)
     {
         if (!_planBuilt) yield break;
-        if (clutter == null) { yield return Text(Loc("StrObsPlanBuiltNoData"), 11.5, _fgSub); yield break; }
+        if (clutter == null) { yield return Text(Loc("StrObsPlanBuiltNoData"), 11.5, Theme.TextMuted); yield break; }
         if (clutter.BelowOwnRoof)
-            yield return Text(Fmt("StrObsPlanBuiltBelowRoof", clutter.OwnBuildingM!.Value, Clutter.MaxLossDb), 11.5, Yellow);
+            yield return Text(Fmt("StrObsPlanBuiltBelowRoof", clutter.OwnBuildingM!.Value, Clutter.MaxLossDb), 11.5, Theme.Warn);
         else if (clutter.MaxDb < 1)
-            yield return Text(clutter.OwnBuildingM is double roof ? Fmt("StrObsPlanBuiltOnRoof", roof) : Loc("StrObsPlanBuiltClear"), 11.5, _fgSub);
+            yield return Text(clutter.OwnBuildingM is double roof ? Fmt("StrObsPlanBuiltOnRoof", roof) : Loc("StrObsPlanBuiltClear"), 11.5, Theme.TextMuted);
         else
         {
-            if (clutter.OwnBuildingM is double roof) yield return Text(Fmt("StrObsPlanBuiltOnRoof", roof), 11.5, _fgSub);
-            yield return Text(Fmt("StrObsPlanBuiltOn", clutter.MaxDb, clutter.MeanDb, clutter.ClearBins, SiteClutter.BinCount), 11.5, Yellow);
+            if (clutter.OwnBuildingM is double roof) yield return Text(Fmt("StrObsPlanBuiltOnRoof", roof), 11.5, Theme.TextMuted);
+            yield return Text(Fmt("StrObsPlanBuiltOn", clutter.MaxDb, clutter.MeanDb, clutter.ClearBins, SiteClutter.BinCount), 11.5, Theme.Warn);
         }
         yield return clutter.FromBuildings && map != null
-            ? Text(Fmt(map.TypicalFromMap ? "StrObsPlanBuiltSourceMap" : "StrObsPlanBuiltSourceMapNominal", Clutter.BuildingReachM, map.EstimatedShare * 100, map.TypicalHeightM), 11, _fgMuted)
-            : Text(Fmt("StrObsPlanBuiltSourceClass", Clutter.ResidentialHeightM, Clutter.DenseHeightM), 11, _fgMuted);
+            ? Text(Fmt(map.TypicalFromMap ? "StrObsPlanBuiltSourceMap" : "StrObsPlanBuiltSourceMapNominal", Clutter.BuildingReachM, map.EstimatedShare * 100, map.TypicalHeightM), 11, Theme.TextFaint)
+            : Text(Fmt("StrObsPlanBuiltSourceClass", Clutter.ResidentialHeightM, Clutter.DenseHeightM), 11, Theme.TextFaint);
     }
 
     // chains of nodes between two ends
@@ -268,18 +261,12 @@ public sealed class MeshObservatoryWindow : Window
         _days = windowDays is 1 or 7 or 30 or 90 ? windowDays : 7;
         _onlineOn = onlineOn;
 
-        _isDark    = ThemeManager.Current.ActualApplicationTheme == ApplicationTheme.Dark;
-        _bgCard    = _isDark ? Color.FromRgb(22, 27, 34)    : Color.FromRgb(250, 251, 253);
-        _borderCol = _isDark ? Color.FromRgb(48, 54, 61)    : Color.FromRgb(216, 222, 228);
-        _fgMain    = _isDark ? Color.FromRgb(230, 237, 243) : Color.FromRgb(31, 35, 40);
-        _fgSub     = _isDark ? Color.FromRgb(139, 148, 158) : Color.FromRgb(96, 105, 115);
-        _fgMuted   = _isDark ? Color.FromRgb(110, 118, 129) : Color.FromRgb(140, 149, 158);
-
         Title = Loc("StrObsTitle");
         Width = 1240; Height = 800; MinWidth = 900; MinHeight = 560;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        Background = new SolidColorBrush(_isDark ? Color.FromRgb(13, 17, 23) : Color.FromRgb(243, 245, 247));
-        Foreground = new SolidColorBrush(_fgMain);
+        // every colour of the window is a key of the colour vocabulary: it follows the colour scheme by itself
+        SetResourceReference(BackgroundProperty, Theme.Bg);
+        SetResourceReference(ForegroundProperty, Theme.Text);
         ModernWpf.Controls.Primitives.WindowHelper.SetUseModernWindowStyle(this, true);
 
         var root = new Grid();
@@ -296,7 +283,7 @@ public sealed class MeshObservatoryWindow : Window
         var main = new Grid { Margin = new Thickness(8, 0, 8, 0) };
         main.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         main.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(380) });
-        _map.IsDark = _isDark;
+        _map.IsDark = Theme.IsDark;                          // the veil of the map; the map follows a change by itself
         _map.SetTileSource(tileSource);
         _map.NewSiteFormat = Loc("StrObsRouteNewName");
         _map.NodeClicked += OnMapNodeClicked;
@@ -305,26 +292,32 @@ public sealed class MeshObservatoryWindow : Window
         mapArea.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         mapArea.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         mapArea.Children.Add(BuildLayerBar());
-        var mapBorder = new Border { BorderBrush = new SolidColorBrush(_borderCol), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Child = _map, ClipToBounds = true };
+        var mapBorder = new Border { BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Child = _map, ClipToBounds = true };
+        mapBorder.SetResourceReference(Border.BorderBrushProperty, Theme.Border);
         Grid.SetRow(mapBorder, 1);
         mapArea.Children.Add(mapBorder);
         _banner = new Border
         {
-            Background = new SolidColorBrush(Color.FromArgb(225, _bgCard.R, _bgCard.G, _bgCard.B)), BorderBrush = new SolidColorBrush(Accent), BorderThickness = new Thickness(1),
+            BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(4), Padding = new Thickness(12, 5, 12, 5), Margin = new Thickness(0, 10, 0, 0),
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, IsHitTestVisible = false, Visibility = Visibility.Collapsed,
             Child = _bannerText,
         };
+        _banner.SetResourceReference(Border.BackgroundProperty, Theme.Glass);
+        _banner.SetResourceReference(Border.BorderBrushProperty, Theme.Brand);
+        _bannerText.SetResourceReference(TextBlock.ForegroundProperty, Theme.Text);
         Grid.SetRow(_banner, 1);
         mapArea.Children.Add(_banner);
-        _unlocatedText.Foreground = new SolidColorBrush(_fgMain);
+        _unlocatedText.SetResourceReference(TextBlock.ForegroundProperty, Theme.Text);
         _unlocatedChip = new Border
         {
-            Background = new SolidColorBrush(Color.FromArgb(225, _bgCard.R, _bgCard.G, _bgCard.B)), BorderBrush = new SolidColorBrush(_borderCol), BorderThickness = new Thickness(1),
+            BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(4), Padding = new Thickness(10, 4, 10, 4), Margin = new Thickness(10, 0, 0, 10),
             HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Cursor = System.Windows.Input.Cursors.Hand,
             Visibility = Visibility.Collapsed, Child = _unlocatedText, ToolTip = Loc("StrObsUnlocatedTip"),
         };
+        _unlocatedChip.SetResourceReference(Border.BackgroundProperty, Theme.Glass);
+        _unlocatedChip.SetResourceReference(Border.BorderBrushProperty, Theme.Border);
         _unlocatedChip.MouseLeftButtonUp += (_, e) => { e.Handled = true; ShowUnlocated(); };
         Grid.SetRow(_unlocatedChip, 1);
         mapArea.Children.Add(_unlocatedChip);
@@ -362,18 +355,39 @@ public sealed class MeshObservatoryWindow : Window
 
     // ── layout ──
 
-    private TextBlock Text(string text, double size = 12, Color? color = null, bool bold = false, bool wrap = true) => new()
+    /// <summary>A line of text. <paramref name="color"/> is a key of the colour vocabulary (<see cref="Theme"/>),
+    /// null = normal text.</summary>
+    private TextBlock Text(string text, double size = 12, string? color = null, bool bold = false, bool wrap = true)
     {
-        Text = text, FontSize = size, Foreground = new SolidColorBrush(color ?? _fgMain),
-        FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal,
-        TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap,
-    };
+        var block = new TextBlock
+        {
+            Text = text, FontSize = size,
+            FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal,
+            TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap,
+        };
+        block.SetResourceReference(TextBlock.ForegroundProperty, color ?? Theme.Text);
+        return block;
+    }
 
-    private Border Card(UIElement child, Thickness? margin = null) => new()
+    /// <summary>A line of text in a data colour: the colour of the mark the map draws for the same thing.</summary>
+    private TextBlock DataText(string text, double size, Color color)
     {
-        Background = new SolidColorBrush(_bgCard), BorderBrush = new SolidColorBrush(_borderCol), BorderThickness = new Thickness(1),
-        CornerRadius = new CornerRadius(6), Padding = new Thickness(10, 8, 10, 8), Margin = margin ?? new Thickness(0, 0, 0, 6), Child = child,
-    };
+        var block = Text(text, size);
+        block.Foreground = DataColors.Paint(color);
+        return block;
+    }
+
+    private Border Card(UIElement child, Thickness? margin = null)
+    {
+        var card = new Border
+        {
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(6), Padding = new Thickness(10, 8, 10, 8), Margin = margin ?? new Thickness(0, 0, 0, 6), Child = child,
+        };
+        card.SetResourceReference(Border.BackgroundProperty, Theme.Surface);
+        card.SetResourceReference(Border.BorderBrushProperty, Theme.Border);
+        return card;
+    }
 
     private FrameworkElement BuildHeader()
     {
@@ -383,11 +397,11 @@ public sealed class MeshObservatoryWindow : Window
 
         var left = new StackPanel();
         left.Children.Add(Text(Loc("StrObsTitle"), 18, bold: true));
-        left.Children.Add(Text(Loc("StrObsSubtitle"), 11.5, _fgSub));
+        left.Children.Add(Text(Loc("StrObsSubtitle"), 11.5, Theme.TextMuted));
         grid.Children.Add(left);
 
         var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top };
-        right.Children.Add(Text(Loc("StrObsWindow"), 12, _fgSub, wrap: false));
+        right.Children.Add(Text(Loc("StrObsWindow"), 12, Theme.TextMuted, wrap: false));
         ((TextBlock)right.Children[0]).VerticalAlignment = VerticalAlignment.Center;
         ((TextBlock)right.Children[0]).Margin = new Thickness(0, 0, 6, 0);
         foreach (var (days, key) in new[] { (1, "StrObsWin1"), (7, "StrObsWin7"), (30, "StrObsWin30"), (90, "StrObsWin90") })
@@ -401,7 +415,7 @@ public sealed class MeshObservatoryWindow : Window
         };
         right.Children.Add(_windowCombo);
         // the hop limit of the computation: what a node carries, and who falls out of reach when one fails
-        var hopLabel = Text(Loc("StrObsHops"), 12, _fgSub, wrap: false);
+        var hopLabel = Text(Loc("StrObsHops"), 12, Theme.TextMuted, wrap: false);
         hopLabel.VerticalAlignment = VerticalAlignment.Center;
         hopLabel.Margin = new Thickness(12, 0, 6, 0);
         right.Children.Add(hopLabel);
@@ -496,7 +510,7 @@ public sealed class MeshObservatoryWindow : Window
         _clearButton.Click += (_, _) => ClearStoredRequested?.Invoke();
         DockPanel.SetDock(_clearButton, Dock.Right);
         online.Children.Add(_clearButton);
-        _onlineStatus.Foreground = new SolidColorBrush(_fgSub);
+        _onlineStatus.SetResourceReference(TextBlock.ForegroundProperty, Theme.TextMuted);
         _onlineStatus.FontSize = 11.5;
         online.Children.Add(_onlineStatus);
         panel.Children.Add(online);
@@ -507,31 +521,45 @@ public sealed class MeshObservatoryWindow : Window
             var sp = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 16, 2) };
             shape.VerticalAlignment = VerticalAlignment.Center; shape.Margin = new Thickness(0, 0, 5, 0);
             sp.Children.Add(shape);
-            sp.Children.Add(Text(Loc(key), 11, _fgSub, wrap: false));
+            sp.Children.Add(Text(Loc(key), 11, Theme.TextMuted, wrap: false));
             legend.Children.Add(sp);
         }
-        Ellipse Dot(Color c) => new() { Width = 10, Height = 10, Fill = new SolidColorBrush(c), Stroke = new SolidColorBrush(c), StrokeThickness = 1.6 };
-        Ellipse Ring(Color c, bool dashed) => new() { Width = 13, Height = 13, Stroke = new SolidColorBrush(c), StrokeThickness = 2, StrokeDashArray = dashed ? new DoubleCollection { 1.5, 1.5 } : null };
-        Line Dash(bool dashed) => new() { X1 = 0, X2 = 22, Y1 = 0, Y2 = 0, Stroke = new SolidColorBrush(_fgSub), StrokeThickness = 1.8, StrokeDashArray = dashed ? new DoubleCollection { 2.5, 1.8 } : null, Width = 22, Height = 2, Stretch = Stretch.None };
-        Item(Dot(Accent), "StrObsLegOwn");
-        Item(Dot(Blue), "StrObsLegRf");
-        Item(Dot(Orange), "StrObsLegMqtt");
-        Item(Dot(_fgSub), "StrObsLegMap");
+        // The marks of the map in the colours the map draws them with (data colours). What the map draws in
+        // its neutral grey stands here in the muted text colour: the legend lies on the client's ground.
+        Ellipse Dot(Color c) => new() { Width = 10, Height = 10, Fill = DataColors.Paint(c), Stroke = DataColors.Paint(c), StrokeThickness = 1.6 };
+        Ellipse QuietDot()
+        {
+            var dot = new Ellipse { Width = 10, Height = 10, StrokeThickness = 1.6 };
+            dot.SetResourceReference(Shape.FillProperty, Theme.TextMuted);
+            dot.SetResourceReference(Shape.StrokeProperty, Theme.TextMuted);
+            return dot;
+        }
+        Ellipse Ring(Color c, bool dashed) => new() { Width = 13, Height = 13, Stroke = DataColors.Paint(c), StrokeThickness = 2, StrokeDashArray = dashed ? new DoubleCollection { 1.5, 1.5 } : null };
+        Line Dash(bool dashed)
+        {
+            var line = new Line { X1 = 0, X2 = 22, Y1 = 0, Y2 = 0, StrokeThickness = 1.8, StrokeDashArray = dashed ? new DoubleCollection { 2.5, 1.8 } : null, Width = 22, Height = 2, Stretch = Stretch.None };
+            line.SetResourceReference(Shape.StrokeProperty, Theme.TextMuted);
+            return line;
+        }
+        Item(Dot(DataColors.ObsNodeOwn), "StrObsLegOwn");
+        Item(Dot(DataColors.ObsNodeRf), "StrObsLegRf");
+        Item(Dot(DataColors.ObsNodeMqtt), "StrObsLegMqtt");
+        Item(QuietDot(), "StrObsLegMap");
         Item(new Path
         {
-            Width = 16, Height = 12, Fill = new SolidColorBrush(Blue), Stroke = new SolidColorBrush(Blue), StrokeThickness = 2, StrokeEndLineCap = PenLineCap.Round,
+            Width = 16, Height = 12, Fill = DataColors.Paint(DataColors.ObsNodeRf), Stroke = DataColors.Paint(DataColors.ObsNodeRf), StrokeThickness = 2, StrokeEndLineCap = PenLineCap.Round,
             Data = new GeometryGroup { Children = { new EllipseGeometry(new Point(5, 7), 3.5, 3.5), new LineGeometry(new Point(8, 4), new Point(14, 1)) } },
         }, "StrObsLegDirectional");
-        Item(Ring(Red, false), "StrObsLegCritical");
-        Item(Ring(Yellow, true), "StrObsLegOpen");
-        Item(Ring(Violet, false), "StrObsLegLoad");
+        Item(Ring(DataColors.ObsCritical, false), "StrObsLegCritical");
+        Item(Ring(DataColors.ObsOpen, true), "StrObsLegOpen");
+        Item(Ring(DataColors.ObsLoadBearing, false), "StrObsLegLoad");
         Item(Dash(false), "StrObsLegLink");
         Item(Dash(true), "StrObsLegMapLink");
-        Item(new Rectangle { Width = 12, Height = 12, Fill = new SolidColorBrush(Color.FromArgb(150, Accent.R, Accent.G, Accent.B)) }, "StrObsLegCoverage");
-        Item(new Rectangle { Width = 12, Height = 12, Fill = new SolidColorBrush(Color.FromArgb(110, Yellow.R, Yellow.G, Yellow.B)) }, "StrObsLegCoveragePossible");
+        Item(new Rectangle { Width = 12, Height = 12, Fill = DataColors.Paint(DataColors.ObsPlausible, 150) }, "StrObsLegCoverage");
+        Item(new Rectangle { Width = 12, Height = 12, Fill = DataColors.Paint(DataColors.ObsPossible, 110) }, "StrObsLegCoveragePossible");
         panel.Children.Add(legend);
 
-        _statusText.Foreground = new SolidColorBrush(_fgMuted);
+        _statusText.SetResourceReference(TextBlock.ForegroundProperty, Theme.TextFaint);
         _statusText.FontSize = 11;
         _statusText.Margin = new Thickness(0, 4, 0, 0);
         panel.Children.Add(_statusText);
@@ -680,12 +708,12 @@ public sealed class MeshObservatoryWindow : Window
     private void ShowKpis(GraphSummary s, MeshHealthScore? health)
     {
         _kpiGrid.Children.Clear();
-        void Tile(string titleKey, string value, string sub, Color? valueColor = null, Action? click = null, string? tipKey = null)
+        void Tile(string titleKey, string value, string sub, string? valueColor = null, Action? click = null, string? tipKey = null)
         {
             var sp = new StackPanel();
-            sp.Children.Add(Text(Loc(titleKey), 11, _fgSub, wrap: false));
-            sp.Children.Add(Text(value, 24, valueColor ?? _fgMain, bold: true, wrap: false));
-            sp.Children.Add(Text(sub, 11, _fgSub));
+            sp.Children.Add(Text(Loc(titleKey), 11, Theme.TextMuted, wrap: false));
+            sp.Children.Add(Text(value, 24, valueColor ?? Theme.Text, bold: true, wrap: false));
+            sp.Children.Add(Text(sub, 11, Theme.TextMuted));
             var card = Card(sp, new Thickness(0, 0, 6, 0));
             if (click != null)
             {
@@ -695,7 +723,7 @@ public sealed class MeshObservatoryWindow : Window
             }
             _kpiGrid.Children.Add(card);
         }
-        Color State(LedState st) => st switch { LedState.Good => Accent, LedState.Warning => Yellow, LedState.Alert => Red, _ => _fgSub };
+        string State(LedState st) => st switch { LedState.Good => Theme.Ok, LedState.Warning => Theme.Warn, LedState.Alert => Theme.Alert, _ => Theme.TextMuted };
 
         if (health != null && health.State != LedState.NoData)
             Tile("StrObsKpiHealth", $"{health.Score:0} %" + (health.Issues.Count > 0 ? " ⚠" : string.Empty),
@@ -707,13 +735,13 @@ public sealed class MeshObservatoryWindow : Window
             Fmt("StrObsKpiNodesSub", s.NodesHeardOverRf, s.NodesOnlyViaMqtt) + (s.NodesOnlyFromMap > 0 ? Fmt("StrObsKpiNodesMap", s.NodesOnlyFromMap) : string.Empty));
         Tile("StrObsKpiCoverage", s.NodesHeard > 0 ? $"{s.TopologyCoverage * 100:0} %" : "–",
             Fmt("StrObsKpiCoverageSub", s.HeardNodesWithLink, s.NodesHeard),
-            s.NodesHeard == 0 ? _fgSub : s.TopologyCoverage >= 0.5 ? Accent : s.TopologyCoverage >= 0.25 ? Yellow : Orange);
+            s.NodesHeard == 0 ? Theme.TextMuted : s.TopologyCoverage >= 0.5 ? Theme.Ok : Theme.Warn);
         Tile("StrObsKpiLinks", s.Edges.ToString(), Fmt("StrObsKpiLinksSub", s.BidirectionalEdges, s.EdgesOnlyFromMap));
         int confirmed = s.Critical.Count(c => c.Confirmed);
         int carrying = _loads.Count(l => l.LoadBearing);
         Tile("StrObsKpiCritical", confirmed.ToString(),
             Fmt("StrObsKpiCriticalSub", s.Critical.Count - confirmed) + (carrying > 0 ? Fmt("StrObsKpiCriticalLoad", carrying) : string.Empty),
-            confirmed > 0 ? Red : s.Critical.Count > 0 ? Yellow : Accent,
+            confirmed > 0 ? Theme.Alert : s.Critical.Count > 0 ? Theme.Warn : Theme.Ok,
             s.Critical.Count > 0 || _loads.Count > 0 ? () => { _showUnlocated = false; ShowCriticalNodes(); } : null, "StrObsKpiCriticalTip");
     }
 
@@ -745,9 +773,9 @@ public sealed class MeshObservatoryWindow : Window
             foreach (var c in _summary.Critical.OrderByDescending(c => c.Confirmed).ThenByDescending(c => c.CutOff.Count))
             {
                 var row = new StackPanel { Margin = new Thickness(0, 6, 0, 0), Cursor = System.Windows.Input.Cursors.Hand };
-                row.Children.Add(Text(_graph.Nodes[c.Id].Name, 12, c.Confirmed ? Red : Yellow));
-                row.Children.Add(Text(Fmt(c.Confirmed ? "StrObsCriticalRowConfirmed" : "StrObsCriticalRowOpen", c.CutOff.Count, c.ObservedCutOff), 11, _fgSub));
-                if (access.Contains(c.Id)) row.Children.Add(Text(Loc("StrObsCriticalRowAccess"), 11, _fgMuted));
+                row.Children.Add(Text(_graph.Nodes[c.Id].Name, 12, c.Confirmed ? Theme.Alert : Theme.Warn));
+                row.Children.Add(Text(Fmt(c.Confirmed ? "StrObsCriticalRowConfirmed" : "StrObsCriticalRowOpen", c.CutOff.Count, c.ObservedCutOff), 11, Theme.TextMuted));
+                if (access.Contains(c.Id)) row.Children.Add(Text(Loc("StrObsCriticalRowAccess"), 11, Theme.TextFaint));
                 uint id = c.Id;
                 row.MouseLeftButtonUp += (_, _) => ShowFailureOf(id);
                 sp.Children.Add(row);
@@ -762,18 +790,18 @@ public sealed class MeshObservatoryWindow : Window
         var cut = _summary.Critical.ToDictionary(c => c.Id, c => c.CutOff.Count);
         var lp = new StackPanel();
         lp.Children.Add(Text(Fmt("StrObsLoadList", carriers.Count(l => l.LoadBearing)), 12, bold: true));
-        lp.Children.Add(Text(Fmt("StrObsLoadListNote", HopLimit), 11, _fgMuted));
+        lp.Children.Add(Text(Fmt("StrObsLoadListNote", HopLimit), 11, Theme.TextFaint));
         foreach (var l in carriers.Take(MaxLoadRows))
         {
             var node = _graph.Nodes[l.Id];
             var row = new StackPanel { Margin = new Thickness(0, 6, 0, 0), Cursor = System.Windows.Input.Cursors.Hand };
-            row.Children.Add(Text(node.Name, 12, l.LoadBearing ? Violet : _fgMain));
+            row.Children.Add(l.LoadBearing ? DataText(node.Name, 12, DataColors.ObsLoadBearing) : Text(node.Name, 12));
             var parts = new List<string>();
             string role = MeshGraph.RoleLabel(node.Role);
             if (role.Length > 0) parts.Add(role);
             parts.Add(l.PairsLost > 0 ? Fmt("StrObsLoadRow", l.Share * 100) : Loc("StrObsLoadRowNone"));
             if (cut.TryGetValue(l.Id, out int hanging)) parts.Add(Fmt("StrObsLoadRowCut", hanging));
-            row.Children.Add(Text(string.Join(" · ", parts), 11, _fgSub));
+            row.Children.Add(Text(string.Join(" · ", parts), 11, Theme.TextMuted));
             uint id = l.Id;
             row.MouseLeftButtonUp += (_, _) => ShowFailureOf(id);
             lp.Children.Add(row);
@@ -789,20 +817,22 @@ public sealed class MeshObservatoryWindow : Window
         _pendingTimer.IsEnabled = findings.Any(f => f.NoteKey == "StrObsTraceRunning") || PositionPending;
         if (findings.Count == 0)
         {
-            _findingsPanel.Children.Add(Card(Text(Loc("StrObsNoFindings"), 12, _fgSub)));
+            _findingsPanel.Children.Add(Card(Text(Loc("StrObsNoFindings"), 12, Theme.TextMuted)));
             return;
         }
         foreach (var f in findings)
         {
-            var color = f.Severity switch { FindingSeverity.Alert => Red, FindingSeverity.Warning => Yellow, _ => Blue };
+            string mark = f.Severity switch { FindingSeverity.Alert => Theme.LedAlert, FindingSeverity.Warning => Theme.LedWarn, _ => Theme.LedInfo };
             var grid = new Grid();
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(5) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            grid.Children.Add(new Border { Background = new SolidColorBrush(color), CornerRadius = new CornerRadius(2), Margin = new Thickness(0, 1, 0, 1) });
+            var bar = new Border { CornerRadius = new CornerRadius(2), Margin = new Thickness(0, 1, 0, 1) };
+            bar.SetResourceReference(Border.BackgroundProperty, mark);
+            grid.Children.Add(bar);
             var sp = new StackPanel { Margin = new Thickness(8, 0, 0, 0) };
             sp.Children.Add(Text(Fmt(f.TitleKey, f.TitleArgs), 12, bold: true));
-            sp.Children.Add(Text(Fmt(f.DetailKey, f.DetailArgs), 11.5, _fgSub));
-            if (f.NoteKey != null) sp.Children.Add(Text(Fmt(f.NoteKey, f.NoteArgs ?? Array.Empty<object>()), 11.5, _fgMain));
+            sp.Children.Add(Text(Fmt(f.DetailKey, f.DetailArgs), 11.5, Theme.TextMuted));
+            if (f.NoteKey != null) sp.Children.Add(Text(Fmt(f.NoteKey, f.NoteArgs ?? Array.Empty<object>()), 11.5, Theme.Text));
             if (f.Action != FindingAction.None)
             {
                 var b = new Button
@@ -980,7 +1010,6 @@ public sealed class MeshObservatoryWindow : Window
     {
         if (_banner == null) return;
         _bannerText.Text = text ?? string.Empty;
-        _bannerText.Foreground = new SolidColorBrush(_fgMain);
         _banner.Visibility = string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
     }
 
@@ -1049,7 +1078,7 @@ public sealed class MeshObservatoryWindow : Window
         _selectionPanel.Children.Clear();
         var sp = new StackPanel();
         sp.Children.Add(Text(Fmt("StrObsUnlocatedTitle", nodes.Count), 13, bold: true));
-        sp.Children.Add(Text(Loc(_onlineOn ? "StrObsUnlocatedNoteOnline" : "StrObsUnlocatedNote"), 11.5, _fgSub));
+        sp.Children.Add(Text(Loc(_onlineOn ? "StrObsUnlocatedNoteOnline" : "StrObsUnlocatedNote"), 11.5, Theme.TextMuted));
         if (!_onlineOn)
         {
             var online = new Button { Content = Loc("StrObsBtnOnline"), Margin = new Thickness(0, 6, 0, 0), Padding = new Thickness(10, 2, 10, 2), FontSize = 11.5, HorizontalAlignment = HorizontalAlignment.Left };
@@ -1062,12 +1091,12 @@ public sealed class MeshObservatoryWindow : Window
             row.Children.Add(Text(n.Name, 12));
             string state = Fmt("StrObsUnlocatedRow", HeardText(n), n.Partners.Count);
             if (_positionAsked.TryGetValue(n.Id, out var at)) state += " · " + Fmt("StrObsUnlocatedAsked", at.ToLocalTime());
-            row.Children.Add(Text(state, 11, _fgSub));
+            row.Children.Add(Text(state, 11, Theme.TextMuted));
             uint id = n.Id;
             row.MouseLeftButtonUp += (_, _) => SelectNode(id, fromMap: false);
             sp.Children.Add(row);
         }
-        if (nodes.Count > MaxUnlocatedListed) sp.Children.Add(Text(Fmt("StrObsUnlocatedMore", nodes.Count - MaxUnlocatedListed), 11, _fgMuted));
+        if (nodes.Count > MaxUnlocatedListed) sp.Children.Add(Text(Fmt("StrObsUnlocatedMore", nodes.Count - MaxUnlocatedListed), 11, Theme.TextFaint));
         _selectionPanel.Children.Add(Card(sp));
     }
 
@@ -1136,7 +1165,7 @@ public sealed class MeshObservatoryWindow : Window
     private void Hint(string key)
     {
         _selectionPanel.Children.Clear();
-        _selectionPanel.Children.Add(Card(Text(Loc(key), 12, _fgSub)));
+        _selectionPanel.Children.Add(Card(Text(Loc(key), 12, Theme.TextMuted)));
     }
 
     /// <summary>Terrain heights for the area of the graph, loaded once. Null = no terrain data (offline
@@ -1183,7 +1212,7 @@ public sealed class MeshObservatoryWindow : Window
             {
                 // a node without a position: its card stays (that is where its position can be asked for), the hint follows
                 ShowSelection(_map.SelectedNode);
-                _selectionPanel.Children.Add(Card(Text(Loc("StrObsCoverageHint"), 12, _fgSub)));
+                _selectionPanel.Children.Add(Card(Text(Loc("StrObsCoverageHint"), 12, Theme.TextMuted)));
             }
             else if (_showUnlocated) RenderUnlocated();
             else Hint("StrObsCoverageHint");
@@ -1215,21 +1244,21 @@ public sealed class MeshObservatoryWindow : Window
             var n = chosen[0];
             sp.Children.Add(Text(n.Antenna?.HeightM != null
                 ? Fmt("StrObsCoverageAssumeKnown", n.Antenna.HeightM.Value, n.Antenna.GainDbi ?? LinkPredictor.ReferenceGainDbi)
-                : Loc("StrObsCoverageAssumeDefault"), 11.5, _fgSub));
+                : Loc("StrObsCoverageAssumeDefault"), 11.5, Theme.TextMuted));
             if (n.Antenna is { IsDirectional: true } beam)
-                sp.Children.Add(Text(Fmt("StrObsCoverageDirectional", Compass(beam.Orientation!.Value), beam.BeamAngle!.Value, AntennaPattern.FrontToBackFor(beam.BeamAngle.Value)), 11.5, _fgSub));
+                sp.Children.Add(Text(Fmt("StrObsCoverageDirectional", Compass(beam.Orientation!.Value), beam.BeamAngle!.Value, AntennaPattern.FrontToBackFor(beam.BeamAngle.Value)), 11.5, Theme.TextMuted));
             var cal = calibration[0];
-            if (cal.Links < LinkPredictor.MinCalibrationLinks) sp.Children.Add(Text(Loc("StrObsCoverageUncalibrated"), 11.5, _fgSub));
+            if (cal.Links < LinkPredictor.MinCalibrationLinks) sp.Children.Add(Text(Loc("StrObsCoverageUncalibrated"), 11.5, Theme.TextMuted));
             else if (cal.HeightRaised)
             {
-                sp.Children.Add(Text(Fmt("StrObsCoverageCalHeight", cal.Links, cal.HeightM), 11.5, _fgSub));
-                if (cal.OffsetDb >= 1) sp.Children.Add(Text(Fmt("StrObsCoverageCalExtra", cal.OffsetDb), 11.5, _fgSub));
+                sp.Children.Add(Text(Fmt("StrObsCoverageCalHeight", cal.Links, cal.HeightM), 11.5, Theme.TextMuted));
+                if (cal.OffsetDb >= 1) sp.Children.Add(Text(Fmt("StrObsCoverageCalExtra", cal.OffsetDb), 11.5, Theme.TextMuted));
             }
-            else sp.Children.Add(Text(cal.OffsetDb >= 1 ? Fmt("StrObsCoverageCalibrated", cal.Links, cal.OffsetDb) : Fmt("StrObsCoverageCalNone", cal.Links), 11.5, _fgSub));
-            sp.Children.Add(Text(Fmt("StrObsCoverageMeasured", n.Partners.Count), 11.5, _fgSub));
+            else sp.Children.Add(Text(cal.OffsetDb >= 1 ? Fmt("StrObsCoverageCalibrated", cal.Links, cal.OffsetDb) : Fmt("StrObsCoverageCalNone", cal.Links), 11.5, Theme.TextMuted));
+            sp.Children.Add(Text(Fmt("StrObsCoverageMeasured", n.Partners.Count), 11.5, Theme.TextMuted));
         }
-        sp.Children.Add(Text(Fmt("StrObsCoverageRadius", raster.RadiusKm), 11.5, _fgSub));
-        sp.Children.Add(Text(ModelNote(raster.WithTerrain), 11, _fgMuted));
+        sp.Children.Add(Text(Fmt("StrObsCoverageRadius", raster.RadiusKm), 11.5, Theme.TextMuted));
+        sp.Children.Add(Text(ModelNote(raster.WithTerrain), 11, Theme.TextFaint));
         _selectionPanel.Children.Insert(Math.Min(1, _selectionPanel.Children.Count), Card(sp));
     }
 
@@ -1253,7 +1282,7 @@ public sealed class MeshObservatoryWindow : Window
         if (_plan == null)
         {
             var hint = new StackPanel();
-            hint.Children.Add(Text(Loc("StrObsPlanHint"), 12, _fgSub));
+            hint.Children.Add(Text(Loc("StrObsPlanHint"), 12, Theme.TextMuted));
             hint.Children.Add(RoutePickButton(new Thickness(0, 8, 0, 0)));
             _selectionPanel.Children.Add(Card(hint));
             return;
@@ -1276,7 +1305,7 @@ public sealed class MeshObservatoryWindow : Window
     {
         var sp = new StackPanel();
         sp.Children.Add(Text(Loc("StrObsRouteNewNodes"), 12, bold: true));
-        var heightLabel = Text(Fmt("StrObsPlanHeight", _planHeight), 11.5, _fgSub);
+        var heightLabel = Text(Fmt("StrObsPlanHeight", _planHeight), 11.5, Theme.TextMuted);
         heightLabel.Margin = new Thickness(0, 4, 0, 0);
         var slider = new Slider { Minimum = 2, Maximum = 40, Value = _planHeight, TickFrequency = 1, IsSnapToTickEnabled = true, Margin = new Thickness(0, 2, 0, 0) };
         slider.ValueChanged += (_, e) =>
@@ -1299,7 +1328,7 @@ public sealed class MeshObservatoryWindow : Window
         void Labelled(string key, UIElement box)
         {
             var pair = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 4) };
-            var label = Text(Loc(key), 11.5, _fgSub, wrap: false);
+            var label = Text(Loc(key), 11.5, Theme.TextMuted, wrap: false);
             label.VerticalAlignment = VerticalAlignment.Center;
             pair.Children.Add(label);
             pair.Children.Add(box);
@@ -1351,7 +1380,7 @@ public sealed class MeshObservatoryWindow : Window
     {
         var sp = new StackPanel();
         sp.Children.Add(Text(Loc("StrObsPlanTitle"), 13, bold: true));
-        var heightLabel = Text(Fmt("StrObsPlanHeight", _planHeight), 11.5, _fgSub);
+        var heightLabel = Text(Fmt("StrObsPlanHeight", _planHeight), 11.5, Theme.TextMuted);
         heightLabel.Margin = new Thickness(0, 6, 0, 0);
         var slider = new Slider { Minimum = 2, Maximum = 40, Value = _planHeight, TickFrequency = 1, IsSnapToTickEnabled = true, Margin = new Thickness(0, 2, 0, 0) };
         slider.ValueChanged += (_, e) =>
@@ -1364,12 +1393,12 @@ public sealed class MeshObservatoryWindow : Window
         sp.Children.Add(slider);
 
         var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
-        row.Children.Add(Text(Loc("StrObsPlanGain"), 11.5, _fgSub, wrap: false));
+        row.Children.Add(Text(Loc("StrObsPlanGain"), 11.5, Theme.TextMuted, wrap: false));
         var gain = new ComboBox { Margin = new Thickness(6, 0, 12, 0), MinWidth = 80 };
         foreach (double g in GainChoices) gain.Items.Add(new ComboBoxItem { Content = $"{g:0} dBi", Tag = g, IsSelected = g == _planGain });
         gain.SelectionChanged += (_, _) => { if (gain.SelectedItem is ComboBoxItem { Tag: double g }) { _planGain = g; Replan(); } };
         row.Children.Add(gain);
-        row.Children.Add(Text(Loc("StrObsPlanRole"), 11.5, _fgSub, wrap: false));
+        row.Children.Add(Text(Loc("StrObsPlanRole"), 11.5, Theme.TextMuted, wrap: false));
         var role = new ComboBox { Margin = new Thickness(6, 0, 0, 0), MinWidth = 110 };
         foreach (var (name, value) in new[] { ("Router", "ROUTER"), ("Client", "CLIENT"), ("Client Mute", "CLIENT_MUTE") })
             role.Items.Add(new ComboBoxItem { Content = name, Tag = value, IsSelected = value == _planRole });
@@ -1382,7 +1411,7 @@ public sealed class MeshObservatoryWindow : Window
         var directional = new CheckBox { Content = Loc("StrObsPlanDirectional"), IsChecked = _planDirectional, Margin = new Thickness(0, 6, 0, 0), FontSize = 11.5 };
         var aim = new StackPanel { Visibility = _planDirectional ? Visibility.Visible : Visibility.Collapsed };
         var beamRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0) };
-        var beamLabel = Text(Loc("StrObsPlanBeam"), 11.5, _fgSub, wrap: false);
+        var beamLabel = Text(Loc("StrObsPlanBeam"), 11.5, Theme.TextMuted, wrap: false);
         beamLabel.VerticalAlignment = VerticalAlignment.Center;
         beamRow.Children.Add(beamLabel);
         var beam = new ComboBox { Margin = new Thickness(6, 0, 0, 0), MinWidth = 80 };
@@ -1390,7 +1419,7 @@ public sealed class MeshObservatoryWindow : Window
         beam.SelectionChanged += (_, _) => { if (beam.SelectedItem is ComboBoxItem { Tag: double b }) { _planBeam = b; Replan(); } };
         beamRow.Children.Add(beam);
         aim.Children.Add(beamRow);
-        var headingLabel = Text(Fmt("StrObsPlanHeading", _planOrientation, Compass(_planOrientation)), 11.5, _fgSub);
+        var headingLabel = Text(Fmt("StrObsPlanHeading", _planOrientation, Compass(_planOrientation)), 11.5, Theme.TextMuted);
         headingLabel.Margin = new Thickness(0, 6, 0, 0);
         var heading = new Slider { Minimum = 0, Maximum = 355, Value = _planOrientation, TickFrequency = 5, IsSnapToTickEnabled = true, Margin = new Thickness(0, 2, 0, 0) };
         heading.ValueChanged += (_, e) =>
@@ -1415,12 +1444,12 @@ public sealed class MeshObservatoryWindow : Window
 
         // the radio: transmit power and what the cable to the antenna costs
         var radio = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
-        radio.Children.Add(Text(Loc("StrObsPlanTx"), 11.5, _fgSub, wrap: false));
+        radio.Children.Add(Text(Loc("StrObsPlanTx"), 11.5, Theme.TextMuted, wrap: false));
         var tx = new ComboBox { Margin = new Thickness(6, 0, 12, 0), MinWidth = 84 };
         foreach (double p in new[] { 14.0, 17.0, 20.0, 22.0, 27.0 }) tx.Items.Add(new ComboBoxItem { Content = $"{p:0} dBm", Tag = p, IsSelected = p == _planTx });
         tx.SelectionChanged += (_, _) => { if (tx.SelectedItem is ComboBoxItem { Tag: double p }) { _planTx = p; Replan(); } };
         radio.Children.Add(tx);
-        radio.Children.Add(Text(Loc("StrObsPlanCable"), 11.5, _fgSub, wrap: false));
+        radio.Children.Add(Text(Loc("StrObsPlanCable"), 11.5, Theme.TextMuted, wrap: false));
         var cable = new ComboBox { Margin = new Thickness(6, 0, 0, 0), MinWidth = 70 };
         foreach (double c in new[] { 0.0, 1.0, 2.0, 3.0, 5.0 }) cable.Items.Add(new ComboBoxItem { Content = $"{c:0} dB", Tag = c, IsSelected = c == _planCable });
         cable.SelectionChanged += (_, _) => { if (cable.SelectedItem is ComboBoxItem { Tag: double c }) { _planCable = c; Replan(); } };
@@ -1441,7 +1470,7 @@ public sealed class MeshObservatoryWindow : Window
         sp.Children.Add(roofs);
 
         // where the planned node stands, to take along: into a map, a note, a message
-        _planCoordText.Foreground = new SolidColorBrush(_fgSub);
+        _planCoordText.SetResourceReference(TextBlock.ForegroundProperty, Theme.TextMuted);
         _planCoordText.Margin = new Thickness(0, 8, 0, 0);
         sp.Children.Add(_planCoordText);
         var actions = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
@@ -1592,7 +1621,7 @@ public sealed class MeshObservatoryWindow : Window
         var head = new StackPanel();
         head.Children.Add(Text(Fmt("StrObsRouteTitle", Name(plan.A), Name(plan.B)), 13, bold: true));
         if (plan.Direct is { } direct)
-            head.Children.Add(Text(Fmt("StrObsRouteDirect", plan.DirectKm, Class(direct.Likelihood), direct.MarginDb), 11.5, _fgSub));
+            head.Children.Add(Text(Fmt("StrObsRouteDirect", plan.DirectKm, Class(direct.Likelihood), direct.MarginDb), 11.5, Theme.TextMuted));
         // the two ends: with the antenna the map has on record, or with what is assumed where it has none
         foreach (uint end in new[] { plan.A, plan.B })
         {
@@ -1602,7 +1631,7 @@ public sealed class MeshObservatoryWindow : Window
                 ? Fmt(node.ManualAntenna?.HeightM != null ? "StrObsRouteEndManual" : "StrObsRouteEndKnown", node.Name, known, gain)
                 : Fmt("StrObsRouteEndAssumed", node.Name, LinkRoutePlanner.EndDefaultHeightM, gain);
             if (node.Antenna is { IsDirectional: true } aimed) line += Fmt("StrObsRouteEndAimed", Compass(aimed.Orientation!.Value));
-            var endLine = Text(line, 11.5, node.Antenna?.HeightM != null ? _fgSub : Yellow);
+            var endLine = Text(line, 11.5, node.Antenna?.HeightM != null ? Theme.TextMuted : Theme.Warn);
             // a click leads to the node, where its antenna can be entered
             endLine.Cursor = System.Windows.Input.Cursors.Hand;
             endLine.ToolTip = Loc("StrObsRouteEndTip");
@@ -1610,15 +1639,15 @@ public sealed class MeshObservatoryWindow : Window
             endLine.MouseLeftButtonUp += (_, _) => { _antennaEdit = endId; SelectNode(endId, fromMap: true); };
             head.Children.Add(endLine);
         }
-        head.Children.Add(Text(Fmt("StrObsRouteAssume", plan.NewHeightM, plan.NewGainDbi), 11.5, _fgSub));
-        head.Children.Add(Text(BudgetLine(_routeBudget), 11.5, _fgSub));
+        head.Children.Add(Text(Fmt("StrObsRouteAssume", plan.NewHeightM, plan.NewGainDbi), 11.5, Theme.TextMuted));
+        head.Children.Add(Text(BudgetLine(_routeBudget), 11.5, Theme.TextMuted));
         head.Children.Add(Text(Loc(!_planForest ? "StrObsRouteForestOff" : _routeForest == null ? "StrObsPlanForestNoData"
-            : plan.NewHeightM >= LinkPredictor.ForestHeightM ? "StrObsRouteForestAbove" : "StrObsRouteForestOn"), 11.5, _fgSub));
+            : plan.NewHeightM >= LinkPredictor.ForestHeightM ? "StrObsRouteForestAbove" : "StrObsRouteForestOn"), 11.5, Theme.TextMuted));
         head.Children.Add(Text(!_planBuilt ? Loc("StrObsRouteBuiltOff") : _routeLandUse == null ? Loc("StrObsPlanBuiltNoData")
-            : Fmt("StrObsRouteBuiltOn", Clutter.MaxLossDb), 11.5, _fgSub));
-        if (plan.EndsCoarse) head.Children.Add(Text(Loc("StrObsRouteCoarse"), 11.5, Yellow));
-        if (plan.Proposals.Count == 0) head.Children.Add(Text(Fmt("StrObsRouteNone", plan.Candidates), 12, Yellow));
-        else if (!plan.Proposals[0].AllPlausible) head.Children.Add(Text(Loc("StrObsRouteOnlyPossible"), 11.5, Yellow));
+            : Fmt("StrObsRouteBuiltOn", Clutter.MaxLossDb), 11.5, Theme.TextMuted));
+        if (plan.EndsCoarse) head.Children.Add(Text(Loc("StrObsRouteCoarse"), 11.5, Theme.Warn));
+        if (plan.Proposals.Count == 0) head.Children.Add(Text(Fmt("StrObsRouteNone", plan.Candidates), 12, Theme.Warn));
+        else if (!plan.Proposals[0].AllPlausible) head.Children.Add(Text(Loc("StrObsRouteOnlyPossible"), 11.5, Theme.Warn));
         var remove = new Button { Content = Loc("StrObsRouteRemove"), Margin = new Thickness(0, 8, 0, 0), Padding = new Thickness(10, 2, 10, 2), FontSize = 11.5, HorizontalAlignment = HorizontalAlignment.Left };
         remove.Click += (_, _) =>
         {
@@ -1647,18 +1676,18 @@ public sealed class MeshObservatoryWindow : Window
                 RouteKind.FewestNodes => "StrObsRouteKindFewest", RouteKind.BestReserve => "StrObsRouteKindReserve",
                 RouteKind.Independent => "StrObsRouteKindIndependent", _ => "StrObsRouteKindAlternative",
             });
-            sp.Children.Add(Text($"{k + 1} · {kind}", 12, chosen ? Accent : _fgMain, bold: true));
+            sp.Children.Add(Text($"{k + 1} · {kind}", 12, chosen ? Theme.Brand : Theme.Text, bold: true));
             string nodes = p.NewNodes == 0 ? Loc("StrObsRouteNew0") : p.NewNodes == 1 ? Loc("StrObsRouteNew1") : Fmt("StrObsRouteNewN", p.NewNodes);
             sp.Children.Add(Text(Fmt("StrObsRouteSummary", nodes, p.Relays, p.TotalKm), 11.5));
             sp.Children.Add(Text(p.WeakestMarginDb is double weakest ? Fmt("StrObsRouteWeakest", weakest) : Loc("StrObsRouteAllMeasured"), 11.5,
-                p.WeakestMarginDb < LinkBudget.PlausibleMarginDb ? Yellow : _fgSub));
-            if (p.Relays > HopLimit) sp.Children.Add(Text(Fmt("StrObsRouteHopWarn", HopLimit), 11.5, Yellow));
+                p.WeakestMarginDb < LinkBudget.PlausibleMarginDb ? Theme.Warn : Theme.TextMuted));
+            if (p.Relays > HopLimit) sp.Children.Add(Text(Fmt("StrObsRouteHopWarn", HopLimit), 11.5, Theme.Warn));
             // a way around that only exists with weaker links, next to proposals that are plausible throughout
-            if (!p.AllPlausible && plan.Proposals[0].AllPlausible) sp.Children.Add(Text(Loc("StrObsRoutePossibleLegs"), 11.5, Yellow));
+            if (!p.AllPlausible && plan.Proposals[0].AllPlausible) sp.Children.Add(Text(Loc("StrObsRoutePossibleLegs"), 11.5, Theme.Warn));
             if (chosen && p.Relays > 0)
                 sp.Children.Add(Text(_routeCoverage is { } cover
                     ? Fmt("StrObsRouteCoverage", cover.PlausibleCells * cover.CellKm2, cover.PossibleCells * cover.CellKm2)
-                    : Loc("StrObsRouteCoverageBusy"), 11.5, _fgSub));
+                    : Loc("StrObsRouteCoverageBusy"), 11.5, Theme.TextMuted));
             if (chosen)
             {
                 for (int i = 0; i < p.Legs.Count; i++)
@@ -1668,7 +1697,7 @@ public sealed class MeshObservatoryWindow : Window
                     var line = Text(leg.Measured
                         ? Fmt("StrObsRouteLegMeasured", from, to, leg.DistanceKm, leg.Snr is float snr ? Fmt("StrObsRouteLegSnr", snr) : string.Empty)
                         : Fmt("StrObsRouteLeg", from, to, leg.DistanceKm, Class(leg.Likelihood), leg.MarginDb), 11.5,
-                        leg.Measured ? Blue : leg.Likelihood == LinkLikelihood.Plausible ? _fgMain : Yellow);
+                        leg.Measured ? Theme.Info : leg.Likelihood == LinkLikelihood.Plausible ? Theme.Text : Theme.Warn);
                     line.Margin = new Thickness(0, i == 0 ? 6 : 2, 0, 0);
                     sp.Children.Add(line);
                 }
@@ -1682,7 +1711,7 @@ public sealed class MeshObservatoryWindow : Window
                         if (_routeForest?.Invoke(s.Lat, s.Lon) == true) where += Loc("StrObsRouteSiteForest");
                         if (_routeLandUse?.Invoke(s.Lat, s.Lon) is byte built && built != 0) where += Loc("StrObsRouteSiteBuilt");
                     }
-                    var site = Text(where, 11.5, _fgSub);
+                    var site = Text(where, 11.5, Theme.TextMuted);
                     site.Margin = new Thickness(0, 2, 0, 0);
                     sp.Children.Add(site);
                 }
@@ -1700,7 +1729,7 @@ public sealed class MeshObservatoryWindow : Window
                 }
             }
             var card = Card(sp);
-            if (chosen) card.BorderBrush = new SolidColorBrush(Accent);
+            if (chosen) card.SetResourceReference(Border.BorderBrushProperty, Theme.Brand);
             else
             {
                 card.Cursor = System.Windows.Input.Cursors.Hand;
@@ -1714,11 +1743,11 @@ public sealed class MeshObservatoryWindow : Window
         if (plan.Proposals.Count is > 0 and < LinkRoutePlanner.WantedProposals)
         {
             bool onlyDirect = plan.Proposals.Count == 1 && plan.Proposals[0].Relays == 0;
-            var fewer = Text(onlyDirect ? Loc("StrObsRouteFewerDirect") : Fmt(plan.Proposals.Count == 1 ? "StrObsRouteFewerOne" : "StrObsRouteFewer", plan.Proposals.Count), 11.5, _fgSub);
+            var fewer = Text(onlyDirect ? Loc("StrObsRouteFewerDirect") : Fmt(plan.Proposals.Count == 1 ? "StrObsRouteFewerOne" : "StrObsRouteFewer", plan.Proposals.Count), 11.5, Theme.TextMuted);
             fewer.Margin = new Thickness(0, 0, 0, 6);
             foot.Children.Add(fewer);
         }
-        foot.Children.Add(Text(Loc("StrObsRouteNote") + " " + ModelNote(plan.WithTerrain), 11, _fgMuted));
+        foot.Children.Add(Text(Loc("StrObsRouteNote") + " " + ModelNote(plan.WithTerrain), 11, Theme.TextFaint));
         foot.Children.Add(TerrainLine(_routeTerrain, plan.WithTerrain));
         _selectionPanel.Children.Add(Card(foot));
     }
@@ -1766,13 +1795,13 @@ public sealed class MeshObservatoryWindow : Window
         int plausible = result.Links.Count(l => l.Likelihood == LinkLikelihood.Plausible), possible = result.Links.Count(l => l.Likelihood == LinkLikelihood.Possible);
         _planResults.Children.Add(Text(Fmt("StrObsPlanLinks", plausible, possible), 12, bold: true));
         _planResults.Children.Add(Text(result.NewlyReachable.Count > 0 ? Fmt("StrObsPlanReach", result.NewlyReachable.Count) : Loc("StrObsPlanReachNone"), 11.5,
-            result.NewlyReachable.Count > 0 ? Accent : _fgSub));
+            result.NewlyReachable.Count > 0 ? Theme.Ok : Theme.TextMuted));
         if (result.NoLongerCritical.Count > 0)
-            _planResults.Children.Add(Text(Fmt("StrObsPlanCritical", string.Join(", ", result.NoLongerCritical.Take(6).Select(id => result.Before.Nodes[id].Name))), 11.5, Accent));
-        _planResults.Children.Add(Text(Fmt("StrObsCoverageAreas", raster.PlausibleCells * raster.CellKm2, raster.PossibleCells * raster.CellKm2), 11.5, _fgSub));
+            _planResults.Children.Add(Text(Fmt("StrObsPlanCritical", string.Join(", ", result.NoLongerCritical.Take(6).Select(id => result.Before.Nodes[id].Name))), 11.5, Theme.Ok));
+        _planResults.Children.Add(Text(Fmt("StrObsCoverageAreas", raster.PlausibleCells * raster.CellKm2, raster.PossibleCells * raster.CellKm2), 11.5, Theme.TextMuted));
         if (AntennaPattern.IsDirectional(plan.BeamAngle, plan.Orientation))
         {
-            _planResults.Children.Add(Text(Fmt("StrObsCoverageDirectional", Compass(plan.Orientation!.Value), plan.BeamAngle!.Value, AntennaPattern.FrontToBackFor(plan.BeamAngle.Value)), 11.5, _fgSub));
+            _planResults.Children.Add(Text(Fmt("StrObsCoverageDirectional", Compass(plan.Orientation!.Value), plan.BeamAngle!.Value, AntennaPattern.FrontToBackFor(plan.BeamAngle.Value)), 11.5, Theme.TextMuted));
             // where the antenna points the terrain may stand in the way: then the surface does not follow the wedge
             if (elev != null)
             {
@@ -1783,24 +1812,24 @@ public sealed class MeshObservatoryWindow : Window
                     return LinkPredictor.Score(elev, plan.Lat, plan.Lon, plan.HeightM, lat, lon, LinkPredictor.DefaultHeightM, canopy: canopy).TerrainLossDb;
                 }
                 double ahead = Terrain(plan.Orientation.Value), behind = Terrain(plan.Orientation.Value + 180);
-                if (ahead >= AimBlockedDb) _planResults.Children.Add(Text(Fmt("StrObsPlanAimTerrain", AimCheckKm, ahead, behind), 11.5, Yellow));
+                if (ahead >= AimBlockedDb) _planResults.Children.Add(Text(Fmt("StrObsPlanAimTerrain", AimCheckKm, ahead, behind), 11.5, Theme.Warn));
             }
         }
         if (ForestLine(forest, plan.Lat, plan.Lon, plan.HeightM) is { } trees) _planResults.Children.Add(trees);
         foreach (var line in BuiltLines(clutter, buildings)) _planResults.Children.Add(line);
-        _planResults.Children.Add(Text(BudgetLine(budget), 11.5, _fgSub));
-        if (!MeshGraph.RoleRelays(plan.Role)) _planResults.Children.Add(Text(Loc("StrObsPlanMuteNote"), 11.5, _fgSub));
+        _planResults.Children.Add(Text(BudgetLine(budget), 11.5, Theme.TextMuted));
+        if (!MeshGraph.RoleRelays(plan.Role)) _planResults.Children.Add(Text(Loc("StrObsPlanMuteNote"), 11.5, Theme.TextMuted));
         int coarse = result.Links.Count(l => l.Likelihood != LinkLikelihood.Unlikely && l.PositionCoarse);
-        if (coarse > 0) _planResults.Children.Add(Text(Fmt("StrObsPlanCoarse", coarse), 11.5, _fgSub));
+        if (coarse > 0) _planResults.Children.Add(Text(Fmt("StrObsPlanCoarse", coarse), 11.5, Theme.TextMuted));
         foreach (var l in result.Links.Where(l => l.Likelihood != LinkLikelihood.Unlikely).Take(10))
         {
             var line = Text($"{result.Before.Nodes[l.NodeId].Name} · {l.DistanceKm:0.0} km · {Loc(l.Likelihood == LinkLikelihood.Plausible ? "StrObsLikelyPlausible" : "StrObsLikelyPossible")}"
                 + " · " + Fmt("StrObsMargin", l.MarginDb)
-                + (l.PositionCoarse ? " · " + Loc("StrObsCoarse") : string.Empty), 11.5, l.Likelihood == LinkLikelihood.Plausible ? _fgMain : _fgSub);
+                + (l.PositionCoarse ? " · " + Loc("StrObsCoarse") : string.Empty), 11.5, l.Likelihood == LinkLikelihood.Plausible ? Theme.Text : Theme.TextMuted);
             line.Margin = new Thickness(0, 3, 0, 0);
             _planResults.Children.Add(line);
         }
-        var note = Text(Loc("StrObsPlanOnlyPlausible") + " " + ModelNote(result.WithTerrain), 11, _fgMuted);
+        var note = Text(Loc("StrObsPlanOnlyPlausible") + " " + ModelNote(result.WithTerrain), 11, Theme.TextFaint);
         note.Margin = new Thickness(0, 6, 0, 0);
         _planResults.Children.Add(note);
         _planResults.Children.Add(TerrainLine(fineTerrain, elev != null));
@@ -1830,7 +1859,7 @@ public sealed class MeshObservatoryWindow : Window
         if (_graph != null && _summary != null && _map.SelectedNodes.Count > 1) { ShowMultiSelection(); return; }
         if (id == 0 || _graph == null || _summary == null || !_graph.Nodes.TryGetValue(id, out var n))
         {
-            _selectionPanel.Children.Add(Card(Text(Loc("StrObsSelectHint"), 12, _fgSub)));
+            _selectionPanel.Children.Add(Card(Text(Loc("StrObsSelectHint"), 12, Theme.TextMuted)));
             return;
         }
 
@@ -1839,26 +1868,28 @@ public sealed class MeshObservatoryWindow : Window
         var facts = new List<string> { $"!{n.Id:x8}" };
         if (!string.IsNullOrEmpty(n.Role)) facts.Add(MeshGraph.RoleLabel(n.Role));
         facts.Add(HeardText(n));
-        head.Children.Add(Text(string.Join(" · ", facts), 11.5, _fgSub));
+        head.Children.Add(Text(string.Join(" · ", facts), 11.5, Theme.TextMuted));
         string pos = !n.HasPosition ? Loc("StrObsNodePosUnknown")
                    : n.PositionUncertaintyM is double m ? (m <= 0 ? Loc("StrObsNodePosExact") : Fmt("StrObsNodePos", m))
                    : Loc("StrObsNodePosNoPrecision");
-        head.Children.Add(Text(n.PositionPinned ? Loc("StrObsNodePosPinned") : pos + (n.PositionFromMap ? Loc("StrObsNodePosMap") : string.Empty), 11.5, _fgSub));
+        head.Children.Add(Text(n.PositionPinned ? Loc("StrObsNodePosPinned") : pos + (n.PositionFromMap ? Loc("StrObsNodePosMap") : string.Empty), 11.5, Theme.TextMuted));
         bool canAsk = !n.HasPosition && _requestPosition != null && !n.IsOwn && !n.KnownOnlyFromMap;
         bool asking = false;
         if (!n.HasPosition)
         {
-            head.Children.Add(Text(Loc(_onlineOn ? "StrObsNodePosHintNone" : "StrObsNodePosHintOnline"), 11.5, _fgSub));
+            head.Children.Add(Text(Loc(_onlineOn ? "StrObsNodePosHintNone" : "StrObsNodePosHintOnline"), 11.5, Theme.TextMuted));
             if (_positionAsked.TryGetValue(n.Id, out var askedAt))
             {
                 asking = DateTime.UtcNow - askedAt < PositionAnswerTime;
-                head.Children.Add(Text(Fmt(asking ? "StrObsPosAsked" : "StrObsPosNoAnswer", askedAt.ToLocalTime()), 11.5, _fgMain));
+                head.Children.Add(Text(Fmt(asking ? "StrObsPosAsked" : "StrObsPosNoAnswer", askedAt.ToLocalTime()), 11.5, Theme.Text));
             }
-            if (_positionNotSent == n.Id) head.Children.Add(Text(Loc("StrObsPosNotSent"), 11.5, Yellow));
+            if (_positionNotSent == n.Id) head.Children.Add(Text(Loc("StrObsPosNotSent"), 11.5, Theme.Warn));
         }
-        if (!n.Relays) head.Children.Add(Text(Loc("StrObsNodeNoRelay"), 11.5, _fgSub));
+        if (!n.Relays) head.Children.Add(Text(Loc("StrObsNodeNoRelay"), 11.5, Theme.TextMuted));
         if (_loads.FirstOrDefault(l => l.Id == n.Id) is { PairsLost: > 0 } carried)
-            head.Children.Add(Text(Fmt("StrObsNodeLoad", carried.Share * 100, HopLimit), 11.5, carried.LoadBearing ? Violet : _fgSub));
+            head.Children.Add(carried.LoadBearing
+                ? DataText(Fmt("StrObsNodeLoad", carried.Share * 100, HopLimit), 11.5, DataColors.ObsLoadBearing)
+                : Text(Fmt("StrObsNodeLoad", carried.Share * 100, HopLimit), 11.5, Theme.TextMuted));
         if (n.IsGateway || n.Antenna != null)
         {
             var parts = new List<string>();
@@ -1873,12 +1904,12 @@ public sealed class MeshObservatoryWindow : Window
             }
             head.Children.Add(Text((n.IsGateway ? Loc("StrObsNodeGateway") : string.Empty)
                 + (parts.Count > 0 ? (n.IsGateway ? " · " : string.Empty) + Fmt("StrObsNodeAntenna", string.Join(", ", parts)) : string.Empty)
-                + (n.AntennaManual ? Loc("StrObsNodeAntennaManual") : string.Empty), 11.5, _fgSub));
+                + (n.AntennaManual ? Loc("StrObsNodeAntennaManual") : string.Empty), 11.5, Theme.TextMuted));
         }
         if (!n.IsOwn && _graph.OwnNodeId != 0)
             head.Children.Add(Text(_summary.LinksFromOwn.TryGetValue(n.Id, out int links)
                 ? (links <= 1 ? Loc("StrObsNodeDirect") : links == 2 ? Loc("StrObsNodeHopsOne") : Fmt("StrObsNodeHops", links - 1))
-                : Loc("StrObsNodeNoPath"), 11.5, _fgSub));
+                : Loc("StrObsNodeNoPath"), 11.5, Theme.TextMuted));
 
         var buttons = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
         Button Btn(string key, Action click)
@@ -1923,7 +1954,7 @@ public sealed class MeshObservatoryWindow : Window
             var name = Text(_graph.Nodes[other].Name, 12);
             if (e.WeakestSnr is float w) name.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString(SignalRating.ColorHex(w)));
             row.Children.Add(name);
-            row.Children.Add(Text($"{dir} · {snr} · {Sources(e.Evidence)} · {Age(e.LastSeenUtc)}", 11, _fgSub));
+            row.Children.Add(Text($"{dir} · {snr} · {Sources(e.Evidence)} · {Age(e.LastSeenUtc)}", 11, Theme.TextMuted));
             row.MouseLeftButtonUp += (_, _) => SelectNode(other, fromMap: false);
             linksPanel.Children.Add(row);
         }
@@ -1944,13 +1975,13 @@ public sealed class MeshObservatoryWindow : Window
         };
         var height = Box(n.ManualAntenna?.HeightM ?? n.Antenna?.HeightM, LinkRoutePlanner.EndDefaultHeightM);
         var gain = Box(n.ManualAntenna?.GainDbi ?? n.Antenna?.GainDbi, LinkPredictor.ReferenceGainDbi);
-        row.Children.Add(Text(Loc("StrObsAntEditHeight"), 11.5, _fgSub, wrap: false));
+        row.Children.Add(Text(Loc("StrObsAntEditHeight"), 11.5, Theme.TextMuted, wrap: false));
         row.Children.Add(height);
-        row.Children.Add(Text(Loc("StrObsAntEditGain"), 11.5, _fgSub, wrap: false));
+        row.Children.Add(Text(Loc("StrObsAntEditGain"), 11.5, Theme.TextMuted, wrap: false));
         row.Children.Add(gain);
         foreach (var label in row.Children.OfType<TextBlock>()) label.VerticalAlignment = VerticalAlignment.Center;
         sp.Children.Add(row);
-        var problem = Text(string.Empty, 11.5, Yellow);
+        var problem = Text(string.Empty, 11.5, Theme.Warn);
         var actions = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
         var save = new Button { Content = Loc("StrObsAntEditSave"), Margin = new Thickness(0, 0, 6, 4), Padding = new Thickness(10, 2, 10, 2), FontSize = 11.5 };
         save.Click += (_, _) =>
@@ -1967,7 +1998,7 @@ public sealed class MeshObservatoryWindow : Window
         }
         sp.Children.Add(actions);
         sp.Children.Add(problem);
-        sp.Children.Add(Text(Fmt("StrObsAntEditHint", LinkRoutePlanner.EndDefaultHeightM, LinkPredictor.ReferenceGainDbi), 11, _fgMuted));
+        sp.Children.Add(Text(Fmt("StrObsAntEditHint", LinkRoutePlanner.EndDefaultHeightM, LinkPredictor.ReferenceGainDbi), 11, Theme.TextFaint));
         return sp;
     }
 
@@ -2011,7 +2042,7 @@ public sealed class MeshObservatoryWindow : Window
             row.MouseLeftButtonUp += (_, _) => SelectNode(captured, fromMap: false);
             sp.Children.Add(row);
         }
-        sp.Children.Add(Text(Loc("StrObsMultiHint"), 11, _fgMuted));
+        sp.Children.Add(Text(Loc("StrObsMultiHint"), 11, Theme.TextFaint));
         var buttons = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
         Button Btn(string key, Action click)
         {
@@ -2043,20 +2074,20 @@ public sealed class MeshObservatoryWindow : Window
         else
         {
             sp.Children.Add(Text(failed.Count > 1 ? Fmt("StrObsSimResultMulti", failed.Count, result.Lost.Count)
-                : result.Lost.Count == 1 ? Fmt("StrObsSimResultOne", n.Name) : Fmt("StrObsSimResult", n.Name, result.Lost.Count), 12, Red, bold: true));
+                : result.Lost.Count == 1 ? Fmt("StrObsSimResultOne", n.Name) : Fmt("StrObsSimResult", n.Name, result.Lost.Count), 12, Theme.Alert, bold: true));
             int observed = result.Lost.Count(x => _graph!.Nodes[x].ReportsNeighbourhood);
-            sp.Children.Add(Text(observed * 2 >= result.Lost.Count ? Fmt("StrObsSimConfirmed", observed, result.Lost.Count) : Loc("StrObsSimOpen"), 11.5, _fgSub));
-            sp.Children.Add(Text(string.Join(", ", result.Lost.Take(14).Select(x => _graph!.Nodes[x].ShortName)) + (result.Lost.Count > 14 ? " …" : string.Empty), 11.5, _fgSub));
+            sp.Children.Add(Text(observed * 2 >= result.Lost.Count ? Fmt("StrObsSimConfirmed", observed, result.Lost.Count) : Loc("StrObsSimOpen"), 11.5, Theme.TextMuted));
+            sp.Children.Add(Text(string.Join(", ", result.Lost.Take(14).Select(x => _graph!.Nodes[x].ShortName)) + (result.Lost.Count > 14 ? " …" : string.Empty), 11.5, Theme.TextMuted));
         }
         // still on a path, but a longer one than the hop limit allows: what the failure of a hilltop router does
         if (result.OutOfReach.Count > 0)
-            sp.Children.Add(Text(result.OutOfReach.Count == 1 ? Fmt("StrObsSimBeyondOne", HopLimit) : Fmt("StrObsSimBeyond", result.OutOfReach.Count, HopLimit), 11.5, Yellow));
+            sp.Children.Add(Text(result.OutOfReach.Count == 1 ? Fmt("StrObsSimBeyondOne", HopLimit) : Fmt("StrObsSimBeyond", result.OutOfReach.Count, HopLimit), 11.5, Theme.Warn));
         if (failed.Count == 1 && _loads.FirstOrDefault(l => l.Id == n.Id) is { PairsLost: > 0 } load)
-            sp.Children.Add(Text(Fmt("StrObsSimLoad", load.Share * 100, HopLimit), 11.5, _fgSub));
+            sp.Children.Add(Text(Fmt("StrObsSimLoad", load.Share * 100, HopLimit), 11.5, Theme.TextMuted));
         // our own node among the failed ones: the rest of the mesh is then looked at from another node
         if (_graph!.OwnNodeId != 0 && failed.Contains(_graph.OwnNodeId) && result.Root != 0 && _graph.Nodes.TryGetValue(result.Root, out var seenFrom))
-            sp.Children.Add(Text(Fmt("StrObsSimFromOther", seenFrom.Name), 11.5, _fgSub));
-        sp.Children.Add(Text(Loc("StrObsSimNote"), 11, _fgMuted));
+            sp.Children.Add(Text(Fmt("StrObsSimFromOther", seenFrom.Name), 11.5, Theme.TextMuted));
+        sp.Children.Add(Text(Loc("StrObsSimNote"), 11, Theme.TextFaint));
         return sp;
     }
 }
