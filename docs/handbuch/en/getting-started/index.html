@@ -493,6 +493,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="System &amp; UI">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#colour-scheme-and-text-size" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Colour scheme and text size
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1055,6 +1072,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="System &amp; UI">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#colour-scheme-and-text-size" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Colour scheme and text size
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1248,12 +1282,64 @@
 <li><strong>Update check</strong> – automatically checks for new versions on startup; a clickable hint appears in the status bar if an update is available (offline-safe)</li>
 <li><strong>Multi-language</strong> – German and English (switchable in settings)</li>
 <li><strong>Settings on seven pages</strong> – the navigation on the left, the chosen page in the middle: General (language, appearance, connection, Bluetooth, time sync, remote administration), Notifications (with radio echo), Map, Messages, Data and analysis, Kiosk and Debug. "Save settings" applies to all pages together; the "Unsaved changes" hint also appears when the changed page is not on screen. Node configuration and device info stay on the right</li>
-<li><strong>Dark mode</strong> &amp; ModernWPF Fluent design</li>
+<li><strong>Selectable colour scheme</strong> under Settings → General: light mode, dark mode, follow Windows and five designs (grey, navy, light blue, orange, phosphor). Every window of the client follows the chosen scheme. A colour you gave a node stays in every design, and the lettering on it adapts</li>
+<li><strong>Text size in five steps</strong> (85 to 150 %), also under Settings → General: makes text and controls larger or smaller in all windows, the map keeps its scale</li>
+<li>ModernWPF Fluent design</li>
 <li><strong>Automatic logging</strong> of all messages (<code>logs/</code>)</li>
 <li><strong>Debug tab</strong> with live log for troubleshooting</li>
 <li><strong>Meshhessen quick-config</strong> – one-click Short Slow + EU868 + Meshhessen channel setup</li>
 </ul>
-<p><img alt="Meshhessen Client – settings with the navigation on the left: General, Notifications, Map, Messages, Data and analysis, Kiosk, Debug" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/settings-pages.png" /></p>
+<p><img alt="Meshhessen Client – settings with the navigation on the left, on the General page the open colour scheme list with its eight entries" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/settings-pages.png" /></p>
+<h3 id="colour-scheme-and-text-size">Colour scheme and text size<a class="headerlink" href="#colour-scheme-and-text-size" title="Permanent link">&para;</a></h3>
+<p>The colour scheme is under Settings → General → Appearance. The choice applies at once and in every open window, in menus, message boxes and drawn charts too.</p>
+<table>
+<thead>
+<tr>
+<th>Choice</th>
+<th>Look</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Light mode</strong></td>
+<td>light background</td>
+</tr>
+<tr>
+<td><strong>Dark mode</strong></td>
+<td>black background</td>
+</tr>
+<tr>
+<td><strong>Follow Windows</strong></td>
+<td>light or dark as set in Windows; changes along when Windows switches</td>
+</tr>
+<tr>
+<td><strong>Grey (dark)</strong></td>
+<td>dark grey, one step lighter than dark mode</td>
+</tr>
+<tr>
+<td><strong>Navy (dark blue)</strong></td>
+<td>dark blue</td>
+</tr>
+<tr>
+<td><strong>Light blue</strong></td>
+<td>light, reminiscent of Windows XP and 7</td>
+</tr>
+<tr>
+<td><strong>Orange (dark)</strong></td>
+<td>warm dark background with orange accents</td>
+</tr>
+<tr>
+<td><strong>Phosphor (green on black)</strong></td>
+<td>green lettering on an almost black background, like a monochrome monitor</td>
+</tr>
+</tbody>
+</table>
+<p>Six of the eight entries side by side, each showing the "Nodes" tab:
+<img alt="Meshhessen Client – the six designs light mode, grey, navy, light blue, orange and phosphor compared on the Nodes tab, with the fixed node colours in every design" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/designs.png" /></p>
+<p>The colour you gave a node stays the same in every design. The lettering on it follows the colour: black on yellow, cyan or green, white on purple or brown. The chat bubbles stay close to grey, so that the tint of a node remains visible on them:
+<img alt="Meshhessen Client – chat with tinted bubbles in the designs light blue and orange" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/designs-chat.png" /></p>
+<p>The text size sits right below it, in five steps: 85, 100, 115, 130 and 150 %. It makes text and controls larger or smaller in all windows, menus and tooltips. The map keeps its scale. When the window is no longer wide enough, the top bar wraps into several rows:
+<img alt="Meshhessen Client – text size Normal (100 %) and Very large (150 %) compared, at 150 % the top bar wraps" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/text-size.png" /></p>
 <h2 id="message-logs">Message logs<a class="headerlink" href="#message-logs" title="Permanent link">&para;</a></h2>
 <p>All messages are logged automatically under <code>[EXE directory]/logs/</code>:</p>
 <ul>

@@ -709,10 +709,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#gelande-und-wald" class="md-nav__link">
+  <a href="#gelande-wald-und-bebauung" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Gelände und Wald
+        Gelände, Wald und Bebauung
       
     </span>
   </a>
@@ -1311,10 +1311,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#gelande-und-wald" class="md-nav__link">
+  <a href="#gelande-wald-und-bebauung" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Gelände und Wald
+        Gelände, Wald und Bebauung
       
     </span>
   </a>
@@ -1627,6 +1627,7 @@
 </tbody>
 </table>
 <p>Sind mehrere Nodes gewählt, listet das Feld sie auf und bietet <strong>Gemeinsamen Ausfall simulieren</strong> und <strong>Auswahl aufheben</strong> an, bei genau zwei Nodes auch <strong>Verbindung planen</strong>.</p>
+<p>Stehen mehrere Nodes auf genau demselben Punkt, fragt der Klick zuerst, welcher gemeint ist. Das kommt oft vor: Eine verringerte Positionsgenauigkeit setzt alle Nodes eines Rasterfelds auf dieselben Koordinaten. Auf der Karte trägt der Punkt dann einen Namen und die Zahl der weiteren Nodes, etwa „MHR7 +2“. Oben liegt der gewählte Node, sonst ein kritischer, sonst der mit den meisten Strecken.</p>
 <h2 id="ebene-topologie">Ebene Topologie<a class="headerlink" href="#ebene-topologie" title="Permanent link">&para;</a></h2>
 <p>Die Grundansicht: alle beobachteten Funkstrecken mit SNR-Reserve, Richtung und Alter. Hier siehst du, wo das Mesh dicht ist und wo es an einzelnen Strecken hängt. Ist ein Node gewählt, treten seine Strecken hervor, der Rest wird blass.</p>
 <h2 id="ebene-kritische-infrastruktur">Ebene Kritische Infrastruktur<a class="headerlink" href="#ebene-kritische-infrastruktur" title="Permanent link">&para;</a></h2>
@@ -1742,7 +1743,7 @@
 <h2 id="ebene-planung">Ebene Planung<a class="headerlink" href="#ebene-planung" title="Permanent link">&para;</a></h2>
 <p>Die Planung beantwortet zwei Fragen: Was bringt ein Node an diesem Standort? Und welche Standorte verbinden zwei Nodes? Ein Band über der Karte nennt jeweils den nächsten Schritt. Gesendet wird nichts, geplante Nodes existieren nur in diesem Fenster.</p>
 <h3 id="einen-node-planen">Einen Node planen<a class="headerlink" href="#einen-node-planen" title="Permanent link">&para;</a></h3>
-<p><img alt="Meshhessen Client – Ebene Planung: geplanter Node mit einer Antenne auf 22 m, berechneter Funkversorgung und Strecken zu den Nodes der Umgebung, rechts Antennenhöhe, Gewinn, Rolle, Sendeleistung, Kabel und Wald" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/observatory-planning.png" /></p>
+<p><img alt="Meshhessen Client – Ebene Planung: geplanter Node mit einer Antenne auf 22 m, berechneter Funkversorgung und Strecken zu den Nodes der Umgebung, rechts Antennenhöhe, Gewinn, Rolle, Sendeleistung, Kabel, Wald und Bebauung" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/observatory-planning.png" /></p>
 <ol>
 <li>Wechsle in die Ebene <strong>Planung</strong></li>
 <li>Klicke auf die Karte. Dort steht jetzt der geplante Node mit seiner Fläche und den gerechneten Strecken</li>
@@ -1793,6 +1794,11 @@
 <td>ein oder aus</td>
 <td>Ausschalten etwa für eine Lichtung, die die Karte nicht kennt</td>
 </tr>
+<tr>
+<td><strong>Bebauung aus der Karte einrechnen</strong></td>
+<td>ein oder aus</td>
+<td>Gebäude um den Standort schatten die Antenne ab, solange sie unter den Dächern liegt</td>
+</tr>
 </tbody>
 </table>
 <p>Unter den Einstellungen stehen die Koordinaten des Standorts. <strong>Koordinaten kopieren</strong> legt sie als Dezimalgrad in die Zwischenablage, <strong>Planung entfernen</strong> nimmt den Node wieder weg.</p>
@@ -1801,13 +1807,13 @@
 <ul>
 <li>Wie viele Strecken plausibel und wie viele möglich sind</li>
 <li>Wie viele Nodes von deinem Node aus <strong>neu erreichbar</strong> werden und welche Nodes dadurch <strong>nicht mehr kritisch</strong> sind. In diesen Vergleich gehen nur die plausiblen Strecken ein</li>
-<li>Die Flächen in km², ob am Standort Wald zählt und die Leistungsbilanz</li>
+<li>Die Flächen in km², ob am Standort Wald oder Bebauung zählt und die Leistungsbilanz</li>
 <li>Jede gerechnete Strecke mit Entfernung, Klasse und Marge. „Position grob“ markiert Gegenstellen, deren Position vergröbert ist</li>
 <li>Welches Gelände der Rechnung zugrunde lag</li>
 </ul>
 <h3 id="zwei-nodes-verbinden">Zwei Nodes verbinden<a class="headerlink" href="#zwei-nodes-verbinden" title="Permanent link">&para;</a></h3>
-<p>Du gibst zwei Nodes vor, der Client sucht die Ketten von Nodes, die beide verbinden würden. Er macht bis zu drei Vorschläge, wie ein Navi.</p>
-<p><img alt="Meshhessen Client – geplante Verbindung zwischen zwei Nodes: Kette aus zwei neuen Standorten und einem bestehenden Node, die Funkversorgung der Kette als Fläche, rechts die Vorschläge" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/observatory-route.png" /></p>
+<p>Du gibst zwei Nodes vor, der Client sucht die Ketten von Nodes, die beide verbinden würden. Er macht drei Vorschläge, wie ein Navi, wo der Korridor das hergibt.</p>
+<p><img alt="Meshhessen Client – geplante Verbindung zwischen zwei Nodes: Kette aus einem neuen Standort und einem bestehenden Node, die Funkversorgung der Kette als Fläche, rechts die Vorschläge" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/observatory-route.png" /></p>
 <ol>
 <li>Drücke in der Ebene Planung <strong>Zwei Nodes verbinden …</strong></li>
 <li>Klicke den ersten Node an, danach den zweiten. Das Band über der Karte führt durch die zwei Klicks, <strong>Esc</strong> bricht ab</li>
@@ -1837,7 +1843,7 @@
 </tr>
 <tr>
 <td><strong>Andere Standorte</strong></td>
-<td>Eine Ausweichroute, wenn sich die anderen Vorschläge decken</td>
+<td>Eine Ausweichroute, bis es drei Vorschläge sind</td>
 </tr>
 </tbody>
 </table>
@@ -1845,7 +1851,7 @@
 <p><strong>Was im Feld steht:</strong></p>
 <ul>
 <li><strong>Oben die Verbindung:</strong> die Luftlinie und wie das Modell die direkte Strecke einschätzt. Darunter die beiden Enden mit der Antenne, mit der gerechnet wird. Fehlt ein Eintrag, nimmt der Client 2 m und 2 dBi an und sagt das dazu. Ein Klick auf die Zeile führt zum Node, dort lässt sich die Antenne eintragen</li>
-<li><strong>Neue Nodes:</strong> Antennenhöhe, Gewinn, Sendeleistung, Kabel und ob Wald zählt. Voreingestellt sind 2 m und 2 dBi. Eine Änderung rechnet die Verbindung neu. Dieselben Werte gelten für einen geplanten Einzelnode</li>
+<li><strong>Neue Nodes:</strong> Antennenhöhe, Gewinn, Sendeleistung, Kabel und ob Wald und Bebauung zählen. Voreingestellt sind 2 m und 2 dBi. Eine Änderung rechnet die Verbindung neu. Dieselben Werte gelten für einen geplanten Einzelnode</li>
 <li><strong>Je Vorschlag:</strong> die Zahl der neuen Nodes, die Weiterleitungen, die Gesamtlänge und die Marge der schwächsten gerechneten Strecke</li>
 <li><strong>Der gewählte Vorschlag</strong> listet jede Strecke mit Länge, Klasse und Marge und jeden Standort mit Koordinaten und Geländehöhe. Beobachtete Strecken zwischen bestehenden Nodes stehen in Blau mit ihrem SNR. Bestehende Nodes der Kette tragen den Zusatz „besteht schon“</li>
 <li><strong>Koordinaten kopieren</strong> nimmt die ganze Kette mit, von Ende zu Ende, neue Standorte und bestehende Nodes</li>
@@ -1858,6 +1864,9 @@
 <li>Zwischen bestehenden Nodes zählen nur beobachtete Strecken. Eine Strecke, die niemand gesehen hat, nimmt der Client nicht an</li>
 <li>Braucht ein Vorschlag mehr Weiterleitungen, als das gewählte Hop-Limit erlaubt, steht das dabei</li>
 <li>Gibt es keine Kette aus durchweg plausiblen Strecken, zeigt er Ketten mit Strecken der Klasse „möglich“ und sagt das dazu</li>
+<li><strong>So kommen die Ausweichrouten zustande:</strong> Der Client sperrt, worüber die bisherigen Vorschläge laufen, und sucht erneut. Zuerst sperrt er nur die Umgebung ihrer neuen Standorte, danach auch die bestehenden Nodes, die sie benutzen. Findet sich so keine weitere plausible Kette, zeigt er eine mit Strecken der Klasse „möglich“ und kennzeichnet sie</li>
+<li><strong>Weniger als drei Vorschläge</strong> gibt es nur, wenn im Korridor keine weitere Kette existiert, oder wenn schon die direkte Strecke trägt. Das Feld sagt dann, warum</li>
+<li><strong>Bebauung</strong> zählt bei neuen Standorten nach der Flächenklasse der Karte: In Wohn- und Gewerbegebieten verliert ein Standort unter den Dächern bis 20 dB. Einzelne Gebäude rechnet der Client nur beim geplanten Einzelnode</li>
 </ul>
 <h3 id="marge-und-leistungsbilanz">Marge und Leistungsbilanz<a class="headerlink" href="#marge-und-leistungsbilanz" title="Permanent link">&para;</a></h3>
 <p><strong>Marge</strong> heißt: dB über der Grenze, an der Strecken in der Praxis enden. Bei 0 dB kommt kaum noch eine Strecke zustande, ab +15 dB gilt sie als plausibel. Die Marge ist eine Schätzung, kein gemessener Pegel und keine Zusage.</p>
@@ -1867,7 +1876,7 @@
 <li>Bestehende Nodes rechnet der Client mit 22 dBm, denn ihre Einstellung kennt er nicht</li>
 <li>Der Pfadverlust dahinter ist nicht der Freiraumwert eines Lehrbuchs. Der ließe auf Strecken, die es im beobachteten Mesh nicht gibt, noch Dutzende dB übrig. Die Marge steht deshalb auf dem Modell, das an beobachteten Strecken angepasst ist. Der Aufbau der Bilanz folgt dem <a href="https://github.com/meshtastic/meshtastic-site-planner">Meshtastic Site Planner</a></li>
 </ul>
-<h3 id="gelande-und-wald">Gelände und Wald<a class="headerlink" href="#gelande-und-wald" title="Permanent link">&para;</a></h3>
+<h3 id="gelande-wald-und-bebauung">Gelände, Wald und Bebauung<a class="headerlink" href="#gelande-wald-und-bebauung" title="Permanent link">&para;</a></h3>
 <p><strong>Feines Gelände für die Planung.</strong> Ein geplanter Node und eine geplante Verbindung rechnen mit dem feinsten Gelände, das der Kachelserver für das Gebiet hat. Das Ergebnis nennt die Quelle.</p>
 <table>
 <thead>
@@ -1905,6 +1914,21 @@
 <p>Das Bild zeigt denselben Standort im Wald zweimal: links mit der Antenne auf 12 m unter den Kronen, rechts auf 22 m darüber.</p>
 <p><img alt="Meshhessen Client – derselbe geplante Standort im Wald mit 12 m und mit 22 m Antennenhöhe: unter den Baumkronen bleibt eine kleine Fläche, darüber reicht die Funkversorgung weit" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/observatory-forest.png" /></p>
 <p><strong>Bodenmodell und Wald.</strong> Copernicus und SRTM sind Oberflächenmodelle, die Baumkronen stecken dort teilweise schon in der Höhe. Das Bodenmodell zeigt den nackten Boden. Damit ein bewaldeter Rücken darauf nicht zu niedrig zählt, setzt der Client auf dem Bodenmodell den Wald zwischen den Enden einer Strecke als 20 m Gelände obenauf. Im Umkreis von 400 m um ein Ende tut er das nicht: Dort zählt der Wald schon über den Abzug am Standort.</p>
+<p><strong>Bebauung zählt an geplanten Standorten.</strong> Steht ein geplanter Node zwischen Häusern, schatten sie die Antenne ab, solange sie unter den Dächern liegt. Der Client lädt dafür die Gebäude der Karte im Umkreis von 1 km um den Standort und rechnet je Richtung.</p>
+<p><img alt="Meshhessen Client – derselbe geplante Standort in einer Stadt mit 2 m und mit 30 m Antennenhöhe: unter den Dächern bleibt eine kleine Fläche, darüber reicht die Funkversorgung bis zum Router auf dem Berg" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/observatory-buildings.png" /></p>
+<p>Das Ergebnis sagt, womit gerechnet wurde:</p>
+<p><img alt="Meshhessen Client – Ergebnis eines geplanten Nodes zwischen Gebäuden: Abzug je Richtung, Zahl der freien Richtungen und der Anteil der Gebäude ohne eingetragene Höhe" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/observatory-buildings-result.png" /></p>
+<ul>
+<li><strong>Wie viel:</strong> Gerechnet wird die Beugung über die Dachkante, die am höchsten in den Blick der Antenne ragt, höchstens 20 dB. In einer Stadt kommt ein Signal auch über Reflexionen und entlang der Straßen an, deshalb die Grenze</li>
+<li><strong>Je Richtung:</strong> Über einen Platz, einen Fluss oder eine Straße hinweg ist der Weg frei. Ein Hochhaus, das schmaler ist als fünf Grad, verschattet nur seinen Anteil</li>
+<li><strong>Höhenwinkel:</strong> Ein Dach zählt mit dem, was es über den Weg zur Gegenstelle ragt. Zu einem Node auf gleicher Höhe verdeckt die Häuserzeile in 300 m Entfernung den Horizont. Zu einem Router auf dem Berg liegt sie unter dem Weg</li>
+<li><strong>Auf einem Gebäude:</strong> Liegt der Standort auf einem Grundriss, vergleicht der Client die Antennenhöhe mit der Gebäudehöhe. Darunter gilt die Antenne als rundum verschattet. Für eine Antenne auf dem Dach stellst du die Höhe über die Gebäudehöhe, das Ergebnis nennt sie</li>
+<li><strong>Gebäudehöhen</strong> kommen aus OpenStreetMap, und dort fehlen sie oft: In der Wiesbadener Innenstadt hat nur etwa ein Sechstel der Gebäudefläche eine Höhe, im Frankfurter Bankenviertel die Hälfte. Für Gebäude ohne Höhe nimmt der Client die übliche Höhe der Gebäude ringsum, die eine haben, zwischen 9 und 22 m. Wo auch davon zu wenig da ist, gelten 9 m. Das Ergebnis nennt den Anteil und den Wert</li>
+<li><strong>Hang:</strong> Wo das Bodenmodell vorliegt, also in Hessen, rechnet der Client die Geländehöhe unter den Gebäuden mit. Ein Standort am Hang sieht dann über die Dächer unter ihm hinweg</li>
+<li><strong>Ohne Gebäudedaten</strong> rechnet der Client nach der Flächenklasse der Karte: 9 m Dachhöhe in Wohngebieten, 15 m in Gewerbe und Industrie. So rechnet auch die Verbindungsplanung</li>
+<li><strong>Bei bestehenden Nodes</strong> zählt Bebauung nicht. Ihre Position ist oft vergröbert, ihre Strecken sind gemessen, und das Modell ist an Strecken von Nodes angepasst, die meist selbst in Orten stehen</li>
+<li><strong>Was fehlt:</strong> Straßenschluchten, Reflexionen und die Dachform. Der Schalter <strong>Bebauung aus der Karte einrechnen</strong> nimmt die Bebauung heraus</li>
+</ul>
 <h2 id="nodes-ohne-position">Nodes ohne Position<a class="headerlink" href="#nodes-ohne-position" title="Permanent link">&para;</a></h2>
 <p>Nodes ohne bekannte Position stehen nicht auf der Karte. Ein Node neben einem Nachbarn sähe aus wie ein Standort, und viele davon machen die Karte unlesbar. In allen Auswertungen zählen sie weiter mit.</p>
 <p><img alt="Meshhessen Client – Liste der Nodes ohne Position und das Feld eines solchen Nodes mit den Knöpfen Position anfragen, Standort setzen und Antenne eintragen" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/observatory-unlocated.png" /></p>
@@ -1922,7 +1946,7 @@
 <li>Sonst den Eintrag der Hessen-Karte</li>
 <li>Sonst 2 m und 2 dBi. Das ist ein Node im Gelände mit einer üblichen Stabantenne</li>
 </ol>
-<p>Dieselbe Annahme gilt für die Gegenstelle der Funkversorgung. Bebauung ist nicht enthalten.</p>
+<p>Dieselbe Annahme gilt für die Gegenstelle der Funkversorgung. Bebauung zählt nur um einen geplanten Standort.</p>
 <p><img alt="Meshhessen Client – Antenne eintragen: Felder für Höhe über Grund und Gewinn am gewählten Node" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/observatory-antenna-form.png" /></p>
 <ul>
 <li><strong>Antenne eintragen …</strong> am gewählten Node öffnet zwei Felder: Höhe über Grund von 0 bis 300 m und Gewinn von −10 bis 30 dBi. <strong>Speichern</strong> übernimmt den Eintrag, <strong>Eintrag entfernen</strong> nimmt ihn zurück</li>
@@ -1945,7 +1969,7 @@
 <ul>
 <li><strong>Beobachtet ist nicht vollständig.</strong> Eine fehlende Strecke heißt nur, dass sie niemand gemeldet hat. Deshalb trennt das Fenster belegt von offen</li>
 <li><strong>Vergröberte Positionen</strong> sind die größte Fehlerquelle der Rechnung. Ab etwa 1,5 km Unschärfe zählt praktisch nur noch die Entfernung. Die Planung nennt, wie viele Nodes das betrifft</li>
-<li><strong>Bebauung</strong> ist nicht enthalten, Wald nur an geplanten Standorten</li>
+<li><strong>Bebauung und Wald</strong> zählen nur an geplanten Standorten. Gebäudehöhen fehlen in der Karte oft und sind dann geschätzt</li>
 <li><strong>Ohne Geländedaten</strong> für das Gebiet rechnet der Client nur mit der Entfernung und sagt das dazu</li>
 <li><strong>Klassen und Marge</strong> sind Schätzungen aus einem Modell, das Strecken gut einordnet. Einen Pegel verspricht es nicht</li>
 <li><strong>Standorte der Verbindungsplanung</strong> sind eine Vorauswahl. Ob dort ein Mast stehen darf und Strom liegt, weiß die Karte nicht</li>
@@ -1959,6 +1983,8 @@ Er hat keine bekannte Position. Sieh in der Liste <strong>Nodes ohne Position</s
 Die Antennenliste kommt mit dem nächsten Abruf. <strong>Jetzt laden</strong> im Fuß des Fensters holt sie sofort.</p>
 <p><strong>Die Fläche einer Richtantenne folgt nicht dem Keil.</strong>
 Dann steht Gelände im Weg. Bei einem geplanten Node sagt das Ergebnis das dazu. Der Keil zeigt die Antenne, die Fläche zeigt, was Gelände und Antenne zusammen übrig lassen.</p>
+<p><strong>Mein geplanter Node in der Stadt erreicht fast nichts.</strong>
+Auf 2 m zwischen Häusern ist das zu erwarten: bis 20 dB Abzug in jede Richtung. Stell die Antennenhöhe über die Dächer und sieh, wie sich die Fläche öffnet. Liegt der Standort auf einem Gebäude, nennt das Ergebnis dessen Höhe.</p>
 <p><strong>Warum rechnet die Planung mit 2 m?</strong>
 Weil ein Node im Gelände selten höher hängt und eine Annahme von 10 m das Ergebnis schönt. Kennst du die Höhe, stell sie ein: für neue Nodes in der Planung, für bestehende über <strong>Antenne eintragen …</strong>.</p>
 <p><strong>Die Meldung „Funkkontakt verloren“ bleibt nach einem beantworteten Traceroute stehen.</strong>

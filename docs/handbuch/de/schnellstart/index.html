@@ -493,6 +493,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="System &amp; Oberfläche">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#farbschema-und-schriftgroe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Farbschema und Schriftgröße
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1082,6 +1099,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="System &amp; Oberfläche">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#farbschema-und-schriftgroe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Farbschema und Schriftgröße
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1275,12 +1309,64 @@
 <li><strong>Update-Check</strong> – beim Start wird automatisch nach neuen Versionen gesucht; bei verfügbarem Update erscheint ein klickbarer Hinweis in der Statusleiste (offline-fähig: kein Fehler ohne Internet)</li>
 <li><strong>Multi-Sprache</strong> – Deutsch und Englisch (umschaltbar in Einstellungen)</li>
 <li><strong>Einstellungen in sieben Seiten</strong> – links die Navigation, in der Mitte die gewählte Seite: Allgemein (Sprache, Darstellung, Verbindung, Bluetooth, Zeitabgleich, Remote-Administration), Benachrichtigungen (mit Funk-Echo), Karte, Nachrichten, Daten und Analyse, Kiosk und Debug. „Einstellungen speichern“ gilt für alle Seiten zusammen; der Hinweis „Ungespeicherte Änderungen“ erscheint auch, wenn die geänderte Seite gerade nicht zu sehen ist. Rechts bleiben Node-Konfiguration und Geräteinfo stehen</li>
-<li><strong>Dark Mode</strong> &amp; ModernWPF Fluent-Design</li>
+<li><strong>Farbschema wählbar</strong> unter Einstellungen → Allgemein: Light Mode, Dark Mode, Windows folgen und fünf Designs (Grau, Marine, Hellblau, Orange, Phosphor). Alle Fenster des Clients folgen dem gewählten Schema. Eine Farbe, die du einem Node gegeben hast, bleibt in jedem Design, die Schrift darauf passt sich an</li>
+<li><strong>Schriftgröße in fünf Stufen</strong> (85 bis 150 %), ebenfalls unter Einstellungen → Allgemein: vergrößert Schrift und Bedienelemente in allen Fenstern, die Karte behält ihren Maßstab</li>
+<li>ModernWPF Fluent-Design</li>
 <li><strong>Automatisches Logging</strong> aller Nachrichten (<code>logs/</code>)</li>
 <li><strong>Debug-Tab</strong> mit Live-Log fürs Troubleshooting</li>
 <li><strong>Meshhessen-Schnellkonfiguration</strong> – One-Click für Short Slow + EU868 + Meshhessen-Kanal</li>
 </ul>
-<p><img alt="Meshhessen Client – Einstellungen mit Navigation links: Allgemein, Benachrichtigungen, Karte, Nachrichten, Daten und Analyse, Kiosk, Debug" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/settings-pages.png" /></p>
+<p><img alt="Meshhessen Client – Einstellungen mit Navigation links, auf der Seite Allgemein die aufgeklappte Auswahl des Farbschemas mit acht Einträgen" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/settings-pages.png" /></p>
+<h3 id="farbschema-und-schriftgroe">Farbschema und Schriftgröße<a class="headerlink" href="#farbschema-und-schriftgroe" title="Permanent link">&para;</a></h3>
+<p>Das Farbschema steht unter Einstellungen → Allgemein → Darstellung. Die Auswahl wirkt sofort und in allen offenen Fenstern, auch in Menüs, Meldungen und gezeichneten Diagrammen.</p>
+<table>
+<thead>
+<tr>
+<th>Auswahl</th>
+<th>Aussehen</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Light Mode (hell)</strong></td>
+<td>heller Grund</td>
+</tr>
+<tr>
+<td><strong>Dark Mode (dunkel)</strong></td>
+<td>schwarzer Grund</td>
+</tr>
+<tr>
+<td><strong>Windows folgen</strong></td>
+<td>hell oder dunkel, wie in Windows eingestellt; wechselt mit, wenn Windows umschaltet</td>
+</tr>
+<tr>
+<td><strong>Grau (dunkel)</strong></td>
+<td>dunkelgrau, eine Stufe heller als der Dark Mode</td>
+</tr>
+<tr>
+<td><strong>Marine (dunkelblau)</strong></td>
+<td>dunkles Blau</td>
+</tr>
+<tr>
+<td><strong>Hellblau</strong></td>
+<td>hell, angelehnt an Windows XP und 7</td>
+</tr>
+<tr>
+<td><strong>Orange (dunkel)</strong></td>
+<td>warmer dunkler Grund mit orangen Akzenten</td>
+</tr>
+<tr>
+<td><strong>Phosphor (grün auf schwarz)</strong></td>
+<td>grüne Schrift auf fast schwarzem Grund, wie ein Monochrom-Monitor</td>
+</tr>
+</tbody>
+</table>
+<p>Sechs der acht Einträge im Vergleich, jeweils der Reiter „Nodes“:
+<img alt="Meshhessen Client – die sechs Designs Light Mode, Grau, Marine, Hellblau, Orange und Phosphor im Vergleich am Reiter Nodes, mit den festen Node-Farben in jedem Design" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/designs.png" /></p>
+<p>Die Farbe, die du einem Node gegeben hast, bleibt in jedem Design dieselbe. Die Schrift darauf richtet sich nach der Farbe: schwarz auf Gelb, Cyan oder Grün, weiß auf Lila oder Braun. Die Chat-Blasen bleiben nahe an Grau, damit der Farbton eines Nodes darauf zu erkennen ist:
+<img alt="Meshhessen Client – Chat mit getönten Blasen in den Designs Hellblau und Orange" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/designs-chat.png" /></p>
+<p>Die Schriftgröße steht direkt darunter, in fünf Stufen: 85, 100, 115, 130 und 150 %. Sie vergrößert Schrift und Bedienelemente in allen Fenstern, Menüs und Tooltips. Die Karte behält ihren Maßstab. Reicht die Breite des Fensters nicht mehr, bricht die obere Leiste in mehrere Zeilen um:
+<img alt="Meshhessen Client – Schriftgröße Normal (100 %) und Sehr groß (150 %) im Vergleich, bei 150 % bricht die obere Leiste um" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/text-size.png" /></p>
 <h2 id="nachrichten-logs">Nachrichten-Logs<a class="headerlink" href="#nachrichten-logs" title="Permanent link">&para;</a></h2>
 <p>Alle Nachrichten werden automatisch geloggt unter <code>[EXE-Verzeichnis]/logs/</code>:</p>
 <ul>
