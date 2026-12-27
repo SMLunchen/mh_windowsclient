@@ -320,11 +320,13 @@ public class ObservatoryWindowTests : IDisposable
                 var entered = win.SetAntennaAsync(Me, 12, 5.5);
                 Pump(() => entered.IsCompleted);
                 win.UpdateLayout();
-                Assert.Contains("Mein Node: Antenne von dir eingetragen, 12 m über Grund, 5,5 dBi", Texts(win));
+                // the gain is written the way Windows writes numbers: "5,5" at home, "5.5" on the en-US CI runner
+                string gain = $"{5.5:0.#} dBi";
+                Assert.Contains($"Mein Node: Antenne von dir eingetragen, 12 m über Grund, {gain}", Texts(win));
                 win.ShowNode(Me);
                 win.UpdateLayout();
                 texts = Texts(win);
-                Assert.Contains(texts, t => t.Contains("5,5 dBi") && t.Contains("12 m") && t.EndsWith("von dir eingetragen"));
+                Assert.Contains(texts, t => t.Contains(gain) && t.Contains("12 m") && t.EndsWith("von dir eingetragen"));
                 Assert.Contains("Antenne eintragen …", texts);
                 var removed = win.SetAntennaAsync(Me, null, null);                  // and taken back
                 Pump(() => removed.IsCompleted);

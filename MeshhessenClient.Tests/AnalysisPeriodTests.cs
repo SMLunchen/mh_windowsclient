@@ -64,7 +64,9 @@ public class AnalysisPeriodTests : IDisposable
         var now = DateTime.UtcNow;
         // A was heard at +6 dB on LongFast for five days, then the node moved to ShortSlow two days ago
         // and hears A at -4 dB. Across the change that is a "loss" of 10 dB that never happened.
-        for (int h = 168; h > 48; h -= 4) Heard(A, now.AddHours(-h), 6f);
+        // The oldest reception lies one hour inside the seven days, not on their edge: the database takes its
+        // own clock in whole seconds, and on a slow runner the second turned over between here and the query.
+        for (int h = 167; h > 48; h -= 4) Heard(A, now.AddHours(-h), 6f);
         for (int h = 46; h > 0; h -= 4)  Heard(A, now.AddHours(-h), -4f);
 
         string longFast = LoRaAirtime.RadioSettingsSignature(Lora(ModemPreset.LongFast));
