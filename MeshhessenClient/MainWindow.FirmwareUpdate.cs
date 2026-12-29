@@ -27,7 +27,7 @@ public partial class MainWindow : IFirmwareUpdateHost
 
     private static string BackupDir => Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "firmware", "backups");
 
-    private void ConfigBackupBtn_Click(object sender, RoutedEventArgs e)
+    private async void ConfigBackupBtn_Click(object sender, RoutedEventArgs e)
     {
         if (_connectionService?.IsConnected != true)
         {
@@ -45,7 +45,13 @@ public partial class MainWindow : IFirmwareUpdateHost
                 FileName = $"node-{_protocolService.GetMyNodeId():x8}-{DateTime.Now:yyyyMMdd-HHmmss}.json"
             };
             if (dlg.ShowDialog(this) != true) return;
-            File.WriteAllText(dlg.FileName, _protocolService.BuildConfigBackupJson());
+            // Ringtone and canned messages are not part of the handshake: the node is asked for them
+            ConfigBackupBtn.IsEnabled = false;
+            UpdateStatusBar(Loc("StrCfgBackupReading"));
+            string json;
+            try { json = await _protocolService.BuildConfigBackupJsonAsync(); }
+            finally { ConfigBackupBtn.IsEnabled = true; }
+            File.WriteAllText(dlg.FileName, json);
             UpdateStatusBar(string.Format(Loc("StrCfgBackupSaved"), dlg.FileName));
             MessageBox.Show(string.Format(Loc("StrCfgBackupSaved"), dlg.FileName) + "\n\n" + Loc("StrCfgBackupSensitive"),
                 Loc("StrCfgToolsSection"), MessageBoxButton.OK, MessageBoxImage.Information);
@@ -83,30 +89,76 @@ public partial class MainWindow : IFirmwareUpdateHost
             return;
         }
 
-        var myId = $"{_protocolService.GetMyNodeId():x8}";
-        bool sameNode = string.Equals(backup.NodeIdHex, myId, StringComparison.OrdinalIgnoreCase);
+        uint myNum = _protocolService.GetMyNodeId();
+        var myId = $"{myNum:x8}";
+        string? firmware = _protocolService.GetFirmwareVersion();
+        var plan = ConfigRestorePlan.For(backup, myNum, _protocolService.GetOwnPublicKey(), firmware);
         var summary = string.Format(Loc("StrCfgRestoreSummary"),
             Path.GetFileName(dlg.FileName),
             "!" + backup.NodeIdHex, "!" + myId,
             string.IsNullOrEmpty(backup.FirmwareVersion) ? "?" : backup.FirmwareVersion,
-            _protocolService.GetFirmwareVersion() ?? "?",
+            firmware ?? "?",
             backup.ExportedAtUtc?.ToLocalTime().ToString("g") ?? "?",
             ConfigBackupFile.Describe(backup));
-        if (!sameNode) summary += "\n\n" + Loc("StrCfgRestoreNodeMismatch");
-        else if (backup.HasSecurity) summary += "\n\n" + Loc("StrCfgRestoreSecurityIncluded");
-        summary += "\n\n" + Loc("StrCfgRestoreConfirm");
+        var extras = new List<string>();
+        if (backup.WantsFixedPosition) extras.Add(Loc("StrCfgRestoreExtraPosition"));
+        if (backup.Ringtone != null) extras.Add(Loc("StrCfgRestoreExtraRingtone"));
+        if (backup.CannedMessages != null) extras.Add(Loc("StrCfgRestoreExtraCanned"));
+        if (extras.Count > 0) summary += "\n" + string.Format(Loc("StrCfgRestoreExtras"), string.Join(", ", extras));
 
-        if (MessageBox.Show(summary, Loc("StrCfgRestoreBtn"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
-            return;
+        bool includeSecurity;
+        if (plan.SameNode)
+        {
+            if (backup.HasSecurity) summary += "\n\n" + Loc("StrCfgRestoreSecurityIncluded");
+            summary += "\n\n" + Loc("StrCfgRestoreConfirm");
+            if (MessageBox.Show(summary, Loc("StrCfgRestoreBtn"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+                return;
+            includeSecurity = backup.HasSecurity;
+        }
+        else if (!plan.CanTakeOverIdentity)
+        {
+            // Another node, and the file holds no private key: only the settings can go across
+            summary += "\n\n" + Loc("StrCfgRestoreNodeMismatch") + "\n\n" + Loc("StrCfgRestoreConfirm");
+            if (MessageBox.Show(summary, Loc("StrCfgRestoreBtn"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+                return;
+            includeSecurity = false;
+        }
+        else
+        {
+            // Another node, with its key: the user decides between a full restore and the settings alone
+            summary += "\n\n" + string.Format(Loc("StrCfgRestoreOtherNodeIntro"), "!" + backup.NodeIdHex) + " " +
+                       (plan.NodeNumberMoves
+                           ? string.Format(Loc("StrCfgRestoreIdentityMoves"), "!" + plan.NodeNumAfter.ToString("x8"))
+                           : string.Format(Loc("StrCfgRestoreIdentityStays"), "!" + myId)) +
+                       "\n\n" + Loc("StrCfgRestoreOtherNodeChoices");
+            var answer = MessageBox.Show(summary, Loc("StrCfgRestoreBtn"), MessageBoxButton.YesNoCancel, MessageBoxImage.Warning,
+                MessageBoxResult.Cancel);
+            if (answer != MessageBoxResult.Yes && answer != MessageBoxResult.No) return;
+            includeSecurity = answer == MessageBoxResult.Yes;
+        }
+
+        // With a new key the firmware drops its own node entry at the reboot, and the fixed position with it:
+        // the coordinates are written once the device is back under its new identity.
+        bool positionAfterReboot = includeSecurity && plan.NodeNumberMoves && backup.WantsFixedPosition;
 
         ConfigBackupBtn.IsEnabled = false;
         ConfigRestoreBtn.IsEnabled = false;
         try
         {
             var progress = new Progress<string>(s => UpdateStatusBar(string.Format(Loc("StrCfgRestoreProgress"), s)));
-            await _protocolService.RestoreConfigBackupAsync(backup, includeSecurity: sameNode, progress);
-            UpdateStatusBar(Loc("StrCfgRestoreDone"));
-            MessageBox.Show(Loc("StrCfgRestoreDone"), Loc("StrCfgToolsSection"), MessageBoxButton.OK, MessageBoxImage.Information);
+            await _protocolService.RestoreConfigBackupAsync(backup, includeSecurity, progress, includeFixedPosition: !positionAfterReboot);
+            if (positionAfterReboot && backup.PublicKey is { } restoredKey)
+            {
+                _pendingRestorePosition = new PendingRestorePosition(restoredKey,
+                    backup.Position!.LatitudeI, backup.Position.LongitudeI, backup.Position.Altitude,
+                    DateTime.UtcNow.AddMinutes(30));
+            }
+            string doneText = includeSecurity && !plan.SameNode
+                ? string.Format(Loc("StrCfgRestoreDoneIdentity"), "!" + plan.NodeNumAfter.ToString("x8"))
+                : Loc("StrCfgRestoreDone");
+            if (positionAfterReboot) doneText += "\n\n" + Loc("StrCfgRestorePositionLater");
+            UpdateStatusBar(doneText.Split('\n')[0]);
+            MessageBox.Show(doneText, Loc("StrCfgToolsSection"), MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
@@ -117,6 +169,37 @@ public partial class MainWindow : IFirmwareUpdateHost
         {
             ConfigBackupBtn.IsEnabled = true;
             ConfigRestoreBtn.IsEnabled = true;
+        }
+    }
+
+    /// <summary>A fixed position that still has to be written after a full restore: the device with
+    /// <paramref name="PublicKey"/> gets it once it is back from its reboot.</summary>
+    private sealed record PendingRestorePosition(byte[] PublicKey, int LatitudeI, int LongitudeI, int Altitude, DateTime UntilUtc);
+    private PendingRestorePosition? _pendingRestorePosition;
+
+    /// <summary>Called after every finished handshake. Writes the fixed position of a full restore when the
+    /// device that just connected is the restored one and has no position of its own yet.</summary>
+    private async Task ApplyPendingRestorePositionAsync()
+    {
+        var pending = _pendingRestorePosition;
+        if (pending == null) return;
+        if (DateTime.UtcNow > pending.UntilUtc) { _pendingRestorePosition = null; return; }
+        try
+        {
+            var own = _protocolService.GetOwnPublicKey();
+            // Another device, or the same one before its reboot: keep waiting
+            if (own == null || !own.AsSpan().SequenceEqual(pending.PublicKey)) return;
+            _pendingRestorePosition = null;
+            if (_protocolService.GetOwnSnapshotPosition() is { } has &&
+                has.LatitudeI == pending.LatitudeI && has.LongitudeI == pending.LongitudeI)
+                return;                                   // the firmware kept it
+            await _protocolService.SetFixedPositionE7Async(pending.LatitudeI, pending.LongitudeI, pending.Altitude);
+            Services.Logger.Info("[Restore] fixed position written after the reboot into the restored identity");
+            _ = Dispatcher.BeginInvoke(() => UpdateStatusBar(Loc("StrCfgRestorePositionApplied")));
+        }
+        catch (Exception ex)
+        {
+            Services.Logger.Warn($"[Restore] fixed position after reboot failed: {ex.Message}");
         }
     }
 

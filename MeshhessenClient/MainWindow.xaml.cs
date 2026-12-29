@@ -1489,6 +1489,7 @@ public partial class MainWindow : Window
                     {
                         await _protocolService.InitializeAsync();
                         NotifyBleInitComplete();   // config + node list loaded → release the fast BLE interval
+                        await ApplyPendingRestorePositionAsync();   // MainWindow.FirmwareUpdate.cs
                         if (_currentSettings.AutoTimeSyncOnConnect)
                             await _protocolService.SendTimeSyncAsync();
                         StartTimeSyncTimer();
@@ -2654,6 +2655,7 @@ public partial class MainWindow : Window
                     {
                         await _protocolService.InitializeAsync(carry);
                         NotifyBleInitComplete();   // same as in Connect_Click — both paths must release the fast interval
+                        await ApplyPendingRestorePositionAsync();   // MainWindow.FirmwareUpdate.cs
                         if (_currentSettings.AutoTimeSyncOnConnect)
                             await _protocolService.SendTimeSyncAsync();
                         StartTimeSyncTimer();
@@ -4318,7 +4320,11 @@ public partial class MainWindow : Window
     {
         try
         {
-            var win = new NodeConfigWindow(_protocolService, GetMapCenter, GetMyPosition, BuildTileLayer) { Owner = this };
+            var win = new NodeConfigWindow(_protocolService, GetMapCenter, GetMyPosition, BuildTileLayer)
+            {
+                Owner = this,
+                MqttProxyConnected = () => _mqttProxyService?.IsBrokerConnected == true,
+            };
             win.Show();
             win.Activate();
         }

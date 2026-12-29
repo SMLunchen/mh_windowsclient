@@ -591,10 +591,10 @@
     <sys:String x:Key="StrNcDescMqttEncryption">Pakete werden verschlüsselt über MQTT übertragen (LoRa-Schlüssel verbleibt im Paket).</sys:String>
     <sys:String x:Key="StrNcDescMqttJson">Sendet zusätzlich entschlüsselte Pakete als JSON-Text (z. B. für Home Assistant, Node-RED, Grafana).</sys:String>
     <sys:String x:Key="StrNcDescMqttRootTopic">Basis-Topic für alle MQTT-Nachrichten dieses Geräts. Standard: msh</sys:String>
-    <sys:String x:Key="StrNcDescMqttProxy">Die verbundene App (Telefon/PC) leitet MQTT-Nachrichten für das Gerät weiter – kein direktes WLAN am Gerät nötig. Hinweis: Dieser Windows-Client unterstützt den Proxy-Modus aktuell nicht aktiv.</sys:String>
+    <sys:String x:Key="StrNcDescMqttProxy">Die verbundene App, also ein Telefon oder dieser Client, leitet MQTT-Nachrichten für das Gerät weiter. Das Gerät braucht dafür kein eigenes WLAN. Die Weiterleitung läuft nur, solange die App verbunden ist.</sys:String>
     <sys:String x:Key="StrNcDescMqttMapReport">Sendet die eigene Position an die öffentliche Meshtastic-Weltkarte (map.meshtastic.org) und an map.meshhessen.de.</sys:String>
     <sys:String x:Key="StrNcMqttMapReportPrecision">Genauigkeit Map Report</sys:String>
-    <sys:String x:Key="StrNcDescMqttMapReportPrecision">Positions-Genauigkeit für Map-Report-Pakete. Empfohlen: ~370m oder höher für öffentliche Karten.</sys:String>
+    <sys:String x:Key="StrNcDescMqttMapReportPrecision">Wie genau der Standort in der Kartenmeldung ist. Die Firmware nimmt nur diese vier Stufen an und ersetzt jeden anderen Wert stillschweigend durch ~1.4km.</sys:String>
     <sys:String x:Key="StrNcDescDeviceTelemetry">Gerätemetriken: Akku-%, Spannung, Kanalauslastung, TX-Airtime. Erscheinen im Telemetrie-Fenster des Clients.</sys:String>
     <sys:String x:Key="StrNcDescEnvTelemetry">Umgebungssensoren (Temperatur, Luftfeuchte, Luftdruck) – benötigt angeschlossenen I²C-Sensor (z. B. BME280).</sys:String>
     <sys:String x:Key="StrNcDescAirQuality">Luftqualitätssensor (PM2.5 u. a.) – benötigt angeschlossenen Sensor (z. B. PMSA003I).</sys:String>
@@ -714,7 +714,7 @@
     <sys:String x:Key="StrNcSecAdminChannel">Legacy Admin Channel</sys:String>
     <sys:String x:Key="StrNcDescSecAdminChannel">Erlaubt Admin-Zugriff über den unverschlüsselten Legacy-Admin-Kanal. Nur für Abwärtskompatibilität.</sys:String>
     <sys:String x:Key="StrNcSecPrivateKey">Private Key</sys:String>
-    <sys:String x:Key="StrNcDescSecPrivateKey">Privater X25519-Schlüssel für PKI-Entschlüsselung. Ändere ihn nur, wenn du weißt, was du tust — damit verlierst du alle verschlüsselten Direktnachrichten.</sys:String>
+    <sys:String x:Key="StrNcDescSecPrivateKey">Privater X25519-Schlüssel des Nodes. Ein anderer Schlüssel lässt sich hier eintragen, als Base64 oder als 64 Hex-Ziffern. Das ist eine neue Identität: Andere Nodes müssen den neuen öffentlichen Schlüssel erst lernen, und ab Firmware 2.8.3 ändert sich die Node-Nummer.</sys:String>
     <sys:String x:Key="StrNcSecAdminKey1">Admin Key 1</sys:String>
     <sys:String x:Key="StrNcSecAdminKey2">Admin Key 2</sys:String>
     <sys:String x:Key="StrNcSecAdminKey3">Admin Key 3</sys:String>
@@ -1163,7 +1163,7 @@ Firmware im Backup: {3} → auf dem Gerät: {4}
 Erstellt: {5}
 
 {6}</sys:String>
-    <sys:String x:Key="StrCfgRestoreNodeMismatch">⚠ Das Backup stammt von einem ANDEREN Node. Der Sicherheits-Abschnitt (privater Schlüssel, Admin-Schlüssel) wird deshalb NICHT übertragen – sonst gäbe es zwei Nodes mit derselben Identität. Alles andere (Owner, LoRa, Kanäle, Module …) wird übernommen.</sys:String>
+    <sys:String x:Key="StrCfgRestoreNodeMismatch">⚠ Das Backup stammt von einem anderen Node und enthält keinen privaten Schlüssel. Übertragen werden Owner, LoRa, Kanäle und Module. Das Gerät behält seine eigenen Schlüssel.</sys:String>
     <sys:String x:Key="StrCfgRestoreSecurityIncluded">Der Sicherheits-Abschnitt (Schlüssel) wird mit zurückgespielt, da das Backup von diesem Node stammt.</sys:String>
     <sys:String x:Key="StrCfgRestoreConfirm">Konfiguration jetzt auf das Gerät schreiben? Das Gerät startet anschließend neu; die aktuelle Konfiguration wird überschrieben.</sys:String>
     <sys:String x:Key="StrCfgRestoreProgress">Konfiguration wird geschrieben … {0}</sys:String>
@@ -3308,4 +3308,79 @@ Grün=gut, Gelb=mittel, Rot=schlecht, Grau/leer=keine Daten</sys:String>
     <sys:String x:Key="StrLegendHideTip">Legende ausblenden</sys:String>
     <sys:String x:Key="StrLegendOverlayZoomHint">Sichtbar ab Zoomstufe {0}. Weiter hineinzoomen.</sys:String>
     <sys:String x:Key="StrLegendOverlayNone">Im Kartenausschnitt liegt nichts davon.</sys:String>
+    <sys:String x:Key="StrNcMqttTest">Verbindung testen</sys:String>
+    <sys:String x:Key="StrNcDescMqttTest">Prüft den Broker von diesem PC aus mit den Werten oben, auch mit ungespeicherten: Name, Port, TLS und Anmeldung. Bei „Proxy to Client“ ist das der Weg, den die Daten nehmen. Ohne Proxy verbindet sich der Node selbst, deshalb wird er zusätzlich nach seinem Netz und seiner MQTT-Verbindung gefragt. Es wird nichts veröffentlicht und nichts ins Mesh gesendet.</sys:String>
+    <sys:String x:Key="StrNcMqttTestRunning">Test läuft …</sys:String>
+    <sys:String x:Key="StrNcMqttTestOk">Broker {0} erreichbar, Anmeldung angenommen ({1} ms, ohne TLS)</sys:String>
+    <sys:String x:Key="StrNcMqttTestOkTls">Broker {0} erreichbar, TLS in Ordnung, Anmeldung angenommen ({1} ms)</sys:String>
+    <sys:String x:Key="StrNcMqttTestPublicBroker">Das ist der öffentliche Broker mit seinen öffentlichen Zugangsdaten.</sys:String>
+    <sys:String x:Key="StrNcMqttTestSubOk">Abo auf {0} erlaubt</sys:String>
+    <sys:String x:Key="StrNcMqttTestSubDenied">Abo auf {0} abgelehnt: Dem Benutzer fehlt das Leserecht auf dieses Topic. Aus dem Broker käme nichts beim Node an.</sys:String>
+    <sys:String x:Key="StrNcMqttTestDns">Hostname {0} wurde nicht gefunden</sys:String>
+    <sys:String x:Key="StrNcMqttTestTcp">{0} antwortet nicht: {1}</sys:String>
+    <sys:String x:Key="StrNcMqttTestTls">TLS-Handshake mit {0} fehlgeschlagen: {1}</sys:String>
+    <sys:String x:Key="StrNcMqttTestBadLogin">{0} hat die Anmeldung abgelehnt: Benutzername oder Passwort falsch</sys:String>
+    <sys:String x:Key="StrNcMqttTestNotAuthorized">{0} hat die Anmeldung abgelehnt: nicht berechtigt</sys:String>
+    <sys:String x:Key="StrNcMqttTestRejected">{0} hat die Verbindung abgelehnt: {1}</sys:String>
+    <sys:String x:Key="StrNcMqttTestTimeout">{0}: keine Antwort nach {1} s</sys:String>
+    <sys:String x:Key="StrNcMqttTestOther">Verbindung zu {0} fehlgeschlagen: {1}</sys:String>
+    <sys:String x:Key="StrNcMqttTestHintNeedsTls">Port 8883 erwartet üblicherweise TLS. Setze den Haken bei TLS oder trage Port 1883 ein.</sys:String>
+    <sys:String x:Key="StrNcMqttTestHintNoTls">Port 1883 ist üblicherweise ohne TLS. Nimm den Haken bei TLS heraus oder trage Port 8883 ein.</sys:String>
+    <sys:String x:Key="StrNcMqttTestModeProxy">Proxy to Client: Die Verbindung zum Broker hält dieser Client. Der Test oben ist damit der Weg, den die Daten nehmen.</sys:String>
+    <sys:String x:Key="StrNcMqttTestProxyUp">Der Proxy des Clients ist gerade mit dem Broker verbunden</sys:String>
+    <sys:String x:Key="StrNcMqttTestProxyDown">Der Proxy des Clients ist gerade nicht mit dem Broker verbunden</sys:String>
+    <sys:String x:Key="StrNcMqttTestProxyAfterSave">Der Proxy des Clients startet mit den neuen Werten, sobald sie gespeichert sind und der Node neu gestartet ist.</sys:String>
+    <sys:String x:Key="StrNcMqttTestModeDirect">Ohne Proxy: Der Node verbindet sich selbst mit dem Broker. Der Test oben zeigt nur, dass Broker und Zugangsdaten stimmen. Das sagt der Node über sich:</sys:String>
+    <sys:String x:Key="StrNcMqttTestNodeSilent">Der Node hat auf die Frage nach seinem Verbindungsstatus nicht geantwortet.</sys:String>
+    <sys:String x:Key="StrNcMqttTestNodeNoNetwork">Dieses Gerät hat weder WLAN noch Ethernet. Ohne Proxy to Client erreicht es keinen Broker.</sys:String>
+    <sys:String x:Key="StrNcMqttTestWifiUp">WLAN {0} verbunden, Adresse {1}, {2} dBm</sys:String>
+    <sys:String x:Key="StrNcMqttTestWifiDown">WLAN {0} ist nicht verbunden</sys:String>
+    <sys:String x:Key="StrNcMqttTestEthUp">Ethernet verbunden, Adresse {0}</sys:String>
+    <sys:String x:Key="StrNcMqttTestEthDown">Ethernet ist nicht verbunden</sys:String>
+    <sys:String x:Key="StrNcMqttTestNodeMqttUp">Der Node ist mit seinem Broker verbunden</sys:String>
+    <sys:String x:Key="StrNcMqttTestNodeMqttDown">Der Node hat Netz, ist aber nicht mit seinem Broker verbunden</sys:String>
+    <sys:String x:Key="StrNcMqttTestNodeSavedState">Die Angaben des Nodes gelten für die gespeicherte Konfiguration. Deine Änderungen im Formular sind noch nicht gespeichert.</sys:String>
+    <sys:String x:Key="StrNcMqttTestDisabled">MQTT ist nicht aktiviert: Der Node nutzt die Verbindung nicht.</sys:String>
+    <sys:String x:Key="StrNcMqttTestNoChannel">Kein Kanal hat Uplink oder Downlink, und das Kartenreporting ist aus: Der Node gibt nichts an MQTT weiter und nimmt nichts an.</sys:String>
+    <sys:String x:Key="StrNcMqttMapConsentHeader">Einwilligung: Node-Daten unverschlüsselt über MQTT veröffentlichen</sys:String>
+    <sys:String x:Key="StrNcMqttMapConsentText">Mit dem Kartenreporting sendet der Node regelmäßig ein unverschlüsseltes Paket an den MQTT-Server: Node-ID, Lang- und Kurzname, ungefährer Standort, Hardware, Rolle, Firmware-Version, Region, Modem-Preset und Name des Primärkanals. Wer am Broker mitliest, sieht diese Daten. Seit Firmware 2.6.8 sendet der Node das erst, wenn die Einwilligung gesetzt ist.</sys:String>
+    <sys:String x:Key="StrNcMqttMapConsent">Ich willige ein, dass dieser Node seinen ungefähren Standort veröffentlicht</sys:String>
+    <sys:String x:Key="StrNcMqttMapConsentMissing">Ohne diese Einwilligung sendet der Node keine Kartenmeldung, auch wenn das Kartenreporting angehakt ist.</sys:String>
+    <sys:String x:Key="StrNcMqttMapConsentNeeded" xml:space="preserve">Das Kartenreporting ist angehakt, die Einwilligung darunter nicht. So würde der Node nichts an die Karte melden.
+
+Setze den Haken bei der Einwilligung oder nimm das Kartenreporting heraus. Es wurde nichts gespeichert.</sys:String>
+    <sys:String x:Key="StrNcMqttMapInterval">Meldeintervall</sys:String>
+    <sys:String x:Key="StrNcDescMqttMapInterval">Wie oft der Node eine Kartenmeldung sendet. Die Firmware lässt höchstens eine pro Stunde zu.</sys:String>
+    <sys:String x:Key="StrNcSecPrivKeyInvalid" xml:space="preserve">Der private Schlüssel ist nicht lesbar. Erwartet werden 32 Byte als Base64, so wie das Feld ihn anzeigt, oder als 64 Hex-Ziffern.
+
+Es wurde nichts gespeichert.</sys:String>
+    <sys:String x:Key="StrNcSecPrivKeyChangeWarning" xml:space="preserve">Du hast einen anderen privaten Schlüssel eingetragen. Der Node bekommt damit eine neue Identität.
+
+Neuer öffentlicher Schlüssel: {0}
+
+• Andere Nodes kennen noch den alten Schlüssel. Direktnachrichten an diesen Node schlagen fehl, bis sie den neuen gelernt haben.
+• Wo dieser Node als Admin eingetragen ist, muss der neue öffentliche Schlüssel eingetragen werden.
+• Trägt ein anderer Node denselben Schlüssel, darf er nicht gleichzeitig im Netz sein.</sys:String>
+    <sys:String x:Key="StrNcSecPrivKeyChangeNumberMoves" xml:space="preserve">Ab Firmware 2.8.3 hängt die Node-Nummer am Schlüssel: Nach dem Neustart meldet sich der Node als {0}. Eine feste Position geht dabei verloren und muss neu gesetzt werden.
+
+Schlüssel jetzt ändern?</sys:String>
+    <sys:String x:Key="StrNcSecPrivKeyChangeNumberStays" xml:space="preserve">Mit dieser Firmware behält der Node seine Node-Nummer.
+
+Schlüssel jetzt ändern?</sys:String>
+    <sys:String x:Key="StrCfgBackupReading">Backup: Klingelton und Textbausteine werden abgefragt …</sys:String>
+    <sys:String x:Key="StrCfgRestoreExtras">Zusätzlich: {0}</sys:String>
+    <sys:String x:Key="StrCfgRestoreExtraPosition">feste Position</sys:String>
+    <sys:String x:Key="StrCfgRestoreExtraRingtone">Klingelton</sys:String>
+    <sys:String x:Key="StrCfgRestoreExtraCanned">Textbausteine</sys:String>
+    <sys:String x:Key="StrCfgRestoreOtherNodeIntro">⚠ Das Backup stammt von einem anderen Node ({0}) und enthält dessen privaten Schlüssel. Bei einer vollständigen Wiederherstellung übernimmt dieses Gerät Schlüssel und Admin-Schlüssel, also die Identität dieses Nodes.</sys:String>
+    <sys:String x:Key="StrCfgRestoreIdentityMoves">Ab Firmware 2.8.3 hängt die Node-Nummer am Schlüssel: Das Gerät meldet sich danach als {0}.</sys:String>
+    <sys:String x:Key="StrCfgRestoreIdentityStays">Mit dieser Firmware behält das Gerät seine Node-Nummer {0} und trägt nur dieselben Schlüssel.</sys:String>
+    <sys:String x:Key="StrCfgRestoreOtherNodeChoices" xml:space="preserve">Ja: vollständig wiederherstellen, mit Schlüsseln. Der ursprüngliche Node darf danach nicht mehr mit diesem Schlüssel ins Netz, sonst gibt es zwei Nodes mit derselben Identität.
+Nein: nur die Einstellungen übertragen. Das Gerät behält seine eigenen Schlüssel.
+Abbrechen: nichts schreiben.
+
+Das Gerät startet nach dem Schreiben neu, die aktuelle Konfiguration wird überschrieben.</sys:String>
+    <sys:String x:Key="StrCfgRestoreDoneIdentity">✅ Vollständig übertragen, mit Schlüsseln. Das Gerät startet neu und meldet sich danach als {0}.</sys:String>
+    <sys:String x:Key="StrCfgRestorePositionLater">Die feste Position schreibt der Client, sobald das Gerät nach dem Neustart wieder verbunden ist. Lass den Client so lange offen und verbinde gegebenenfalls neu.</sys:String>
+    <sys:String x:Key="StrCfgRestorePositionApplied">Feste Position aus dem Backup geschrieben.</sys:String>
 </ResourceDictionary>

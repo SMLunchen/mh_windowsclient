@@ -691,11 +691,34 @@
                             <TextBlock Text="{DynamicResource StrNcDescMqttRootTopic}" Style="{StaticResource DescStyle}"/>
                             <CheckBox x:Name="MqttProxyCheckBox" Content="{DynamicResource StrNcMqttProxy}" Margin="0,10,0,0"/>
                             <TextBlock Text="{DynamicResource StrNcDescMqttProxy}" Style="{StaticResource DescStyle}"/>
-                            <CheckBox x:Name="MqttMapReportingCheckBox" Content="{DynamicResource StrNcMqttMapReporting}" Margin="0,6,0,0"/>
+
+                            <!-- Connection test: the broker from this computer, then what the node says itself -->
+                            <Button x:Name="MqttTestButton" Content="{DynamicResource StrNcMqttTest}" Click="MqttTest_Click"
+                                    HorizontalAlignment="Left" Padding="12,4" Margin="0,12,0,0"/>
+                            <TextBlock Text="{DynamicResource StrNcDescMqttTest}" Style="{StaticResource DescStyle}"/>
+                            <StackPanel x:Name="MqttTestResultPanel" Margin="0,8,0,0" Visibility="Collapsed"/>
+
+                            <CheckBox x:Name="MqttMapReportingCheckBox" Content="{DynamicResource StrNcMqttMapReporting}" Margin="0,14,0,0"
+                                      Checked="MqttMapReporting_Changed" Unchecked="MqttMapReporting_Changed"/>
                             <TextBlock Text="{DynamicResource StrNcDescMqttMapReport}" Style="{StaticResource DescStyle}"/>
-                            <TextBlock Text="{DynamicResource StrNcMqttMapReportPrecision}" Margin="0,8,0,2"/>
-                            <ComboBox x:Name="MqttMapReportPrecisionComboBox" Width="160" HorizontalAlignment="Left" FontSize="12" Height="26"/>
-                            <TextBlock Text="{DynamicResource StrNcDescMqttMapReportPrecision}" Style="{StaticResource DescStyle}"/>
+                            <!-- The second switch of the map report: without this consent the firmware publishes nothing -->
+                            <Border x:Name="MqttMapConsentPanel" Margin="0,8,0,0" Padding="12,10" CornerRadius="4"
+                                    BorderThickness="1" BorderBrush="{DynamicResource MhBorder}" Background="{DynamicResource MhSurface}">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource StrNcMqttMapConsentHeader}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{DynamicResource StrNcMqttMapConsentText}" Style="{StaticResource DescStyle}" Margin="0,4,0,0"/>
+                                    <CheckBox x:Name="MqttMapConsentCheckBox" Content="{DynamicResource StrNcMqttMapConsent}" Margin="0,8,0,0"
+                                              Checked="MqttMapReporting_Changed" Unchecked="MqttMapReporting_Changed"/>
+                                    <TextBlock x:Name="MqttMapConsentMissingText" Text="{DynamicResource StrNcMqttMapConsentMissing}"
+                                               TextWrapping="Wrap" Margin="0,4,0,0" Foreground="{DynamicResource MhWarn}" Visibility="Collapsed"/>
+                                    <TextBlock Text="{DynamicResource StrNcMqttMapReportPrecision}" Margin="0,10,0,2"/>
+                                    <ComboBox x:Name="MqttMapReportPrecisionComboBox" Width="160" HorizontalAlignment="Left" FontSize="12" Height="26"/>
+                                    <TextBlock Text="{DynamicResource StrNcDescMqttMapReportPrecision}" Style="{StaticResource DescStyle}"/>
+                                    <TextBlock Text="{DynamicResource StrNcMqttMapInterval}" Margin="0,10,0,2"/>
+                                    <ComboBox x:Name="MqttMapIntervalComboBox" Width="160" HorizontalAlignment="Left" FontSize="12" Height="26"/>
+                                    <TextBlock Text="{DynamicResource StrNcDescMqttMapInterval}" Style="{StaticResource DescStyle}"/>
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>

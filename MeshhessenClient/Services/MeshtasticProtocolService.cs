@@ -4651,14 +4651,17 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
     }
 
     /// <summary>JSON dump of everything the device told us at connect time (configs, module configs,
-    /// channels incl. PSKs, owner) — a restore point before a firmware update. Treat the file as sensitive.</summary>
-    public string BuildConfigBackupJson()
+    /// channels incl. PSKs, owner, own position) — a restore point before a firmware update, and what a
+    /// replacement device is set up from. It holds the node's private key: treat the file as sensitive.
+    /// <paramref name="ringtone"/> and <paramref name="cannedMessages"/> are not part of the handshake;
+    /// <see cref="BuildConfigBackupJsonAsync"/> asks the node for them.</summary>
+    public string BuildConfigBackupJson(string? ringtone = null, string? cannedMessages = null)
     {
         var formatter = new JsonFormatter(JsonFormatter.Settings.Default.WithFormatDefaultValues(true));
         var configs = new List<string>();
         var modules = new List<string>();
         var channels = new List<string>();
-        string? myInfo = null, metadata = null, owner = null;
+        string? myInfo = null, metadata = null, owner = null, position = null;
         lock (_snapLock)
         {
             foreach (var f in _snapConfigs.Values)
@@ -4669,8 +4672,13 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                 if (DecodeSnapshotFrame(kv.Value)?.Channel is { } ch) channels.Add(formatter.Format(ch));
             if (_snapMyInfo != null && DecodeSnapshotFrame(_snapMyInfo)?.MyInfo is { } mi) myInfo = formatter.Format(mi);
             if (_snapMetadata != null && DecodeSnapshotFrame(_snapMetadata)?.Metadata is { } md) metadata = formatter.Format(md);
-            if (_snapNodes.TryGetValue(_myNodeId, out var ownFrame) && DecodeSnapshotFrame(ownFrame)?.NodeInfo?.User is { } user)
+            var ownNode = _snapNodes.TryGetValue(_myNodeId, out var ownFrame) ? DecodeSnapshotFrame(ownFrame)?.NodeInfo : null;
+            if (ownNode?.User is { } user)
                 owner = formatter.Format(user);
+            // The coordinates of a fixed position live in the node database, not in the position config:
+            // without them a restored node knows that its position is fixed, but not where.
+            if (ownNode?.Position is { } pos && (pos.LatitudeI != 0 || pos.LongitudeI != 0))
+                position = formatter.Format(new Position { LatitudeI = pos.LatitudeI, LongitudeI = pos.LongitudeI, Altitude = pos.Altitude });
         }
         var sb = new StringBuilder();
         sb.Append("{\n");
@@ -4680,6 +4688,9 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         sb.Append($"  \"myInfo\": {myInfo ?? "null"},\n");
         sb.Append($"  \"metadata\": {metadata ?? "null"},\n");
         sb.Append($"  \"owner\": {owner ?? "null"},\n");
+        sb.Append($"  \"position\": {position ?? "null"},\n");
+        sb.Append($"  \"ringtone\": {(ringtone == null ? "null" : System.Text.Json.JsonSerializer.Serialize(ringtone))},\n");
+        sb.Append($"  \"cannedMessages\": {(cannedMessages == null ? "null" : System.Text.Json.JsonSerializer.Serialize(cannedMessages))},\n");
         sb.Append("  \"config\": [\n    ").Append(string.Join(",\n    ", configs)).Append("\n  ],\n");
         sb.Append("  \"moduleConfig\": [\n    ").Append(string.Join(",\n    ", modules)).Append("\n  ],\n");
         sb.Append("  \"channels\": [\n    ").Append(string.Join(",\n    ", channels)).Append("\n  ]\n");
@@ -4689,14 +4700,28 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
 
     /// <summary>
     /// Writes a parsed backup back to the connected device inside one begin/commit edit transaction so
-    /// the node reboots at most once. Order: owner → configs → module configs → channels. The security
-    /// section (private key, admin keys) is only written when <paramref name="includeSecurity"/> — restoring
-    /// it onto a different node would clone that node's identity.
+    /// the node reboots at most once. Order: owner → configs → module configs → channels → ringtone and
+    /// canned messages → fixed position → security → commit.
+    /// <para>The security section (private key, admin keys) is only written when
+    /// <paramref name="includeSecurity"/>. On another device that is a full restore: the device takes over
+    /// the identity of the node the backup came from, and since firmware 2.8.3 its node number too, because
+    /// the number is derived from the key. Security goes last and with its matching public key, so the
+    /// identity moves at the reboot after the commit and not in the middle of the transaction: every admin
+    /// message after such a move would be addressed to a number the device no longer answers to.</para>
+    /// <para><paramref name="includeFixedPosition"/> = false leaves the coordinates out. The caller does that
+    /// when the number is about to move: the firmware drops its own node entry, and the position with it,
+    /// when it takes the new identity, so the position has to be written after the reboot.</para>
     /// </summary>
-    public async Task RestoreConfigBackupAsync(ConfigBackup backup, bool includeSecurity, IProgress<string>? progress = null)
+    public async Task RestoreConfigBackupAsync(ConfigBackup backup, bool includeSecurity, IProgress<string>? progress = null,
+        bool includeFixedPosition = true)
     {
         await EnsureSessionKeyAsync();
-        int total = backup.Configs.Count + backup.ModuleConfigs.Count + backup.Channels.Count + (backup.Owner != null ? 1 : 0);
+        var security = includeSecurity ? backup.Security : null;
+        bool fixedPosition = includeFixedPosition && backup.WantsFixedPosition;
+        int total = backup.Configs.Count(c => c.PayloadVariantCase is not (Config.PayloadVariantOneofCase.Sessionkey or Config.PayloadVariantOneofCase.Security))
+                    + backup.ModuleConfigs.Count + backup.Channels.Count + (backup.Owner != null ? 1 : 0)
+                    + (backup.Ringtone != null ? 1 : 0) + (backup.CannedMessages != null ? 1 : 0)
+                    + (fixedPosition ? 1 : 0) + (security != null ? 1 : 0);
         int done = 0;
         void Step(string what) => progress?.Report($"{++done}/{total} {what}");
 
@@ -4712,11 +4737,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
         foreach (var cfg in backup.Configs)
         {
             if (cfg.PayloadVariantCase == Config.PayloadVariantOneofCase.Sessionkey) continue; // device-local
-            if (cfg.PayloadVariantCase == Config.PayloadVariantOneofCase.Security && !includeSecurity)
-            {
-                Logger.Info("[Restore] Security config skipped (keys stay on the device)");
-                continue;
-            }
+            if (cfg.PayloadVariantCase == Config.PayloadVariantOneofCase.Security) continue;   // last, see below
             Step(cfg.PayloadVariantCase.ToString());
             await SendAdminMessageAsync(new AdminMessage { SetConfig = cfg.Clone() });
             await Task.Delay(300);
@@ -4735,9 +4756,51 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
             await SendAdminMessageAsync(new AdminMessage { SetChannel = copy });
             await Task.Delay(300);
         }
+        if (backup.Ringtone != null)
+        {
+            Step("ringtone");
+            await SendAdminMessageAsync(new AdminMessage { SetRingtoneMessage = backup.Ringtone });
+            await Task.Delay(300);
+        }
+        if (backup.CannedMessages != null)
+        {
+            Step("canned messages");
+            await SendAdminMessageAsync(new AdminMessage { SetCannedMessageModuleMessages = backup.CannedMessages });
+            await Task.Delay(300);
+        }
+        if (fixedPosition)
+        {
+            Step("fixed position");
+            var at = backup.Position!;
+            await SendAdminMessageAsync(new AdminMessage
+            {
+                SetFixedPosition = new Position
+                {
+                    LatitudeI = at.LatitudeI, LongitudeI = at.LongitudeI, Altitude = at.Altitude,
+                    Time = (uint)DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+                }
+            });
+            await Task.Delay(300);
+        }
+        if (security != null)
+        {
+            Step("Security");
+            var sec = security.Clone();
+            // Private and public key always travel as a pair that fits. Firmware 2.8 keeps a public key it
+            // is handed; older firmware derives it itself and comes to the same value.
+            if (KeyText.PublicKeyFor(backup.PrivateKey) is { } pub)
+                sec.PublicKey = ByteString.CopyFrom(pub);
+            await SendAdminMessageAsync(new AdminMessage { SetConfig = new Config { Security = sec } });
+            await Task.Delay(300);
+        }
+        else if (backup.HasSecurity)
+        {
+            Logger.Info("[Restore] Security config skipped (keys stay on the device)");
+        }
 
         await SendAdminMessageAsync(new AdminMessage { CommitEditSettings = true });
-        Logger.Info($"[Restore] {done} sections written from backup of !{backup.NodeIdHex} ({backup.FirmwareVersion}); device commits (may reboot)");
+        Logger.Info($"[Restore] {done} sections written from backup of !{backup.NodeIdHex} ({backup.FirmwareVersion}), " +
+                    $"security {(security != null ? "included" : "left out")}; device commits (may reboot)");
     }
 
     private static FromRadio? DecodeSnapshotFrame(byte[] frame)
@@ -5352,6 +5415,7 @@ public partial class MeshtasticProtocolService : Firmware.IFirmwareDeviceLink
                 _sessionPasskey = adminMsg.SessionPasskey.ToByteArray();
                 Logger.Debug($"  Session passkey updated ({_sessionPasskey.Length} bytes)");
             }
+            CompleteLocalAdminRequest(adminMsg);
 
             switch (adminMsg.PayloadVariantCase)
             {

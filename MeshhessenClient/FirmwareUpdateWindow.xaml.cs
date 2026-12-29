@@ -631,7 +631,7 @@ public partial class FirmwareUpdateWindow : Window
             if (BackupCheck.IsChecked == true && _connected && proto != null)
             {
                 OnProgress(new FirmwareProgress("StrFwPhaseBackup"));
-                backupPath = WriteBackup(proto);
+                backupPath = await WriteBackupAsync(proto);
                 Log(Loc("StrFwBackupSaved", backupPath));
             }
 
@@ -738,12 +738,12 @@ public partial class FirmwareUpdateWindow : Window
         if (!consumed) throw new FirmwareUpdateException("StrFwErrUf2NotConsumed", drive.Root);
     }
 
-    private string WriteBackup(MeshtasticProtocolService proto)
+    private async Task<string> WriteBackupAsync(MeshtasticProtocolService proto)
     {
         var dir = Path.Combine(_catalogSvc.CacheDir, "backups");
         Directory.CreateDirectory(dir);
         var path = Path.Combine(dir, $"node-{proto.GetMyNodeId():x8}-{DateTime.Now:yyyyMMdd-HHmmss}.json");
-        File.WriteAllText(path, proto.BuildConfigBackupJson());
+        File.WriteAllText(path, await proto.BuildConfigBackupJsonAsync());
         return path;
     }
 

@@ -577,8 +577,17 @@ public partial class NodeConfigWindow : Window
             MqttRootTextBox.Text               = config.Root;
             MqttProxyCheckBox.IsChecked        = config.ProxyToClientEnabled;
             MqttMapReportingCheckBox.IsChecked = config.MapReportingEnabled;
+            MqttMapConsentCheckBox.IsChecked   = config.MapReportSettings?.ShouldReportLocation == true;
             SelectComboBoxByTag(MqttMapReportPrecisionComboBox,
-                (int)(config.MapReportSettings?.PositionPrecision ?? 0));
+                (int)MapReportRules.EffectivePrecision(config.MapReportSettings?.PositionPrecision ?? 0));
+            // An interval the list does not know is kept as an entry of its own
+            uint interval = MapReportRules.EffectiveInterval(config.MapReportSettings?.PublishIntervalSecs ?? 0);
+            if (!MapReportRules.IntervalChoices.Contains(interval) &&
+                !MqttMapIntervalComboBox.Items.OfType<ComboBoxItem>().Any(i => i.Tag as string == interval.ToString()))
+                MqttMapIntervalComboBox.Items.Add(new ComboBoxItem { Content = SecondsToHumanTime(interval), Tag = interval.ToString() });
+            SelectComboBoxByTag(MqttMapIntervalComboBox, (int)interval);
+            UpdateMapConsentPanel();
+            MqttTestResultPanel.Visibility = Visibility.Collapsed;
             MarkReceived("mqtt");
         });
     }
@@ -900,9 +909,6 @@ public partial class NodeConfigWindow : Window
         });
     }
 
-    private static bool IsValidHex(string s) =>
-        s.Length % 2 == 0 && s.All(c => (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F'));
-
     // ========== Interval helpers ==========
 
     private static string SecondsToHumanTime(uint seconds)
@@ -988,8 +994,7 @@ public partial class NodeConfigWindow : Window
     private void InitPrecisionComboBoxes()
     {
         foreach (var cb in new[] { Ch0Precision, Ch1Precision, Ch2Precision, Ch3Precision,
-                                   Ch4Precision, Ch5Precision, Ch6Precision, Ch7Precision,
-                                   MqttMapReportPrecisionComboBox })
+                                   Ch4Precision, Ch5Precision, Ch6Precision, Ch7Precision })
         {
             if (cb == null) continue;
             cb.Items.Clear();
@@ -1000,6 +1005,46 @@ public partial class NodeConfigWindow : Window
             }
             cb.SelectedIndex = 0;
         }
+        InitMapReportComboBoxes();
+    }
+
+    /// <summary>The map report takes 12 to 15 bits and nothing else: the firmware replaces any other value by
+    /// 14 without a word, so the list offers exactly what it accepts.</summary>
+    private void InitMapReportComboBoxes()
+    {
+        MqttMapReportPrecisionComboBox.Items.Clear();
+        for (int i = 0; i < PrecisionOptions.Length; i++)
+        {
+            uint value = PrecisionOptions[i].Value;
+            if (value < MapReportRules.MinPrecision || value > MapReportRules.MaxPrecision) continue;
+            MqttMapReportPrecisionComboBox.Items.Add(new ComboBoxItem { Content = PrecisionLabel(i), Tag = value.ToString() });
+        }
+        SelectComboBoxByTag(MqttMapReportPrecisionComboBox, (int)MapReportRules.DefaultPrecision);
+
+        MqttMapIntervalComboBox.Items.Clear();
+        foreach (uint secs in MapReportRules.IntervalChoices)
+            MqttMapIntervalComboBox.Items.Add(new ComboBoxItem { Content = SecondsToHumanTime(secs), Tag = secs.ToString() });
+        MqttMapIntervalComboBox.SelectedIndex = 0;
+        UpdateMapConsentPanel();
+    }
+
+    private void MqttMapReporting_Changed(object sender, RoutedEventArgs e) => UpdateMapConsentPanel();
+
+    /// <summary>The consent block belongs to "map reporting": shown with it, and it says so when the tick
+    /// that actually makes the node publish is missing.</summary>
+    private void UpdateMapConsentPanel()
+    {
+        if (MqttMapConsentPanel == null) return;
+        bool reporting = MqttMapReportingCheckBox.IsChecked == true;
+        MqttMapConsentPanel.Visibility = reporting ? Visibility.Visible : Visibility.Collapsed;
+        MqttMapConsentMissingText.Visibility =
+            MapReportRules.ConsentMissing(reporting, MqttMapConsentCheckBox.IsChecked == true) ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void SelectPanel(string tag)
+    {
+        foreach (var entry in NavList.Items)
+            if (entry is ListBoxItem item && item.Tag as string == tag) { NavList.SelectedItem = item; item.BringIntoView(); return; }
     }
 
 
@@ -1180,6 +1225,42 @@ public partial class NodeConfigWindow : Window
             return;
         }
 
+        // Map reporting ticked without the consent is the state that looks on and publishes nothing
+        if (MapReportRules.ConsentMissing(MqttMapReportingCheckBox.IsChecked == true, MqttMapConsentCheckBox.IsChecked == true))
+        {
+            SelectPanel("Mqtt");
+            UpdateMapConsentPanel();
+            MessageBox.Show(Loc("StrNcMqttMapConsentNeeded"), Loc("StrNcMqttMapReporting"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        // A new private key is a new identity: read what was typed, refuse what is no key, and ask once more
+        byte[]? newPrivateKey = null;
+        if (_loadedSecurity != null)
+        {
+            var keyEdit = KeyText.EditOf(SecPrivKeyBox.Text, _loadedSecurity.PrivateKey?.ToByteArray(), out var typedKey);
+            if (keyEdit == KeyText.Edit.Invalid)
+            {
+                SelectPanel("Security");
+                MessageBox.Show(Loc("StrNcSecPrivKeyInvalid"), Loc("StrError"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            if (keyEdit == KeyText.Edit.Changed)
+            {
+                var newPublic = KeyText.PublicKeyFor(typedKey) ?? Array.Empty<byte>();
+                string fw = _protocolService.GetFirmwareVersion() ?? "";
+                string text = Loc("StrNcSecPrivKeyChangeWarning", Convert.ToBase64String(newPublic)) + "\n\n" +
+                    (FirmwareCaps.AtLeast(fw, 2, 8, 3)
+                        ? Loc("StrNcSecPrivKeyChangeNumberMoves", "!" + MeshhessenClient.Models.NodeIdentityRules.CanonicalNodeNum(newPublic).ToString("x8"))
+                        : Loc("StrNcSecPrivKeyChangeNumberStays"));
+                SelectPanel("Security");
+                if (MessageBox.Show(text, Loc("StrNcSecPrivateKey"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No)
+                    != MessageBoxResult.Yes)
+                    return;
+                newPrivateKey = typedKey;
+            }
+        }
+
         var confirm = MessageBox.Show(
             Loc("StrNcSaveRebootWarning"),
             Loc("StrNcSaveRebootTitle"),
@@ -1346,11 +1427,12 @@ public partial class NodeConfigWindow : Window
             newMqtt.TlsEnabled           = MqttTlsCheckBox.IsChecked == true;
             newMqtt.Root                 = MqttRootTextBox.Text.Trim();
             newMqtt.ProxyToClientEnabled = MqttProxyCheckBox.IsChecked == true;
-            newMqtt.MapReportingEnabled  = MqttMapReportingCheckBox.IsChecked == true;
-            // map_report_precision lives inside the MapReportSettings sub-message (field 11)
-            var mapSettings = newMqtt.MapReportSettings ?? new MapReportSettings();
-            mapSettings.PositionPrecision = (uint)GetComboBoxTag(MqttMapReportPrecisionComboBox);
-            newMqtt.MapReportSettings = mapSettings;
+            // Map report: the switch, the consent (should_report_location, FW 2.6.8+), precision and interval
+            MapReportRules.Apply(newMqtt,
+                MqttMapReportingCheckBox.IsChecked == true,
+                MqttMapConsentCheckBox.IsChecked == true,
+                (uint)GetComboBoxTag(MqttMapReportPrecisionComboBox),
+                (uint)GetComboBoxTag(MqttMapIntervalComboBox));
             await _protocolService.SetMqttConfigAsync(newMqtt);
             await Delay();
 
@@ -1457,17 +1539,11 @@ public partial class NodeConfigWindow : Window
                 newSec.PacketSignaturePolicy =
                     (global::Meshtastic.Protobufs.Config.Types.SecurityConfig.Types.PacketSignaturePolicy)GetComboBoxTag(SecSignaturePolicyCombo);
 
-                // Private key: only overwrite if user typed a new hex key (different from loaded)
-                var privHex = SecPrivKeyBox.Text.Trim().Replace(" ", "");
-                var loadedHex = _loadedSecurity.PrivateKey != null && _loadedSecurity.PrivateKey.Length > 0
-                    ? BitConverter.ToString(_loadedSecurity.PrivateKey.ToByteArray()).Replace("-", "").ToLowerInvariant()
-                    : string.Empty;
-                if (!string.Equals(privHex, loadedHex, StringComparison.OrdinalIgnoreCase)
-                    && privHex.Length == 64
-                    && IsValidHex(privHex))
-                {
-                    newSec.PrivateKey = ByteString.CopyFrom(Convert.FromHexString(privHex));
-                }
+                // Private key: only when the user typed another one and confirmed it above. It goes out with
+                // the public key that belongs to it: firmware 2.8 keeps a public key it is handed, and the
+                // old one next to a new private key is a pair that does not fit.
+                if (newPrivateKey != null)
+                    KeyText.ApplyTo(newSec, newPrivateKey);
 
                 // Admin keys: rebuild repeated field from 3 text boxes
                 newSec.AdminKey.Clear();

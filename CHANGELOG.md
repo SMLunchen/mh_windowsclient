@@ -7,6 +7,39 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ---
 
+## [Unreleased]
+
+Runde zu den Einstellungen des Nodes: Kartenreporting, MQTT-Verbindungstest, privater Schlüssel und eine vollständige Wiederherstellung auf ein anderes Gerät. Schlüsseländerung, Backup und vollständige Wiederherstellung sind an einem RAK3312 mit Firmware 2.8.3 durchgespielt, der Verbindungstest zusätzlich an einem Heltec V3 mit Firmware 2.7.21.
+
+### 🐛 Fehlerbehebungen
+
+- **Kartenreporting meldete nichts:** Der Client setzte nur „Kartenreporting“, nicht die Einwilligung `should_report_location`. Ohne sie sendet die Firmware seit 2.6.8 keine Kartenmeldung. Ein hier eingerichteter Node erschien auf keiner Karte. Ist das Kartenreporting angehakt und die Einwilligung nicht, speichert der Client jetzt nichts und sagt warum.
+- **Privater Schlüssel ließ sich nicht ändern:** Das Feld zeigte den Schlüssel als Base64, beim Speichern wurden aber 64 Hex-Ziffern erwartet. Ein Schlüssel in der angezeigten Form wurde ohne Meldung übergangen. Der Client liest jetzt beide Formen, lehnt Text ab, der kein Schlüssel ist, und fragt vor dem Speichern nach. Der neue Schlüssel geht mit seinem passenden öffentlichen Schlüssel an den Node: Firmware 2.8 behält sonst den alten öffentlichen Schlüssel neben dem neuen privaten.
+- **Veralteter Hinweis beim Proxy:** Die Beschreibung von „Proxy to Client“ behauptete, der Client unterstütze den Proxy nicht. Er tut es seit Längerem.
+
+### ✨ Neu
+
+- **MQTT-Verbindungstest:** Auf der Seite „MQTT“ der Node-Konfiguration prüft „Verbindung testen“ den Broker von diesem PC aus mit den Werten des Formulars, auch mit ungespeicherten: Name, Port, TLS und Anmeldung. Jeder Schritt, der scheitert, wird benannt. Bei Erfolg fragt der Test ein Abo auf das Root-Topic an und zeigt, ob der Broker es erlaubt. Mit „Proxy to Client“ ist das der Weg der Daten, dazu kommt der Stand des Proxys im Client. Ohne Proxy wird der Node zusätzlich nach seinem eigenen Stand gefragt: WLAN oder Ethernet, Adresse, Signalstärke und ob seine MQTT-Verbindung steht. Der Test weist darauf hin, wenn MQTT nicht aktiviert ist oder kein Kanal Uplink oder Downlink hat. Er veröffentlicht nichts und sendet nichts ins Mesh.
+- **Einwilligung zum Kartenreporting:** Unter „Kartenreporting“ steht jetzt die Einwilligung, die die Firmware seit 2.6.8 verlangt, mit dem Hinweis, welche Daten der Node veröffentlicht. Dazu kommt das Meldeintervall von einer Stunde bis drei Tagen.
+- **Vollständige Wiederherstellung auf ein anderes Gerät:** Stammt ein Backup von einem anderen Node, fragt der Client, ob er alles übertragen soll, auch den privaten Schlüssel und die Admin-Schlüssel, oder nur die Einstellungen. Mit dem Schlüssel übernimmt das Gerät die Identität des ursprünglichen Nodes, ab Firmware 2.8.3 auch dessen Node-Nummer. Der Client sagt vorher, unter welcher Nummer sich das Gerät danach meldet.
+- **Backup mit fester Position, Klingelton und Textbausteinen:** Die Koordinaten einer festen Position stehen nicht in der Konfiguration, sondern in der Node-Liste des Geräts. Sie stehen jetzt im Backup und werden mit zurückgeschrieben. Klingelton und Textbausteine fragt der Client beim Sichern vom Node ab. Wechselt bei der Wiederherstellung die Node-Nummer, schreibt der Client die Position nach dem Neustart, weil die Firmware sie beim Wechsel verwirft.
+
+### 🔧 Geändert
+
+- **Genauigkeit der Kartenmeldung:** Die Liste bietet nur noch die vier Stufen an, die die Firmware annimmt, von ~5.7km bis ~720m. Jeden anderen Wert ersetzt die Firmware stillschweigend durch ~1.4km.
+- **MQTT-Proxy:** Ist kein Server eingetragen, nimmt der Proxy wie die Firmware den öffentlichen Broker mit dessen öffentlichen Zugangsdaten. Proxy und Verbindungstest lesen das Adressfeld an einer Stelle.
+- **Schlüssel und Sicherheitsabschnitt wandern zuletzt:** Bei der Wiederherstellung wird der Sicherheitsabschnitt als letzter Schritt vor dem Abschluss geschrieben, zusammen mit dem öffentlichen Schlüssel, der zum privaten gehört. So wechselt die Identität erst beim Neustart und nicht mitten in der Übertragung.
+
+### 📖 Handbuch und Doku
+
+- **Node-Verwaltung:** Neue Abschnitte „MQTT-Verbindung testen“, „Kartenreporting braucht zwei Haken“, „Privaten Schlüssel ändern“ und „Backup auf ein anderes Gerät übertragen“, mit drei Bildern.
+
+### 🧪 Tests
+
+- **58 neue Tests**, zusammen 1139: Schlüssel als Base64 und Hex, der abgeleitete öffentliche Schlüssel gegen den Prüfwert aus RFC 7748, die beiden Schalter der Kartenmeldung bis auf die Leitung, das Adressfeld des Brokers, der Verbindungstest gegen einen kleinen Broker im Test mit angenommener und abgelehnter Anmeldung, abgelehntem Abo, geschlossenem Port, stummem Port und nicht auflösbarem Namen, jede Zeile des Testergebnisses, die Abfragen an den Node, Inhalt des Backups und die Reihenfolge der Wiederherstellung.
+
+---
+
 ## [1.7.4.5] - 2026-12-27
 
 Drei Stränge in einer Version. Das Mesh Observatory zeigt das beobachtete Mesh als Karte, mit Ausfallsimulation, Funkversorgung und Planung. Der Client bekommt ein wählbares Farbschema mit fünf Designs, eine einstellbare Schriftgröße und ein Farbvokabular, dem jedes Fenster folgt. Dazu kommt die dritte fachliche Durchsicht von außen, diesmal mit dem Blick auf die Funkdiagnose. Drei Regeln ziehen sich durch die Änderungen: Ein fehlender Messwert ist kein guter Messwert. Eine ausgefallene Strecke darf nicht aus der Bewertung verschwinden. Ein kritischer Einzelzustand darf nicht in einem guten Mittelwert untergehen.

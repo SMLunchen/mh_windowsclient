@@ -82,10 +82,10 @@ Vollständige Gerätekonfiguration direkt aus dem Client, alle Module auf einer 
 * **Position:** GPS-Modus, Smart-Broadcast, feste Position mit Koordinaten-Eingabe; „Von Karte wählen" öffnet ein eigenes Kartenfenster (honoriert Offline-/Online-Einstellungen); „Eigener Kartenpin" übernimmt die per Rechtsklick gesetzte Position
 * **Netzwerk:** WLAN SSID/PSK, DHCP/statische IP, Ethernet, NTP-Server, Syslog
 * **Display:** Screen-Timeout, Carousel, Kompass, 12h-Uhr, metrisch/imperial, Display-Modus, OLED-Typ
-* **MQTT:** Server, Credentials, TLS, JSON-Modus, Root-Topic, Proxy-Modus, Map-Reporting mit Genauigkeitsstufe (Bits 10–19), MQTT-Proxy-Client-Funktion
+* **MQTT:** Server, Zugangsdaten, TLS, JSON-Modus, Root-Topic, Proxy to Client mit eigenem Proxy im Client, **Verbindungstest**, Kartenreporting mit **Einwilligung**, Genauigkeit und Meldeintervall (beides siehe unten)
 * **Telemetrie:** Geräte-, Umgebungs-, Luftqualitäts- und Energiemetrik-Intervalle
 * **Bluetooth:** Aktivieren, Pairing-Modus, fixer PIN; **BT-PIN ändern** direkt aus dem Client
-* **Security:** Public Key anzeigen (read-only), Private Key anzeigen/ändern, Admin-Schlüssel, Managed Mode, Paket-Signatur-Richtlinie (Firmware 2.8). Sie steuert, ob das Gerät **signiert** und was es **annimmt**: *Kompatibel* (Standard) signiert nie und nimmt Unsigniertes an; *Ausgewogen* signiert Broadcasts, Node-Info und Position, nimmt Unsigniertes weiter an, übernimmt aber von einem Node, der schon signiert hat, keine unsignierte Namens- oder Rollenänderung; *Strikt* signiert und verwirft Unsigniertes – ausgenommen PKI-Direktnachrichten, AEAD-Kanäle, Bestätigungen, Traceroutes und die Schlüsselprüfung („Strikt" ignoriert damit Pakete älterer Nodes!). Die Signatur selbst hat 64 Byte, im Paket kostet sie mit ihrem Feldkopf 66 Byte; eine dafür zu lange Nachricht (Text über 166 Bytes) geht unsigniert raus. Empfehlung: Kompatibel, solange Relais mit Firmware vor 2.8 im Netz sind – die entfernen Signaturen beim Weiterleiten
+* **Security:** Public Key anzeigen (read-only), Private Key anzeigen und ändern (siehe unten), Admin-Schlüssel, Managed Mode, Paket-Signatur-Richtlinie (Firmware 2.8). Sie steuert, ob das Gerät **signiert** und was es **annimmt**: *Kompatibel* (Standard) signiert nie und nimmt Unsigniertes an; *Ausgewogen* signiert Broadcasts, Node-Info und Position, nimmt Unsigniertes weiter an, übernimmt aber von einem Node, der schon signiert hat, keine unsignierte Namens- oder Rollenänderung; *Strikt* signiert und verwirft Unsigniertes – ausgenommen PKI-Direktnachrichten, AEAD-Kanäle, Bestätigungen, Traceroutes und die Schlüsselprüfung („Strikt" ignoriert damit Pakete älterer Nodes!). Die Signatur selbst hat 64 Byte, im Paket kostet sie mit ihrem Feldkopf 66 Byte; eine dafür zu lange Nachricht (Text über 166 Bytes) geht unsigniert raus. Empfehlung: Kompatibel, solange Relais mit Firmware vor 2.8 im Netz sind – die entfernen Signaturen beim Weiterleiten
 * **Kanäle:** Alle 8 Kanäle – Rolle, Name, Uplink, Downlink, Positions-Genauigkeit (Bits 10–19, ~23 km bis ~45 m). Kanäle mit aktivierter AEAD-Verschlüsselung (Firmware 2.8, experimentell) zeigt die Kanalliste mit 🛡-Symbol
 * **Weitere Module (volle Android-Parität):** Nachbar-Info, Store & Forward, Externe Benachrichtigung, Canned Messages, Range Test, Serial (alle Modi inkl. WS85, VE.Direct, MODBUS), Audio (Codec2-Sprachfunk), Remote Hardware, Ambient Lighting, Detection Sensor, Paxcounter, TAK/ATAK (FW 2.8) und **Mesh Beacon** (FW 2.8: Beacons empfangen/senden, Nachricht, Kanal-/Preset-Angebot — Achtung: Broadcast auf einem fremden Preset schaltet das Funkmodul um, währenddessen kein Empfang auf dem primären Preset; für Router ungeeignet). Mesh Beacon gibt es auch als eigenen Reiter in der Fernverwaltung
 
@@ -95,12 +95,61 @@ Die Seite „LoRa“ der Node-Konfiguration:
 !!! note "Namenslängen sind Byte-Grenzen"
     Das Funkprotokoll begrenzt Namen in **Bytes**, nicht Zeichen — Umlaute und Sonderzeichen zählen doppelt. Kanalnamen: max. 11 Byte. Node-Langname: max. 24 Byte ab Firmware 2.8 (ältere Firmware: 39), Kurzname: 4 Byte. Der Client prüft das beim Speichern und warnt, bevor das Gerät einen zu langen Namen still verwerfen würde.
 
+### MQTT-Verbindung testen
+
+Auf der Seite „MQTT“ zeigt **„Verbindung testen“** in wenigen Sekunden, woran eine MQTT-Verbindung hängt. Der Test nimmt die Werte aus dem Formular, auch ungespeicherte. Er veröffentlicht nichts und sendet nichts ins Mesh.
+
+* **Der Broker von diesem PC aus:** Name auflösen, Port öffnen, TLS, Anmeldung. Jeder Schritt, der scheitert, wird benannt: Hostname nicht gefunden, Port antwortet nicht, TLS-Handshake fehlgeschlagen, Benutzername oder Passwort falsch. Bei Erfolg fragt der Test zusätzlich ein Abo auf `<Root-Topic>/#` an. Lehnt der Broker das ab, fehlt dem Benutzer das Leserecht auf dieses Topic.
+* **Mit „Proxy to Client“** ist das der Weg, den die Daten nehmen, denn der Client hält die Verbindung zum Broker. Der Test zeigt dazu, ob der Proxy des Clients gerade verbunden ist.
+* **Ohne Proxy** verbindet sich der Node selbst über WLAN oder Ethernet. Der Test von diesem PC aus zeigt dann nur, dass Broker und Zugangsdaten stimmen. Deshalb fragt der Client den Node nach seinem eigenen Stand: WLAN verbunden, Adresse, Signalstärke und ob seine MQTT-Verbindung steht. Diese Angaben gelten für die gespeicherte Konfiguration.
+* **Die Verbindung steht, aber es kommt nichts an:** Der Test weist darauf hin, wenn MQTT nicht aktiviert ist oder kein Kanal Uplink oder Downlink hat.
+
+<img alt="Meshhessen Client – Node-Konfiguration, Seite MQTT: Ergebnis des Verbindungstests mit Broker, Abo und dem Stand des Nodes, darunter das Kartenreporting mit Einwilligung, Genauigkeit und Meldeintervall" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/node-config-mqtt-test.png" />
+
+### Kartenreporting braucht zwei Haken
+
+Seit Firmware 2.6.8 sendet ein Node seine Kartenmeldung erst, wenn zwei Schalter gesetzt sind: „Kartenreporting“ und die **Einwilligung**, dass er seinen ungefähren Standort unverschlüsselt veröffentlicht. Die Meshtastic-Apps fragen diese Einwilligung in einem eigenen Schritt ab. Der Client setzte bis Version 1.7.4.5 nur den ersten Schalter. Ein hier eingerichteter Node erschien deshalb auf keiner Karte, obwohl das Kartenreporting angehakt war.
+
+* Die Einwilligung steht direkt unter „Kartenreporting“, mit dem Hinweis, welche Daten der Node veröffentlicht: Node-ID, Namen, ungefährer Standort, Hardware, Rolle, Firmware-Version, Region, Modem-Preset und Name des Primärkanals.
+* Ist das Kartenreporting angehakt und die Einwilligung nicht, speichert der Client nichts und sagt warum.
+* **Genauigkeit:** vier Stufen von ~5.7km bis ~720m. Die Firmware nimmt nur diese an und ersetzt jeden anderen Wert stillschweigend durch ~1.4km.
+* **Meldeintervall:** eine Stunde bis drei Tage. Öfter als einmal pro Stunde lässt die Firmware nicht zu.
+* Der Node braucht außerdem eine Position und eine Verbindung zum Broker, selbst oder über den Proxy.
+
+### Privaten Schlüssel ändern
+
+Auf der Seite „Security“ lässt sich ein anderer privater Schlüssel eintragen: als Base64, so wie das Feld ihn anzeigt, oder als 64 Hex-Ziffern. Vor dem Speichern fragt der Client nach und zeigt den öffentlichen Schlüssel, der zum neuen privaten gehört.
+
+* Ein neuer Schlüssel ist eine **neue Identität**. Andere Nodes müssen den neuen öffentlichen Schlüssel erst lernen, bis dahin schlagen Direktnachrichten an den Node fehl. Wo der Node als Admin eingetragen ist, muss der neue öffentliche Schlüssel eingetragen werden.
+* **Ab Firmware 2.8.3 hängt die Node-Nummer am Schlüssel.** Der Node meldet sich nach dem Neustart unter einer neuen Nummer, die der Client vorher anzeigt. Eine feste Position geht dabei verloren und muss neu gesetzt werden.
+* Text, der kein Schlüssel ist, lehnt der Client ab und speichert nichts.
+* Der Node speichert den Schlüssel in der Form, in der das Verfahren ihn verwendet. Beim Zurücklesen können deshalb bis zu zwei Bytes anders aussehen als eingetippt. Es ist derselbe Schlüssel.
+
+<img alt="Meshhessen Client – Rückfrage vor dem Ändern des privaten Schlüssels: neuer öffentlicher Schlüssel, Folgen für andere Nodes und die neue Node-Nummer ab Firmware 2.8.3" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/private-key-change.png" />
+
 ## Konfiguration sichern & wiederherstellen
 
 Im **Tools-Tab** unter „💾 Konfiguration sichern & wiederherstellen":
 
-* **Backup erstellen** schreibt die komplette Konfiguration des verbundenen Nodes als JSON-Datei (Vorschlag: `firmware\backups\node-<ID>-<Datum>.json`): Owner (Lang-/Kurzname), alle Config-Abschnitte (Gerät, Position, Energie, Netzwerk, Display, LoRa, Bluetooth, Sicherheit), alle Modul-Konfigurationen und alle 8 Kanäle **inklusive Schlüssel**. Die Datei enthält damit auch WLAN-Zugangsdaten und den privaten Schlüssel des Nodes – vertraulich behandeln. Der Firmware-Assistent legt dasselbe Backup optional vor jedem Update an.
-* **Backup wiederherstellen** liest eine solche Datei ein, zeigt vorher eine Zusammenfassung (Quell-Node, Firmware-Versionen, enthaltene Abschnitte) und schreibt nach Bestätigung alles in einer Transaktion zurück – das Gerät startet danach einmal neu. Stammt das Backup von einem **anderen** Node, wird der Sicherheits-Abschnitt (privater Schlüssel, Admin-Schlüssel) bewusst ausgelassen, damit nicht zwei Nodes mit derselben Identität entstehen; Owner, LoRa, Kanäle und Module werden trotzdem übernommen – praktisch für Ersatzgeräte.
+* **Backup erstellen** schreibt die komplette Konfiguration des verbundenen Nodes als JSON-Datei (Vorschlag: `firmware\backups\node-<ID>-<Datum>.json`): Owner (Lang-/Kurzname), alle Config-Abschnitte (Gerät, Position, Energie, Netzwerk, Display, LoRa, Bluetooth, Sicherheit), alle Modul-Konfigurationen und alle 8 Kanäle **inklusive Schlüssel**, dazu die Koordinaten einer festen Position, den Klingelton und die Textbausteine. Die Datei enthält damit auch WLAN-Zugangsdaten und den privaten Schlüssel des Nodes – vertraulich behandeln. Der Firmware-Assistent legt dasselbe Backup optional vor jedem Update an.
+* **Backup wiederherstellen** liest eine solche Datei ein, zeigt vorher eine Zusammenfassung (Quell-Node, Firmware-Versionen, enthaltene Abschnitte) und schreibt nach Bestätigung alles in einer Transaktion zurück – das Gerät startet danach einmal neu.
+
+### Backup auf ein anderes Gerät übertragen
+
+Stammt das Backup von einem anderen Node, fragt der Client, was übertragen werden soll:
+
+| Auswahl | Was geschrieben wird | Wofür |
+|---|---|---|
+| **Ja: vollständig** | alles, auch privater Schlüssel und Admin-Schlüssel | Ersatzgerät für einen ausgefallenen Node |
+| **Nein: nur Einstellungen** | Owner, LoRa, Kanäle, Module, feste Position | weiterer Node mit derselben Konfiguration |
+
+* Mit dem Schlüssel übernimmt das Gerät die **Identität** des ursprünglichen Nodes. Andere Nodes erkennen es am Schlüssel wieder: Direktnachrichten und Admin-Rechte funktionieren weiter, ohne dass irgendwo ein Schlüssel neu eingetragen werden muss.
+* **Ab Firmware 2.8.3 übernimmt es auch die Node-Nummer**, weil sie aus dem Schlüssel abgeleitet wird. Ältere Firmware behält die Nummer des Geräts. Der Client sagt vorher, unter welcher Nummer sich das Gerät danach meldet.
+* Der ursprüngliche Node darf danach nicht mehr mit diesem Schlüssel ins Netz. Zwei Nodes mit derselben Identität stören sich gegenseitig.
+* Wechselt die Node-Nummer, verwirft die Firmware beim Neustart die feste Position. Der Client schreibt sie deshalb nach, sobald das Gerät wieder verbunden ist. Lass ihn so lange offen.
+* Nicht im Backup stehen die Node-Liste des Geräts mit ihren Favoriten, die Nachrichten, die Einstellungen der Geräteoberfläche und Dateien auf dem Gerät.
+
+<img alt="Meshhessen Client – Rückfrage beim Wiederherstellen eines Backups von einem anderen Node: Inhalt der Datei, Hinweis auf die Übernahme der Identität und die Auswahl zwischen vollständiger Wiederherstellung und nur den Einstellungen" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/config-restore-full.png" />
 
 ## Schlüssel prüfen
 

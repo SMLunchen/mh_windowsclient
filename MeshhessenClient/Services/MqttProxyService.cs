@@ -42,6 +42,9 @@ public sealed class MqttProxyService : IDisposable
 
     public bool IsRunning => _running;
 
+    /// <summary>True while the proxy holds a connection to the broker.</summary>
+    public bool IsBrokerConnected => _running && _mqtt is { IsConnected: true };
+
     /// <summary>
     /// Start the proxy. Idempotent — does nothing if already running with the
     /// same config.
@@ -54,44 +57,15 @@ public sealed class MqttProxyService : IDisposable
             return;
 
         _config = mqttConfig;
-        _rootTopic = string.IsNullOrWhiteSpace(mqttConfig.Root) ? "msh" : mqttConfig.Root.TrimEnd('/');
+        _rootTopic = MqttEndpoint.RootTopic(mqttConfig.Root);
 
-        // ── parse broker address ──────────────────────────────────────────────
-        var address = string.IsNullOrWhiteSpace(mqttConfig.Address)
-            ? "mqtt.meshtastic.org"
-            : mqttConfig.Address.Trim();
+        // ── broker address and credentials: the same reading the connection test uses ──
+        var endpoint = MqttEndpoint.Resolve(mqttConfig.Address, mqttConfig.TlsEnabled, mqttConfig.Username, mqttConfig.Password);
+        string host = endpoint.Host;
+        int    port = endpoint.Port;
 
-        string host;
-        int    port;
-
-        if (address.Contains(':'))
-        {
-            var idx = address.LastIndexOf(':');
-            host = address[..idx];
-            port = int.TryParse(address[(idx + 1)..], out var p) ? p
-                   : (mqttConfig.TlsEnabled ? 8883 : 1883);
-        }
-        else
-        {
-            host = address;
-            port = mqttConfig.TlsEnabled ? 8883 : 1883;
-        }
-
-        // ── build client options ──────────────────────────────────────────────
         var nodeIdHex  = $"{myNodeId:x8}";
         var clientId   = $"meshhessenclient-{_appVersion}-!{nodeIdHex}";
-
-        var optBuilder = new MqttClientOptionsBuilder()
-            .WithClientId(clientId)
-            .WithTcpServer(host, port)
-            .WithCleanSession(true)
-            .WithKeepAlivePeriod(TimeSpan.FromSeconds(60));
-
-        if (mqttConfig.TlsEnabled)
-            optBuilder = optBuilder.WithTls();
-
-        if (!string.IsNullOrEmpty(mqttConfig.Username))
-            optBuilder = optBuilder.WithCredentials(mqttConfig.Username, mqttConfig.Password);
 
         // ── create + connect ──────────────────────────────────────────────────
         var factory = new MqttFactory();
@@ -102,7 +76,7 @@ public sealed class MqttProxyService : IDisposable
 
         try
         {
-            await _mqtt.ConnectAsync(optBuilder.Build(), CancellationToken.None);
+            await _mqtt.ConnectAsync(endpoint.BuildOptions(clientId), CancellationToken.None);
         }
         catch (Exception ex)
         {

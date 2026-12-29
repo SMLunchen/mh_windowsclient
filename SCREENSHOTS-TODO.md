@@ -36,6 +36,9 @@ Dark Mode passend zur restlichen Galerie.
 | `funk-echo-journal.png`, `funk-echo-radar.png`, `funk-echo-header.png` | Funk-Echo: Journal mit vier Anfragearten (war Nr. 9), Radar, Zähler in der Statusleiste | Telemetrie DE/EN |
 | `key-verification-steps.png` | Schlüsselprüfung in drei Schritten, zwischen zwei Heltec V3 | Node-Verwaltung DE/EN |
 | `node-config-lora.png` | Node-Konfiguration, Seite LoRa | Node-Verwaltung DE/EN |
+| `node-config-mqtt-test.png` | Node-Konfiguration, Seite MQTT: Verbindungstest und Kartenreporting mit Einwilligung (WLAN-Name und Adresse übermalt) | Node-Verwaltung DE/EN |
+| `private-key-change.png` | Rückfrage vor dem Ändern des privaten Schlüssels | Node-Verwaltung DE/EN |
+| `config-restore-full.png` | Rückfrage beim Wiederherstellen eines Backups von einem anderen Node | Node-Verwaltung DE/EN |
 | `traceroute-window.png` | Traceroute-Fenster, direkter Funkweg | Traceroute DE/EN |
 | `meshstick-assistant-step1.png` | MeshStick-Assistent Schritt 1 | MeshStick DE/EN |
 | `firmware-prefetch.png` | Firmware vorab laden | Firmware-Update DE/EN |

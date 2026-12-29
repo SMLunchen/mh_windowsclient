@@ -82,10 +82,10 @@ Full device configuration directly from the client, all modules in one window:
 * **Position:** GPS mode, smart broadcast, fixed position with coordinate input; "Pick from Map" opens a dedicated map picker window; "Own Map Pin" copies the position set via right-click
 * **Network:** Wi-Fi SSID/PSK, DHCP/static IP, Ethernet, NTP server, syslog
 * **Display:** screen timeout, carousel, compass, 12h clock, metric/imperial, display mode, OLED type
-* **MQTT:** server, credentials, TLS, JSON mode, root topic, proxy mode, map reporting with precision level (bits 10–19), MQTT proxy client
+* **MQTT:** server, credentials, TLS, JSON mode, root topic, proxy to client with the client's own proxy, **connection test**, map reporting with **consent**, precision and report interval (both below)
 * **Telemetry:** device, environment, air quality and power metric intervals
 * **Bluetooth:** enable, pairing mode, fixed PIN; **change BT PIN** directly from the client
-* **Security:** show public key (read-only), show/change private key, admin keys, managed mode, packet signature policy (firmware 2.8). It decides whether the device **signs** and what it **accepts**: *Compatible* (default) never signs and accepts unsigned packets; *Balanced* signs broadcasts, node info and position, still accepts unsigned packets, but no longer takes an unsigned name or role change from a node that has signed before; *Strict* signs and drops unsigned packets – except PKI direct messages, AEAD channels, acknowledgements, traceroutes and key verification ("Strict" therefore ignores packets from older nodes!). The signature itself is 64 bytes, in the packet it costs 66 bytes with its field header; a message too long for it (text above 166 bytes) goes out unsigned. Recommendation: Compatible while relays with firmware older than 2.8 are on the mesh – they strip signatures when relaying
+* **Security:** show public key (read-only), show and change the private key (see below), admin keys, managed mode, packet signature policy (firmware 2.8). It decides whether the device **signs** and what it **accepts**: *Compatible* (default) never signs and accepts unsigned packets; *Balanced* signs broadcasts, node info and position, still accepts unsigned packets, but no longer takes an unsigned name or role change from a node that has signed before; *Strict* signs and drops unsigned packets – except PKI direct messages, AEAD channels, acknowledgements, traceroutes and key verification ("Strict" therefore ignores packets from older nodes!). The signature itself is 64 bytes, in the packet it costs 66 bytes with its field header; a message too long for it (text above 166 bytes) goes out unsigned. Recommendation: Compatible while relays with firmware older than 2.8 are on the mesh – they strip signatures when relaying
 * **Channels:** all 8 channels – role, name, uplink, downlink, position precision (bits 10–19, ~23 km to ~45 m). Channels with AEAD encryption enabled (firmware 2.8, experimental) carry a 🛡 icon in the channel list
 * **Additional modules (full Android parity):** neighbor info, store & forward, external notification, canned messages, range test, serial (all modes incl. WS85, VE.Direct, MODBUS), audio (Codec2 voice), remote hardware, ambient lighting, detection sensor, paxcounter, TAK/ATAK (FW 2.8) and **Mesh Beacon** (FW 2.8: receive/broadcast beacons, message, channel/preset offer — careful: broadcasting on a foreign preset switches the radio over, with no reception on the primary preset meanwhile; unsuitable for routers). Mesh Beacon is also a dedicated tab in remote admin
 
@@ -95,12 +95,61 @@ The "LoRa" page of the node configuration:
 !!! note "Name lengths are byte limits"
     The radio protocol limits names in **bytes**, not characters — umlauts and special characters count twice. Channel names: max. 11 bytes. Node long name: max. 24 bytes from firmware 2.8 (older firmware: 39), short name: 4 bytes. The client validates this on save and warns before the device would silently reject an oversized name.
 
+### Testing the MQTT connection
+
+On the "MQTT" page **"Test connection"** shows within seconds what an MQTT connection is stuck on. The test takes the values from the form, unsaved ones too. It publishes nothing and sends nothing to the mesh.
+
+* **The broker from this PC:** resolve the name, open the port, TLS, login. Every step that fails is named: host name not found, port does not answer, TLS handshake failed, wrong user name or password. On success the test also asks for a subscription to `<root topic>/#`. If the broker refuses it, the user lacks read access to that topic.
+* **With "Proxy to client"** this is the path the data takes, because the client holds the connection to the broker. The test also shows whether the client's proxy is connected right now.
+* **Without the proxy** the node connects by itself over Wi-Fi or Ethernet. The test from this PC then only shows that broker and credentials are right. So the client asks the node about its own state: Wi-Fi connected, address, signal strength and whether its MQTT connection stands. This is about the saved configuration.
+* **The connection stands, but nothing arrives:** the test points out when MQTT is not enabled or no channel has uplink or downlink.
+
+<img alt="Meshhessen Client – node configuration, MQTT page: result of the connection test with broker, subscription and the node's own state, below it map reporting with consent, precision and report interval" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/node-config-mqtt-test.png" />
+
+### Map reporting needs two ticks
+
+Since firmware 2.6.8 a node only sends its map report once two switches are set: "Map reporting" and the **consent** to publish its approximate location unencrypted. The Meshtastic apps ask for this consent in a step of its own. Up to version 1.7.4.5 the client set the first switch only. A node configured here therefore appeared on no map although map reporting was ticked.
+
+* The consent sits right below "Map reporting", with a note on what the node publishes: node ID, names, approximate location, hardware, role, firmware version, region, modem preset and name of the primary channel.
+* With map reporting ticked and the consent not, the client saves nothing and says why.
+* **Precision:** four steps from ~5.7km to ~720m. The firmware accepts these only and silently replaces any other value by ~1.4km.
+* **Report interval:** one hour to three days. The firmware allows no more than one report per hour.
+* The node also needs a position and a connection to the broker, by itself or through the proxy.
+
+### Changing the private key
+
+On the "Security" page another private key can be entered: as Base64, the way the field shows it, or as 64 hex digits. Before saving the client asks once more and shows the public key that belongs to the new private one.
+
+* A new key is a **new identity**. Other nodes have to learn the new public key first, direct messages to the node fail until then. Wherever the node is entered as an admin, the new public key has to be entered.
+* **Since firmware 2.8.3 the node number follows the key.** After the restart the node reports under a new number, which the client shows beforehand. A fixed position is lost on the way and has to be set again.
+* Text that is no key is refused and nothing is saved.
+* The node stores the key in the form the scheme uses. Read back, up to two bytes can therefore look different from what was typed. It is the same key.
+
+<img alt="Meshhessen Client – confirmation before changing the private key: new public key, consequences for other nodes and the new node number since firmware 2.8.3" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/private-key-change.png" />
+
 ## Back up & restore the configuration
 
 In the **Tools tab** under "💾 Back up & restore configuration":
 
-* **Create backup** writes the complete configuration of the connected node to a JSON file (suggested: `firmware\backups\node-<ID>-<date>.json`): owner (long/short name), all config sections (device, position, power, network, display, LoRa, Bluetooth, security), all module configurations and all 8 channels **including keys**. The file therefore also contains Wi-Fi credentials and the node's private key – treat it as confidential. The firmware assistant optionally creates the same backup before every update.
-* **Restore backup** reads such a file, shows a summary first (source node, firmware versions, contained sections) and, after confirmation, writes everything back in one transaction – the device reboots once afterwards. If the backup comes from a **different** node, the security section (private key, admin keys) is deliberately left out so that two nodes never share one identity; owner, LoRa, channels and modules are still applied – handy for replacement devices.
+* **Create backup** writes the complete configuration of the connected node to a JSON file (suggested: `firmware\backups\node-<ID>-<date>.json`): owner (long/short name), all config sections (device, position, power, network, display, LoRa, Bluetooth, security), all module configurations and all 8 channels **including keys**, plus the coordinates of a fixed position, the ringtone and the canned messages. The file therefore also contains Wi-Fi credentials and the node's private key – treat it as confidential. The firmware assistant optionally creates the same backup before every update.
+* **Restore backup** reads such a file, shows a summary first (source node, firmware versions, contained sections) and, after confirmation, writes everything back in one transaction – the device reboots once afterwards.
+
+### Transferring a backup to another device
+
+If the backup comes from another node, the client asks what to transfer:
+
+| Choice | What is written | For |
+|---|---|---|
+| **Yes: full restore** | everything, including the private key and the admin keys | a replacement device for a node that failed |
+| **No: settings only** | owner, LoRa, channels, modules, fixed position | another node with the same configuration |
+
+* With the key the device takes over the **identity** of the original node. Other nodes recognise it by the key: direct messages and admin rights keep working without a key being entered anywhere again.
+* **Since firmware 2.8.3 it takes over the node number too**, because the number is derived from the key. Older firmware keeps the device's own number. The client says beforehand under which number the device reports afterwards.
+* The original node must not go on the mesh with this key afterwards. Two nodes with the same identity disturb each other.
+* When the node number changes, the firmware drops the fixed position at the restart. So the client writes it once the device is connected again. Leave the client open until then.
+* Not part of the backup: the device's node list with its favourites, the messages, the settings of the device's own user interface and files on the device.
+
+<img alt="Meshhessen Client – question when restoring a backup from another node: contents of the file, note on taking over the identity and the choice between a full restore and the settings only" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/config-restore-full.png" />
 
 ## Verify a key
 
