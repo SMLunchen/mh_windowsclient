@@ -79,7 +79,7 @@ public partial class TelemetryWindow : Window
         };
 
         // The request buttons need RequestInfo, which the main window sets after the constructor.
-        Loaded += (_, _) => { BuildRequestUi(); Refresh(); };
+        Loaded += (_, _) => { BuildRequestUi(); Refresh(); StartCurrentTimer(); };
 
         // Win32 quirk: when the ACTIVE owned window is destroyed, Windows picks the
         // next window to activate — with ownerless sibling windows around (dashboard,
@@ -214,6 +214,10 @@ public partial class TelemetryWindow : Window
             LastUptime.Text = power.LastUptimeSeconds.HasValue
                 ? FormatUptime(power.LastUptimeSeconds.Value) : "–";
             TelReadings.Text = power.TotalReadings.ToString();
+            PoweredShare.Text = power.BatteryReadings > 0
+                ? string.Format(Loc("StrTelPoweredShareValue"), 100.0 * power.PoweredReadings / power.BatteryReadings,
+                    power.PoweredReadings, power.BatteryReadings)
+                : "–";
             // Color coding for battery values
             SetScale(BatDayAvg,   BatBrush(power.DayBatteryAvg));
             SetScale(BatNightAvg, BatBrush(power.NightBatteryAvg));
@@ -277,6 +281,10 @@ public partial class TelemetryWindow : Window
 
             // ── Sensor values (TelemetryWindow.Requests.cs) ──
             RefreshSensors();
+
+            // ── Newest values and small charts of the fixed tabs (TelemetryWindow.Current.cs) ──
+            RefreshCurrent();
+            RefreshTrends();
 
             // ── Neighbors: direct RF links, legacy fallback while data is sparse ──
             // ≥3 partners: the data is obviously rich enough → RF view immediately.

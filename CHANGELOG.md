@@ -9,34 +9,151 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
-Runde zu den Einstellungen des Nodes: Kartenreporting, MQTT-Verbindungstest, privater Schlüssel und eine vollständige Wiederherstellung auf ein anderes Gerät. Schlüsseländerung, Backup und vollständige Wiederherstellung sind an einem RAK3312 mit Firmware 2.8.3 durchgespielt, der Verbindungstest zusätzlich an einem Heltec V3 mit Firmware 2.7.21.
+Drei Runden in einem Stand.
+
+Die erste galt den Einstellungen des Nodes: Kartenreporting, MQTT-Verbindungstest, privater Schlüssel und eine vollständige Wiederherstellung auf ein anderes Gerät. Schlüsseländerung, Backup und vollständige Wiederherstellung sind an einem RAK3312 mit Firmware 2.8.3 durchgespielt, der Verbindungstest zusätzlich an einem Heltec V3 mit Firmware 2.7.21.
+
+Die zweite galt dem Telemetrie-Fenster (#132): Anzeige beim Laden, aktuelle Werte und kleine Plots.
+
+Die dritte ist ein Abgleich des ganzen Clients mit Firmware 2.8.3 und der Meshtastic-App. Sie hat Stellen gefunden, an denen der Client etwas anderes schrieb, als er zeigte, Eingaben stillschweigend verwarf oder eine Einstellung fehlte, die die Firmware braucht. Dazu kommen neue Funktionen: Kanäle teilen und einlesen, Nachrichtensuche, Stummschalten, Geräteaktionen, alle Module in der Fernverwaltung und Genauigkeitskreise auf der Karte.
+
+An Hardware geprüft ist aus der dritten Runde: Speichern ohne Änderung an RAK3312 (2.8.3) und Heltec V3 (2.7.21), eine einzelne Änderung mit Rücklesen und Zurückstellen am RAK, Neustart über das Geräte-Menü, Kanal einlesen, bearbeiten und löschen am RAK, der Zeitabgleich an beiden. Fernverwaltung und das Einstellungsfenster für entfernte Nodes sind gegen einen nachgebauten Node am selben PC geprüft, nicht über Funk: Beide Testgeräte senden nicht. Alles Übrige ist durch Tests abgesichert.
 
 ### 🐛 Fehlerbehebungen
 
+- **Akkustand beim Laden nicht sichtbar (#132):** Solange ein Node lädt oder extern versorgt wird, meldet die Firmware keinen Ladestand, sondern den Wert 101. Kopfzeile und Telemetrie-Fenster zeigten dann nur den Stecker. Jetzt steht neben dem Stecker die Spannung, die der Node weiter misst. Der Tooltip der Kopfzeile und der Tab „Power“ nennen dazu einen aus der Spannung geschätzten Ladestand, als Schätzung gekennzeichnet.
+- **„Batterie Ø“ lag zu hoch:** Der Wert 101 zählte als Prozentwert in die Durchschnitte. Messungen beim Laden bleiben jetzt draußen, ihr Anteil steht in der neuen Zeile „Am Netz oder beim Laden“. Die Energie-LED des Fensters zeigt für einen Node am Netz Grün statt „keine Daten“.
+- **Messwerte mit dem Wert 0 gingen verloren:** Umweltwerte wurden nur gespeichert, wenn sie ungleich null waren. Kein Regen, Windstille, Wind aus Nord, Dunkelheit, 0,0 °C oder trockener Boden fehlten deshalb in Tabelle, Plots und Dashboard. Die Felder sind im Protokoll optional, jetzt entscheidet, ob der Node den Wert gesendet hat. Dasselbe galt für einen Akku bei 0 %.
+- **Sensorfelder, die gar nicht ankamen:** Infrarotlicht, Windflaute, die acht Analogeingänge eines ADS1x15 und die acht 1-Wire-Temperaturen wurden verworfen. Sie werden jetzt gespeichert und im Tab „Messwerte“ gezeigt, mit Plot.
+- **Region konnte beim Speichern auf „Unset“ fallen:** Die Regionsliste der Node-Konfiguration endete bei SG_923. Hatte der Node eine der 19 neueren Regionen, etwa EU_866 oder EU_N_868, blieb die Auswahl leer und das nächste Speichern schrieb „Unset“. Der Node sendete dann nicht mehr. Die Liste ist vollständig.
+- **Fernverwaltung schrieb falsche Regionen:** In der Regionsliste der Fernverwaltung fehlte LORA_24, alle Regionen danach trugen die Nummer ihres Vorgängers. „UA_433“ schrieb LORA_24, „SG_923“ schrieb MY_919. Die Liste folgt jetzt dem Protokoll.
+- **Unbekannte Listenwerte wurden überschrieben:** Kannte eine Auswahlliste den Wert des Nodes nicht, stand dort der erste Eintrag und wurde beim nächsten Speichern geschrieben. Das betraf Region, Rolle, Displaytyp, Positionsgenauigkeit eines Kanals und weitere. Ein solcher Wert steht jetzt als Zahl in der Liste und bleibt beim Speichern erhalten.
+- **Serielle Baudrate 921600 setzte 576000:** Der Eintrag trug die Nummer der falschen Baudrate. Beide Raten stehen jetzt richtig in der Liste.
+- **MQTT und Besitzer nach einem Lade-Timeout:** Antwortete der Node beim Öffnen der Node-Konfiguration nicht auf diese beiden Abschnitte, schrieb „Speichern“ leere Werte: Server, Zugangsdaten und Root-Topic waren weg. Abschnitte, die nicht geladen wurden, schreibt der Client jetzt nicht, wie bei allen anderen schon.
+- **Einstellungsdatei beim Start überschrieben:** Mit „DMs im Hauptfenster“ schrieb jeder Start eine Datei mit Standardwerten, bevor die geladenen Einstellungen übernommen waren. Im Speicher stimmten sie, die Datei wurde beim nächsten Speichern repariert. Ein Absturz dazwischen hätte Notizen, Farben, Favoriten und das Kiosk-Passwort gekostet.
 - **Kartenreporting meldete nichts:** Der Client setzte nur „Kartenreporting“, nicht die Einwilligung `should_report_location`. Ohne sie sendet die Firmware seit 2.6.8 keine Kartenmeldung. Ein hier eingerichteter Node erschien auf keiner Karte. Ist das Kartenreporting angehakt und die Einwilligung nicht, speichert der Client jetzt nichts und sagt warum.
 - **Privater Schlüssel ließ sich nicht ändern:** Das Feld zeigte den Schlüssel als Base64, beim Speichern wurden aber 64 Hex-Ziffern erwartet. Ein Schlüssel in der angezeigten Form wurde ohne Meldung übergangen. Der Client liest jetzt beide Formen, lehnt Text ab, der kein Schlüssel ist, und fragt vor dem Speichern nach. Der neue Schlüssel geht mit seinem passenden öffentlichen Schlüssel an den Node: Firmware 2.8 behält sonst den alten öffentlichen Schlüssel neben dem neuen privaten.
 - **Veralteter Hinweis beim Proxy:** Die Beschreibung von „Proxy to Client“ behauptete, der Client unterstütze den Proxy nicht. Er tut es seit Längerem.
+- **Node-Einstellungen:** Speichern schreibt nur noch die Seiten, auf denen etwas geändert wurde, jede davon vollständig. Ein Rollenwechsel überschreibt damit nicht mehr die Werte, die die Firmware für die neue Rolle selbst setzt.
+- **Node-Einstellungen:** Ohne Änderung wird nichts gesendet, und der Node startet nicht neu.
+- **Node-Einstellungen:** Zahlenfelder: Eine Eingabe, die sich nicht lesen lässt oder außerhalb des erlaubten Bereichs liegt, wurde bisher als 0 gespeichert. Jetzt bricht das Speichern vorher ab und nennt Feld und erlaubten Bereich.
+- **Node-Einstellungen:** Dezimalzahlen (Override-Frequenz, ADC-Faktor, Koordinaten) werden mit Komma und mit Punkt richtig gelesen. Auf einem deutschen Windows wurde „869.525“ bisher zu 869525.
+- **Node-Einstellungen:** Override-Frequenz und ADC-Faktor wurden gerundet angezeigt und gerundet zurückgeschrieben (869,4625 wurde zu 869,463).
+- **Node-Einstellungen:** Zeitangaben wie „5 Stunden“ oder „1h30“ wurden falsch oder als 0 übernommen. Erlaubt sind 90, 90s, 15m, 1h30m, 1,5h, 2d; alles andere wird abgelehnt. Der Wert „nie“ der Firmware erscheint als Wort.
+- **Node-Einstellungen:** Ein Tippfehler in einem Admin-Schlüssel hat den Schlüssel beim Speichern gelöscht. Jetzt wird das Speichern abgebrochen.
+- **Node-Einstellungen:** Zu lange Texte (MQTT-Server, Benutzer, Passwort, Root-Topic, NTP, Zeitzone, Namen) werden vor dem Senden abgelehnt. Der Node verwarf sonst die ganze Seite ohne Meldung.
+- **Node-Einstellungen:** Feste Position: Koordinaten werden nur gesendet, wenn sie geändert wurden. Wird der Haken entfernt, löscht der Node die feste Position wirklich. Ein Haken ohne Koordinaten wird abgelehnt.
+- **Node-Einstellungen:** Bricht das Speichern mittendrin ab, bleibt der Node nicht mehr in einem offenen Bearbeitungszustand: Der Client schließt ab und sagt, welche Seiten geschrieben wurden.
+- **Node-Einstellungen:** Bluetooth-PIN mit führenden Nullen wird vollständig angezeigt.
+- **Node-Einstellungen:** Viele Hilfetexte stimmten nicht mit der Firmware überein und sind berichtigt (Display-Timeout, NodeInfo-Intervall, Positions-Intervall, Schlafzeiten, Paxcounter, Range Test, serieller Modus, lizenzierter Betrieb, „nicht erreichbar“).
+- **Node-Einstellungen:** Nach dem Laden nennt die Statuszeile die Seiten, die nicht geantwortet haben.
+- **Fernverwaltung:** Antworten werden ihrer Anfrage zugeordnet. Eine verspätete Antwort landet nicht mehr im nächsten Reiter oder beim falschen Kanal.
+- **Fernverwaltung:** Ein Abschnitt, der nicht gelesen werden konnte, wird als solcher angezeigt (mit Grund und „Erneut versuchen“), ist gesperrt und wird nicht gespeichert. Bisher standen dort Vorgabewerte, die beim Speichern auf den Node geschrieben wurden.
+- **Fernverwaltung:** „Speichern“ schreibt nur noch die Abschnitte, die geändert wurden. Ohne Änderung wird nichts gesendet und der Node startet nicht neu.
+- **Fernverwaltung:** Zahlenfelder, Koordinaten und Admin-Schlüssel werden vor dem Senden geprüft. Ein Tippfehler im Admin-Schlüssel löscht den Schlüssel nicht mehr.
+- **Fernverwaltung:** Ein Modem-Preset, das die Region nicht erlaubt, wird abgelehnt. Bisher verwarf der Node die LoRa-Einstellung stillschweigend, während der Client „gespeichert“ meldete.
+- **Fernverwaltung:** Der Sitzungsschlüssel wird vor Speichern, Neustart, Herunterfahren, Zurücksetzen und Favoriten erneuert, wenn er zu alt ist. Bisher konnten solche Befehle mit abgelaufenem Schlüssel verloren gehen.
+- **Fernverwaltung:** Nach einem Verbindungsabbruch des Clients bleibt das Fenster benutzbar und sagt, was neu gelesen werden muss. Bisher konnten Klicks den Client beenden.
+- **Fernverwaltung:** Die Texte „0 = nie“ beim NodeInfo-Intervall und beim Display-Timeout stimmten nicht und sind korrigiert.
+- **Zeitabgleich:** Uhrzeit setzen überschreibt die Position des Nodes nicht mehr und funktioniert auch bei fester Position (ab Firmware 2.5 über den dafür vorgesehenen Befehl).
+- **Traceroute:** Ein Traceroute, den ein anderer Node zu dir schickt, wird nicht mehr als eigenes Traceroute-Ergebnis gespeichert. Dadurch entstanden falsche Funkstrecken ("hört uns direkt").
+- **Traceroute:** Nachrichten, Reaktionen, Traceroutes, Anfragen, Wegpunkte und Fernwartung verwenden jetzt das Hop-Limit, das am Node eingestellt ist, statt fest 7 (Wegpunkte 3).
+- **Hop-Limit:** Die automatische Anfrage nach Benutzer-Infos unbekannter Absender erreichte nur direkte Nachbarn. Sie geht jetzt mit dem Hop-Limit des Nodes raus.
+- **Wegpunkte:** Gesperrte Wegpunkte können nur noch von dem Node geändert oder gelöscht werden, für den sie gesperrt sind. Der Client schickt für fremde gesperrte Wegpunkte keine Löschung mehr und erhält die Sperre beim Senden.
+- **Senden:** Lehnt der Node ein Paket schon bei der Übergabe ab (Senden abgeschaltet, Region nicht gesetzt, Sendewarteschlange voll), wird es nicht mehr als gesendet angezeigt.
+- **Wegpunkte:** Eine vom Node abgelehnte Reaktion oder ein abgelehnter Wegpunkt (zu viele Pakete in kurzer Zeit) wird gemeldet.
+- **Verbindung:** Startet der Node während des Verbindungsaufbaus neu, fragt der Client die Konfiguration erneut ab, statt 15 Sekunden zu warten. Ein Neustart bei bestehender serieller Verbindung führt zum sauberen Neuverbinden.
+- **Kanäle:** Ein Akkustand von 0 % und die Kanalauslastung aus den Funk-Statistiken gehen nicht mehr verloren.
+- **Zeitabgleich:** Der Sync-Schwellwert galt nur bis zur ersten Verbindung, danach immer 300 Sekunden.
+- **Einstellungen:** Mehrzeilige Node-Notizen wurden nach einem Neustart abgeschnitten und konnten Einstellungen überschreiben.
+- **Einstellungen:** Schlug das Speichern der Einstellungen fehl, meldete der Client trotzdem „gespeichert“. Jetzt sagt er es, und die alte Datei bleibt unversehrt.
+- **Einstellungen:** Eine nicht lesbare Einstellungsdatei wurde beim nächsten Speichern mit Standardwerten überschrieben. Jetzt bleibt eine Kopie erhalten.
+- **Kiosk:** Im gesperrten Kiosk-Modus hob ein Speichern die Admin-Sperre des Virtual Node auf.
+- **Karte:** Ein geleertes Tile-Server-Feld wurde bei jedem Kartenstil durch die OSM-Standardadresse ersetzt.
+- **Kiosk:** Das Kiosk-Passwort wurde von „Einstellungen speichern“ nicht übernommen. Der Kiosk-Modus konnte ohne Passwort eingeschaltet bleiben.
+- **Einstellungen:** Die Auswahl „Signalfarben“ in der Node-Liste ging beim Neustart teilweise verloren.
+- **Einstellungen:** Einstellungen einer neueren Version gingen verloren, sobald eine ältere Version speicherte.
+- **Kanäle:** Kanalliste: Zwei Einträge mit demselben Schlüssel blockierten sich gegenseitig. Ein Kanal ist Name plus Schlüssel.
+- **Kanäle:** Zu lange Kanalnamen werden abgelehnt statt stillschweigend gekürzt.
+- **Node-Einstellungen:** Die Hinweise zu einem nicht abgeschlossenen Speichern nannten die falsche Firmware-Version und ein Verhalten, das es so nicht gibt.
 
 ### ✨ Neu
 
+- **Aktuelle Werte im Telemetrie-Fenster (#132):** Die Tabs Signal, Power, Airtime und Routing zeigen oben den jüngsten Wert mit Zeitpunkt und Alter, unabhängig vom gewählten Zeitraum. Bisher standen dort nur Durchschnitte. Die Werte frischen sich bei offenem Fenster zweimal pro Minute auf.
+- **Kleine Plots im Telemetrie-Fenster:** Jeder Tab zeigt den Verlauf seiner Messwerte als kleine Plots, der Tab „Messwerte“ je Gruppe. Einen Plot gibt es nur für Werte, die der Node wirklich gemeldet hat, bei jedem Sensor, auch Strahlung, Bodenfeuchte oder Strom-Messkanäle. Die Linie bricht ab, wo der Node länger schwieg. Die Maus zeigt Wert und Uhrzeit, ein Klick öffnet den großen Plot mit diesem Messwert und demselben Zeitraum. Der große Plot nimmt dafür auch Sensorwerte und die Paketraten der LocalStats an.
 - **MQTT-Verbindungstest:** Auf der Seite „MQTT“ der Node-Konfiguration prüft „Verbindung testen“ den Broker von diesem PC aus mit den Werten des Formulars, auch mit ungespeicherten: Name, Port, TLS und Anmeldung. Jeder Schritt, der scheitert, wird benannt. Bei Erfolg fragt der Test ein Abo auf das Root-Topic an und zeigt, ob der Broker es erlaubt. Mit „Proxy to Client“ ist das der Weg der Daten, dazu kommt der Stand des Proxys im Client. Ohne Proxy wird der Node zusätzlich nach seinem eigenen Stand gefragt: WLAN oder Ethernet, Adresse, Signalstärke und ob seine MQTT-Verbindung steht. Der Test weist darauf hin, wenn MQTT nicht aktiviert ist oder kein Kanal Uplink oder Downlink hat. Er veröffentlicht nichts und sendet nichts ins Mesh.
 - **Einwilligung zum Kartenreporting:** Unter „Kartenreporting“ steht jetzt die Einwilligung, die die Firmware seit 2.6.8 verlangt, mit dem Hinweis, welche Daten der Node veröffentlicht. Dazu kommt das Meldeintervall von einer Stunde bis drei Tagen.
 - **Vollständige Wiederherstellung auf ein anderes Gerät:** Stammt ein Backup von einem anderen Node, fragt der Client, ob er alles übertragen soll, auch den privaten Schlüssel und die Admin-Schlüssel, oder nur die Einstellungen. Mit dem Schlüssel übernimmt das Gerät die Identität des ursprünglichen Nodes, ab Firmware 2.8.3 auch dessen Node-Nummer. Der Client sagt vorher, unter welcher Nummer sich das Gerät danach meldet.
 - **Backup mit fester Position, Klingelton und Textbausteinen:** Die Koordinaten einer festen Position stehen nicht in der Konfiguration, sondern in der Node-Liste des Geräts. Sie stehen jetzt im Backup und werden mit zurückgeschrieben. Klingelton und Textbausteine fragt der Client beim Sichern vom Node ab. Wechselt bei der Wiederherstellung die Node-Nummer, schreibt der Client die Position nach dem Neustart, weil die Firmware sie beim Wechsel verwirft.
+- **Node-Einstellungen:** Gerät: Neustart, Ausschalten, Werkseinstellungen (Konfiguration) und Werkseinstellungen (ganzes Gerät), jeweils mit Rückfrage.
+- **Node-Einstellungen:** Telemetrie: Schalter „ins Mesh senden“ für Gerätewerte und Luftqualität, Anzeige auf dem Display, Gesundheitswerte. Firmware 2.8 sendet ohne diese Schalter nichts.
+- **Node-Einstellungen:** LoRa: Bandbreite, Spreading Factor und Coding Rate, wenn kein Preset verwendet wird; Presets, die die Region nicht erlaubt, sind markiert; Frequenzkorrektur, LNA und Lüfter der Endstufe.
+- **Node-Einstellungen:** Netzwerk: feste IPv4-Adresse, Mesh über UDP, IPv6.
+- **Node-Einstellungen:** Position: Inhalt der Positionsmeldung (Höhe, DOP, Satelliten, Geschwindigkeit …).
+- **Node-Einstellungen:** Gerät und Display: Summer-Modus, lange Node-Namen, Sprechblasen, Radar.
+- **Node-Einstellungen:** Module: Klingelton, vordefinierte Nachrichten, Drehgeber-Pins, alle Ausgänge der externen Benachrichtigung, Server-Schalter für Store & Forward, Nachbarliste über LoRa, Traffic Management (Firmware 2.8).
+- **Node-Einstellungen:** Module, die in der Firmware des Geräts fehlen, sind ausgegraut.
+- **Fernverwaltung:** Zurücksetzen auf Werkseinstellungen (Einstellungen oder ganzes Gerät), mit deutlicher Rückfrage.
+- **Fernverwaltung:** Nach dem Speichern steht dort, was geschrieben wurde, was unverändert blieb und was nicht gelesen war, und ob der Node neu startet.
+- **Fernverwaltung:** Rückfrage, bevor der Amateurfunk-Betrieb eingeschaltet oder der eigene Admin-Schlüssel entfernt wird.
+- **Paxcounter:** Paxcounter: Antworten und regelmäßige Meldungen werden angezeigt (Messwerte, Gruppe Umwelt: WLAN- und Bluetooth-Geräte) und als Verlauf gespeichert.
+- **Kanäle:** Meldungen von Erkennungssensor, Alarm und Reichweitentest erscheinen als Nachrichten im Chat ihres Kanals. Ein Alarm löst die Alarmglocke aus.
+- **Store & Forward:** Store & Forward: Der Client fragt einen bekannten Server nach dem Verbinden nach verpassten Nachrichten, wenn Store & Forward am eigenen Node eingeschaltet ist.
+- **Verbindung:** Das Geräteprotokoll des Nodes wird über USB und Netzwerk auch nach dem Verbindungsaufbau mitgeschrieben (Geräte-Debug im Client an, "Debug-Log über API" am Node an).
+- **Kanäle:** Kanäle lassen sich als Link und QR-Code teilen, für alle oder ausgewählte Kanäle. Der Hinweis, dass der Link die Schlüssel enthält, steht dabei.
+- **Kanäle:** Kanäle lassen sich aus einem Link oder aus dem Bild eines QR-Codes übernehmen. Vor dem Schreiben zeigt der Client, was der Link enthält. Hinzufügen lässt Primärkanal und LoRa-Einstellungen unberührt, Ersetzen fragt nach und nennt, was verloren geht.
+- **Kanäle:** Vorhandene Kanäle lassen sich bearbeiten: Name, Schlüssel, MQTT-Uplink und -Downlink. Positionsgenauigkeit und Moduleinstellungen bleiben erhalten.
+- **Kanäle:** Suche über alle gespeicherten Nachrichten (Kanäle und Direktnachrichten), auch mit Strg+F. Ein Klick auf einen Treffer öffnet das Gespräch an dieser Stelle.
+- **Kanäle:** Kanäle und DM-Partner lassen sich stummschalten: für 8 Stunden, eine Woche oder dauerhaft. Ein Alarm 🔔 kommt weiter durch.
+- **Store & Forward:** Schaltfläche „Verpasste Nachrichten holen“ fragt einen Store-&-Forward-Server nach dem Verlauf.
+- **Nachrichten:** Nodes, die keine Direktnachrichten lesen, sind in der Node-Liste markiert. Vor einer DM an sie fragt der Client nach.
+- **Karte:** Genauigkeitskreise als eigene Ebene im Ebenen-Menü, standardmäßig aus.
+- **Fernverwaltung:** „Alle Einstellungen und Module…“ öffnet das vollständige Einstellungsfenster für den entfernten Node, mit Energie, allen Modulen, Klingelton, vordefinierten Nachrichten und den MQTT-Schaltern der Kanäle.
+- **Node-Einstellungen:** Das Fenster zeigt deutlich, welcher Node bearbeitet wird und dass es nicht der eigene ist.
+- **Fernverwaltung:** Entfernte Nodes werden seitenweise gelesen: Eine Seite wird erst abgefragt, wenn sie geöffnet wird. „Alle Seiten lesen“ holt alles auf einmal.
+- **Node-Einstellungen:** Über jeder Seite steht, ob sie gelesen ist, gerade gelesen wird oder nicht gelesen werden konnte, mit Grund und „Erneut versuchen“.
+- **Node-Einstellungen:** Lizenzierter Betrieb am eigenen Node wird mit Rufzeichen eingeschaltet, wie in der Meshtastic-App.
+- **Node-Einstellungen:** LoRa: Ein Frequenz-Slot, den es in der Region mit dem gewählten Preset nicht gibt, wird vor dem Speichern abgelehnt.
 
 ### 🔧 Geändert
 
+- **Karte:** Der Client merkt sich die Positionsgenauigkeit eines Nodes über Neustarts hinweg. Die Node-Liste des Geräts liefert sie nicht mit, die Genauigkeitskreise blieben sonst nach jedem Verbinden zunächst leer.
+- **Mesh-Hessen-Profil:** Der Kanal gilt als vorhanden, wenn Name und Schlüssel stimmen. Bisher reichte der Schlüssel.
+- **Info-Tab:** ZXing.Net ist als Komponente genannt, die Bibliothek für die QR-Codes.
 - **Genauigkeit der Kartenmeldung:** Die Liste bietet nur noch die vier Stufen an, die die Firmware annimmt, von ~5.7km bis ~720m. Jeden anderen Wert ersetzt die Firmware stillschweigend durch ~1.4km.
 - **MQTT-Proxy:** Ist kein Server eingetragen, nimmt der Proxy wie die Firmware den öffentlichen Broker mit dessen öffentlichen Zugangsdaten. Proxy und Verbindungstest lesen das Adressfeld an einer Stelle.
 - **Schlüssel und Sicherheitsabschnitt wandern zuletzt:** Bei der Wiederherstellung wird der Sicherheitsabschnitt als letzter Schritt vor dem Abschluss geschrieben, zusammen mit dem öffentlichen Schlüssel, der zum privaten gehört. So wechselt die Identität erst beim Neustart und nicht mitten in der Übertragung.
+- **Node-Einstellungen:** Lizenzierter Betrieb, Managed Mode und Router-Rollen fragen vor dem Speichern nach und sagen, was die Firmware dabei tut. Managed Mode ohne Admin-Schlüssel wird abgelehnt.
+- **Node-Einstellungen:** Veraltete Einträge (REPEATER, ROUTER_CLIENT, ALL_SKIP_DECODING, UA_868, CODEC2_700/700B, MQTT-JSON, „Kompass nach Norden“) sind als veraltet gekennzeichnet.
+- **Node-Einstellungen:** Abgeschaltete Kanäle lassen sich in der Kanalliste der Node-Einstellungen nicht mehr ankreuzen.
+- **Fernverwaltung:** Rollen und Display-Typen zeigen alle Werte der Firmware unter ihrem Protokollnamen; veraltete sind markiert.
+- **Fernverwaltung:** „Herunterfahren“ gibt es nur bei Geräten, die das können; die Rückfrage sagt, dass der Node danach von Hand eingeschaltet werden muss.
+- **Fernverwaltung:** Geschriebene Abschnitte müssen neu gelesen werden, bevor sie weiter bearbeitet werden.
+- **Fernverwaltung:** Die Schalter „Serielle Konsole“, „Debug-Logging“ (Reiter Gerät) und „Access-Point-Modus“ sind entfernt. Sie hatten keine Wirkung; die ersten beiden stehen im Reiter Sicherheit.
+- **Fernverwaltung:** „Alles laden“ hält beim ersten Abschnitt an, der nicht antwortet, und fragt, ob es weitergehen soll.
+- **Kanäle:** Anfragen an Nodes, die nur der Node selbst kennt, gehen auf dem Kanal raus, auf dem er sie zuletzt gehört hat.
+- **Kanäle:** „Keine Verschlüsselung“ ist beim Anlegen eines Kanals eine eigene Auswahl mit Warnung.
+- **Nachrichten:** Design, Textgröße, Kachelansicht und „verschlüsselte Nachrichten anzeigen“ werden sofort gespeichert. Die Markierung „ungespeichert“ erscheint nur noch für Einstellungen, die wirklich auf „Speichern“ warten.
+- **Einstellungen:** Beim Beenden fragt der Client, wenn Einstellungen noch nicht gespeichert sind.
+- **Einstellungen:** Bei den Aufbewahrungszeiten steht jetzt, dass erst beim Programmstart aufgeräumt wird.
+- **Einstellungen:** Zahlenfelder zeigen nach dem Speichern den Wert, der wirklich gilt. Korrigierte Eingaben werden genannt.
+- **Zeitabgleich:** Der Sync-Schwellwert nimmt 0 für „kein Drift-Check“, sonst 60 bis 86400 Sekunden.
+- **Node-Einstellungen:** Nach einem Neustart des Nodes arbeitet das offene Fenster mit der neuen Verbindung weiter und bietet „Neu lesen“ an. Bisher schlug ein zweites Speichern fehl.
+- **Node-Einstellungen:** Ohne Verbindung sind Speichern und die Geräteaktionen gesperrt; die Eingaben bleiben stehen.
+- **Node-Einstellungen:** Das Fenster und das Einstellungsfenster senden nie gleichzeitig. Was eines schreibt, muss das andere neu lesen.
 
 ### 📖 Handbuch und Doku
 
+- **Node-Verwaltung, dritte Runde:** Neue Abschnitte zum Speichern, zur Eingabeprüfung, zu den Geräteaktionen, zur Telemetrie ab Firmware 2.8, zu den Rückfragen bei riskanten Einstellungen und zum Einstellungsfenster für entfernte Nodes, mit sechs Bildern. Der Satz, der Ziel-Node starte „bei Bedarf“ neu, ist berichtigt.
+- **Nachrichten und Karte:** Kanal bearbeiten, Kanäle teilen und einlesen, Suche, Stummschalten, verpasste Nachrichten holen, Genauigkeitskreise und gesperrte Wegpunkte, mit vier Bildern.
+- **Telemetrie und Messwerte:** Das Telemetrie-Fenster ist um „Aktuell“, die kleinen Plots und den Zustand beim Laden ergänzt, mit zwei Bildern. Das Kapitel Messwerte erklärt, warum es beim Laden keinen Prozentwert gibt und was die Schätzung taugt.
 - **Node-Verwaltung:** Neue Abschnitte „MQTT-Verbindung testen“, „Kartenreporting braucht zwei Haken“, „Privaten Schlüssel ändern“ und „Backup auf ein anderes Gerät übertragen“, mit drei Bildern.
 
 ### 🧪 Tests
 
-- **58 neue Tests**, zusammen 1139: Schlüssel als Base64 und Hex, der abgeleitete öffentliche Schlüssel gegen den Prüfwert aus RFC 7748, die beiden Schalter der Kartenmeldung bis auf die Leitung, das Adressfeld des Brokers, der Verbindungstest gegen einen kleinen Broker im Test mit angenommener und abgelehnter Anmeldung, abgelehntem Abo, geschlossenem Port, stummem Port und nicht auflösbarem Namen, jede Zeile des Testergebnisses, die Abfragen an den Node, Inhalt des Backups und die Reihenfolge der Wiederherstellung.
+- **427 Tests aus der dritten Runde**, zusammen 1600, grün mit deutscher und englischer Systemsprache: jede Seite der Node-Konfiguration schreibt bei einer Änderung genau ihren vollständigen Abschnitt und ohne Änderung nichts, Eingabeprüfung für Zahlen, Zeiten, Dezimaltrenner und Textlängen, Zuordnung der Fernverwaltungs-Antworten, Alter des Sitzungsschlüssels, das Einstellungsfenster gegen einen nachgestellten entfernten Node, Traceroute-Anfragen, Zeitabgleich, Hop-Limit, Paxcounter, Wegpunkt-Sperre, Verlauf vom Store-and-Forward-Server, Kanal-Links gegen von Hand gebaute Bytes, QR-Code hin und zurück, Suche mit Sonderzeichen, Ablauf der Stummschaltung, die Einstellungsdatei bei Schreib- und Lesefehlern und die Verdrahtung der Pakete untereinander.
+- **34 Tests aus der zweiten Runde**, zusammen 1173: Anzeige am Ladegerät und die Schätzung aus der Spannung, jüngste Werte je Messwert, Durchschnitte ohne die Lade-Kennung, Lücken, Ausdünnen und Zeiger der kleinen Plots, Plots nur für gemeldete Sensorwerte, das Telemetrie-Fenster mit und ohne Daten, der große Plot mit vorgewähltem Messwert, gemeldete Nullwerte und jedes Feld der Umweltdaten. Dazu die Auswahllisten der Node-Konfiguration gegen die Protokolldefinition: Regionen in beiden Fenstern, Baudraten und der Erhalt unbekannter Werte.
+- **58 neue Tests** aus der Runde zu den Einstellungen: Schlüssel als Base64 und Hex, der abgeleitete öffentliche Schlüssel gegen den Prüfwert aus RFC 7748, die beiden Schalter der Kartenmeldung bis auf die Leitung, das Adressfeld des Brokers, der Verbindungstest gegen einen kleinen Broker im Test mit angenommener und abgelehnter Anmeldung, abgelehntem Abo, geschlossenem Port, stummem Port und nicht auflösbarem Namen, jede Zeile des Testergebnisses, die Abfragen an den Node, Inhalt des Backups und die Reihenfolge der Wiederherstellung.
 
 ---
 

@@ -24,8 +24,36 @@ public class CsvChannelEntry
     /// <summary>Kind of key, by the same rule as the Channels tab.</summary>
     public ChannelKeyKind KeyKind => ChannelInfo.ClassifyKey(Psk);
 
-    /// <summary>The connected device already has a channel with this key.</summary>
+    /// <summary>The connected device already has this channel: the same name and the same key.
+    /// A channel is both together; two entries that share a key are two channels.</summary>
     public bool OnDevice { get; set; }
+
+    /// <summary>The name has more than eleven bytes: the firmware cannot store it, and a cut name would
+    /// be another channel. Such an entry is shown but cannot be added.</summary>
+    public bool NameTooLong => !Services.ChannelEdit.NameFits(Name);
+
+    /// <summary>The entry can be added to the device.</summary>
+    public bool CanAdd => !OnDevice && !NameTooLong;
+
+    /// <summary>True when <paramref name="deviceChannels"/> (name and Base64 key of each channel on the
+    /// device) holds this entry's channel. Keys are compared as the firmware uses them, so "AQ==" and the
+    /// spelled-out default key are the same key.</summary>
+    public static bool IsOnDevice(CsvChannelEntry entry, IEnumerable<(string Name, string Psk)> deviceChannels)
+    {
+        if (!TryKey(entry.Psk, out var key)) return false;
+        string wanted = Convert.ToHexString(Services.ChannelEdit.ExpandKey(key));
+        return deviceChannels.Any(c => string.Equals(c.Name, entry.Name, StringComparison.Ordinal)
+            && TryKey(c.Psk, out var theirs)
+            && Convert.ToHexString(Services.ChannelEdit.ExpandKey(theirs)) == wanted);
+    }
+
+    private static bool TryKey(string? base64, out byte[] key)
+    {
+        key = Array.Empty<byte>();
+        if (string.IsNullOrWhiteSpace(base64)) return true;
+        try { key = Convert.FromBase64String(base64.Trim()); return true; }
+        catch (FormatException) { return false; }
+    }
 
     /// <summary>
     /// Reads the channel list: one channel per line, fields separated by semicolons
@@ -68,18 +96,18 @@ public class CsvChannelEntry
 public partial class ChannelBrowserWindow : Window
 {
     private List<CsvChannelEntry> _allEntries = new();
-    private readonly HashSet<string> _keysOnDevice;
+    private readonly List<(string Name, string Psk)> _channelsOnDevice;
     private string _sourceText = "";
     public CsvChannelEntry? SelectedChannel { get; private set; }
 
     private static string Loc(string key) => Application.Current.TryFindResource(key) as string ?? key;
 
-    /// <param name="keysOnDevice">Keys (Base64) of the channels the connected device already has.
-    /// Those rows are marked and cannot be added a second time.</param>
-    public ChannelBrowserWindow(IEnumerable<string>? keysOnDevice = null)
+    /// <param name="channelsOnDevice">Name and key (Base64) of the channels the connected device already
+    /// has. Rows with the same name and key are marked and cannot be added a second time.</param>
+    public ChannelBrowserWindow(IEnumerable<(string Name, string Psk)>? channelsOnDevice = null)
     {
         InitializeComponent();
-        _keysOnDevice = new HashSet<string>(keysOnDevice ?? Enumerable.Empty<string>(), StringComparer.Ordinal);
+        _channelsOnDevice = (channelsOnDevice ?? Enumerable.Empty<(string, string)>()).ToList();
         Loaded += async (_, _) => await LoadChannelsAsync();
     }
 
@@ -120,7 +148,7 @@ public partial class ChannelBrowserWindow : Window
 
         _allEntries = CsvChannelEntry.Parse(csvContent);
         foreach (var entry in _allEntries)
-            entry.OnDevice = _keysOnDevice.Contains(entry.Psk);
+            entry.OnDevice = CsvChannelEntry.IsOnDevice(entry, _channelsOnDevice);
         PopulateBundeslandFilter();
         ApplyFilter();
     }
@@ -155,9 +183,9 @@ public partial class ChannelBrowserWindow : Window
 
     private void ChannelListView_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateAddButton();
 
-    /// <summary>Adding needs a selected row that the device does not have yet.</summary>
+    /// <summary>Adding needs a selected row that the device does not have yet and whose name it can store.</summary>
     private void UpdateAddButton() =>
-        AddButton.IsEnabled = ChannelListView.SelectedItem is CsvChannelEntry { OnDevice: false };
+        AddButton.IsEnabled = ChannelListView.SelectedItem is CsvChannelEntry { CanAdd: true };
 
     private void ChannelListView_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
@@ -178,8 +206,14 @@ public partial class ChannelBrowserWindow : Window
         }
         if (entry.OnDevice)
         {
-            MessageBox.Show(Loc("StrChPskExists"), Loc("StrHint"),
+            MessageBox.Show(Loc("StrMwChExists"), Loc("StrHint"),
                 MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        if (entry.NameTooLong)
+        {
+            MessageBox.Show(Loc("StrChannelNameTooLong"), Loc("StrError"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         SelectedChannel = entry;

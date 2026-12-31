@@ -103,6 +103,9 @@ public partial class MainWindow
             _envLineLayer = new MemoryLayer("EnvLines") { Features = _envLineFeatures, Style = null };
             _map.Layers.Add(_envLineLayer);
 
+            // Precision circles (opt-in): below the lines, the pins and their labels (MainWindow.PrecisionCircles.cs)
+            _map.Layers.Add(CreatePrecisionLayer());
+
             // Neighbour-lines layer (rendered below node pins)
             _neighborLinesLayer = new MemoryLayer("NeighborLines") { Features = _neighborLineFeatures, Style = null };
             _map.Layers.Add(_neighborLinesLayer);
@@ -372,6 +375,7 @@ public partial class MainWindow
             PushNodePinsToVectorMap();
             PushWaypointsToVectorMap();
             PushNeighborLinesToVectorMap();
+            DrawPrecisionCircles();
             UpdateMapLegend();
             // Restore cached line overlays (traceroutes, paths) e.g. after raster->vector switch
             foreach (var (key, json) in _vectorLineJson.ToList())
@@ -1132,6 +1136,7 @@ public partial class MainWindow
         }
         MapControl?.Refresh();
         PushNodePinsToVectorMap();
+        SchedulePrecisionCircles();
     }
 
     /// <summary>Drops one node's pin (and its neighbour line) from both map backends — used when a node is
@@ -1141,6 +1146,7 @@ public partial class MainWindow
         _nodePinPositions.Remove(nodeId);
         // the pin may be shared with other nodes on the same spot: redraw it for those that stay
         if (_nodePlace.Remove(nodeId, out var place)) RebuildPlacePin(place);
+        SchedulePrecisionCircles();
         if (_nodeLayer != null)
         {
             _nodeLayer.Features = _nodeFeatures;
@@ -1372,6 +1378,7 @@ public partial class MainWindow
         // but neighbor lines still need refreshing (DrawNeighborLines pushes to the vector map)
         if (_showNeighborLines) DrawNeighborLines();
         ScheduleNodePinPushToVectorMap();
+        SchedulePrecisionCircles();
     }
 
     /// <summary>Draws the one pin of a spot anew: colour and name of the node heard last, the number of the
@@ -1610,8 +1617,17 @@ public partial class MainWindow
                 menu.Items.Add(wpNameItem);
                 menu.Items.Add(new Separator());
                 var deleteWpItem = new MenuItem { Header = Loc("StrDeleteWaypoint") };
+                // A waypoint locked to another node is not ours to delete: other clients would ignore the
+                // delete while this one had already dropped its copy.
+                bool mayModify = _protocolService?.CanModifyWaypoint(wp) != false;
+                if (!mayModify)
+                {
+                    deleteWpItem.IsEnabled = false;
+                    menu.Items.Add(new MenuItem { Header = Loc("StrIwWaypointLocked"), IsEnabled = false });
+                }
                 deleteWpItem.Click += async (s, ev) =>
                 {
+                    if (!mayModify) return;
                     _waypoints.Remove(wp);
                     _db?.DeleteWaypoint(wp.Id);
                     RefreshWaypointLayer();
@@ -1862,6 +1878,9 @@ public partial class MainWindow
 
     private void OpenDmToNode(NodeInfo node)
     {
+        // A node that says it takes no direct messages: ask first (MainWindow.MessageExtras.cs)
+        if (!ConfirmDmToUnmessagable(node.NodeId)) return;
+
         // Inline (WhatsApp-style) mode: open the DM in the main overview instead of a window.
         if (DmInline)
         {
@@ -2050,20 +2069,27 @@ public partial class MainWindow
         if (newSource == _currentSettings.MapSource)
             return;  // Keine Änderung
 
-        // Update URL TextBoxes to show the URLs for the selected map source
-        TileServerUrlTextBox.Text = newSource switch
+        // Update URL TextBoxes to show the URLs for the selected map source. The boxes are filled by the
+        // program here, not edited: that is no unsaved change.
+        bool wasSuppressed = _suppressDirtyTracking;
+        _suppressDirtyTracking = true;
+        try
         {
-            "osm" => _currentSettings.OSMTileUrl,
-            "osmtopo" => _currentSettings.OSMTopoTileUrl,
-            "osmdark" => _currentSettings.OSMDarkTileUrl,
-            _ => _currentSettings.OSMTileUrl
-        };
-        VectorStyleUrlTextBox.Text = newSource switch
-        {
-            "osmtopo" => _currentSettings.VectorStyleTopoUrl,
-            "osmdark" => _currentSettings.VectorStyleDarkUrl,
-            _ => _currentSettings.VectorStyleOsmUrl
-        };
+            TileServerUrlTextBox.Text = newSource switch
+            {
+                "osm" => _currentSettings.OSMTileUrl,
+                "osmtopo" => _currentSettings.OSMTopoTileUrl,
+                "osmdark" => _currentSettings.OSMDarkTileUrl,
+                _ => _currentSettings.OSMTileUrl
+            };
+            VectorStyleUrlTextBox.Text = newSource switch
+            {
+                "osmtopo" => _currentSettings.VectorStyleTopoUrl,
+                "osmdark" => _currentSettings.VectorStyleDarkUrl,
+                _ => _currentSettings.VectorStyleOsmUrl
+            };
+        }
+        finally { _suppressDirtyTracking = wasSuppressed; }
 
         // Settings aktualisieren
         _currentSettings = _currentSettings with { MapSource = newSource };

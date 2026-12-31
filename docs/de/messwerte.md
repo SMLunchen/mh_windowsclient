@@ -68,6 +68,8 @@ So wird gerechnet:
 * 🟡 **20 – 50 %** – Mittel
 * 🔴 **< 20 %** – Niedrig, bald laden
 
+**Beim Laden gibt es keinen Prozentwert.** Solange ein Node lädt oder extern versorgt wird, meldet die Firmware statt des Ladestands den Wert 101. Ein Node ohne Akku meldet dasselbe. Der Client zeigt dann 🔌 und die Spannung, die der Node weiter misst. Im Telemetrie-Fenster und im Tooltip der Kopfzeile steht dazu ein **geschätzter Ladestand**. Er stammt aus der Spannung, nach der Tabelle, mit der die Firmware bei einer einzelnen Li-Ion-Zelle rechnet. Zwei Grenzen hat die Schätzung: Am Ladegerät ist die Spannung höher als die der Zelle, der echte Stand liegt dann darunter. Und ein Gerät ohne Akku kann trotzdem eine Spannung melden. Außerhalb von 2,6 bis 4,35 V schätzt der Client nichts.
+
 ### Nachtabfall
 
 Gibt an, wie viele Prozentpunkte Batterie der Node in der Nacht (kein Solar) verliert. Der Wert hängt von zwei Dingen ab: vom Stromverbrauch und von der Größe des Akkus. 100 mA über zwölf Stunden sind 1,2 Ah. Bei einem Akku mit 3 Ah sind das 40 %, bei 30 Ah 4 %. Ein hoher Nachtabfall beweist also keinen erhöhten Ruhestrom, der Akku kann schlicht klein sein. Die Stufen sind eine Faustregel für übliche Solar-Nodes:

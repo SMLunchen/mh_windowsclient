@@ -36,7 +36,15 @@
   * **Pro-Kanal-Löschung** direkt im Kanäle-Tab: „Leeren …“ in der Spalte „Nachrichten“, mit Zeitraum-Dialog (Alle / 30 / 90 / 365 Tage). Gelöscht wird alles, was zu diesem Kanal gespeichert ist, auch Nachrichten aus der Zeit vor einer Umbenennung, und die Nachrichten verschwinden sofort aus der Ansicht. Die Statuszeile nennt die Anzahl
   * **Alles löschen** in den Einstellungen unter Nachrichten: „Kanal-DBs leeren“ und „Alle DM-Nachrichten leeren“ fragen vorher nach, räumen auch die Ansicht auf und nennen die Anzahl
   * Bestätigung vor dem Löschen einer DM-Konversation (kein versehentliches Wischen)
-  * Aufbewahrungsdauer konfigurierbar (30 / 90 / 365 Tage / unbegrenzt — Standard: 90 Tage)
+  * Aufbewahrungsdauer konfigurierbar (30 / 90 / 365 Tage / unbegrenzt — Standard: 90 Tage). Aufgeräumt wird beim Programmstart
+* **Suche in allen Nachrichten** – das Suchfeld über den Nachrichten, auch mit Strg+F, durchsucht Text und Absender aller gespeicherten Kanäle und Direktnachrichten. Die Treffer stehen mit Gespräch und Uhrzeit darunter, die neuesten zuerst, höchstens 200. Ein Klick öffnet das Gespräch an dieser Stelle. Ist der Nachrichtenverlauf abgeschaltet, gibt es nichts zu durchsuchen
+
+<img alt="Meshhessen Client – Nachrichtensuche: Suchfeld über dem Chat und darunter die Treffer mit Gespräch, Datum und Absender" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/messages-search.png" />
+
+* **Stummschalten** – Rechtsklick auf einen Kanal oder einen DM-Partner: für 8 Stunden, für eine Woche oder bis zum Wiedereinschalten. Stumm heißt: keine Benachrichtigung, kein Ton, und das DM-Fenster öffnet sich nicht von selbst. Der Zähler für Ungelesenes zählt weiter, ein 🔕 zeigt den Zustand. Ein Alarm mit 🔔 kommt immer durch. Die Stummschaltung eines Kanals hängt an seinem Namen
+* **Verpasste Nachrichten holen** – die Schaltfläche neben der Suche fragt einen Store-&-Forward-Server nach dem Verlauf. Der Client kennt einen Server, sobald er dessen Lebenszeichen gehört hat. Ist Store & Forward am eigenen Node eingeschaltet, fragt der Client nach dem Verbinden von selbst. Schon vorhandene Nachrichten erscheinen nicht doppelt. Auf dem öffentlichen Standardkanal liefern Server keinen Verlauf
+* **Meldungen von Modulen** – Erkennungssensor, Alarm und Reichweitentest schicken Text. Er erscheint im Chat des Kanals mit einer Kennzeichnung davor, etwa „[Reichweitentest]“. Ein Alarm wird wie eine Nachricht mit Glocke behandelt
+* **Nodes, die keine Direktnachrichten lesen** – ein Node kann sich als „nicht erreichbar für Nachrichten“ melden, das tun vor allem Router und Sensoren. Solche Nodes sind in der Node-Liste mit einem durchgestrichenen Brief markiert, und vor einer DM an sie fragt der Client nach
 
 ## How-to: erste Nachricht & verschlüsselte DM senden
 
@@ -97,7 +105,35 @@ Die Spalte „Verschlüsselung“ unterscheidet:
 
 <img alt="Meshhessen Client – Kanäle aus Liste: Community-Kanäle mit Region, Art der Verschlüsselung, MQTT-Empfehlung und Markierung der Kanäle, die das Gerät schon hat" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/channels-from-list.png" />
 
-Unter der Liste stehen **Kanal hinzufügen** (Name und Schlüssel selbst eingeben), **Kanal löschen**, **Aus Liste…** (Kanal-Browser mit bekannten Community-Kanälen) und **Mesh-Hessen Kanal hinzufügen** (schreibt das Mesh-Hessen-Profil in einem Schritt). Rolle, MQTT-Richtung und Positionsgenauigkeit eines Kanals ändert die [Node-Konfiguration](node-verwaltung.md) unter „Kanäle“.
+Unter der Liste stehen **Kanal hinzufügen** (Name und Schlüssel selbst eingeben), **Bearbeiten…**, **Kanal löschen**, **Aus Liste…** (Kanal-Browser mit bekannten Community-Kanälen), **Teilen…**, **Importieren…** und **Mesh-Hessen Kanal hinzufügen** (schreibt das Mesh-Hessen-Profil in einem Schritt). Rolle, MQTT-Richtung und Positionsgenauigkeit eines Kanals ändert die [Node-Konfiguration](node-verwaltung.md) unter „Kanäle“.
+
+### Kanal bearbeiten
+
+Ein Doppelklick auf einen Kanal oder **Bearbeiten…** öffnet Name, Schlüssel und die MQTT-Richtung. Für den Schlüssel gibt es eine Auswahl: eigener Schlüssel mit „Erzeugen“, der öffentliche Standardschlüssel, der Schlüssel des Primärkanals oder keine Verschlüsselung. „Keine Verschlüsselung“ ist eine eigene Auswahl mit Warnung, ein leeres Feld reicht dafür nicht. Positionsgenauigkeit und die übrigen Einstellungen des Kanals bleiben beim Bearbeiten erhalten.
+
+Beim **Primärkanal** fragt der Client noch einmal nach, sobald Name oder Schlüssel sich ändern: Alle anderen Teilnehmer müssen dieselbe Änderung machen, sonst hört man sich nicht mehr. Ein Kanalname darf höchstens 11 Byte lang sein, Umlaute zählen doppelt. Ein längerer Name wird abgelehnt und nicht gekürzt.
+
+Ein Kanal ist Name plus Schlüssel. Zwei Kanäle mit demselben Schlüssel und verschiedenen Namen sind auf der Luft verschiedene Kanäle, und der Client behandelt sie auch so.
+
+### Kanäle teilen und einlesen
+
+**Teilen…** zeigt die gewählten Kanäle als Link und als QR-Code, im Format der Meshtastic-Apps. „Link kopieren“ und „Bild speichern“ geben beides weiter.
+
+<img alt="Meshhessen Client – Kanäle teilen: Auswahl der Kanäle, QR-Code, Link und der Hinweis, dass der Link die Kanalschlüssel enthält" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/channels-share.png" />
+
+!!! warning "Der Link enthält die Schlüssel"
+    Wer den Link oder den QR-Code hat, kann auf diesen Kanälen mitlesen und schreiben. Nur an Leute weitergeben, die mitmachen sollen.
+
+Ohne den Primärkanal entsteht ein Link, der beim Empfänger nur Kanäle hinzufügt. Mit dem Primärkanal enthält der Link auch die LoRa-Einstellungen, also Region und Modem-Preset.
+
+**Importieren…** nimmt einen eingefügten Link oder das Bild eines QR-Codes aus einer Datei. Eine Kamera braucht es nicht. Bevor etwas geschrieben wird, zeigt der Client, was der Link enthält: Kanalnamen, die Art des Schlüssels und die LoRa-Einstellungen. Den Schlüssel selbst zeigt er nicht.
+
+<img alt="Meshhessen Client – Kanäle importieren: eingefügter Link, Inhalt des Links, Auswahl Hinzufügen oder Ersetzen und die Vorschau, welcher Kanal auf welchen Platz kommt" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/channels-import.png" />
+
+* **Hinzufügen** hängt die Kanäle, die das Gerät noch nicht hat, an freie Plätze an. Primärkanal und LoRa-Einstellungen bleiben unberührt.
+* **Ersetzen** überschreibt die ganze Kanalliste. Der erste Kanal des Links wird Primärkanal. Die LoRa-Einstellungen übernimmt der Client nur, wenn der Haken dafür gesetzt ist. Vor dem Schreiben fragt er noch einmal nach und nennt, was verloren geht.
+
+Das Gerät hat acht Plätze. Passt nicht alles hinein, sagt die Vorschau, was wegbleibt. Nach dem Schreiben startet das Gerät neu, und der Client verbindet sich wieder.
 
 ## Screenshots
 

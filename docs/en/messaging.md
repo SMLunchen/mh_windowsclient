@@ -26,7 +26,15 @@
   * Every channel starts with its newest 20 messages plus everything from the last 24 h; older history loads only on a real scroll-up
   * **Per-channel deletion** directly in the Channels tab: "Clear …" in the "Messages" column, with a time-range dialog (All / 30 / 90 / 365 days). Everything stored for that channel goes, including messages from before a rename, and the messages disappear from the view at once. The status line names the number
   * **Delete everything** in the settings under Messages: "Clear channel DBs" and "Clear all DM messages" ask first, tidy the view as well and name the number
-  * Confirmation before clearing a DM conversation; configurable retention period (30 / 90 / 365 days / unlimited — default: 90 days)
+  * Confirmation before clearing a DM conversation; configurable retention period (30 / 90 / 365 days / unlimited — default: 90 days). Tidying up happens at program start
+* **Search in all messages** – the search box above the messages, also with Ctrl+F, searches text and sender of every stored channel and direct message. The hits are listed below with conversation and time, newest first, 200 at most. A click opens the conversation at that place. With the message history switched off there is nothing to search
+
+<img alt="Meshhessen Client – message search: search box above the chat and below it the hits with conversation, date and sender" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/messages-search.png" />
+
+* **Mute** – right-click a channel or a DM partner: for 8 hours, for a week, or until switched on again. Muted means: no notification, no sound, and the DM window does not open by itself. The unread counter keeps counting, a 🔕 shows the state. An alert with 🔔 always comes through. The mute of a channel is tied to its name
+* **Fetch missed messages** – the button next to the search asks a Store & Forward server for the history. The client knows a server once it has heard its heartbeat. With Store & Forward enabled on your own node the client asks by itself after connecting. Messages that are already there do not appear twice. On the public default channel servers deliver no history
+* **Messages from modules** – detection sensor, alert and range test send text. It appears in the chat of the channel with a marker in front, for example "[Range test]". An alert is treated like a message with the bell
+* **Nodes that do not read direct messages** – a node can advertise itself as "unmessagable"; routers and sensors mostly do. Such nodes are marked with a struck-through letter in the node list, and the client asks before a DM goes to them
 
 ## How-to: send your first message & an encrypted DM
 
@@ -87,7 +95,35 @@ The "Encryption" column tells apart:
 
 <img alt="Meshhessen Client – channels from list: community channels with region, kind of encryption, MQTT recommendation and a mark on the channels the device already has" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/channels-from-list.png" />
 
-Below the list: **Add channel** (enter name and key yourself), **Delete channel**, **From list...** (channel browser with known community channels) and **Add Mesh-Hessen channel** (writes the Mesh-Hessen profile in one step). Role, MQTT direction and position precision of a channel are changed in the [node configuration](node-management.md) under "Channels".
+Below the list: **Add channel** (enter name and key yourself), **Edit…**, **Delete channel**, **From list...** (channel browser with known community channels), **Share…**, **Import…** and **Add Mesh-Hessen channel** (writes the Mesh-Hessen profile in one step). Role, MQTT direction and position precision of a channel are changed in the [node configuration](node-management.md) under "Channels".
+
+### Editing a channel
+
+A double click on a channel or **Edit…** opens name, key and the MQTT direction. For the key there is a choice: a key of your own with "Generate", the public default key, the key of the primary channel, or no encryption. "No encryption" is a choice of its own with a warning; an empty field is not enough for it. Position precision and the other settings of the channel are kept when you edit.
+
+For the **primary channel** the client asks once more as soon as name or key change: everybody else has to make the same change, otherwise you no longer hear each other. A channel name may be 11 bytes long at most, umlauts count twice. A longer name is refused, not cut.
+
+A channel is name plus key. Two channels with the same key and different names are different channels on the air, and the client treats them that way.
+
+### Sharing and importing channels
+
+**Share…** shows the chosen channels as a link and as a QR code, in the format of the Meshtastic apps. "Copy link" and "Save picture" pass them on.
+
+<img alt="Meshhessen Client – share channels: choice of channels, QR code, link and the note that the link contains the channel keys" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/channels-share.png" />
+
+!!! warning "The link contains the keys"
+    Whoever has the link or the QR code can read and write on these channels. Only pass it on to people who are meant to take part.
+
+Without the primary channel the result is a link that only adds channels on the receiving side. With the primary channel the link also carries the LoRa settings, that is region and modem preset.
+
+**Import…** takes a pasted link or the picture of a QR code from a file. No camera is needed. Before anything is written the client shows what the link contains: channel names, the kind of key and the LoRa settings. It does not show the key itself.
+
+<img alt="Meshhessen Client – import channels: pasted link, content of the link, the choice between add and replace, and the preview of which channel goes to which slot" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/channels-import.png" />
+
+* **Add** appends the channels the device does not have yet to free slots. The primary channel and the LoRa settings stay untouched.
+* **Replace** overwrites the whole channel list. The first channel of the link becomes the primary channel. The LoRa settings are taken over only when their box is ticked. Before writing, the client asks once more and names what is lost.
+
+The device has eight slots. If not everything fits, the preview says what is left out. After writing, the device restarts and the client connects again.
 
 ## Screenshots
 

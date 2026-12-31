@@ -4,7 +4,7 @@
         xmlns:ui="http://schemas.modernwpf.com/2019"
         ui:WindowHelper.UseModernWindowStyle="True"
         Title="{DynamicResource StrTelemetryWindowTitle}"
-        Width="800" Height="580"
+        Width="900" Height="640"
         MinWidth="680" MinHeight="400"
         WindowStartupLocation="CenterOwner"
         ResizeMode="CanResize">
@@ -103,6 +103,14 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4">
                     <StackPanel Margin="8">
                         <StackPanel x:Name="SignalRequestBar" Orientation="Horizontal" Margin="0,0,0,2"/>
+                        <!-- Newest values (TelemetryWindow.Current.cs); statistics on the left, small charts on the right -->
+                        <StackPanel x:Name="SignalCurrentPanel"/>
+                        <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*" MaxWidth="480"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
                         <TextBlock Style="{StaticResource SectionHeader}" Text="{DynamicResource StrTelSnrSection}"/>
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -164,6 +172,9 @@
                                        ToolTip="{DynamicResource StrTtSnrPackets}"/>
                             <TextBlock Grid.Row="3" Grid.Column="1" x:Name="TotalPackets" Style="{StaticResource StatValue}"/>
                         </Grid>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" x:Name="SignalTrendPanel" Margin="28,0,0,0"/>
+                        </Grid>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
@@ -173,6 +184,14 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4">
                     <StackPanel Margin="8">
                         <StackPanel x:Name="PowerRequestBar" Orientation="Horizontal" Margin="0,0,0,2"/>
+                        <!-- Newest values (TelemetryWindow.Current.cs); statistics on the left, small charts on the right -->
+                        <StackPanel x:Name="PowerCurrentPanel"/>
+                        <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*" MaxWidth="480"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
                         <TextBlock Style="{StaticResource SectionHeader}" Text="{DynamicResource StrTelBatterySection}"/>
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -181,6 +200,7 @@
                                 <ColumnDefinition Width="100"/>
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
+                                <RowDefinition Height="28"/>
                                 <RowDefinition Height="28"/>
                                 <RowDefinition Height="28"/>
                                 <RowDefinition Height="28"/>
@@ -222,6 +242,13 @@
                             <TextBlock Grid.Row="7" Grid.Column="0" Text="{DynamicResource StrTelReadingsTotal}" Style="{StaticResource StatLabel}"
                                        ToolTip="{DynamicResource StrTtReadings}"/>
                             <TextBlock Grid.Row="7" Grid.Column="1" x:Name="TelReadings" Style="{StaticResource StatValue}" Grid.ColumnSpan="2"/>
+
+                            <TextBlock Grid.Row="8" Grid.Column="0" Text="{DynamicResource StrTelPoweredShare}" Style="{StaticResource StatLabel}"
+                                       ToolTip="{DynamicResource StrTtPoweredShare}"/>
+                            <TextBlock Grid.Row="8" Grid.Column="1" x:Name="PoweredShare" Style="{StaticResource StatValue}" Grid.ColumnSpan="2"/>
+                        </Grid>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" x:Name="PowerTrendPanel" Margin="28,0,0,0"/>
                         </Grid>
                     </StackPanel>
                 </ScrollViewer>
@@ -232,6 +259,14 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4">
                     <StackPanel Margin="8">
                         <StackPanel x:Name="AirtimeRequestBar" Orientation="Horizontal" Margin="0,0,0,2"/>
+                        <!-- Newest values (TelemetryWindow.Current.cs); statistics on the left, small charts on the right -->
+                        <StackPanel x:Name="AirtimeCurrentPanel"/>
+                        <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*" MaxWidth="480"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
                         <TextBlock Style="{StaticResource SectionHeader}" Text="{DynamicResource StrTelChannelSection}"/>
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -267,6 +302,9 @@
                                        ToolTip="{DynamicResource StrTtAirTxMax}"/>
                             <TextBlock Grid.Row="4" Grid.Column="1" x:Name="AuMax" Style="{StaticResource StatValue}" Grid.ColumnSpan="2"/>
                         </Grid>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" x:Name="AirtimeTrendPanel" Margin="28,0,0,0"/>
+                        </Grid>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
@@ -276,6 +314,8 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4">
                     <StackPanel Margin="8">
                         <StackPanel x:Name="RoutingRequestBar" Orientation="Horizontal" Margin="0,0,0,2"/>
+                        <StackPanel x:Name="RoutingCurrentPanel"/>
+                        <StackPanel x:Name="RoutingTrendPanel"/>
                         <TextBlock Style="{StaticResource SectionHeader}" Text="{DynamicResource StrTelHopSection}"/>
                         <Grid>
                             <Grid.ColumnDefinitions>

@@ -81,6 +81,14 @@
                                         <TextBlock Text="{DynamicResource StrCbOnDevice}" FontSize="11"
                                                    Foreground="{DynamicResource ChipGreenFg}"/>
                                     </Border>
+                                    <!-- A name the firmware cannot store (more than eleven bytes): shown, not addable -->
+                                    <Border CornerRadius="10" Padding="8,1,8,2" Margin="8,0,0,0" VerticalAlignment="Center"
+                                            Background="{DynamicResource ChipAlertBg}"
+                                            ToolTip="{DynamicResource StrChannelNameTooLong}"
+                                            Visibility="{Binding NameTooLong, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Text="{DynamicResource StrMwCbNameTooLong}" FontSize="11"
+                                                   Foreground="{DynamicResource ChipAlertFg}"/>
+                                    </Border>
                                 </StackPanel>
                             </DataTemplate>
                         </GridViewColumn.CellTemplate>

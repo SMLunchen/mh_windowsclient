@@ -1,0 +1,73 @@
+<Window x:Class="MeshhessenClient.ChannelImportWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="http://schemas.modernwpf.com/2019"
+        ui:WindowHelper.UseModernWindowStyle="True"
+        Title="{DynamicResource StrMwImportTitle}"
+        Width="760" Height="680" MinWidth="620" MinHeight="520"
+        WindowStartupLocation="CenterOwner">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Text="{DynamicResource StrMwImportLinkLabel}" FontWeight="SemiBold" Margin="0,0,0,6"/>
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="LinkTextBox" Grid.Column="0" TextWrapping="Wrap" AcceptsReturn="False" MaxHeight="70"
+                     VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="11"
+                     ui:ControlHelper.PlaceholderText="https://meshtastic.org/e/#…"
+                     AutomationProperties.Name="{DynamicResource StrMwImportLinkLabel}"
+                     TextChanged="Link_TextChanged"/>
+            <Button Grid.Column="1" Content="{DynamicResource StrMwImportFromPicture}" Margin="10,0,0,0"
+                    VerticalAlignment="Top" Click="FromPicture_Click"/>
+        </Grid>
+        <TextBlock x:Name="LinkStatusText" Grid.Row="2" TextWrapping="Wrap" Margin="0,8,0,8"
+                   Text="{DynamicResource StrMwImportEmpty}" Foreground="{DynamicResource MhTextMuted}"/>
+
+        <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="PreviewPanel" Visibility="Collapsed">
+                <TextBlock Text="{DynamicResource StrMwImportContains}" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                <StackPanel x:Name="ChannelRows"/>
+
+                <TextBlock x:Name="LoraHeader" Text="{DynamicResource StrMwImportLora}" FontWeight="SemiBold" Margin="0,14,0,4"/>
+                <TextBlock x:Name="LoraText" TextWrapping="Wrap" FontSize="12"/>
+
+                <TextBlock Text="{DynamicResource StrMwImportMode}" FontWeight="SemiBold" Margin="0,14,0,6"/>
+                <RadioButton x:Name="AddRadio" GroupName="ImportMode" IsChecked="True"
+                             Content="{DynamicResource StrMwImportModeAdd}" Checked="Mode_Changed"/>
+                <TextBlock Text="{DynamicResource StrMwImportModeAddHint}" TextWrapping="Wrap" FontSize="11"
+                           Margin="28,0,0,8" Foreground="{DynamicResource MhTextMuted}"/>
+                <RadioButton x:Name="ReplaceRadio" GroupName="ImportMode"
+                             Content="{DynamicResource StrMwImportModeReplace}" Checked="Mode_Changed"/>
+                <TextBlock Text="{DynamicResource StrMwImportModeReplaceHint}" TextWrapping="Wrap" FontSize="11"
+                           Margin="28,0,0,4" Foreground="{DynamicResource MhTextMuted}"/>
+                <CheckBox x:Name="ReplaceLoraCheckBox" Margin="28,0,0,0" IsEnabled="False"
+                          Content="{DynamicResource StrMwImportReplaceLora}"
+                          Checked="Mode_Changed" Unchecked="Mode_Changed"/>
+
+                <Border Margin="0,14,0,0" Padding="10,8" BorderThickness="1" CornerRadius="4"
+                        BorderBrush="{DynamicResource MhBorderStrong}">
+                    <TextBlock x:Name="PlanText" TextWrapping="Wrap"/>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <TextBlock Grid.Row="4" Text="{DynamicResource StrMwImportRestartHint}" TextWrapping="Wrap" FontSize="11"
+                   Margin="0,10,0,0" Foreground="{DynamicResource MhTextMuted}"/>
+
+        <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button x:Name="ApplyButton" Content="{DynamicResource StrMwImportApply}" MinWidth="140" Margin="0,0,10,0"
+                    IsEnabled="False" Click="Apply_Click"/>
+            <Button Content="{DynamicResource StrCancel}" MinWidth="100" IsCancel="True" Click="Cancel_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>

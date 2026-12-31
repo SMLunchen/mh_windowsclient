@@ -98,7 +98,8 @@ public class Fw283FeatureTests : IDisposable
     [Fact]
     public void Header_battery_text_and_warning_colour()
     {
-        Assert.Equal("🔌", BatteryDisplay.HeaderText(101f, 4.1f));
+        Assert.Equal($"🔌 {4.1f:F2} V", BatteryDisplay.HeaderText(101f, 4.1f));   // on the plug: the voltage, issue #132
+        Assert.Equal("🔌", BatteryDisplay.HeaderText(101f, null));
         Assert.Equal("🔋 87 %", BatteryDisplay.HeaderText(87f, null));
         Assert.Equal(string.Empty, BatteryDisplay.HeaderText(null, null));
         Assert.StartsWith("🔋 3", BatteryDisplay.HeaderText(null, 3.98f));  // only a voltage is known

@@ -37,6 +37,18 @@ Dark Mode passend zur restlichen Galerie.
 | `key-verification-steps.png` | Schlüsselprüfung in drei Schritten, zwischen zwei Heltec V3 | Node-Verwaltung DE/EN |
 | `node-config-lora.png` | Node-Konfiguration, Seite LoRa | Node-Verwaltung DE/EN |
 | `node-config-mqtt-test.png` | Node-Konfiguration, Seite MQTT: Verbindungstest und Kartenreporting mit Einwilligung (WLAN-Name und Adresse übermalt) | Node-Verwaltung DE/EN |
+| `node-telemetry-power-charging.png` | Telemetrie-Fenster, Tab Power: Node am Ladegerät mit Stecker, geschätztem Ladestand, Spannung und den kleinen Plots (erfundene Demodaten) | Telemetrie DE/EN |
+| `node-telemetry-sensors-trend.png` | Telemetrie-Fenster, Tab Messwerte: Tabelle und je Messwert ein kleiner Plot, mit Bodenfeuchte und Strahlung (erfundene Demodaten) | Telemetrie DE/EN |
+| `channels-share.png` | Kanäle teilen: Auswahl, QR-Code, Link und Warnung (Demo-Node, erfundene Schlüssel) | Nachrichten DE/EN |
+| `channels-import.png` | Kanäle importieren: eingefügter Demo-Link, Inhalt, Hinzufügen oder Ersetzen, Vorschau | Nachrichten DE/EN |
+| `messages-search.png` | Nachrichtensuche mit Treffern (Demo-Chat) | Nachrichten DE/EN |
+| `map-precision-circles.png` | Karte mit der Ebene Genauigkeitskreise (Demo-Stationen um Fulda) | Karte DE/EN |
+| `remote-admin-all-settings.png` | Fernverwaltung mit dem Knopf „Alle Einstellungen und Module…“ (Demo-Station) | Node-Verwaltung DE/EN |
+| `remote-node-settings.png` | Node-Konfiguration für einen entfernten Node: Zeile mit dem Ziel, Seite noch nicht gelesen (Demo-Station) | Node-Verwaltung DE/EN |
+| `remote-node-settings-written.png` | Dasselbe Fenster nach dem Speichern: bestätigt, Seite neu lesen (Demo-Station) | Node-Verwaltung DE/EN |
+| `node-config-telemetry-switches.png` | Node-Konfiguration, Seite Telemetrie mit den Schaltern „ins Mesh senden“ | Node-Verwaltung DE/EN |
+| `node-config-device-menu.png` | Node-Konfiguration, Menü „Gerät …“ | Node-Verwaltung DE/EN |
+| `node-config-nothing-changed.png` | Meldung „Es wurde nichts geändert“ | Node-Verwaltung DE/EN |
 | `private-key-change.png` | Rückfrage vor dem Ändern des privaten Schlüssels | Node-Verwaltung DE/EN |
 | `config-restore-full.png` | Rückfrage beim Wiederherstellen eines Backups von einem anderen Node | Node-Verwaltung DE/EN |
 | `traceroute-window.png` | Traceroute-Fenster, direkter Funkweg | Traceroute DE/EN |

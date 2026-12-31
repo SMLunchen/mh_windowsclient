@@ -14,7 +14,7 @@
   * **Every decoded packet counts as a contact** – "last seen", SNR and RSSI follow any packet from the node (text message, traceroute reply, ack …), as in the firmware's own NodeDB and the Android app; the direct-link SNR only from 0-hop, non-MQTT packets. "Last seen" takes the time at which your own radio received the packet (`rx_time`, as the firmware does), not the time at which the client processes it. That matters when the radio buffered packets, for example while the client was not connected: on connect those nodes do not jump to "now". `rx_time` is the receive time at your own radio, not the send time: a packet that arrives late via MQTT or as a store-and-forward replay carries the time of that arrival. If the radio reports no valid time, the client uses its own clock
   * **Filters are kept** – "Seen" (5 min … 60 days), "Hide MQTT", "Only favourites", "Only direct" and "Show ignored" are saved and applied again on the next start
   * **Role column** – the device role (Client, Router, Client Mute, Repeater, …) right after the ID, sortable (known roles first, then alphabetically) and included in the text filter; also a sort option in tile mode
-  * **Battery column** – percent from the node's device telemetry; **🔌** means "externally powered or no battery" (the firmware reports level 101 for that) and sorts above 100 %. The value stays until a new reading arrives – a node info packet does not reset it – and is restored from the telemetry database after a restart. The battery of the **connected** node is also shown in the header next to the connection status (🔋 with percent, amber below 50 %, red below 20 %; tooltip with the voltage)
+  * **Battery column** – percent from the node's device telemetry; **🔌** means "externally powered or no battery" (the firmware reports level 101 for that) and sorts above 100 %. The value stays until a new reading arrives – a node info packet does not reset it – and is restored from the telemetry database after a restart. The battery of the **connected** node is also shown in the header next to the connection status (🔋 with percent, amber below 50 %, red below 20 %; tooltip with the voltage). When the node is charging or on external power, it shows 🔌 with the voltage, and the tooltip names a charge level estimated from it
   * **Nodes keep their history when their number changes (firmware 2.8)** – since 2.8 the node number is the CRC32 of the public key: every node gets a new number with the upgrade from 2.7, and again after a factory reset or with a new key. The client recognises the move (the same public key under another number, and the new number is exactly the CRC32 of that key) and re-files DM history, channel messages, telemetry, link memory, note, colour, pin, favourite, dashboards and the polling plan under the new number; the row in the list stays the same. The old number counts as retired and does not come back as a ghost node (a stale NodeDB row of the device is skipped) until somebody shows a *different* key under it. A number that merely copies another node's key moves nothing. For your **own** device the client also follows the connection: when the firmware reports a new number in the middle of a session, or the same device (hardware id) has another one on the next connect, your own messages and the telemetry history move along – after a new key as well. A notice below the connection status names the old and the new number
   * **Names survive reconnects** – the client remembers short/long name, hardware and role of every identified node locally (`telemetry.db`); a device NodeDB row without user (the node was only heard by id, e.g. PKI packets only the client could decrypt) is named from that store instead of falling back to "Meshtastic abcd"
   * **Advanced filters** – by "last seen" (5 min to 60 days), **hide MQTT** (hides nodes that arrived *only* via MQTT in the last 48 h – a node with a radio contact in that time stays, even if its SNR column currently says "x / MQTT"), favorites only, **direct links only** (direct radio contact within the last 48 h, see above), **show ignored** (🚫 nodes are hidden otherwise), SNR coloring on/off (tile/avatar colour only with a direct radio contact in the last 48 h); sort dropdown in tile mode
@@ -59,7 +59,7 @@ Full remote admin UI for favorite nodes — also works across relay and MQTT pat
 1. **Prerequisites:** your public key must be registered as an admin key on the target node (its security tab, admin keys 1–3) — or you share an admin channel. The target also needs to know your node's public key (PKI).
 2. Mark the target node as a **favorite** (★ in the right-click menu) — the remote-admin selection dialog only lists favorites
 3. Open **"🛠️ Remote Administration"** (right-click in the tile view, or Settings → Remote administration) and pick the favorite in the dialog — the client negotiates a session key and loads the configuration (either everything at once or per tab on demand). After the first valid access the target automatically marks your admin node as a favorite, so your key cannot be evicted from its node database
-4. Change settings → **"Save"** writes them back over the air; the target reboots if required. The client waits for the node's answer to **every** change and reports one of three outcomes: *all acknowledged*, *parts refused* (with the reason per section, e.g. "Your key is not stored as an admin key on the target node") or *parts unanswered* (packets or answers were lost – reload the values and check). If the node already refuses the start, nothing else is sent; an expired session key (after 300 seconds) is renewed once. Firmware 2.8.3 and newer answers a refused change with a refusal and its reason – older firmware acknowledged it like an accepted one; for such targets the client points out that "acknowledged" only means "arrived" there
+4. Change settings → **"Save"** writes back only the sections that differ from what was read, each of them complete. Without a change nothing is sent. A single section goes out alone, and whether the target restarts depends on the section. Several sections go out together, and the node always restarts afterwards. The client waits for the node's answer to **every** change and reports one of three outcomes: *all acknowledged*, *parts refused* (with the reason per section, e.g. "Your key is not stored as an admin key on the target node") or *parts unanswered* (packets or answers were lost – reload the values and check). If the node already refuses the start, nothing else is sent; an expired session key (after 300 seconds) is renewed once. Firmware 2.8.3 and newer answers a refused change with a refusal and its reason – older firmware acknowledged it like an accepted one; for such targets the client points out that "acknowledged" only means "arrived" there
 5. **Typical failures:** timeout without a response → admin key missing on the target or the node is currently unreachable (try a traceroute); PKI error → the target's public key is missing locally (receive the node directly once or pull it via "📥 Request information → User info"). Rejections are reported with a concrete reason instead of failing silently – for reboot, shutdown, NodeDB reset and favourites as well.
 6. Across multiple hops every answer takes a few seconds — the **timeout** is adjustable (default 30 s; 5–300 s live in the window); individual tabs can be retried via "↻ Reload Tab"
 
@@ -68,26 +68,109 @@ Full remote admin UI for favorite nodes — also works across relay and MQTT pat
 
 Feature overview:
 
-* All configuration tabs: Owner, Device, Position, LoRa, Bluetooth, Network, Display, Channels, **Security**, Control
+* The most important sections as tabs: Owner, Device, Position, LoRa, Bluetooth, Network, Display, Channels, **Security**, Control
 * **Security tab:** public key (read-only, Base64), admin keys 1–3 (Base64), flags (admin channel, managed mode, serial, debug log), packet signature policy (firmware 2.8: Compatible / Balanced / Strict)
 * **Manage favorites remotely:** set or remove favorites on the remote device
 * Session-key handshake, configurable timeout, per-channel retry + reload
 * **Lazy loading:** choose on open whether everything loads immediately or page by page; "↻ Reload Tab" button per tab
 
+### All settings and modules of a remote node
+
+**"All settings and modules…"** in the remote administration opens the same window as for your own node, with power, every module, ringtone, canned messages and the MQTT switches of the channels.
+
+<img alt="Meshhessen Client – remote administration of a node with the button All settings and modules and the note saying what this window shows" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/remote-admin-all-settings.png" />
+
+The title and a coloured line name the node and say that it is not your own. Opening the window sends nothing.
+
+<img alt="Meshhessen Client – node configuration for a remote node: coloured line with name, id and firmware, below it the note that the page has not been read yet, with the button Read now" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/remote-node-settings.png" />
+
+* **Reading page by page:** a page is read when you click it in the list, the one shown first with "Read now". Above every page stands its state: not read, being read, read, or not readable with the reason and "Try again". "Read all pages" fetches everything at once, about 35 requests over the mesh.
+* **Pages that were not read** are locked and never saved. That way no default values end up on the node.
+* **Save** names the sections first. If one is refused or stays unanswered, the client does not send the rest but still closes the edit. The message says what was acknowledged.
+* **Read again afterwards:** written pages have to be read again before you go on editing them, because the firmware adjusts values. That also holds for pages the firmware changes along with them, for example after a role change, and for the other one of the two windows.
+
+<img alt="Meshhessen Client – node configuration for a remote node after saving: status line Acknowledged by the node and the note to read the written page again" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/remote-node-settings-written.png" />
+
+What is different for a remote node:
+
+* The **private key** is never transmitted and cannot be changed.
+* **Wi-Fi and MQTT password** appear as "sekrit". Leaving it means unchanged.
+* For **channels** only MQTT uplink, MQTT downlink and position precision can be changed. Name and key stay, otherwise the node could no longer be reached.
+* **Restart, shutdown and reset** are on the "Control" tab of the remote administration. Shutdown is offered only for devices that report it, and the node has to be switched on again on site. After a factory reset the node no longer transmits and has to be set up again on site.
+* **Locking yourself out:** licensed operation and removing your own admin key end remote administration from this client. The client asks first and saves such a change only on its own.
+
+What the remote administration takes care of in the background:
+
+* **Answers belong to their request.** A late answer no longer ends up in the next tab or with the wrong channel.
+* **Session passkey:** the node accepts changes only with a fresh session passkey. Before every write the client fetches a new one by itself when the one it has is older than two minutes or the node may have restarted in the meantime.
+* **The client's own connection:** if the client loses its own node, both windows are locked. After reconnecting, the sections have to be read again; nothing is sent by itself.
+
 ## Node configuration (local)
 
 Full device configuration directly from the client, all modules in one window:
 
-* **Device & LoRa:** region, modem preset, TX power, hop limit, device role, rebroadcast mode
+* **Device & LoRa:** region, modem preset, TX power, hop limit, device role, rebroadcast mode. The **hop limit** also applies to everything the client sends: messages, reactions, traceroutes, requests, waypoints and remote administration. If it is 0 there, the client uses 3. Until now it always sent with 7
+* **Time:** the client sets the node's clock with a command of its own. The node's position stays unchanged, and it works with a fixed position too. For firmware before 2.5 the old way remains
 * **Position:** GPS mode, smart broadcast, fixed position with coordinate input; "Pick from Map" opens a dedicated map picker window; "Own Map Pin" copies the position set via right-click
 * **Network:** Wi-Fi SSID/PSK, DHCP/static IP, Ethernet, NTP server, syslog
 * **Display:** screen timeout, carousel, compass, 12h clock, metric/imperial, display mode, OLED type
 * **MQTT:** server, credentials, TLS, JSON mode, root topic, proxy to client with the client's own proxy, **connection test**, map reporting with **consent**, precision and report interval (both below)
-* **Telemetry:** device, environment, air quality and power metric intervals
+* **Telemetry:** device, environment, air quality and power metric intervals, each with a switch "send to the mesh" (see below)
+* **New in this version:** bandwidth, spreading factor and coding rate when no preset is used; static IPv4 address; content of the position message; buzzer mode; server switch for Store & Forward; neighbour list over LoRa; all outputs of the external notification with ringtone; canned messages and rotary encoder pins; Traffic Management (firmware 2.8). Modules the device's firmware lacks are greyed out. Deprecated entries are marked as deprecated
 * **Bluetooth:** enable, pairing mode, fixed PIN; **change BT PIN** directly from the client
 * **Security:** show public key (read-only), show and change the private key (see below), admin keys, managed mode, packet signature policy (firmware 2.8). It decides whether the device **signs** and what it **accepts**: *Compatible* (default) never signs and accepts unsigned packets; *Balanced* signs broadcasts, node info and position, still accepts unsigned packets, but no longer takes an unsigned name or role change from a node that has signed before; *Strict* signs and drops unsigned packets – except PKI direct messages, AEAD channels, acknowledgements, traceroutes and key verification ("Strict" therefore ignores packets from older nodes!). The signature itself is 64 bytes, in the packet it costs 66 bytes with its field header; a message too long for it (text above 166 bytes) goes out unsigned. Recommendation: Compatible while relays with firmware older than 2.8 are on the mesh – they strip signatures when relaying
 * **Channels:** all 8 channels – role, name, uplink, downlink, position precision (bits 10–19, ~23 km to ~45 m). Channels with AEAD encryption enabled (firmware 2.8, experimental) carry a 🛡 icon in the channel list
 * **Additional modules (full Android parity):** neighbor info, store & forward, external notification, canned messages, range test, serial (all modes incl. WS85, VE.Direct, MODBUS), audio (Codec2 voice), remote hardware, ambient lighting, detection sensor, paxcounter, TAK/ATAK (FW 2.8) and **Mesh Beacon** (FW 2.8: receive/broadcast beacons, message, channel/preset offer — careful: broadcasting on a foreign preset switches the radio over, with no reception on the primary preset meanwhile; unsuitable for routers). Mesh Beacon is also a dedicated tab in remote admin
+
+### Save writes what was changed
+
+The client compares every page with what the node reported and writes only changed pages, each of them complete. Before saving it names the pages. Without a change nothing happens, and the node does not restart.
+
+<img alt="Meshhessen Client – message after saving without a change: nothing was changed, the node stays as it is and does not restart" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/node-config-nothing-changed.png" />
+
+A role change therefore no longer overwrites the values the firmware sets for the new role by itself. The fixed position always goes out together with the position page, the way the Meshtastic app does it.
+
+If saving breaks off half-way, the client closes the edit on the node and names the pages that were written. Read the configuration again afterwards and check it.
+
+### Input is checked
+
+Numbers, times and texts are checked before anything is sent. The message names the field and the allowed range, and the page is shown. Until now an unreadable input was saved as 0.
+
+* **Times:** 90, 90s, 15m, 1h30m, 1.5h, 2d or "never". Anything else is refused.
+* **Decimals** such as override frequency, ADC factor and coordinates work with comma and with point.
+* **Texts** have limits in bytes, for example MQTT server, user, password and root topic. An over-long text made the node drop the whole page without a message.
+* **Admin keys** are accepted as Base64 or hex. A typo stops the save and no longer deletes the key.
+* **Wi-Fi password:** the box holds the stored password. Leaving it changes nothing, emptying it deletes it.
+
+### Device: restart, switch off, factory reset
+
+The button **"Device …"** at the bottom of the window offers four actions, each with a question first:
+
+<img alt="Meshhessen Client – node configuration, Device menu: restart, switch off, factory reset of the configuration and of the whole device" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/node-config-device-menu.png" />
+
+* **Restart:** the connection drops and is set up again afterwards.
+* **Switch off:** only for devices that can be switched on again by hand.
+* **Factory reset (configuration):** resets the settings. The key pair stays.
+* **Factory reset (whole device):** deletes everything, the keys included. From firmware 2.8.3 on the node has a new node number afterwards. The client asks twice and recommends a [backup](#back-up-restore-the-configuration) first.
+
+### Telemetry from firmware 2.8
+
+Firmware 2.8 switched all telemetry broadcasts to the mesh off once during the update. Since then an interval alone sends nothing. Device metrics, environment, air quality and power each have a switch "send to the mesh". Without it the values go only to the connected client.
+
+<img alt="Meshhessen Client – node configuration, Telemetry page: note about firmware 2.8 and the switches Send device metrics to the mesh and Measure the environment and send it to the mesh with their intervals" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/node-config-telemetry-switches.png" />
+
+In the interval field 0 is the firmware's default, not "off". On a default channel the firmware raises short intervals.
+
+### Questions before risky settings
+
+* **Licensed operation:** the firmware removes the key of every channel, switches off the admin channel and encrypted direct messages, and sets rebroadcasting to LOCAL_ONLY. Unticking brings none of this back. On your own node a field for the call sign appears, 7 characters at most; the node is then called "CALLSIGN//Name".
+* **Managed mode:** locks all local settings. Without an admin key on the node the client refuses it, otherwise the device could no longer be reached.
+* **Router roles:** ask first, as in the Meshtastic app.
+* **LoRa without a preset:** bandwidth, spreading factor and coding rate have to fit the mesh. If one stays 0, nothing is saved. Presets the region does not allow are marked and refused, because the firmware would replace them silently. The same holds for a frequency slot that does not exist in the region.
+
+### Going on after the restart
+
+After saving, the node restarts and the client connects again. The open window goes on with the new connection and offers "Read again". If it holds unsaved changes it asks first. Without a connection Save and the device actions are locked; your input stays.
 
 The "LoRa" page of the node configuration:
 <img alt="Meshhessen Client – node configuration, LoRa page: region, modem preset, hop limit, transmit active and TX power" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/node-config-lora.png" />

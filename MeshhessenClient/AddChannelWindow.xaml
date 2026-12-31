@@ -4,37 +4,81 @@
         xmlns:ui="http://schemas.modernwpf.com/2019"
         ui:WindowHelper.UseModernWindowStyle="True"
         Title="{DynamicResource StrAddChannelTitle}"
-        Width="450"
-        Height="220"
+        Width="520"
+        SizeToContent="Height"
         ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner">
     <StackPanel Margin="20">
+        <!-- Shown when the primary channel is edited: everyone else has to follow -->
+        <Border x:Name="PrimaryWarningBorder" Visibility="Collapsed" Margin="0,0,0,12" Padding="10,8"
+                BorderThickness="1" CornerRadius="4"
+                BorderBrush="{DynamicResource MhWarn}" Background="{DynamicResource MhWarnSoft}">
+            <TextBlock Text="{DynamicResource StrMwChEditPrimaryWarning}" TextWrapping="Wrap"/>
+        </Border>
+
         <Grid>
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="110"/>
+                <ColumnDefinition Width="120"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
             <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource StrAddChannelName}"
                        FontWeight="Bold" VerticalAlignment="Center" Margin="0,6"/>
-            <TextBox Grid.Row="0" Grid.Column="1" x:Name="ChannelNameTextBox" Margin="0,6"
-                     MaxLength="11" ToolTip="{DynamicResource StrChannelNameLimitTip}"/>
-
-            <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource StrAddChannelPsk}"
-                       FontWeight="Bold" VerticalAlignment="Center" Margin="0,6"/>
-            <Grid Grid.Row="1" Grid.Column="1">
+            <Grid Grid.Row="0" Grid.Column="1">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <TextBox Grid.Column="0" x:Name="PskTextBox" Margin="0,6"/>
+                <TextBox Grid.Column="0" x:Name="ChannelNameTextBox" Margin="0,6"
+                         ToolTip="{DynamicResource StrChannelNameLimitTip}"
+                         TextChanged="ChannelName_TextChanged"/>
+                <TextBlock Grid.Column="1" x:Name="NameBytesText" VerticalAlignment="Center" Margin="8,0,0,0"
+                           FontSize="11" Foreground="{DynamicResource MhTextMuted}"/>
+            </Grid>
+            <TextBlock Grid.Row="1" Grid.Column="1" x:Name="NameHintText" Visibility="Collapsed"
+                       Text="{DynamicResource StrMwChPrimaryNameHint}" TextWrapping="Wrap" FontSize="11"
+                       Foreground="{DynamicResource MhTextMuted}" Margin="0,0,0,6"/>
+
+            <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource StrMwChKeyKind}"
+                       FontWeight="Bold" VerticalAlignment="Center" Margin="0,6"/>
+            <ComboBox Grid.Row="2" Grid.Column="1" x:Name="KeyKindComboBox" Margin="0,6" HorizontalAlignment="Stretch"
+                      SelectionChanged="KeyKind_Changed">
+                <ComboBoxItem Tag="Aes256" Content="{DynamicResource StrMwChKeyAes256}"/>
+                <ComboBoxItem Tag="Aes128" Content="{DynamicResource StrMwChKeyAes128}"/>
+                <ComboBoxItem Tag="Default" Content="{DynamicResource StrMwChKeyDefault}"/>
+                <ComboBoxItem x:Name="KeyKindPrimaryItem" Tag="PrimaryKey" Content="{DynamicResource StrMwChKeyPrimary}"/>
+                <ComboBoxItem Tag="None" Content="{DynamicResource StrMwChKeyNone}"/>
+            </ComboBox>
+
+            <TextBlock Grid.Row="3" Grid.Column="0" x:Name="PskLabel" Text="{DynamicResource StrAddChannelPsk}"
+                       FontWeight="Bold" VerticalAlignment="Center" Margin="0,6"/>
+            <Grid Grid.Row="3" Grid.Column="1" x:Name="PskRow">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBox Grid.Column="0" x:Name="PskTextBox" Margin="0,6" TextChanged="Psk_TextChanged"/>
                 <Button Grid.Column="1" Content="{DynamicResource StrGeneratePsk}"
                         Margin="6,6,0,6" Click="GeneratePsk_Click"/>
             </Grid>
+
+            <TextBlock Grid.Row="4" Grid.Column="1" x:Name="KeyHintText" TextWrapping="Wrap" FontSize="11"
+                       Margin="0,2,0,6"/>
+
+            <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Margin="0,6,0,0">
+                <CheckBox x:Name="UplinkCheckBox" Content="{DynamicResource StrMwChUplink}" Margin="0,0,18,0"
+                          ToolTip="{DynamicResource StrMwChUplinkTip}"/>
+                <CheckBox x:Name="DownlinkCheckBox" Content="{DynamicResource StrMwChDownlink}"
+                          ToolTip="{DynamicResource StrMwChDownlinkTip}"/>
+            </StackPanel>
         </Grid>
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">

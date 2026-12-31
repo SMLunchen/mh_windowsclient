@@ -54,20 +54,36 @@ public static class EnvironmentMetricInfo
         new EnvMetric("gas",              "gas_resistance",      "StrEnvGas",             "MΩ",  2,    0,   50,     5),
         new EnvMetric("lux",              "lux",                 "StrEnvLux",             "lx",  0,    0, 50000, 10000),
         new EnvMetric("white_lux",        "white_lux",           "StrEnvWhiteLux",        "lx",  0,    0, 50000, 10000),
+        new EnvMetric("ir_lux",           "ir_lux",              "StrEnvIrLux",           "lx",  0,    0, 50000, 10000, Overlay: false),
         new EnvMetric("uv_lux",           "uv_lux",              "StrEnvUvLux",           "lx",  0,    0, 10000,  2000),
         new EnvMetric("wind_speed",       "wind_speed",          "StrEnvWindSpeed",       "m/s", 1,    0,   30,     5),
         new EnvMetric("wind_direction",   "wind_direction",      "StrEnvWindDir",         "°",   0,    0,  360,    45),
         new EnvMetric("wind_gust",        "wind_gust",           "StrEnvWindGust",        "m/s", 1,    0,   40,     5),
+        new EnvMetric("wind_lull",        "wind_lull",           "StrEnvWindLull",        "m/s", 1,    0,   30,     5, Overlay: false),
         new EnvMetric("rain_1h",          "rainfall_1h",         "StrEnvRain1h",          "mm",  1,    0,   20,     4),
         new EnvMetric("rain_24h",         "rainfall_24h",        "StrEnvRain24h",         "mm",  1,    0,   80,    10),
         new EnvMetric("soil_moisture",    "soil_moisture",       "StrEnvSoilMoisture",    "%",   0,    0,  100,    10),
         new EnvMetric("soil_temperature", "soil_temperature",    "StrEnvSoilTemp",        "°C",  1,  -10,   40,     5),
+        // 1-Wire temperature probes (DS18B20 and the like behind a DS248x bridge): up to eight on one node,
+        // each a place of its own (flow, return, tank …), so none of them is the node's "temperature"
+        new EnvMetric("onewire_temp0",    "one_wire_temperature_ch0", "StrEnvOneWire0",  "°C",  1,  -10,   40,     5, Overlay: false),
+        new EnvMetric("onewire_temp1",    "one_wire_temperature_ch1", "StrEnvOneWire1",  "°C",  1,  -10,   40,     5, Overlay: false),
+        new EnvMetric("onewire_temp2",    "one_wire_temperature_ch2", "StrEnvOneWire2",  "°C",  1,  -10,   40,     5, Overlay: false),
+        new EnvMetric("onewire_temp3",    "one_wire_temperature_ch3", "StrEnvOneWire3",  "°C",  1,  -10,   40,     5, Overlay: false),
+        new EnvMetric("onewire_temp4",    "one_wire_temperature_ch4", "StrEnvOneWire4",  "°C",  1,  -10,   40,     5, Overlay: false),
+        new EnvMetric("onewire_temp5",    "one_wire_temperature_ch5", "StrEnvOneWire5",  "°C",  1,  -10,   40,     5, Overlay: false),
+        new EnvMetric("onewire_temp6",    "one_wire_temperature_ch6", "StrEnvOneWire6",  "°C",  1,  -10,   40,     5, Overlay: false),
+        new EnvMetric("onewire_temp7",    "one_wire_temperature_ch7", "StrEnvOneWire7",  "°C",  1,  -10,   40,     5, Overlay: false),
         new EnvMetric("radiation",        "radiation",           "StrEnvRadiation",       "µR/h",1,    0,  100,    20),
         new EnvMetric("distance",         "distance",            "StrEnvDistance",        "mm",  0,    0, 5000,  1000),
         new EnvMetric("weight",           "weight",              "StrEnvWeight",          "kg",  2,    0,  200,    25),
         // AS3935 lightning sensor (proto 2.8)
         new EnvMetric("lightning_1h",     "lightning_1h",        "StrEnvLightning1h",     "",    0,    0,   30,     5),
         new EnvMetric("lightning_km",     "lightning_km",        "StrEnvLightningKm",     "km",  1,    0,   40,     5),
+        // Paxcounter module (port 34, its own packet, not a Telemetry variant): devices counted nearby.
+        // A count says something about a place, but nothing that can be interpolated between two nodes.
+        new EnvMetric("pax_wifi",         "pax_wifi",            "StrEnvPaxWifi",         "",    0,    0,  100,    10, Overlay: false),
+        new EnvMetric("pax_ble",          "pax_ble",             "StrEnvPaxBle",          "",    0,    0,  100,    10, Overlay: false),
         // Soil/water probes (proto 2.8, Telemetry variant soil_water_metrics)
         new EnvMetric("soil_ph",          "soil_ph",             "StrEnvSoilPh",          "pH",  1,    0,   14,     2),
         new EnvMetric("water_ph",         "water_ph",            "StrEnvWaterPh",         "pH",  1,    0,   14,     2),
@@ -124,6 +140,15 @@ public static class EnvironmentMetricInfo
         new EnvMetric("ch3_current",        "ch3_current",        "StrEnvCh3Current",    "mA",    0,-3000, 3000,1000, Group: EnvMetricGroup.Power, Overlay: false),
         new EnvMetric("sensor_voltage",     "sensor_voltage",     "StrEnvSensorVoltage", "V",     2,   0,   30,   5, Group: EnvMetricGroup.Power, Overlay: false),
         new EnvMetric("sensor_current",     "sensor_current",     "StrEnvSensorCurrent", "mA",    0,-3000, 3000,1000, Group: EnvMetricGroup.Power, Overlay: false),
+        // Analog inputs of an ADS1x15 converter on the environment telemetry
+        new EnvMetric("adc_ch0",            "adc_voltage_ch0",    "StrEnvAdcCh0",       "V",     3,   0,    5,   1, Group: EnvMetricGroup.Power, Overlay: false),
+        new EnvMetric("adc_ch1",            "adc_voltage_ch1",    "StrEnvAdcCh1",       "V",     3,   0,    5,   1, Group: EnvMetricGroup.Power, Overlay: false),
+        new EnvMetric("adc_ch2",            "adc_voltage_ch2",    "StrEnvAdcCh2",       "V",     3,   0,    5,   1, Group: EnvMetricGroup.Power, Overlay: false),
+        new EnvMetric("adc_ch3",            "adc_voltage_ch3",    "StrEnvAdcCh3",       "V",     3,   0,    5,   1, Group: EnvMetricGroup.Power, Overlay: false),
+        new EnvMetric("adc_ch4",            "adc_voltage_ch4",    "StrEnvAdcCh4",       "V",     3,   0,    5,   1, Group: EnvMetricGroup.Power, Overlay: false),
+        new EnvMetric("adc_ch5",            "adc_voltage_ch5",    "StrEnvAdcCh5",       "V",     3,   0,    5,   1, Group: EnvMetricGroup.Power, Overlay: false),
+        new EnvMetric("adc_ch6",            "adc_voltage_ch6",    "StrEnvAdcCh6",       "V",     3,   0,    5,   1, Group: EnvMetricGroup.Power, Overlay: false),
+        new EnvMetric("adc_ch7",            "adc_voltage_ch7",    "StrEnvAdcCh7",       "V",     3,   0,    5,   1, Group: EnvMetricGroup.Power, Overlay: false),
 
         // Health (Telemetry variant health_metrics)
         new EnvMetric("heart_bpm",          "heart_bpm",          "StrEnvHeartBpm",      "bpm",   0,  40,  200,  20, Group: EnvMetricGroup.Health, Overlay: false),
@@ -239,32 +264,60 @@ public static class EnvironmentMetricInfo
         return string.IsNullOrEmpty(m.Unit) ? num : $"{num} {m.Unit}";
     }
 
-    /// <summary>Extracts every present (non-zero) environmental metric from a decoded
-    /// <see cref="EnvironmentMetrics"/> payload, keyed by metric Key. Zero is treated as
-    /// "not reported" (matches the firmware/proto convention of unset numeric fields).</summary>
+    /// <summary>Extracts every metric a decoded <see cref="EnvironmentMetrics"/> payload carries, keyed by
+    /// metric Key. Every field is optional in the protocol, so presence decides, not the value: a reported
+    /// zero is a reading (no rain, calm, wind from the north, darkness, 0.0 °C, dry soil). It used to be
+    /// dropped as "not reported", which left holes in the charts exactly where the value was zero. Firmware
+    /// from before the optional fields sends no zero at all, so nothing changes for it.</summary>
     public static Dictionary<string, double> Extract(EnvironmentMetrics em)
     {
         var d = new Dictionary<string, double>();
-        void Add(string key, double v) { if (v != 0) d[key] = v; }
+        void Add(string key, bool has, double v) { if (has && !double.IsNaN(v) && !double.IsInfinity(v)) d[key] = v; }
 
-        Add("temperature",      em.Temperature);
-        Add("humidity",         em.RelativeHumidity);
-        Add("pressure",         em.BarometricPressure);
-        Add("iaq",              em.Iaq);
-        Add("gas",              em.GasResistance);
-        Add("lux",              em.Lux);
-        Add("white_lux",        em.WhiteLux);
-        Add("uv_lux",           em.UvLux);
-        Add("wind_speed",       em.WindSpeed);
-        Add("wind_direction",   em.WindDirection);
-        Add("wind_gust",        em.WindGust);
-        Add("rain_1h",          em.Rainfall1H);
-        Add("rain_24h",         em.Rainfall24H);
-        Add("soil_moisture",    em.SoilMoisture);
-        Add("soil_temperature", em.SoilTemperature);
-        Add("radiation",        em.Radiation);
-        Add("distance",         em.Distance);
-        Add("weight",           em.Weight);
+        Add("temperature",      em.HasTemperature,        em.Temperature);
+        Add("humidity",         em.HasRelativeHumidity,   em.RelativeHumidity);
+        Add("pressure",         em.HasBarometricPressure, em.BarometricPressure);
+        Add("iaq",              em.HasIaq,                em.Iaq);
+        Add("gas",              em.HasGasResistance,      em.GasResistance);
+        Add("lux",              em.HasLux,                em.Lux);
+        Add("white_lux",        em.HasWhiteLux,           em.WhiteLux);
+        Add("ir_lux",           em.HasIrLux,              em.IrLux);
+        Add("uv_lux",           em.HasUvLux,              em.UvLux);
+        Add("wind_speed",       em.HasWindSpeed,          em.WindSpeed);
+        Add("wind_direction",   em.HasWindDirection,      em.WindDirection);
+        Add("wind_gust",        em.HasWindGust,           em.WindGust);
+        Add("wind_lull",        em.HasWindLull,           em.WindLull);
+        Add("rain_1h",          em.HasRainfall1H,         em.Rainfall1H);
+        Add("rain_24h",         em.HasRainfall24H,        em.Rainfall24H);
+        Add("soil_moisture",    em.HasSoilMoisture,       em.SoilMoisture);
+        Add("soil_temperature", em.HasSoilTemperature,    em.SoilTemperature);
+        Add("radiation",        em.HasRadiation,          em.Radiation);
+        Add("distance",         em.HasDistance,           em.Distance);
+        Add("weight",           em.HasWeight,             em.Weight);
+
+        // 1-Wire probes: the per-channel fields, or the older repeated field of firmware before them
+        Add("onewire_temp0", em.HasOneWireTemperatureCh0, em.OneWireTemperatureCh0);
+        Add("onewire_temp1", em.HasOneWireTemperatureCh1, em.OneWireTemperatureCh1);
+        Add("onewire_temp2", em.HasOneWireTemperatureCh2, em.OneWireTemperatureCh2);
+        Add("onewire_temp3", em.HasOneWireTemperatureCh3, em.OneWireTemperatureCh3);
+        Add("onewire_temp4", em.HasOneWireTemperatureCh4, em.OneWireTemperatureCh4);
+        Add("onewire_temp5", em.HasOneWireTemperatureCh5, em.OneWireTemperatureCh5);
+        Add("onewire_temp6", em.HasOneWireTemperatureCh6, em.OneWireTemperatureCh6);
+        Add("onewire_temp7", em.HasOneWireTemperatureCh7, em.OneWireTemperatureCh7);
+#pragma warning disable CS0612 // the deprecated repeated field is what older firmware sends
+        for (int i = 0; i < em.OneWireTemperature.Count && i < 8; i++)
+            if (!d.ContainsKey("onewire_temp" + i)) Add("onewire_temp" + i, true, em.OneWireTemperature[i]);
+#pragma warning restore CS0612
+
+        // Analog inputs (ADS1x15)
+        Add("adc_ch0", em.HasAdcVoltageCh0, em.AdcVoltageCh0);
+        Add("adc_ch1", em.HasAdcVoltageCh1, em.AdcVoltageCh1);
+        Add("adc_ch2", em.HasAdcVoltageCh2, em.AdcVoltageCh2);
+        Add("adc_ch3", em.HasAdcVoltageCh3, em.AdcVoltageCh3);
+        Add("adc_ch4", em.HasAdcVoltageCh4, em.AdcVoltageCh4);
+        Add("adc_ch5", em.HasAdcVoltageCh5, em.AdcVoltageCh5);
+        Add("adc_ch6", em.HasAdcVoltageCh6, em.AdcVoltageCh6);
+        Add("adc_ch7", em.HasAdcVoltageCh7, em.AdcVoltageCh7);
 
         // AS3935 lightning (proto 2.8, optional fields → real presence). A reported
         // 0-strike sample is kept: alarm/rate charts need the value to come back down.
@@ -367,6 +420,14 @@ public static class EnvironmentMetricInfo
         Add("ch3_current", pm.HasCh3Current, pm.Ch3Current);
         return d;
     }
+
+    /// <summary>Counts of a Paxcounter report. Both fields are plain numbers on the wire, so a report always
+    /// carries both: zero devices is a reading (nobody around).</summary>
+    public static Dictionary<string, double> ExtractPaxcount(Paxcount pax) => new()
+    {
+        ["pax_wifi"] = pax.Wifi,
+        ["pax_ble"]  = pax.Ble,
+    };
 
     public static Dictionary<string, double> ExtractHealth(HealthMetrics hm)
     {

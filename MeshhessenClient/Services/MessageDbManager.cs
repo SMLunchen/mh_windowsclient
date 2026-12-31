@@ -257,6 +257,50 @@ public class MessageDbManager : IDisposable
         catch (Exception ex) { Logger.Error($"[MsgDB] LoadDmBefore: {ex.Message}"); return new(); }
     }
 
+    /// <summary>The messages of a channel from a point in time up to (not including) another, from every
+    /// file of that channel index, oldest first.</summary>
+    public List<MessageDbEntry> LoadChannelMessagesRange(int channelIndex, long fromUnixSeconds, long beforeUnixSeconds)
+    {
+        try
+        {
+            return MessageHistory.InTimeOrder(
+                ChannelDbsForIndex(channelIndex).SelectMany(db => db.LoadRange(fromUnixSeconds, beforeUnixSeconds)).ToList());
+        }
+        catch (Exception ex) { Logger.Error($"[MsgDB] LoadChannelRange: {ex.Message}"); return new(); }
+    }
+
+    public List<MessageDbEntry> LoadDmConversationRange(uint partnerId, long fromUnixSeconds, long beforeUnixSeconds)
+    {
+        try   { return GetOrCreateDmDb().LoadRange(fromUnixSeconds, beforeUnixSeconds, partnerId); }
+        catch (Exception ex) { Logger.Error($"[MsgDB] LoadDmRange: {ex.Message}"); return new(); }
+    }
+
+    // ── Search ────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Searches the stored messages of every channel and every direct conversation for
+    /// <paramref name="needle"/> (text and sender name, any case), newest first, at most
+    /// <paramref name="limit"/> hits. Each database answers with its own newest hits, so no history is
+    /// read into memory. Meant to be called off the UI thread.
+    /// </summary>
+    public List<MessageDbEntry> Search(string needle, int limit = 200)
+    {
+        var hits = new List<MessageDbEntry>();
+        if (string.IsNullOrWhiteSpace(needle)) return hits;
+        try
+        {
+            foreach (var path in Directory.EnumerateFiles(_baseDir, "channel_*.db"))
+            {
+                if (ChannelIndexOfFile(path) < 0) continue;
+                hits.AddRange(ChannelDbForFile(path).Search(needle, limit).Where(e => e.PartnerId == 0));
+            }
+            if (File.Exists(Path.Combine(_baseDir, "dm.db")))
+                hits.AddRange(GetOrCreateDmDb().Search(needle, limit).Where(e => e.PartnerId != 0));
+        }
+        catch (Exception ex) { Logger.Error($"[MsgDB] Search: {ex.Message}"); }
+        return hits.OrderByDescending(e => e.Timestamp).ThenByDescending(e => e.Id).Take(limit).ToList();
+    }
+
     // ── Clear ─────────────────────────────────────────────────────────────────
 
     /// <summary>Clear the stored messages of one channel (optionally only those older than N days), in

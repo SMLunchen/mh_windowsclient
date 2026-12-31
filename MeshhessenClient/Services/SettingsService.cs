@@ -75,6 +75,10 @@ public record AppSettings
     // Inline sidebar chats the user hid. Partner node id -> unix seconds of the hide.
     // A later message (heard after this) or opening the person again drops the entry.
     public Dictionary<uint, long> HiddenDmPartners { get; init; } = new();
+    // Muted conversations (see MuteList): channel name / DM partner node id -> unix seconds the mute ends,
+    // 0 = until switched on again. A muted conversation raises no toast, no sound and no DM popup.
+    public Dictionary<string, long> MutedChannels { get; init; } = new();
+    public Dictionary<uint, long> MutedDmPartners { get; init; } = new();
     public bool DmAutoPopup { get; init; } = true;             // Auto-open DM window on incoming message
     public bool FunkEchoEnabled { get; init; } = true;         // Funk-Echo: show incoming-request pulse/journal
     public string FunkEchoTone { get; init; } = "casual";      // Funk-Echo message style: "casual" or "factual"
@@ -123,6 +127,7 @@ public record AppSettings
     public string MapOverlays { get; init; } = string.Empty;   // CSV of active vector overlay keys (MapOverlayRegistry)
     public bool MapLegendVisible { get; init; } = true;        // legend of the map shown (its button stays down)
     public bool Terrain3D { get; init; } = false;              // 3D terrain + hillshading on the vector map (raster-dem)
+    public bool MapPrecisionCircles { get; init; } = false;    // map layer: circle of the area a node with a blurred position may be in (opt-in)
 
     // ── Environment data on the map (opt-in) ──────────────────────────────────
     public bool ShowEnvironmentData { get; init; } = false;    // master switch (Settings); unlocks the map controls
@@ -158,28 +163,127 @@ public record AppSettings
 
 public static class SettingsService
 {
-    private static string IniFilePath => Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "meshhessen-client.ini");
+    public const string IniFileName = "meshhessen-client.ini";
+
+    /// <summary>The folder of the settings file. The program folder; tests point it somewhere else.</summary>
+    public static string? DirectoryOverride { get; set; }
+
+    public static string IniFilePath => Path.Combine(DirectoryOverride ?? AppDomain.CurrentDomain.BaseDirectory, IniFileName);
+
+    /// <summary>Reads and writes of the file, replaceable in tests (a file that cannot be read or written).</summary>
+    public static Func<string, string[]> ReadLines { get; set; } = File.ReadAllLines;
+    public static Action<string, IEnumerable<string>> WriteLines { get; set; } = File.WriteAllLines;
+
+    /// <summary>The settings file exists but could not be read: what went wrong, and where the copy lies
+    /// that was kept of it (null when not even a copy could be made).</summary>
+    public sealed record LoadProblem(string Message, string? BackupPath);
+
+    /// <summary>Set by <see cref="Load"/> when the file was there and could not be read; null after a good load.</summary>
+    public static LoadProblem? LastLoadProblem { get; private set; }
+
+    /// <summary>Why the last <see cref="Save"/> failed; null after a good save.</summary>
+    public static string? LastSaveError { get; private set; }
+
+    /// <summary>A save failed. Most saves happen on the side (a window moved, a filter changed) with no
+    /// caller that could show anything: the main window listens here.</summary>
+    public static event Action<string>? SaveFailed;
+
+    private static readonly object FileLock = new();
+
+    // The file on disk was unreadable and no copy could be made: the next save has to move it aside first.
+    private static bool _unreadableFileStillInPlace;
+
+    /// <summary>Marks a file whose node notes are written with escapes (<see cref="EncodeNote"/>). A file
+    /// without the mark comes from a version that wrote notes as they were: read as they are.</summary>
+    private const string NotesEncodingKey = "NotesEncoding";
+
+    /// <summary>Keys written only under a condition (a window placement that was never captured) or read
+    /// from older files. When they are not written they are meant to be gone, unlike a key this version
+    /// does not know at all.</summary>
+    private static readonly string[] ConditionalKeys =
+    {
+        "TileServerUrl",
+        "WindowLeft", "WindowTop", "WindowWidth", "WindowHeight", "WindowMaximized",
+        "EchoWindowLeft", "EchoWindowTop", "EchoWindowWidth", "EchoWindowHeight", "EchoWindowMaximized",
+        "MapWindowLeft", "MapWindowTop", "MapWindowWidth", "MapWindowHeight", "MapWindowMaximized",
+    };
+
+    /// <summary>Prefixes of the per-node and list entries. An entry that is not written was removed by the user.</summary>
+    private static readonly string[] ListPrefixes =
+    {
+        "NodeColor_", "NodeNote_", "PinnedNode_", "FavoriteNode_", "HiddenDm_", "NodeStationName_",
+        "TcpRecent_", "TcpFavorite_", "MuteChannel_", "MuteDm_",
+    };
+
+    /// <summary>Line breaks and backslashes of a note as escapes, so the note stays one line of the file.</summary>
+    public static string EncodeNote(string? note) =>
+        (note ?? string.Empty).Replace("\\", "\\\\").Replace("\r\n", "\\n").Replace("\n", "\\n").Replace("\r", "\\n");
+
+    /// <summary>The reverse of <see cref="EncodeNote"/>. An escape it does not know stays as it is.</summary>
+    public static string DecodeNote(string? stored)
+    {
+        if (string.IsNullOrEmpty(stored) || !stored.Contains('\\')) return stored ?? string.Empty;
+        var text = new System.Text.StringBuilder(stored.Length);
+        for (int i = 0; i < stored.Length; i++)
+        {
+            char c = stored[i];
+            if (c == '\\' && i + 1 < stored.Length && stored[i + 1] is 'n' or '\\')
+            {
+                text.Append(stored[++i] == 'n' ? Environment.NewLine : "\\");
+                continue;
+            }
+            text.Append(c);
+        }
+        return text.ToString();
+    }
+
+    /// <summary>The "key=value" lines of a settings file; section headers, comments and empty lines are skipped.</summary>
+    private static Dictionary<string, string> ParseLines(IEnumerable<string> lines)
+    {
+        var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var line in lines)
+        {
+            var trimmed = line.Trim();
+            if (trimmed.StartsWith("[") || trimmed.StartsWith(";") || string.IsNullOrEmpty(trimmed))
+                continue;
+
+            var eq = trimmed.IndexOf('=');
+            if (eq > 0)
+                values[trimmed[..eq].Trim()] = trimmed[(eq + 1)..].Trim();
+        }
+        return values;
+    }
+
+    /// <summary>Keeps a copy of a settings file that cannot be read, next to it. Null when that fails too.</summary>
+    private static string? KeepCopyOfUnreadableFile()
+    {
+        string backup = $"{IniFilePath}.unreadable-{DateTime.Now:yyyyMMdd-HHmmss}.bak";
+        try
+        {
+            File.Copy(IniFilePath, backup, overwrite: true);
+            return backup;
+        }
+        catch (Exception ex)
+        {
+            Logger.Error($"Settings: no copy of the unreadable file could be made: {ex.Message}");
+            return null;
+        }
+    }
 
     public static AppSettings Load()
     {
         var defaults = new AppSettings();  // all defaults defined on the record
+        LastLoadProblem = null;
 
         try
         {
             if (!File.Exists(IniFilePath))
                 return defaults;
 
-            var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var line in File.ReadAllLines(IniFilePath))
-            {
-                var trimmed = line.Trim();
-                if (trimmed.StartsWith("[") || trimmed.StartsWith(";") || string.IsNullOrEmpty(trimmed))
-                    continue;
-
-                var eq = trimmed.IndexOf('=');
-                if (eq > 0)
-                    values[trimmed[..eq].Trim()] = trimmed[(eq + 1)..].Trim();
-            }
+            Dictionary<string, string> values;
+            lock (FileLock) { values = ParseLines(ReadLines(IniFilePath)); }
+            _unreadableFileStillInPlace = false;
+            bool notesEncoded = values.TryGetValue(NotesEncodingKey, out var notesEncoding) && notesEncoding == "1";
 
             var lastComPort = values.TryGetValue("LastComPort", out var lcp) ? lcp : string.Empty;
 
@@ -206,7 +310,7 @@ public static class SettingsService
                     var nodeIdHex = key.Substring(9);
                     if (uint.TryParse(nodeIdHex, NumberStyles.HexNumber, null, out uint nodeId))
                     {
-                        nodeNotes[nodeId] = values[key];
+                        nodeNotes[nodeId] = notesEncoded ? DecodeNote(values[key]) : values[key];
                     }
                 }
             }
@@ -251,6 +355,25 @@ public static class SettingsService
                     {
                         hiddenDmPartners[nodeId] = hiddenAt;
                     }
+                }
+            }
+
+            // Muted conversations: MuteChannel_<hex of the UTF-8 channel name>=<until>, MuteDm_<nodeId hex>=<until>
+            var mutedChannels = new Dictionary<string, long>(StringComparer.Ordinal);
+            var mutedDmPartners = new Dictionary<uint, long>();
+            foreach (var key in values.Keys)
+            {
+                if (!long.TryParse(values[key], NumberStyles.Integer, CultureInfo.InvariantCulture, out long until) || until < 0)
+                    continue;
+                if (key.StartsWith("MuteChannel_", StringComparison.OrdinalIgnoreCase))
+                {
+                    try { mutedChannels[System.Text.Encoding.UTF8.GetString(Convert.FromHexString(key[12..]))] = until; }
+                    catch (FormatException) { /* a damaged entry mutes nothing */ }
+                }
+                else if (key.StartsWith("MuteDm_", StringComparison.OrdinalIgnoreCase)
+                         && uint.TryParse(key[7..], NumberStyles.HexNumber, null, out uint mutedNode))
+                {
+                    mutedDmPartners[mutedNode] = until;
                 }
             }
 
@@ -326,6 +449,8 @@ public static class SettingsService
                 DmStyle = values.TryGetValue("DmStyle", out var dmsv) ? dmsv : "window",
                 OwnPositionSource = values.TryGetValue("OwnPositionSource", out var ops) && ops == "node" ? "node" : "client",
                 HiddenDmPartners = hiddenDmPartners,
+                MutedChannels = mutedChannels,
+                MutedDmPartners = mutedDmPartners,
                 DmAutoPopup = !values.TryGetValue("DmAutoPopup", out var dap) || !bool.TryParse(dap, out var dapBool) || dapBool,
                 FunkEchoEnabled = !values.TryGetValue("FunkEchoEnabled", out var fee) || !bool.TryParse(fee, out var feeBool) || feeBool,
                 FunkEchoTone = values.TryGetValue("FunkEchoTone", out var fet) && fet == "factual" ? "factual" : "casual",
@@ -374,6 +499,7 @@ public static class SettingsService
                 MapOverlays = values.TryGetValue("MapOverlays", out var mov) ? mov : defaults.MapOverlays,
                 MapLegendVisible = values.TryGetValue("MapLegendVisible", out var mlv) && bool.TryParse(mlv, out var mlvBool) ? mlvBool : defaults.MapLegendVisible,
                 Terrain3D = values.TryGetValue("Terrain3D", out var t3d) && bool.TryParse(t3d, out var t3dBool) ? t3dBool : defaults.Terrain3D,
+                MapPrecisionCircles = values.TryGetValue("MapPrecisionCircles", out var mpc) && bool.TryParse(mpc, out var mpcBool) && mpcBool,
                 ShowEnvironmentData = values.TryGetValue("ShowEnvironmentData", out var sed) && bool.TryParse(sed, out var sedBool) && sedBool,
                 EnvBoxMode = values.TryGetValue("EnvBoxMode", out var ebm) && !string.IsNullOrEmpty(ebm) ? ebm : defaults.EnvBoxMode,
                 EnvShowHeatmap = values.TryGetValue("EnvShowHeatmap", out var esh) && bool.TryParse(esh, out var eshBool) && eshBool,
@@ -400,7 +526,12 @@ public static class SettingsService
         }
         catch (Exception ex)
         {
+            // The file is there and could not be read. Defaults for this run, but the file must not be
+            // lost to the next save: keep a copy, and say so (the main window shows LastLoadProblem).
             Logger.Error($"ERROR loading settings: {ex.Message}");
+            string? backup = KeepCopyOfUnreadableFile();
+            _unreadableFileStillInPlace = backup == null;
+            LastLoadProblem = new LoadProblem(ex.Message, backup);
             return defaults;
         }
     }
@@ -431,18 +562,29 @@ public static class SettingsService
     /// <summary>A value typed by the user must not break the line-based file.</summary>
     private static string OneLine(string value) => value.Replace('\r', ' ').Replace('\n', ' ');
 
-    public static void Save(AppSettings settings)
+    /// <summary>A built-in address is not written as the user's choice: the file keeps the entry empty,
+    /// and a later version with another built-in address is not pinned to the old one.</summary>
+    private static string UnlessDefault(string value, string builtIn) =>
+        string.Equals(value?.Trim(), builtIn, StringComparison.Ordinal) ? string.Empty : OneLine(value ?? string.Empty);
+
+    /// <summary>Writes the settings. Returns false when that failed; the reason is in
+    /// <see cref="LastSaveError"/> and goes to <see cref="SaveFailed"/>. The file is written next to the
+    /// old one and then put in its place, so a crash or a full disk in the middle leaves the old file.
+    /// Entries of the file this version does not know (written by a newer version) are kept.</summary>
+    public static bool Save(AppSettings settings)
     {
         try
         {
             var ci = CultureInfo.InvariantCulture;
+            var defaults = new AppSettings();
             var lines = new List<string>
             {
                 "[App]",
+                $"{NotesEncodingKey}=1",
                 $"DarkMode={ThemeModes.IsDark(settings.Theme)}",
                 $"ThemeMode={settings.Theme}",
                 $"UiScalePercent={UiScales.Normalize(settings.UiScalePercent)}",
-                $"StationName={settings.StationName}",
+                $"StationName={OneLine(settings.StationName)}",
                 $"ShowEncryptedMessages={settings.ShowEncryptedMessages}",
                 $"MyLatitude={settings.MyLatitude.ToString("F7", ci)}",
                 $"MyLongitude={settings.MyLongitude.ToString("F7", ci)}",
@@ -452,9 +594,9 @@ public static class SettingsService
                 $"MeshStickApiPort={settings.MeshStickApiPort}",
                 $"MeshStickMirrorRepo={settings.MeshStickMirrorRepo}",
                 $"MapSource={settings.MapSource}",
-                $"OSMTileUrl={settings.OSMTileUrl}",
-                $"OSMTopoTileUrl={settings.OSMTopoTileUrl}",
-                $"OSMDarkTileUrl={settings.OSMDarkTileUrl}",
+                $"OSMTileUrl={UnlessDefault(settings.OSMTileUrl, defaults.OSMTileUrl)}",
+                $"OSMTopoTileUrl={UnlessDefault(settings.OSMTopoTileUrl, defaults.OSMTopoTileUrl)}",
+                $"OSMDarkTileUrl={UnlessDefault(settings.OSMDarkTileUrl, defaults.OSMDarkTileUrl)}",
                 $"LogVerbose={settings.LogVerbose}",
                 $"DebugMessages={settings.DebugMessages}",
                 $"DebugSerial={settings.DebugSerial}",
@@ -509,12 +651,13 @@ public static class SettingsService
                 $"KioskPasswordHash={settings.KioskPasswordHash}",
                 $"KioskLockedFeatures={settings.KioskLockedFeatures}",
                 $"MapRenderMode={settings.MapRenderMode}",
-                $"VectorStyleOsmUrl={settings.VectorStyleOsmUrl}",
-                $"VectorStyleTopoUrl={settings.VectorStyleTopoUrl}",
-                $"VectorStyleDarkUrl={settings.VectorStyleDarkUrl}",
+                $"VectorStyleOsmUrl={UnlessDefault(settings.VectorStyleOsmUrl, defaults.VectorStyleOsmUrl)}",
+                $"VectorStyleTopoUrl={UnlessDefault(settings.VectorStyleTopoUrl, defaults.VectorStyleTopoUrl)}",
+                $"VectorStyleDarkUrl={UnlessDefault(settings.VectorStyleDarkUrl, defaults.VectorStyleDarkUrl)}",
                 $"MapOverlays={settings.MapOverlays}",
                 $"MapLegendVisible={settings.MapLegendVisible}",
                 $"Terrain3D={settings.Terrain3D}",
+                $"MapPrecisionCircles={settings.MapPrecisionCircles}",
                 $"ShowEnvironmentData={settings.ShowEnvironmentData}",
                 $"EnvBoxMode={settings.EnvBoxMode}",
                 $"EnvShowHeatmap={settings.EnvShowHeatmap}",
@@ -547,7 +690,7 @@ public static class SettingsService
             // Save node notes
             foreach (var kvp in settings.NodeNotes)
             {
-                lines.Add($"NodeNote_{kvp.Key:X8}={kvp.Value}");
+                lines.Add($"NodeNote_{kvp.Key:X8}={EncodeNote(kvp.Value)}");
             }
 
             // Save pinned nodes
@@ -558,6 +701,12 @@ public static class SettingsService
 
             foreach (var kvp in settings.HiddenDmPartners)
                 lines.Add($"HiddenDm_{kvp.Key:X8}={kvp.Value.ToString(CultureInfo.InvariantCulture)}");
+
+            // Muted conversations. The channel name goes into the key as hex: a name may hold "=" or a blank.
+            foreach (var kvp in settings.MutedChannels.Where(m => m.Value >= 0))
+                lines.Add($"MuteChannel_{Convert.ToHexString(System.Text.Encoding.UTF8.GetBytes(kvp.Key))}={kvp.Value.ToString(CultureInfo.InvariantCulture)}");
+            foreach (var kvp in settings.MutedDmPartners.Where(m => m.Value >= 0))
+                lines.Add($"MuteDm_{kvp.Key:X8}={kvp.Value.ToString(CultureInfo.InvariantCulture)}");
 
             for (int i = 0; i < settings.TcpRecentHosts.Count; i++)
                 lines.Add($"TcpRecent_{i.ToString(CultureInfo.InvariantCulture)}={OneLine(settings.TcpRecentHosts[i].Serialize())}");
@@ -572,14 +721,107 @@ public static class SettingsService
 
             // Save per-node station names
             foreach (var kvp in settings.NodeStationNames.Where(p => !string.IsNullOrEmpty(p.Value)))
-                lines.Add($"NodeStationName_{kvp.Key:X8}={kvp.Value}");
+                lines.Add($"NodeStationName_{kvp.Key:X8}={OneLine(kvp.Value)}");
 
-            File.WriteAllLines(IniFilePath, lines);
+            lock (FileLock)
+            {
+                lines.AddRange(UnknownEntriesOfTheFile(lines));
+                WriteAtomically(lines);
+            }
+            LastSaveError = null;
             Logger.Info($"Settings saved to {IniFilePath}");
+            return true;
         }
         catch (Exception ex)
         {
             Logger.Error($"ERROR saving settings: {ex.Message}");
+            LastSaveError = ex.Message;
+            try { SaveFailed?.Invoke(ex.Message); }
+            catch (Exception handlerError) { Logger.Error($"Settings: SaveFailed handler: {handlerError.Message}"); }
+            return false;
+        }
+    }
+
+    private static string KeyOf(string line)
+    {
+        int eq = line.IndexOf('=');
+        return eq > 0 ? line[..eq].Trim() : string.Empty;
+    }
+
+    /// <summary>
+    /// The entries of the file on disk that this version does not write: settings of a newer version, which
+    /// an older one used to drop on its first save. Not kept: entries of the per-node lists (an entry that
+    /// is not written was removed) and the keys this version writes only under a condition.
+    /// A file that is there but cannot be read is not overwritten: it is moved aside first, and when even
+    /// that fails the save fails.
+    /// </summary>
+    private static List<string> UnknownEntriesOfTheFile(List<string> lines)
+    {
+        var kept = new List<string>();
+        if (!File.Exists(IniFilePath)) return kept;
+
+        Dictionary<string, string> onDisk;
+        try
+        {
+            if (_unreadableFileStillInPlace) throw new IOException("the settings file could not be read at start");
+            onDisk = ParseLines(ReadLines(IniFilePath));
+        }
+        catch (Exception ex)
+        {
+            string aside = $"{IniFilePath}.unreadable-{DateTime.Now:yyyyMMdd-HHmmss}.bak";
+            try { File.Move(IniFilePath, aside, overwrite: true); }
+            catch (Exception moveError)
+            {
+                throw new IOException($"the existing settings file cannot be read ({ex.Message}) and cannot be moved aside ({moveError.Message}); it is left untouched");
+            }
+            _unreadableFileStillInPlace = false;
+            Logger.Warn($"Settings: the existing file could not be read ({ex.Message}); kept as {aside}");
+            return kept;
+        }
+
+        var written = new HashSet<string>(lines.Select(KeyOf), StringComparer.OrdinalIgnoreCase);
+        foreach (var (key, value) in onDisk)
+        {
+            if (written.Contains(key)) continue;
+            if (ConditionalKeys.Contains(key, StringComparer.OrdinalIgnoreCase)) continue;
+            if (ListPrefixes.Any(p => key.StartsWith(p, StringComparison.OrdinalIgnoreCase))) continue;
+            kept.Add($"{key}={value}");
+        }
+        return kept;
+    }
+
+    /// <summary>Writes the lines to a file next to the settings file and puts it in its place in one step.</summary>
+    private static void WriteAtomically(List<string> lines)
+    {
+        string target = IniFilePath;
+        string temp = target + ".tmp";
+        try
+        {
+            WriteLines(temp, lines);
+            // A virus scanner or an indexer may hold the old file for a moment: try a few times before
+            // the save counts as failed.
+            for (int attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    if (!File.Exists(target)) { File.Move(temp, target); return; }
+                    try { File.Replace(temp, target, null); }
+                    catch (Exception ex) when (ex is IOException or PlatformNotSupportedException)
+                    {
+                        // File.Replace is not available on every file system (some network shares, FAT)
+                        File.Move(temp, target, overwrite: true);
+                    }
+                    return;
+                }
+                catch (Exception ex) when (attempt < 3 && ex is IOException or UnauthorizedAccessException)
+                {
+                    Thread.Sleep(40);
+                }
+            }
+        }
+        finally
+        {
+            try { if (File.Exists(temp)) File.Delete(temp); } catch { /* the leftover is harmless */ }
         }
     }
 }

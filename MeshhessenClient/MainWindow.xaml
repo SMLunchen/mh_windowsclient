@@ -171,6 +171,10 @@
                                 <TextBlock Text="🚫" FontSize="12" Margin="3,0,0,0"
                                            Visibility="{Binding IsIgnored, Converter={StaticResource BoolToVis}}"
                                            ToolTip="{DynamicResource StrNodeIgnoredTip}"/>
+                                <!-- the node says it takes no direct messages (User.is_unmessagable) -->
+                                <TextBlock Text="✉" FontSize="12" Margin="3,0,0,0" TextDecorations="Strikethrough" Opacity="0.75"
+                                           Visibility="{Binding IsUnmessagable, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}"
+                                           ToolTip="{DynamicResource StrMwUnmessagableTip}"/>
                             </StackPanel>
                         </Grid>
 
@@ -892,10 +896,16 @@
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0" Text="{Binding Name}" VerticalAlignment="Center"
                                                    TextTrimming="CharacterEllipsis"/>
-                                        <Border Grid.Column="1" Background="{DynamicResource MhOkFill}" CornerRadius="10" Height="20" MinWidth="20"
+                                        <!-- muted conversation: no toast, no sound, no DM popup (MainWindow.Mute.cs) -->
+                                        <TextBlock x:Name="MutedMark" Grid.Column="1" Text="🔕" FontSize="11" Opacity="0.7"
+                                                   VerticalAlignment="Center" Margin="4,0,4,0" Visibility="Collapsed"
+                                                   ToolTip="{DynamicResource StrMwMutedTip}"
+                                                   Loaded="MutedMark_Loaded" DataContextChanged="MutedMark_DataContextChanged"/>
+                                        <Border Grid.Column="2" Background="{DynamicResource MhOkFill}" CornerRadius="10" Height="20" MinWidth="20"
                                                 Padding="6,0" VerticalAlignment="Center"
                                                 Visibility="{Binding HasUnread, Converter={StaticResource BoolToVis}}">
                                             <TextBlock Text="{Binding UnreadText}" Foreground="{DynamicResource MhOnFill}" FontSize="11"
@@ -907,7 +917,20 @@
                                      directly from the sidebar — works even for still-unknown partners.
                                      NOTE: the ContextMenu is a keyed resource (NOT inlined in the Style
                                      setter) — inline event handlers inside a Style setter crash startup. -->
-                                <ContextMenu x:Key="DmItemContextMenu"
+                                <!-- Channel entries of the sidebar: mute and unmute -->
+                                <ContextMenu x:Key="ChannelItemContextMenu" Opened="MuteContextMenu_Opened"
+                                             DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                                    <MenuItem Header="{DynamicResource StrMwMuteMenu}" Tag="mute">
+                                        <MenuItem Header="{DynamicResource StrMwMute8h}" Tag="8h" Click="ChannelMute_Click"/>
+                                        <MenuItem Header="{DynamicResource StrMwMuteWeek}" Tag="week" Click="ChannelMute_Click"/>
+                                        <MenuItem Header="{DynamicResource StrMwMuteForever}" Tag="forever" Click="ChannelMute_Click"/>
+                                    </MenuItem>
+                                    <MenuItem Header="{DynamicResource StrMwUnmute}" Tag="off" Click="ChannelMute_Click"/>
+                                </ContextMenu>
+                                <Style x:Key="ChannelItemContainerStyle" TargetType="ListBoxItem" BasedOn="{StaticResource SidebarItemContainerStyle}">
+                                    <Setter Property="ContextMenu" Value="{StaticResource ChannelItemContextMenu}"/>
+                                </Style>
+                                <ContextMenu x:Key="DmItemContextMenu" Opened="MuteContextMenu_Opened"
                                              DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
                                     <MenuItem Header="{DynamicResource StrNodeInfo}" Click="DmContext_NodeInfo_Click"/>
                                     <MenuItem Header="{DynamicResource StrShowOnMap}" Click="DmContext_ShowOnMap_Click"/>
@@ -928,6 +951,12 @@
                                         <MenuItem Header="{DynamicResource StrRequestInfoNoChannels}" IsEnabled="False"/>
                                     </MenuItem>
                                     <Separator/>
+                                    <MenuItem Header="{DynamicResource StrMwMuteMenu}" Tag="mute">
+                                        <MenuItem Header="{DynamicResource StrMwMute8h}" Tag="8h" Click="DmMute_Click"/>
+                                        <MenuItem Header="{DynamicResource StrMwMuteWeek}" Tag="week" Click="DmMute_Click"/>
+                                        <MenuItem Header="{DynamicResource StrMwMuteForever}" Tag="forever" Click="DmMute_Click"/>
+                                    </MenuItem>
+                                    <MenuItem Header="{DynamicResource StrMwUnmute}" Tag="off" Click="DmMute_Click"/>
                                     <MenuItem Header="{DynamicResource StrHideDmChat}" Click="DmContext_HideChat_Click"/>
                                     <MenuItem Header="{DynamicResource StrDeleteDmChat}" Click="DmContext_DeleteChat_Click"/>
                                 </ContextMenu>
@@ -945,7 +974,7 @@
                             <ListBox x:Name="ConversationList" Grid.Row="1" MaxHeight="340" BorderThickness="0" Background="Transparent"
                                      SelectionChanged="ConversationList_SelectionChanged"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                     ItemContainerStyle="{StaticResource SidebarItemContainerStyle}"
+                                     ItemContainerStyle="{StaticResource ChannelItemContainerStyle}"
                                      ItemTemplate="{StaticResource SidebarItemTemplate}"/>
                             <!-- DM section: only shown in inline (WhatsApp) mode -->
                             <TextBlock x:Name="DmSectionHeader" Grid.Row="2" Text="{DynamicResource StrDirectMessagesHeader}"
@@ -966,6 +995,41 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="{DynamicResource StrFilterChannel}" VerticalAlignment="Center" Margin="0,0,10,0" Visibility="Collapsed"/>
+                        <!-- Search over the stored messages of all channels and direct conversations (Ctrl+F) -->
+                        <TextBox x:Name="MessageSearchBox" Grid.Column="0" Width="280" VerticalAlignment="Center"
+                                 ui:ControlHelper.PlaceholderText="{DynamicResource StrMwSearchHint}"
+                                 ToolTip="{DynamicResource StrMwSearchTip}"
+                                 AutomationProperties.Name="{DynamicResource StrMwSearchHint}"
+                                 TextChanged="MessageSearchBox_TextChanged" KeyDown="MessageSearchBox_KeyDown"/>
+                        <!-- Asks a Store & Forward server in the mesh for the messages missed while away.
+                             Shown only when the protocol service offers the request (MainWindow.MessageExtras.cs). -->
+                        <Button x:Name="StoreForwardHistoryButton" Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center"
+                                Visibility="Collapsed"
+                                Content="{DynamicResource StrMwSfHistory}" ToolTip="{DynamicResource StrMwSfHistoryTip}"
+                                Click="StoreForwardHistory_Click"/>
+                        <Popup x:Name="MessageSearchPopup" PlacementTarget="{Binding ElementName=MessageSearchBox}"
+                               Placement="Bottom" VerticalOffset="4" StaysOpen="False" AllowsTransparency="True">
+                            <Border Background="{DynamicResource MhSurface}" BorderBrush="{DynamicResource MhBorderStrong}"
+                                    BorderThickness="1" CornerRadius="4" Width="600" MaxHeight="460" Padding="6">
+                                <DockPanel>
+                                    <TextBlock x:Name="MessageSearchStatus" DockPanel.Dock="Top" FontSize="11" Margin="4,2,4,6"/>
+                                    <ListBox x:Name="MessageSearchResults" BorderThickness="0" Background="Transparent"
+                                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                             PreviewMouseLeftButtonUp="MessageSearchResults_MouseUp"
+                                             KeyDown="MessageSearchResults_KeyDown">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Margin="2,3">
+                                                    <TextBlock Text="{Binding Header}" FontSize="11" TextTrimming="CharacterEllipsis"
+                                                               Foreground="{DynamicResource MhTextMuted}"/>
+                                                    <TextBlock Text="{Binding Line}" TextTrimming="CharacterEllipsis"/>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </DockPanel>
+                            </Border>
+                        </Popup>
                         <ComboBox x:Name="MessageChannelFilterComboBox"
                                  Grid.Column="1"
                                  Width="200"
@@ -1721,6 +1785,10 @@
                                                     <TextBlock Text="🚫" FontSize="11" Margin="4,0,0,0"
                                                                Visibility="{Binding IsIgnored, Converter={StaticResource BoolToVis}}"
                                                                ToolTip="{DynamicResource StrNodeIgnoredTip}"/>
+                                                    <!-- the node says it takes no direct messages (User.is_unmessagable) -->
+                                                    <TextBlock Text="✉" FontSize="11" Margin="4,0,0,0" TextDecorations="Strikethrough" Opacity="0.75"
+                                                               Visibility="{Binding IsUnmessagable, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}"
+                                                               ToolTip="{DynamicResource StrMwUnmessagableTip}"/>
                                                 </StackPanel>
                                             </Grid>
                                         </DataTemplate>
@@ -1962,10 +2030,19 @@
                     <ListView x:Name="ChannelsListView" Grid.Row="1"
                               AlternationCount="2"
                               ItemContainerStyle="{StaticResource MhGridRowStyle}"
+                              MouseDoubleClick="ChannelsListView_MouseDoubleClick"
                               ContextMenuOpening="ChannelsListView_ContextMenuOpening">
                         <ListView.ContextMenu>
-                            <ContextMenu>
+                            <ContextMenu Opened="MuteContextMenu_Opened">
+                                <MenuItem Header="{DynamicResource StrMwChEdit}" Click="EditChannel_Click"/>
                                 <MenuItem Header="{DynamicResource StrCopyPsk}" Click="ChannelContextMenu_CopyPsk_Click"/>
+                                <Separator/>
+                                <MenuItem Header="{DynamicResource StrMwMuteMenu}" Tag="mute">
+                                    <MenuItem Header="{DynamicResource StrMwMute8h}" Tag="8h" Click="ChannelMute_Click"/>
+                                    <MenuItem Header="{DynamicResource StrMwMuteWeek}" Tag="week" Click="ChannelMute_Click"/>
+                                    <MenuItem Header="{DynamicResource StrMwMuteForever}" Tag="forever" Click="ChannelMute_Click"/>
+                                </MenuItem>
+                                <MenuItem Header="{DynamicResource StrMwUnmute}" Tag="off" Click="ChannelMute_Click"/>
                             </ContextMenu>
                         </ListView.ContextMenu>
                         <ListView.View>
@@ -2269,8 +2346,13 @@
 
                     <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,10,0,0">
                         <Button Content="{DynamicResource StrAddChannel}" Margin="0,0,10,0" Click="AddChannel_Click"/>
+                        <Button x:Name="EditChannelButton" Content="{DynamicResource StrMwChEdit}" Margin="0,0,10,0" Click="EditChannel_Click"/>
                         <Button Content="{DynamicResource StrDeleteChannel}" Margin="0,0,10,0" Click="DeleteChannel_Click"/>
                         <Button Content="{DynamicResource StrBrowseChannels}" Margin="0,0,10,0" Click="BrowseChannels_Click"/>
+                        <Button x:Name="ShareChannelsButton" Content="{DynamicResource StrMwChShare}" Margin="0,0,10,0" Click="ShareChannels_Click"
+                                ToolTip="{DynamicResource StrMwChShareTip}"/>
+                        <Button x:Name="ImportChannelsButton" Content="{DynamicResource StrMwChImport}" Margin="0,0,10,0" Click="ImportChannels_Click"
+                                ToolTip="{DynamicResource StrMwChImportTip}"/>
                         <Button x:Name="MeshHessenButton" Content="{DynamicResource StrMeshHessenChannel}"
                                 Margin="0,0,10,0" Click="AddMeshHessenChannel_Click"
                                 Background="{DynamicResource MhOkFill}" Foreground="{DynamicResource MhOnFill}" FontWeight="Bold"/>
@@ -2358,6 +2440,11 @@
                                                                  Margin="8,0,0,0" Checked="NeighborColorMode_Changed"/>
                                                 </StackPanel>
                                             </StackPanel>
+
+                                            <!-- Precision circles: the area a node with a blurred position may be in. Off unless chosen. -->
+                                            <CheckBox x:Name="PrecisionCirclesCheckBox" Content="{DynamicResource StrMwPrecisionCircles}"
+                                                      ToolTip="{DynamicResource StrMwPrecisionCirclesTip}"
+                                                      Checked="PrecisionCircles_Changed" Unchecked="PrecisionCircles_Changed"/>
 
                                             <!-- Environment data (when switched on in the settings) -->
                                             <StackPanel x:Name="MapEnvSection" Visibility="Collapsed">
@@ -2848,6 +2935,8 @@
                                                 <ComboBoxItem Content="{DynamicResource StrPosHistoryUnlimited}" Tag="0"/>
                                             </ComboBox>
                                         </StackPanel>
+                                        <TextBlock Text="{DynamicResource StrMwRetentionAtStartPositions}" TextWrapping="Wrap" FontSize="11"
+                                                   Foreground="{DynamicResource MhTextMuted}" Margin="0,4,0,0"/>
                                     </StackPanel>
                                 </GroupBox>
                                 <GroupBox Header="{DynamicResource StrEnvGroup}" Margin="0,0,0,16">
@@ -2892,12 +2981,14 @@
                                                   FontSize="11" Margin="0,0,0,10"/>
 
                                         <TextBlock Text="{DynamicResource StrMsgDbRetention}" Margin="0,0,0,4"/>
-                                        <ComboBox x:Name="MessageDbRetentionComboBox" Width="200" HorizontalAlignment="Left" Margin="0,0,0,12">
+                                        <ComboBox x:Name="MessageDbRetentionComboBox" Width="200" HorizontalAlignment="Left" Margin="0,0,0,0">
                                             <ComboBoxItem Tag="30"  Content="{DynamicResource StrRetention30}"/>
                                             <ComboBoxItem Tag="90"  Content="{DynamicResource StrRetention90}" IsSelected="True"/>
                                             <ComboBoxItem Tag="365" Content="{DynamicResource StrRetention365}"/>
                                             <ComboBoxItem Tag="0"   Content="{DynamicResource StrRetentionUnlimited}"/>
                                         </ComboBox>
+                                        <TextBlock Text="{DynamicResource StrMwRetentionAtStart}" TextWrapping="Wrap" FontSize="11"
+                                                   Foreground="{DynamicResource MhTextMuted}" Margin="0,4,0,12"/>
 
                                         <Separator Margin="0,4,0,8"/>
 
@@ -2950,6 +3041,8 @@
                                             <ComboBoxItem Tag="365" Content="{DynamicResource StrRetention365}"/>
                                             <ComboBoxItem Tag="0"   Content="{DynamicResource StrRetentionUnlimited}"/>
                                         </ComboBox>
+                                        <TextBlock Text="{DynamicResource StrMwRetentionAtStart}" TextWrapping="Wrap" FontSize="11"
+                                                   Foreground="{DynamicResource MhTextMuted}" Margin="0,4,0,0"/>
                                     </StackPanel>
                                 </GroupBox>
                                 <GroupBox Header="{DynamicResource StrSignalAnalysisGroup}" Margin="0,0,0,16">
@@ -3203,6 +3296,16 @@
                             <StackPanel>
                                 <TextBlock Text="BruTile" FontWeight="Bold"/>
                                 <TextBlock Text="{DynamicResource StrBruTileDesc}" TextWrapping="Wrap"/>
+                                <TextBlock Foreground="{DynamicResource MhTextMuted}" FontSize="11">
+                                    <Run Text="{DynamicResource StrLicense}"/><Run Text=": Apache 2.0"/>
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <Border BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,10" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Text="ZXing.Net" FontWeight="Bold"/>
+                                <TextBlock Text="{DynamicResource StrZxingDesc}" TextWrapping="Wrap"/>
                                 <TextBlock Foreground="{DynamicResource MhTextMuted}" FontSize="11">
                                     <Run Text="{DynamicResource StrLicense}"/><Run Text=": Apache 2.0"/>
                                 </TextBlock>

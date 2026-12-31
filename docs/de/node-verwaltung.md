@@ -14,7 +14,7 @@
   * **Jedes dekodierte Paket zählt als Kontakt** – „Zuletzt gesehen“, SNR und RSSI folgen jedem Paket des Nodes (Textnachricht, Traceroute-Antwort, ACK …), wie in der Node-DB der Firmware und in der Android-App; der Direkt-SNR nur aus Paketen mit 0 Hops und nicht über MQTT. „Zuletzt gesehen“ nimmt dabei die Zeit, zu der das eigene Funkgerät das Paket empfangen hat (`rx_time`, wie die Firmware), nicht die Uhrzeit, zu der der Client es verarbeitet. Das zählt, wenn das Funkgerät Pakete zwischengespeichert hat, etwa während der Client nicht verbunden war: Beim Verbinden springen diese Nodes nicht auf „jetzt“. `rx_time` ist die Empfangszeit am eigenen Funkgerät, nicht die Sendezeit: Ein Paket, das verspätet über MQTT oder als Store-&-Forward-Wiederholung eintrifft, trägt die Zeit dieses Eintreffens. Meldet das Funkgerät keine gültige Zeit, nimmt der Client die eigene Uhr
   * **Filter bleiben erhalten** – „Gesehen“ (5 Min … 60 Tage), „MQTT ausblenden“, „nur Favoriten“, „nur direkt“ und „Ignorierte anzeigen“ werden gespeichert und beim nächsten Start wieder angewendet
   * **Spalte „Rolle“** – die Geräterolle (Client, Router, Client Mute, Repeater, …) direkt hinter der ID, sortierbar (bekannte Rollen zuerst, dann alphabetisch) und im Textfilter berücksichtigt; in der Kachelansicht auch als Sortieroption
-  * **Akku-Spalte** – Prozent aus der Geräte-Telemetrie des Nodes; **🔌** steht für „extern versorgt oder ohne Akku“ (die Firmware meldet dafür Stufe 101) und sortiert über 100 %. Der Wert bleibt stehen, bis eine neue Messung kommt – ein Node-Info-Paket setzt ihn nicht zurück – und wird nach dem Start aus der Telemetrie-DB wiederhergestellt. Den Akku des **verbundenen** Nodes zeigt außerdem die Kopfzeile neben dem Verbindungsstatus (🔋 mit Prozent, unter 50 % gelb, unter 20 % rot; Tooltip mit Spannung)
+  * **Akku-Spalte** – Prozent aus der Geräte-Telemetrie des Nodes; **🔌** steht für „extern versorgt oder ohne Akku“ (die Firmware meldet dafür Stufe 101) und sortiert über 100 %. Der Wert bleibt stehen, bis eine neue Messung kommt – ein Node-Info-Paket setzt ihn nicht zurück – und wird nach dem Start aus der Telemetrie-DB wiederhergestellt. Den Akku des **verbundenen** Nodes zeigt außerdem die Kopfzeile neben dem Verbindungsstatus (🔋 mit Prozent, unter 50 % gelb, unter 20 % rot; Tooltip mit Spannung). Lädt der Node oder hängt er am Netz, steht dort 🔌 mit der Spannung, und der Tooltip nennt einen daraus geschätzten Ladestand
   * **Nodes behalten ihre Geschichte, wenn sich ihre Nummer ändert (Firmware 2.8)** – seit 2.8 ist die Node-Nummer die CRC32 des Public Keys: Jeder Node bekommt mit dem Upgrade von 2.7 eine neue Nummer, ebenso nach Werksreset oder mit neuem Schlüssel. Der Client erkennt den Umzug (derselbe Public Key unter einer anderen Nummer, und die neue Nummer ist genau die CRC32 dieses Schlüssels) und zieht DM-Verlauf, Kanalnachrichten, Telemetrie, Link-Gedächtnis, Notiz, Farbe, Pin, Favorit, Dashboards und Abfrageplan auf die neue Nummer um; die Zeile in der Liste bleibt dieselbe. Die alte Nummer gilt als abgelöst und taucht nicht als Geister-Node wieder auf (eine veraltete Node-DB-Zeile des Geräts wird übergangen), bis jemand unter ihr einen *anderen* Schlüssel zeigt. Eine Nummer, die nur einen fremden Schlüssel kopiert, zieht nichts um. Beim **eigenen** Gerät folgt der Client zusätzlich der Verbindung: Meldet die Firmware mitten in der Sitzung eine neue Nummer oder hat dasselbe Gerät (Hardware-Kennung) beim nächsten Verbinden eine andere, ziehen die eigenen Nachrichten und der Telemetrie-Verlauf mit – auch nach einem neuen Schlüssel. Ein Hinweis unter dem Verbindungsstatus nennt alte und neue Nummer
   * **Namen überleben das Neuverbinden** – der Client merkt sich Kurz-/Langname, Hardware und Rolle jedes identifizierten Nodes lokal (`telemetry.db`); liefert die Node-DB des Geräts eine Zeile ohne User (der Node wurde nur per ID gehört, z. B. bei PKI-Paketen, die nur der Client entschlüsseln konnte), wird sie aus diesem Speicher benannt statt auf „Meshtastic abcd“ zurückzufallen
   * **Erweiterte Filter** – nach „zuletzt gesehen" (5 Min bis 60 Tage), **MQTT ausblenden** (blendet Nodes aus, die in den letzten 48 h *nur* über MQTT kamen – ein Node mit Funkkontakt in dieser Zeit bleibt, auch wenn seine SNR-Spalte gerade „x / MQTT“ zeigt), nur Favoriten, **nur Direktverbindungen** (direkter Funkkontakt in den letzten 48 h, siehe oben), **Ignorierte anzeigen** (🚫-Nodes sind sonst ausgeblendet), SNR-Einfärbung an/aus (Kachel-/Avatarfarbe nur bei direktem Funkkontakt in den letzten 48 h); Sortier-Dropdown im Kachelmodus
@@ -59,7 +59,7 @@ Vollständige Remote-Admin-Oberfläche für Favoriten-Nodes — funktioniert auc
 1. **Voraussetzungen:** Dein Public Key muss auf dem Ziel-Node als Admin-Schlüssel eingetragen sein (Security-Tab des Ziel-Nodes, Admin-Schlüssel 1–3) — oder du nutzt einen gemeinsamen Admin-Channel. Außerdem muss der Ziel-Node den Public Key deines Nodes kennen (PKI).
 2. Ziel-Node als **Favorit** markieren (★ im Rechtsklick-Menü) — der Auswahl-Dialog der Fernverwaltung listet nur Favoriten
 3. **„🛠️ Fernverwaltung"** öffnen (Rechtsklick in der Kachelansicht oder Einstellungen → Fernverwaltung) und im Dialog den Favoriten wählen — der Client handelt einen Session-Schlüssel aus und lädt die Konfiguration (wahlweise alles sofort oder pro Tab beim Öffnen). Nach dem ersten gültigen Zugriff markiert der Ziel-Node deinen Admin-Node übrigens automatisch als Favorit, damit dein Schlüssel dort nicht aus der Node-Datenbank verdrängt wird
-4. Einstellungen ändern → **„Speichern"** schreibt sie über Funk zurück; der Ziel-Node startet bei Bedarf neu. Der Client wartet auf die Antwort des Nodes zu **jeder** Änderung und meldet am Ende eines von dreien: *alle bestätigt*, *Teile abgelehnt* (mit Grund je Abschnitt, z. B. „Dein Schlüssel ist am Ziel-Node nicht als Admin-Schlüssel hinterlegt“) oder *Teile unbeantwortet* (Pakete oder Antworten gingen verloren – Werte neu laden und prüfen). Lehnt der Node schon den Beginn ab, wird nichts Weiteres gesendet; ein abgelaufener Sitzungsschlüssel (nach 300 Sekunden) wird einmal erneuert. Firmware ab 2.8.3 beantwortet eine abgelehnte Änderung mit einer Ablehnung samt Grund – ältere Firmware bestätigte sie wie eine angenommene; bei solchen Zielen weist der Client darauf hin, dass „bestätigt“ dort nur „angekommen“ heißt
+4. Einstellungen ändern → **„Speichern"** schreibt nur die Abschnitte zurück, die sich von dem unterscheiden, was gelesen wurde, und jeden davon vollständig. Ohne Änderung wird nichts gesendet. Ein einzelner Abschnitt geht allein hinaus, und ob der Ziel-Node neu startet, hängt vom Abschnitt ab. Mehrere Abschnitte gehen zusammen hinaus, danach startet der Node immer neu. Der Client wartet auf die Antwort des Nodes zu **jeder** Änderung und meldet am Ende eines von dreien: *alle bestätigt*, *Teile abgelehnt* (mit Grund je Abschnitt, z. B. „Dein Schlüssel ist am Ziel-Node nicht als Admin-Schlüssel hinterlegt“) oder *Teile unbeantwortet* (Pakete oder Antworten gingen verloren – Werte neu laden und prüfen). Lehnt der Node schon den Beginn ab, wird nichts Weiteres gesendet; ein abgelaufener Sitzungsschlüssel (nach 300 Sekunden) wird einmal erneuert. Firmware ab 2.8.3 beantwortet eine abgelehnte Änderung mit einer Ablehnung samt Grund – ältere Firmware bestätigte sie wie eine angenommene; bei solchen Zielen weist der Client darauf hin, dass „bestätigt“ dort nur „angekommen“ heißt
 5. **Typische Fehler:** Timeout ohne Antwort → Admin-Schlüssel fehlt auf dem Ziel oder der Node ist gerade nicht erreichbar (Traceroute testen); PKI-Fehler → Public Key des Ziels fehlt lokal (Node einmal direkt empfangen oder per „📥 Informationen anfordern → Benutzer-Info" den Key ziehen). Ablehnungen meldet der Client mit konkretem Grund statt still zu scheitern – auch bei Neustart, Herunterfahren, Node-DB-Reset und Favoriten.
 6. Über mehrere Hops dauert jede Antwort einige Sekunden — der **Timeout** ist einstellbar (Standard 30 s; im Fenster live 5–300 s), einzelne Tabs lassen sich per „↻ Tab neu laden" wiederholen
 
@@ -68,26 +68,109 @@ Auch **Favoriten auf dem entfernten Gerät** lassen sich remote setzen/entfernen
 
 Features im Überblick:
 
-* Alle Konfigurations-Reiter: Besitzer, Gerät, Position, LoRa, Bluetooth, Netzwerk, Anzeige, Kanäle, **Sicherheit**, Steuerung
+* Die wichtigsten Abschnitte als Reiter: Besitzer, Gerät, Position, LoRa, Bluetooth, Netzwerk, Anzeige, Kanäle, **Sicherheit**, Steuerung
 * **Sicherheits-Reiter:** Public Key (read-only, Base64), Admin-Schlüssel 1–3 (Base64), Flags (Admin Channel, Managed Mode, Serial, Debug Log), Paket-Signatur-Richtlinie (Firmware 2.8: Kompatibel / Ausgewogen / Strikt)
 * **Favoriten remote verwalten:** Knoten auf dem Remote-Gerät als Favorit setzen oder entfernen
 * Session-Schlüssel-Handshake, konfigurierbarer Timeout, per-Channel Retry + Neu-laden
 * **Lazy Loading:** Beim Öffnen wählen, ob alles sofort oder seitenweise geladen wird; „↻ Tab neu laden"-Button für gezielten Reload einzelner Reiter
 
+### Alle Einstellungen und Module eines entfernten Nodes
+
+**„Alle Einstellungen und Module…“** in der Fernverwaltung öffnet dasselbe Fenster wie für den eigenen Node, mit Energie, allen Modulen, Klingelton, vordefinierten Nachrichten und den MQTT-Schaltern der Kanäle.
+
+<img alt="Meshhessen Client – Fernverwaltung eines Nodes mit dem Knopf Alle Einstellungen und Module und dem Hinweis, was dieses Fenster zeigt" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/remote-admin-all-settings.png" />
+
+Titel und eine farbige Zeile nennen den Node und sagen, dass es nicht der eigene ist. Beim Öffnen wird nichts gesendet.
+
+<img alt="Meshhessen Client – Node-Konfiguration für einen entfernten Node: farbige Zeile mit Name, Kennung und Firmware, darunter der Hinweis, dass die Seite noch nicht gelesen ist, mit dem Knopf Jetzt lesen" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/remote-node-settings.png" />
+
+* **Seitenweise lesen:** Eine Seite wird gelesen, wenn man sie in der Liste anklickt, die zuerst gezeigte über „Jetzt lesen“. Über jeder Seite steht ihr Zustand: nicht gelesen, wird gelesen, gelesen, oder nicht lesbar mit Grund und „Erneut versuchen“. „Alle Seiten lesen“ holt alles auf einmal, das sind rund 35 Anfragen über das Mesh.
+* **Nicht gelesene Seiten** sind gesperrt und werden nie gespeichert. So landen keine Vorgabewerte auf dem Node.
+* **Speichern** nennt vorher die Abschnitte. Wird einer abgelehnt oder bleibt ohne Antwort, sendet der Client die übrigen nicht mehr, schließt aber ab. Die Meldung sagt, was bestätigt wurde.
+* **Danach neu lesen:** Geschriebene Seiten müssen neu gelesen werden, bevor man sie weiter bearbeitet, weil die Firmware Werte anpasst. Das gilt auch für Seiten, die die Firmware mitändert, etwa nach einem Rollenwechsel, und für das jeweils andere der beiden Fenster.
+
+<img alt="Meshhessen Client – Node-Konfiguration für einen entfernten Node nach dem Speichern: Statuszeile Vom Node bestätigt und der Hinweis, die geschriebene Seite neu zu lesen" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/remote-node-settings-written.png" />
+
+Was beim entfernten Node anders ist:
+
+* Der **private Schlüssel** wird nie übertragen und lässt sich nicht ändern.
+* **WLAN- und MQTT-Passwort** erscheinen als „sekrit“. Stehen lassen heißt unverändert.
+* Bei **Kanälen** lassen sich nur MQTT-Uplink, MQTT-Downlink und Positionsgenauigkeit ändern. Name und Schlüssel bleiben, sonst wäre der Node nicht mehr erreichbar.
+* **Neustart, Ausschalten und Zurücksetzen** stehen im Reiter „Steuerung“ der Fernverwaltung. Ausschalten gibt es nur bei Geräten, die das melden, und der Node muss danach vor Ort eingeschaltet werden. Nach einer Werksrücksetzung sendet der Node nicht mehr und muss vor Ort neu eingerichtet werden.
+* **Aussperren:** Lizenzierter Betrieb und das Entfernen des eigenen Admin-Schlüssels beenden die Fernverwaltung von diesem Client aus. Der Client fragt nach und speichert so etwas nur allein.
+
+Was die Fernverwaltung im Hintergrund absichert:
+
+* **Antworten gehören zu ihrer Anfrage.** Eine verspätete Antwort landet nicht mehr im nächsten Reiter oder beim falschen Kanal.
+* **Sitzungsschlüssel:** Der Node nimmt Änderungen nur mit einem frischen Sitzungsschlüssel an. Der Client holt vor jedem Schreiben selbst einen neuen, wenn der vorhandene älter als zwei Minuten ist oder der Node inzwischen neu gestartet haben kann.
+* **Verbindung des Clients:** Verliert der Client seinen eigenen Node, sind beide Fenster gesperrt. Nach dem Wiederverbinden müssen die Abschnitte neu gelesen werden, gesendet wird nichts von selbst.
+
 ## Node-Konfiguration (lokal)
 
 Vollständige Gerätekonfiguration direkt aus dem Client, alle Module auf einer Seite:
 
-* **Gerät & LoRa:** Region, Modem-Preset, TX-Power, Hop-Limit, Geräterolle, Rebroadcast-Modus
+* **Gerät & LoRa:** Region, Modem-Preset, TX-Power, Hop-Limit, Geräterolle, Rebroadcast-Modus. Das **Hop-Limit** gilt auch für alles, was der Client sendet: Nachrichten, Reaktionen, Traceroutes, Abfragen, Wegpunkte und Fernverwaltung. Steht dort 0, nimmt der Client 3. Bisher sendete er fest mit 7
+* **Uhrzeit:** Der Client stellt die Uhr des Nodes über einen eigenen Befehl. Die Position des Nodes bleibt dabei unverändert, und es funktioniert auch bei fester Position. Bei Firmware vor 2.5 bleibt es beim alten Weg
 * **Position:** GPS-Modus, Smart-Broadcast, feste Position mit Koordinaten-Eingabe; „Von Karte wählen" öffnet ein eigenes Kartenfenster (honoriert Offline-/Online-Einstellungen); „Eigener Kartenpin" übernimmt die per Rechtsklick gesetzte Position
 * **Netzwerk:** WLAN SSID/PSK, DHCP/statische IP, Ethernet, NTP-Server, Syslog
 * **Display:** Screen-Timeout, Carousel, Kompass, 12h-Uhr, metrisch/imperial, Display-Modus, OLED-Typ
 * **MQTT:** Server, Zugangsdaten, TLS, JSON-Modus, Root-Topic, Proxy to Client mit eigenem Proxy im Client, **Verbindungstest**, Kartenreporting mit **Einwilligung**, Genauigkeit und Meldeintervall (beides siehe unten)
-* **Telemetrie:** Geräte-, Umgebungs-, Luftqualitäts- und Energiemetrik-Intervalle
+* **Telemetrie:** Geräte-, Umgebungs-, Luftqualitäts- und Energiemetrik-Intervalle, dazu je ein Schalter „ins Mesh senden“ (siehe unten)
+* **Neu in dieser Fassung:** Bandbreite, Spreading Factor und Coding Rate, wenn kein Preset verwendet wird; feste IPv4-Adresse; Inhalt der Positionsmeldung; Summer-Modus; Server-Schalter für Store & Forward; Nachbarliste über LoRa; alle Ausgänge der externen Benachrichtigung mit Klingelton; vordefinierte Nachrichten und Drehgeber-Pins; Traffic Management (Firmware 2.8). Module, die in der Firmware des Geräts fehlen, sind ausgegraut. Veraltete Einträge sind als veraltet gekennzeichnet
 * **Bluetooth:** Aktivieren, Pairing-Modus, fixer PIN; **BT-PIN ändern** direkt aus dem Client
 * **Security:** Public Key anzeigen (read-only), Private Key anzeigen und ändern (siehe unten), Admin-Schlüssel, Managed Mode, Paket-Signatur-Richtlinie (Firmware 2.8). Sie steuert, ob das Gerät **signiert** und was es **annimmt**: *Kompatibel* (Standard) signiert nie und nimmt Unsigniertes an; *Ausgewogen* signiert Broadcasts, Node-Info und Position, nimmt Unsigniertes weiter an, übernimmt aber von einem Node, der schon signiert hat, keine unsignierte Namens- oder Rollenänderung; *Strikt* signiert und verwirft Unsigniertes – ausgenommen PKI-Direktnachrichten, AEAD-Kanäle, Bestätigungen, Traceroutes und die Schlüsselprüfung („Strikt" ignoriert damit Pakete älterer Nodes!). Die Signatur selbst hat 64 Byte, im Paket kostet sie mit ihrem Feldkopf 66 Byte; eine dafür zu lange Nachricht (Text über 166 Bytes) geht unsigniert raus. Empfehlung: Kompatibel, solange Relais mit Firmware vor 2.8 im Netz sind – die entfernen Signaturen beim Weiterleiten
 * **Kanäle:** Alle 8 Kanäle – Rolle, Name, Uplink, Downlink, Positions-Genauigkeit (Bits 10–19, ~23 km bis ~45 m). Kanäle mit aktivierter AEAD-Verschlüsselung (Firmware 2.8, experimentell) zeigt die Kanalliste mit 🛡-Symbol
 * **Weitere Module (volle Android-Parität):** Nachbar-Info, Store & Forward, Externe Benachrichtigung, Canned Messages, Range Test, Serial (alle Modi inkl. WS85, VE.Direct, MODBUS), Audio (Codec2-Sprachfunk), Remote Hardware, Ambient Lighting, Detection Sensor, Paxcounter, TAK/ATAK (FW 2.8) und **Mesh Beacon** (FW 2.8: Beacons empfangen/senden, Nachricht, Kanal-/Preset-Angebot — Achtung: Broadcast auf einem fremden Preset schaltet das Funkmodul um, währenddessen kein Empfang auf dem primären Preset; für Router ungeeignet). Mesh Beacon gibt es auch als eigenen Reiter in der Fernverwaltung
+
+### Speichern schreibt, was geändert wurde
+
+Der Client vergleicht jede Seite mit dem, was der Node gemeldet hat, und schreibt nur geänderte Seiten, jede vollständig. Vor dem Speichern nennt er die Seiten. Ohne Änderung passiert nichts, und der Node startet nicht neu.
+
+<img alt="Meshhessen Client – Meldung nach Speichern ohne Änderung: Es wurde nichts geändert, der Node bleibt wie er ist und startet nicht neu" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/node-config-nothing-changed.png" />
+
+Ein Rollenwechsel überschreibt damit nicht mehr die Werte, die die Firmware für die neue Rolle selbst setzt. Die feste Position geht immer zusammen mit der Positionsseite hinaus, so wie es die Meshtastic-App macht.
+
+Bricht das Speichern mittendrin ab, schließt der Client den Vorgang am Node ab und nennt die geschriebenen Seiten. Danach die Konfiguration neu lesen und prüfen.
+
+### Eingaben werden geprüft
+
+Zahlen, Zeiten und Texte werden geprüft, bevor etwas gesendet wird. Die Meldung nennt das Feld und den erlaubten Bereich, und die Seite wird angezeigt. Bisher wurde eine unlesbare Eingabe als 0 gespeichert.
+
+* **Zeiten:** 90, 90s, 15m, 1h30m, 1,5h, 2d oder „nie“. Alles andere wird abgelehnt.
+* **Dezimalzahlen** wie Override-Frequenz, ADC-Faktor und Koordinaten gehen mit Komma und mit Punkt.
+* **Texte** haben Grenzen in Bytes, etwa MQTT-Server, Benutzer, Passwort und Root-Topic. Ein zu langer Text ließ den Node die ganze Seite ohne Meldung verwerfen.
+* **Admin-Schlüssel** gehen als Base64 oder Hex. Ein Tippfehler hält das Speichern an und löscht den Schlüssel nicht mehr.
+* **WLAN-Passwort:** Das Feld enthält das gespeicherte Passwort. Unverändert lassen ändert nichts, leeren löscht es.
+
+### Gerät: Neustart, Ausschalten, Werkseinstellungen
+
+Der Knopf **„Gerät …“** unten im Fenster bietet vier Aktionen, jede mit Rückfrage:
+
+<img alt="Meshhessen Client – Node-Konfiguration, Menü Gerät: Neustart, Ausschalten, Werkseinstellungen der Konfiguration und des ganzen Geräts" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/node-config-device-menu.png" />
+
+* **Neustart:** Die Verbindung bricht ab und wird danach neu aufgebaut.
+* **Ausschalten:** nur bei Geräten, die sich von Hand wieder einschalten lassen.
+* **Werkseinstellungen (Konfiguration):** setzt die Einstellungen zurück. Das Schlüsselpaar bleibt.
+* **Werkseinstellungen (ganzes Gerät):** löscht alles, auch die Schlüssel. Ab Firmware 2.8.3 hat der Node danach eine neue Node-Nummer. Der Client fragt zweimal und empfiehlt vorher ein [Backup](#konfiguration-sichern-wiederherstellen).
+
+### Telemetrie ab Firmware 2.8
+
+Firmware 2.8 hat beim Update alle Telemetrie-Sendungen ins Mesh einmal abgeschaltet. Ein Intervall allein sendet seitdem nichts. Für Gerätewerte, Umwelt, Luftqualität und Energie gibt es je einen Schalter „ins Mesh senden“. Ohne ihn gehen die Werte nur an den verbundenen Client.
+
+<img alt="Meshhessen Client – Node-Konfiguration, Seite Telemetrie: Hinweis zu Firmware 2.8 und die Schalter Gerätewerte ins Mesh senden und Umwelt messen und ins Mesh senden mit ihren Intervallen" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/node-config-telemetry-switches.png" />
+
+Im Intervallfeld ist 0 der Standard der Firmware, nicht „aus“. Auf einem Standardkanal hebt die Firmware kurze Intervalle an.
+
+### Rückfragen bei riskanten Einstellungen
+
+* **Lizenzierter Betrieb:** Die Firmware entfernt den Schlüssel jedes Kanals, schaltet den Admin-Kanal und verschlüsselte Direktnachrichten ab und stellt die Weiterleitung auf LOCAL_ONLY. Das Abwählen bringt nichts davon zurück. Am eigenen Node erscheint ein Feld für das Rufzeichen mit höchstens 7 Zeichen, der Node heißt danach „RUFZEICHEN//Name“.
+* **Managed Mode:** sperrt alle lokalen Einstellungen. Ohne eingetragenen Admin-Schlüssel lehnt der Client ihn ab, sonst käme man nicht mehr an das Gerät.
+* **Router-Rollen:** fragen nach, wie in der Meshtastic-App.
+* **LoRa ohne Preset:** Bandbreite, Spreading Factor und Coding Rate müssen zum Mesh passen. Bleibt einer 0, wird nicht gespeichert. Presets, die die Region nicht erlaubt, sind markiert und werden abgelehnt, weil die Firmware sie stillschweigend ersetzen würde. Dasselbe gilt für einen Frequenz-Slot, den es in der Region nicht gibt.
+
+### Nach dem Neustart weiterarbeiten
+
+Nach dem Speichern startet der Node neu, und der Client verbindet sich wieder. Das offene Fenster arbeitet mit der neuen Verbindung weiter und bietet „Neu lesen“ an. Hat es ungespeicherte Änderungen, fragt es vorher. Ohne Verbindung sind Speichern und die Geräteaktionen gesperrt, die Eingaben bleiben stehen.
 
 Die Seite „LoRa“ der Node-Konfiguration:
 <img alt="Meshhessen Client – Node-Konfiguration, Seite LoRa: Region, Modem-Preset, Hop-Limit, Senden aktiv und Sendeleistung" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/node-config-lora.png" />

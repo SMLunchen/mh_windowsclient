@@ -19,11 +19,16 @@ public partial class PlotWindow : Window
     private int _days = 7;
     private TimeSpan _rollingWindow = TimeSpan.Zero; // Zero = raw
     private bool _ready;
+    // Titles of metrics that joined the list from outside (see the constructor)
+    private readonly Dictionary<string, string> _extraTitles = new(StringComparer.OrdinalIgnoreCase);
 
     public PlotWindow(
         TelemetryDatabaseService db,
         Dictionary<uint, string> nodeNames,
-        uint preselectedNodeId = 0)
+        uint preselectedNodeId = 0,
+        string? preselectedMetric = null,
+        string? preselectedMetricTitle = null,
+        int days = -1)
     {
         InitializeComponent();
         // Owned, modeless window: closing it would otherwise minimize the main window (issue #53).
@@ -47,9 +52,29 @@ public partial class PlotWindow : Window
                 NodeListBox.SelectedItems.Add(item);
         }
 
-        // Pre-select SNR
-        if (MetricListBox.Items.Count > 0)
+        // Pre-select the metric the caller came from (a small chart of the telemetry window), else SNR.
+        // A metric the list does not offer (a sensor value, a LocalStats rate) joins it for this window.
+        if (preselectedMetric != null)
+        {
+            var item = MetricListBox.Items.OfType<ListBoxItem>()
+                .FirstOrDefault(i => string.Equals(i.Tag as string, preselectedMetric, StringComparison.OrdinalIgnoreCase));
+            if (item == null)
+            {
+                item = new ListBoxItem { Tag = preselectedMetric, Content = preselectedMetricTitle ?? preselectedMetric };
+                MetricListBox.Items.Add(item);
+            }
+            _extraTitles[preselectedMetric] = preselectedMetricTitle ?? preselectedMetric;
+            MetricListBox.SelectedItems.Add(item);
+        }
+        else if (MetricListBox.Items.Count > 0)
             MetricListBox.SelectedIndex = 0;
+
+        // Same period as the window the caller came from
+        if (days >= 0)
+        {
+            _days = days is 7 or 14 or 30 ? days : 0;
+            (days switch { 7 => PlotRange7d, 14 => PlotRange14d, 30 => PlotRange30d, _ => PlotRangeAll }).IsChecked = true;
+        }
 
         MetricListBox.SelectionChanged += OnSelectionChanged;
 
@@ -145,14 +170,21 @@ public partial class PlotWindow : Window
                     "channel_util" => "%",
                     "air_tx_util"  => "%",
                     "hop_count"    => "",
+                    "noise_floor"  => "dBm",
+                    "rx_pph" or "tx_pph" => Loc("StrUnitPacketsPerHour"),
+                    _ when EnvironmentMetricInfo.ByKey(metric) is { } env => env.Unit,
                     _              => "",
                 };
                 string axisKey = metric switch
                 {
-                    "rssi"         => "rssi",
+                    "rssi" or "noise_floor" => "rssi",
                     "battery" or "channel_util" or "air_tx_util" => "pct",
                     "voltage"      => "volt",
                     "hop_count"    => "hops",
+                    "snr"          => "db",
+                    "rx_pph" or "tx_pph" => "pph",
+                    // a sensor value shares an axis only with values of the same unit
+                    _ when EnvironmentMetricInfo.ByKey(metric) is { } env => "env:" + env.Unit,
                     _              => "db",
                 };
 
@@ -181,6 +213,7 @@ public partial class PlotWindow : Window
                     "channel_util" => "Ch-Util",
                     "air_tx_util"  => "Air-TX",
                     "hop_count"    => "Hops",
+                    _ when _extraTitles.TryGetValue(metric, out var extra) => extra,
                     _              => metric,
                 };
 

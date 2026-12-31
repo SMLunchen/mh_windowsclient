@@ -22,6 +22,66 @@ public partial class DirectMessagesWindow : Window
     /// <summary>When true, incoming DMs bring this window to the front (legacy behaviour).</summary>
     public bool AutoPopup { get; set; } = true;
 
+    /// <summary>Asks the main window whether a partner is muted (no popup and no sound for their
+    /// messages; the unread counter still counts, an alert still comes through).</summary>
+    public Func<uint, bool>? IsPartnerMuted { get; set; }
+
+    /// <summary>The mute entry chosen in a tab's menu: partner, name, "8h" / "week" / "forever" / "off".</summary>
+    public event Action<uint, string, string>? MuteRequested;
+
+    /// <summary>The mute list changed: bring the marks in the tab headers in step.</summary>
+    public void RefreshMuteMarks()
+    {
+        foreach (var conversation in _conversations)
+            if (_tabByNodeId.TryGetValue(conversation.NodeId, out var tab))
+                UpdateTabHeader(tab, conversation);
+    }
+
+    /// <summary>Brings one message of a conversation on screen (a hit of the message search). A message
+    /// that lies further back than the history this window has loaded is not found; the conversation is
+    /// open then, at its newest message.</summary>
+    public void ShowMessage(uint partnerId, uint packetId, long unixSeconds)
+    {
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            var conversation = _conversations.FirstOrDefault(c => c.NodeId == partnerId);
+            if (conversation == null || !_tabByNodeId.TryGetValue(partnerId, out var tab) || tab.Tag is not ListView list) return;
+            var time = DateTimeOffset.FromUnixTimeSeconds(unixSeconds).LocalDateTime;
+            var message = (packetId != 0 ? conversation.Messages.FirstOrDefault(m => m.Id == packetId) : null)
+                          ?? conversation.Messages.FirstOrDefault(m => Math.Abs((m.SortTime - time).TotalSeconds) < 2);
+            if (message == null) return;
+            list.SelectedItem = message;
+            list.ScrollIntoView(message);
+        }), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+    }
+
+    private string TabTitle(DirectMessageConversation conversation) =>
+        IsPartnerMuted?.Invoke(conversation.NodeId) == true ? "🔕 " + conversation.NodeName : conversation.NodeName;
+
+    /// <summary>Mute and unmute in the menu of a conversation tab.</summary>
+    private ContextMenu BuildTabMuteMenu(DirectMessageConversation conversation)
+    {
+        var menu = new ContextMenu();
+        var mute = new MenuItem { Header = Loc("StrMwMuteMenu") };
+        foreach (var (key, choice) in new[] { ("StrMwMute8h", "8h"), ("StrMwMuteWeek", "week"), ("StrMwMuteForever", "forever") })
+        {
+            var entry = new MenuItem { Header = Loc(key) };
+            entry.Click += (_, _) => MuteRequested?.Invoke(conversation.NodeId, conversation.NodeName, choice);
+            mute.Items.Add(entry);
+        }
+        var unmute = new MenuItem { Header = Loc("StrMwUnmute") };
+        unmute.Click += (_, _) => MuteRequested?.Invoke(conversation.NodeId, conversation.NodeName, "off");
+        menu.Items.Add(mute);
+        menu.Items.Add(unmute);
+        menu.Opened += (_, _) =>
+        {
+            bool muted = IsPartnerMuted?.Invoke(conversation.NodeId) == true;
+            mute.Visibility = muted ? Visibility.Collapsed : Visibility.Visible;
+            unmute.Visibility = muted ? Visibility.Visible : Visibility.Collapsed;
+        };
+        return menu;
+    }
+
     /// <summary>Total unread incoming DMs across all conversations.</summary>
     public int TotalUnreadCount => _conversations.Sum(c => c.UnreadCount);
 
@@ -227,7 +287,9 @@ public partial class DirectMessagesWindow : Window
                 bool incoming = message.FromId != _myNodeId && !message.IsEncrypted;
                 if (incoming)
                 {
-                    if (AutoPopup)
+                    // A muted partner opens nothing and makes no sound; an alert comes through.
+                    bool muted = !message.HasAlertBell && IsPartnerMuted?.Invoke(partnerId) == true;
+                    if (AutoPopup && !muted)
                     {
                         // Open/focus the conversation — counts as seen, no badge.
                         DmTabControl.SelectedItem = tab;
@@ -244,7 +306,7 @@ public partial class DirectMessagesWindow : Window
                             conversation.HasUnread = true;
                             UpdateTabHeader(tab, conversation);
                             UnreadCountChanged?.Invoke(TotalUnreadCount);
-                            if (!IsVisible)
+                            if (!IsVisible && !muted)
                                 System.Media.SystemSounds.Asterisk.Play();
                         }
                     }
@@ -688,7 +750,7 @@ public partial class DirectMessagesWindow : Window
             var existingText = existingPanel.Children.OfType<TextBlock>().FirstOrDefault();
             if (existingText != null)
             {
-                existingText.Text = conversation.NodeName;
+                existingText.Text = TabTitle(conversation);
                 existingText.FontWeight = conversation.HasUnread ? FontWeights.Bold : FontWeights.Normal;
                 existingText.SetResourceReference(TextBlock.ForegroundProperty,
                     conversation.HasUnread ? Theme.Warn : "SystemControlForegroundBaseHighBrush");
@@ -722,7 +784,7 @@ public partial class DirectMessagesWindow : Window
 
         var headerText = new TextBlock
         {
-            Text = conversation.NodeName,
+            Text = TabTitle(conversation),
             VerticalAlignment = VerticalAlignment.Center,
             FontWeight = conversation.HasUnread ? FontWeights.Bold : FontWeights.Normal
         };
@@ -746,6 +808,7 @@ public partial class DirectMessagesWindow : Window
         closeButton.Click += CloseTab_Click;
         headerPanel.Children.Add(closeButton);
 
+        headerPanel.ContextMenu = BuildTabMuteMenu(conversation);
         tab.Header = headerPanel;
     }
 

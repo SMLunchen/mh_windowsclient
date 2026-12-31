@@ -113,6 +113,26 @@ public class NodeInfo
     /// (admin set_ignored_node, "Ignore" in the Android app). Hidden from the list unless asked for.</summary>
     public bool IsIgnored { get; set; }
 
+    /// <summary>The node says it takes no direct messages (User.is_unmessagable: an unattended router, a
+    /// sensor, a repeater). The firmware still delivers a DM to it; nobody reads it there. Set from the
+    /// node's own user info, from the device's NodeDB row or a live NodeInfo packet.</summary>
+    public bool IsUnmessagable { get; set; }
+
+    /// <summary>Device NodeDB flag is_muted: the user silenced this node on the device (no notifications
+    /// for its messages; the firmware still receives and forwards them).</summary>
+    public bool IsMuted { get; set; }
+
+    /// <summary>Channel index the device last heard this node on (NodeInfo.channel of its NodeDB row).
+    /// Null = no NodeDB row seen. Requests to a node the client has not decoded a packet from in this
+    /// session go out on this channel, as in the Android app.</summary>
+    public uint? DeviceChannel { get; set; }
+
+    /// <summary>Last Paxcounter report of the node (port 34): Wi-Fi and Bluetooth devices it counted
+    /// nearby, and when our node heard the report. Null = none received in this session.</summary>
+    public uint? PaxWifi { get; set; }
+    public uint? PaxBle  { get; set; }
+    public DateTime? PaxAt { get; set; }
+
     /// <summary>How long an RF contact keeps counting for <see cref="Link"/>. A node that was only in reach
     /// for a while and now arrives via MQTT alone rotates out of "direct"/"RF" after this time.</summary>
     public static TimeSpan RfMemory { get; set; } = TimeSpan.FromHours(48);

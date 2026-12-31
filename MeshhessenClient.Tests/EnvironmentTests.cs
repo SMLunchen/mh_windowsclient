@@ -57,7 +57,7 @@ public class EnvironmentMetricInfoTests
     }
 
     [Fact]
-    public void Extract_TakesPresentFields_SkipsZeros()
+    public void Extract_TakesPresentFields_SkipsAbsentOnes()
     {
         var em = new EnvironmentMetrics { Temperature = 21.5f, RelativeHumidity = 60f, Iaq = 42, GasResistance = 12.3f };
         var d = EnvironmentMetricInfo.Extract(em);
@@ -66,7 +66,54 @@ public class EnvironmentMetricInfoTests
         Assert.Equal(60.0, d["humidity"], 3);
         Assert.Equal(42.0, d["iaq"], 3);
         Assert.Equal(12.3, d["gas"], 3);
-        Assert.False(d.ContainsKey("pressure"));   // 0 = not reported
+        Assert.False(d.ContainsKey("pressure"));   // not in the packet
+        Assert.Equal(4, d.Count);
+    }
+
+    [Fact]
+    public void Extract_KeepsAReportedZero_ItIsAReading()
+    {
+        // a weather station on a calm, dry, freezing night
+        var em = new EnvironmentMetrics { Temperature = 0f, Lux = 0f, WindSpeed = 0f, WindDirection = 0, Rainfall1H = 0f, SoilMoisture = 0, Radiation = 0f };
+        var d = EnvironmentMetricInfo.Extract(em);
+        Assert.Equal(new[] { "temperature", "lux", "wind_speed", "wind_direction", "rain_1h", "soil_moisture", "radiation" }, d.Keys);
+        Assert.All(d.Values, v => Assert.Equal(0, v));
+
+        // what travels on the wire: the same after a round trip through the encoder
+        var back = EnvironmentMetrics.Parser.ParseFrom(Google.Protobuf.MessageExtensions.ToByteArray(em));
+        Assert.Equal(7, EnvironmentMetricInfo.Extract(back).Count);
+        Assert.Empty(EnvironmentMetricInfo.Extract(new EnvironmentMetrics()));
+    }
+
+    [Fact]
+    public void Extract_TakesEveryFieldOfTheProtocol()
+    {
+        var em = new EnvironmentMetrics
+        {
+            IrLux = 120f, WindLull = 1.5f,
+            AdcVoltageCh0 = 1.2f, AdcVoltageCh7 = 3.3f,
+            OneWireTemperatureCh0 = 41.5f, OneWireTemperatureCh3 = -2.5f,
+        };
+        var d = EnvironmentMetricInfo.Extract(em);
+        Assert.Equal(new[] { "ir_lux", "wind_lull", "onewire_temp0", "onewire_temp3", "adc_ch0", "adc_ch7" }, d.Keys);
+        Assert.Equal(3.3, d["adc_ch7"], 3);
+        Assert.All(d.Keys, key => Assert.NotNull(EnvironmentMetricInfo.ByKey(key)));       // each has a column and a label
+
+        // firmware before the per-channel fields: the repeated field, in order
+#pragma warning disable CS0612
+        var old = new EnvironmentMetrics { OneWireTemperature = { 20.5f, 21.5f } };
+#pragma warning restore CS0612
+        var o = EnvironmentMetricInfo.Extract(old);
+        Assert.Equal(20.5, o["onewire_temp0"], 3);
+        Assert.Equal(21.5, o["onewire_temp1"], 3);
+
+        // every field of the message is either extracted here, by the supply extraction, or is the old repeated one
+        var fields = EnvironmentMetrics.Descriptor.Fields.InDeclarationOrder().Select(f => f.Name).ToList();
+        var full = new EnvironmentMetrics();
+        foreach (var f in EnvironmentMetrics.Descriptor.Fields.InDeclarationOrder().Where(f => !f.IsRepeated))
+            f.Accessor.SetValue(full, f.FieldType == Google.Protobuf.Reflection.FieldType.Float ? 1f : (object)1u);
+        int taken = EnvironmentMetricInfo.Extract(full).Count + EnvironmentMetricInfo.ExtractSensorPower(full).Count;
+        Assert.Equal(fields.Count - 1, taken);
     }
 }
 

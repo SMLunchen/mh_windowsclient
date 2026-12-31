@@ -73,10 +73,10 @@
 
     <!-- Node config window -->
     <sys:String x:Key="StrLoadingConfig">Loading configuration...</sys:String>
-    <sys:String x:Key="StrNcConfigLoaded">Configuration loaded. Note: The device will restart after saving.</sys:String>
+    <sys:String x:Key="StrNcConfigLoaded">Configuration loaded. Only what was changed is saved; the device then restarts.</sys:String>
     <sys:String x:Key="StrNcShowPassword">Show password</sys:String>
     <sys:String x:Key="StrNcHidePassword">Hide password</sys:String>
-    <sys:String x:Key="StrNcWifiPskHint">— click 👁 to enter password (leave empty = unchanged) —</sys:String>
+    <sys:String x:Key="StrNcWifiPskHint">No password stored. Click 👁 to enter one.</sys:String>
     <sys:String x:Key="StrConfigSaved">Saved!</sys:String>
 
     <!-- Messages -->
@@ -401,24 +401,24 @@
     <sys:String x:Key="StrNcTabDevice">Device</sys:String>
     <sys:String x:Key="StrNcTabTelemetry">Telemetry</sys:String>
     <sys:String x:Key="StrNcLongName">Display name (LongName)</sys:String>
-    <sys:String x:Key="StrNcShortName">Short name (ShortName, max. 4 chars)</sys:String>
+    <sys:String x:Key="StrNcShortName">Short name (ShortName, max. 4 bytes)</sys:String>
     <sys:String x:Key="StrNcRole">Role</sys:String>
     <sys:String x:Key="StrNcRebroadcast">Rebroadcast mode</sys:String>
-    <sys:String x:Key="StrNcNodeInfoInterval">NodeInfo broadcast interval (e.g. 3h, 1h 30m, 0=Auto)</sys:String>
+    <sys:String x:Key="StrNcNodeInfoInterval">NodeInfo interval (e.g. 3h, 1h30m)</sys:String>
     <sys:String x:Key="StrNcTimezone">Timezone (POSIX format, e.g. CET-1CEST,M3.5.0,M10.5.0/3)</sys:String>
     <sys:String x:Key="StrNcFromWindows">From Windows</sys:String>
     <sys:String x:Key="StrNcFromWindowsTip">Use timezone of local Windows PC</sys:String>
     <sys:String x:Key="StrNcLedHeartbeat">Disable LED heartbeat</sys:String>
     <sys:String x:Key="StrNcUsePreset">Use modem preset</sys:String>
     <sys:String x:Key="StrNcModemPreset">Modem preset</sys:String>
-    <sys:String x:Key="StrNcHopLimit">Hop limit (1-7)</sys:String>
+    <sys:String x:Key="StrNcHopLimit">Hop limit (0 to 7)</sys:String>
     <sys:String x:Key="StrNcTxEnabled">Transmit active (TX)</sys:String>
-    <sys:String x:Key="StrNcTxPower">TX power (dBm, 0=maximum)</sys:String>
+    <sys:String x:Key="StrNcTxPower">TX power (dBm, 0 = maximum of the region)</sys:String>
     <sys:String x:Key="StrNcGpsMode">GPS mode</sys:String>
     <sys:String x:Key="StrNcGpsDisabled">Disabled</sys:String>
     <sys:String x:Key="StrNcGpsActive">Active</sys:String>
     <sys:String x:Key="StrNcGpsNotPresent">Not present</sys:String>
-    <sys:String x:Key="StrNcPosBroadcast">Broadcast interval (e.g. 15m, 1h, 0=Smart)</sys:String>
+    <sys:String x:Key="StrNcPosBroadcast">Position interval (e.g. 15m, 1h, 0 = default)</sys:String>
     <sys:String x:Key="StrNcSmartBroadcast">Enable smart broadcast</sys:String>
     <sys:String x:Key="StrNcMinDistance">Min. distance for smart broadcast (meters)</sys:String>
     <sys:String x:Key="StrNcMinSpeed">Min. speed for smart broadcast (m/s)</sys:String>
@@ -427,22 +427,22 @@
     <sys:String x:Key="StrNcMqttUsername">Username</sys:String>
     <sys:String x:Key="StrNcMqttPassword">Password</sys:String>
     <sys:String x:Key="StrNcMqttEncryption">Encryption</sys:String>
-    <sys:String x:Key="StrNcMqttJson">JSON mode</sys:String>
+    <sys:String x:Key="StrNcMqttJson">JSON mode (deprecated)</sys:String>
     <sys:String x:Key="StrNcMqttTls">TLS (encrypted connection)</sys:String>
     <sys:String x:Key="StrNcMqttRootTopic">Root topic</sys:String>
     <sys:String x:Key="StrNcMqttMapReporting">Map reporting</sys:String>
-    <sys:String x:Key="StrNcDeviceTelemetry">Device update interval (e.g. 30m, 1h, 0=Off)</sys:String>
-    <sys:String x:Key="StrNcEnvironmentInterval">Environment update interval (e.g. 5m, 1h, 0=Off)</sys:String>
+    <sys:String x:Key="StrNcDeviceTelemetry">Device interval (e.g. 30m, 1h, 0 = default)</sys:String>
+    <sys:String x:Key="StrNcEnvironmentInterval">Environment interval (e.g. 30m, 1h, 0 = default)</sys:String>
     <sys:String x:Key="StrNcFahrenheit">Show temperature in Fahrenheit</sys:String>
-    <sys:String x:Key="StrNcEnvironmentMeasurement">Enable environment measurement</sys:String>
-    <sys:String x:Key="StrNcAirQualityInterval">Air quality interval (e.g. 5m, 1h, 0=Off)</sys:String>
-    <sys:String x:Key="StrNcPowerInterval">Power update interval (e.g. 5m, 1h, 0=Off)</sys:String>
+    <sys:String x:Key="StrNcEnvironmentMeasurement">Measure the environment and send it to the mesh</sys:String>
+    <sys:String x:Key="StrNcAirQualityInterval">Air quality interval (e.g. 30m, 1h, 0 = default)</sys:String>
+    <sys:String x:Key="StrNcPowerInterval">Power interval (e.g. 30m, 1h, 0 = default)</sys:String>
     <sys:String x:Key="StrNcBtEnabled">Enable Bluetooth</sys:String>
     <sys:String x:Key="StrNcBtPairingMode">Pairing mode</sys:String>
     <sys:String x:Key="StrNcBtRandomPin">Random PIN</sys:String>
     <sys:String x:Key="StrNcBtFixedPin">Fixed PIN</sys:String>
     <sys:String x:Key="StrNcBtNoPin">No PIN</sys:String>
-    <sys:String x:Key="StrNcBtFixedPinLabel">Fixed PIN (4–6 digits)</sys:String>
+    <sys:String x:Key="StrNcBtFixedPinLabel">Fixed PIN (exactly 6 digits)</sys:String>
     <sys:String x:Key="StrNcBtRebootHint">Note: The device will restart after changing Bluetooth settings.</sys:String>
     <sys:String x:Key="StrNcNodeDbReset">Reset NodeDB...</sys:String>
     <sys:String x:Key="StrNcNodeDbResetTip">Clears the known nodes on the device (no factory reset). Favorites are kept by default.</sys:String>
@@ -458,7 +458,7 @@
     <sys:String x:Key="StrNodeDbResetConfirmBtn">Reset</sys:String>
     <sys:String x:Key="StrNodeDbResetCancelBtn">Cancel</sys:String>
     <sys:String x:Key="StrNcSaveRebootHint">Note: The device will restart after saving.</sys:String>
-    <sys:String x:Key="StrNcSaveRebootWarning">Configuration will be saved and the device will restart. Continue?</sys:String>
+    <sys:String x:Key="StrNcSaveRebootWarning">The device applies the changes and restarts. Continue?</sys:String>
     <sys:String x:Key="StrNcSaveRebootTitle">Restart device?</sys:String>
     <sys:String x:Key="StrNcSaving">Saving …</sys:String>
     <sys:String x:Key="StrNcSavedRestarting">Saved. The device applies the changes and restarts …</sys:String>
@@ -488,31 +488,31 @@
     <!-- Power config -->
     <sys:String x:Key="StrNcPowerSaving">Power saving mode</sys:String>
     <sys:String x:Key="StrNcPowerSavingTip">Disables everything possible to conserve power</sys:String>
-    <sys:String x:Key="StrNcShutdownAfterSecs">Shutdown after (seconds, 0=never)</sys:String>
-    <sys:String x:Key="StrNcWaitBtSecs">Bluetooth off after (seconds, 0=never)</sys:String>
-    <sys:String x:Key="StrNcSdsSecs">Super deep sleep after (seconds, 0=never)</sys:String>
-    <sys:String x:Key="StrNcLsSecs">Light sleep after (seconds, 0=never)</sys:String>
-    <sys:String x:Key="StrNcMinWakeSecs">Min. wake time after packet (seconds)</sys:String>
+    <sys:String x:Key="StrNcShutdownAfterSecs">Switch off without external power after (e.g. 5m, 0 = never)</sys:String>
+    <sys:String x:Key="StrNcWaitBtSecs">Wait before light sleep (0 = default)</sys:String>
+    <sys:String x:Key="StrNcSdsSecs">Duration of super deep sleep</sys:String>
+    <sys:String x:Key="StrNcLsSecs">Duration of light sleep</sys:String>
+    <sys:String x:Key="StrNcMinWakeSecs">Minimum wake time after a packet (0 = default)</sys:String>
     <!-- Network config -->
     <sys:String x:Key="StrNcWifiEnabled">Enable WiFi</sys:String>
     <sys:String x:Key="StrNcWifiSsid">WiFi network name (SSID)</sys:String>
     <sys:String x:Key="StrNcWifiPsk">WiFi password</sys:String>
     <sys:String x:Key="StrNcNtpServer">NTP server</sys:String>
     <!-- Display config -->
-    <sys:String x:Key="StrNcScreenOnSecs">Display timeout (e.g. 1m, 30s, 0=always on)</sys:String>
+    <sys:String x:Key="StrNcScreenOnSecs">Display timeout (e.g. 1m, 30s, 0 = default)</sys:String>
     <sys:String x:Key="StrNcAutoCarousel">Enable auto screen carousel</sys:String>
-    <sys:String x:Key="StrNcCompassNorthTop">Compass always points north</sys:String>
+    <sys:String x:Key="StrNcCompassNorthTop">Compass always points north (deprecated)</sys:String>
     <sys:String x:Key="StrNcFlipScreen">Flip screen</sys:String>
     <sys:String x:Key="StrNcGpsFormat">GPS coordinate format</sys:String>
     <!-- Neighbor Info module -->
     <sys:String x:Key="StrNcNiEnabled">Enable neighbor info module</sys:String>
-    <sys:String x:Key="StrNcNiInterval">Update interval (e.g. 4h, 6h)</sys:String>
+    <sys:String x:Key="StrNcNiInterval">Send interval (e.g. 6h)</sys:String>
     <!-- Store & Forward module -->
     <sys:String x:Key="StrNcSfEnabled">Enable store &amp; forward</sys:String>
     <sys:String x:Key="StrNcSfHeartbeat">Send heartbeat</sys:String>
     <sys:String x:Key="StrNcSfRecords">Max. stored messages</sys:String>
     <sys:String x:Key="StrNcSfHistoryMax">Max. messages in history reply</sys:String>
-    <sys:String x:Key="StrNcSfHistoryWindow">History time window (seconds)</sys:String>
+    <sys:String x:Key="StrNcSfHistoryWindow">History window (minutes)</sys:String>
     <!-- External Notification module -->
     <sys:String x:Key="StrNcEnEnabled">Enable ext. notification</sys:String>
     <sys:String x:Key="StrNcEnOutputMs">Pulse duration (ms)</sys:String>
@@ -521,15 +521,15 @@
     <sys:String x:Key="StrNcEnAlertMessage">Alert on text message</sys:String>
     <sys:String x:Key="StrNcEnAlertBell">Alert on bell character</sys:String>
     <!-- Canned Messages module -->
-    <sys:String x:Key="StrNcCmEnabled">Enable module</sys:String>
+    <sys:String x:Key="StrNcCmEnabled">Enable module (deprecated)</sys:String>
     <sys:String x:Key="StrNcCmSendBell">Send bell character</sys:String>
-    <sys:String x:Key="StrNcCmAllowInputSource">Allowed input source (empty=all)</sys:String>
+    <sys:String x:Key="StrNcCmAllowInputSource">Allowed input source (deprecated)</sys:String>
     <sys:String x:Key="StrNcCmRotary1">Enable rotary encoder 1</sys:String>
     <sys:String x:Key="StrNcCmUpdown1">Enable up/down encoder 1</sys:String>
     <!-- Range Test module -->
     <sys:String x:Key="StrNcRtEnabled">Enable range test</sys:String>
-    <sys:String x:Key="StrNcRtSender">Sender interval (seconds, 0=no sender)</sys:String>
-    <sys:String x:Key="StrNcRtSave">Save results to SD card</sys:String>
+    <sys:String x:Key="StrNcRtSender">Send interval (e.g. 60s, 0 = receive only)</sys:String>
+    <sys:String x:Key="StrNcRtSave">Save results on the device (CSV)</sys:String>
     <!-- Serial module -->
     <sys:String x:Key="StrNcSerEnabled">Enable serial module</sys:String>
     <sys:String x:Key="StrNcSerEcho">Echo</sys:String>
@@ -539,97 +539,97 @@
     <sys:String x:Key="StrNcSerTimeout">Timeout (ms)</sys:String>
     <sys:String x:Key="StrNcSerMode">Mode</sys:String>
     <!-- Telemetry additions -->
-    <sys:String x:Key="StrNcPowerMeasurement">Enable power measurement</sys:String>
+    <sys:String x:Key="StrNcPowerMeasurement">Measure power and send it to the mesh</sys:String>
 
     <!-- NodeConfig: new label strings (previously hardcoded) -->
     <sys:String x:Key="StrNcDoubleTap">Double-tap as button press</sys:String>
     <sys:String x:Key="StrNcDutyCycle">Override duty-cycle limit</sys:String>
     <sys:String x:Key="StrNcChannelNum">Channel Number</sys:String>
-    <sys:String x:Key="StrNcGpsUpdateInterval">GPS update interval (s, 0=default)</sys:String>
+    <sys:String x:Key="StrNcGpsUpdateInterval">GPS update interval (e.g. 2m, 0 = default)</sys:String>
     <sys:String x:Key="StrNcMqttProxy">Proxy to Client</sys:String>
-    <sys:String x:Key="StrNcAutoCarouselSecs">Auto-carousel (sec, 0=off)</sys:String>
+    <sys:String x:Key="StrNcAutoCarouselSecs">Switch pages automatically every (e.g. 10s, 0 = off)</sys:String>
 
     <!-- NodeConfig: description strings -->
-    <sys:String x:Key="StrNcDescLongName">Full name shown to other users (max. 39 characters).</sys:String>
-    <sys:String x:Key="StrNcDescShortName">Short name for device display (max. 4 characters, e.g. initials).</sys:String>
-    <sys:String x:Key="StrNcDescRebroadcast">Controls which received packets are rebroadcast. ALL = everything · LOCAL_ONLY = own channel only · NONE = no rebroadcast.</sys:String>
-    <sys:String x:Key="StrNcDescNodeInfo">How often the device sends its name/status into the mesh (seconds). Default: 900 s. 0 = firmware default.</sys:String>
+    <sys:String x:Key="StrNcDescLongName">Full name that others see. Firmware 2.8 and later: 24 bytes at most, 39 before. Umlauts and emojis count more than once.</sys:String>
+    <sys:String x:Key="StrNcDescShortName">Short name for displays and maps: 4 bytes at most. Umlauts count twice, one emoji fills it.</sys:String>
+    <sys:String x:Key="StrNcDescRebroadcast">Controls which received packets are rebroadcast. ALL = everything · LOCAL_ONLY = own channels only · KNOWN_ONLY = known nodes only · NONE = nothing (the firmware refuses NONE for router roles). ALL_SKIP_DECODING is deprecated.</sys:String>
+    <sys:String x:Key="StrNcDescNodeInfo">How often the node sends its name and hardware to the mesh. Default: 3 hours. The firmware raises any value under 1 hour to 1 hour, 0 included.</sys:String>
     <sys:String x:Key="StrNcDescTimezone">POSIX timezone string for the device's internal clock (e.g. for date/time display).</sys:String>
     <sys:String x:Key="StrNcDescDoubleTap">Accelerometer: double-tapping the case triggers the button press (e.g. for GPS toggle).</sys:String>
     <sys:String x:Key="StrNcDescLoraRegion">Legal frequency region. In Europe/Germany: EU_868 (868 MHz band).</sys:String>
-    <sys:String x:Key="StrNcDescUsePreset">Recommended: use preset. Only disable for manual bandwidth/spreading-factor configuration.</sys:String>
+    <sys:String x:Key="StrNcDescUsePreset">Recommended: use a preset. Without one, bandwidth, spreading factor and coding rate have to be entered by hand; the fields then appear below.</sys:String>
     <sys:String x:Key="StrNcDescModemPreset">Higher Spreading Factor (SF) = better sensitivity and range, but lower throughput. · VERY_LONG_SLOW (SF12, 62.5 kHz) = maximum range, ~90 bps · LONG_SLOW (SF12, 125 kHz) = very long range, ~180 bps · LONG_FAST (SF11, 250 kHz) = good range, ~1 kbit/s – Meshtastic default · SHORT_SLOW (SF8, 250 kHz) = significantly shorter range, ~8 kbit/s – Mesh Hessen standard for dense networks · SHORT_FAST (SF7) = shortest range, ~17 kbit/s. All nodes in the mesh must use the same preset.</sys:String>
-    <sys:String x:Key="StrNcDescHopLimit">Max. number of rebroadcasts (hops) per packet. Default: 3. Higher values significantly increase network load.</sys:String>
+    <sys:String x:Key="StrNcDescHopLimit">How many times a packet of this node is passed on at most. Default: 3. With 0 the node reaches direct neighbours only. Higher values load the mesh considerably.</sys:String>
     <sys:String x:Key="StrNcDescTxPower">TX power in dBm. 0 = maximum power allowed for the selected region (recommended).</sys:String>
     <sys:String x:Key="StrNcDescChannelNum">Frequency slot within the region. 0 = automatically derived from the channel name (hash) – default for all normal setups. Set manually only when targeting a specific frequency slot (advanced).</sys:String>
     <sys:String x:Key="StrNcDescDutyCycle">⚠ Warning: Most radio regions enforce a legal duty-cycle limit for LoRa transmitters. Exceeding this limit may violate local radio regulations.</sys:String>
     <sys:String x:Key="StrNcDescSx126x">Higher receive sensitivity (~1–2 dB gain) at the cost of ~2 mA extra current. Recommended for stationary nodes.</sys:String>
     <sys:String x:Key="StrNcDescGpsMode">DISABLED = GPS off (saves power) · ENABLED = GPS active · NOT_PRESENT = no GPS module installed.</sys:String>
-    <sys:String x:Key="StrNcDescPosBroadcast">Maximum interval between position broadcasts (seconds). 0 = smart broadcast controls the interval.</sys:String>
+    <sys:String x:Key="StrNcDescPosBroadcast">Longest time between two position packets. 0 = firmware default (1 hour, routers 12 hours). If the position goes out on a default channel, the firmware raises shorter values to that default at start-up. Smart broadcast sends earlier on movement.</sys:String>
     <sys:String x:Key="StrNcDescSmartBroadcast">Sends position only when the device has moved far enough (minimum distance + minimum speed).</sys:String>
     <sys:String x:Key="StrNcDescMinDistance">Minimum distance in metres the device must travel before sending a new position.</sys:String>
     <sys:String x:Key="StrNcDescMinSpeed">Minimum speed in cm/s. When stationary below this speed, no new position is sent.</sys:String>
-    <sys:String x:Key="StrNcDescGpsInterval">How often the GPS module polls for new coordinates. 0 = firmware default (~30 s).</sys:String>
+    <sys:String x:Key="StrNcDescGpsInterval">How often the GPS takes a fix. 0 = firmware default: 2 minutes, 1 day for routers.</sys:String>
     <sys:String x:Key="StrNcDescPowerSaving">Sleeps as much as possible: display, GPS, and Bluetooth are switched off; CPU enters deep/light sleep. The device only wakes when a LoRa packet is received or a sleep cycle expires. Do not enable if the device should remain connected via Bluetooth or USB at all times.</sys:String>
-    <sys:String x:Key="StrNcDescShutdownAfter">Device shuts down automatically after running on battery for this long (no USB). 0 = never.</sys:String>
-    <sys:String x:Key="StrNcDescWaitBt">Bluetooth switches off after this many seconds without a connection. 0 = Bluetooth always on.</sys:String>
-    <sys:String x:Key="StrNcDescSds">Super Deep Sleep: extreme power-save mode – only a physical reset button press wakes the device (seconds). 0 = disabled.</sys:String>
-    <sys:String x:Key="StrNcDescLs">Light Sleep: device remains receive-ready (LoRa on), but CPU and other consumers sleep (seconds). 0 = disabled.</sys:String>
-    <sys:String x:Key="StrNcDescMinWake">How long the device stays awake after receiving a packet before returning to sleep (seconds).</sys:String>
+    <sys:String x:Key="StrNcDescShutdownAfter">When external power is removed, the device switches off after this time. 0 = never. The firmware raises values under 30 seconds to 30; they are therefore not accepted here.</sys:String>
+    <sys:String x:Key="StrNcDescWaitBt">ESP32 with power saving only: for this long the device stays reachable over Bluetooth after the display went off, before it enters light sleep. 0 = firmware default (1 minute). This field does not switch Bluetooth off.</sys:String>
+    <sys:String x:Key="StrNcDescSds">How long the device stays in super deep sleep before it wakes by itself; a key press wakes it earlier. This is not a wait before falling asleep. The factory value is "never" (routers: 1 day).</sys:String>
+    <sys:String x:Key="StrNcDescLs">ESP32 with power saving only: for this long the CPU sleeps in one go. LoRa keeps receiving, Bluetooth is off. Factory value 5 minutes (routers: 1 day).</sys:String>
+    <sys:String x:Key="StrNcDescMinWake">How long the device stays awake after a packet received during light sleep. 0 = firmware default (10 seconds).</sys:String>
     <sys:String x:Key="StrNcDescWifiEnabled">ESP32-based devices only (e.g. T-Beam, Heltec). nRF52 devices (RAK, T-Echo) have no Wi-Fi.</sys:String>
     <sys:String x:Key="StrNcDescWifiSsid">Name of the Wi-Fi network (SSID) the device should connect to (max. 32 characters).</sys:String>
-    <sys:String x:Key="StrNcDescWifiPsk">Wi-Fi password. The device returns this field empty for security – leave blank to keep the current password unchanged.</sys:String>
-    <sys:String x:Key="StrNcDescNtpServer">Time server for automatic time synchronisation. Default: meshtastic.pool.ntp.org</sys:String>
-    <sys:String x:Key="StrNcDescScreenOn">How long the display stays on after the last action (seconds). 0 = always on.</sys:String>
+    <sys:String x:Key="StrNcDescWifiPsk">The field holds the password stored on the node (👁 shows it). An unchanged field changes nothing. An emptied field deletes the password, for an open network for instance. 64 bytes at most.</sys:String>
+    <sys:String x:Key="StrNcDescNtpServer">Time server for automatic time synchronisation. Default: meshtastic.pool.ntp.org. 32 bytes at most.</sys:String>
+    <sys:String x:Key="StrNcDescScreenOn">How long the display stays on after the last action. 0 = firmware default (10 minutes), not "always on". Only e-ink devices skip the screensaver at 0.</sys:String>
     <sys:String x:Key="StrNcDescAutoCarousel">Automatically cycles through display pages. Value in seconds. 0 = disabled.</sys:String>
-    <sys:String x:Key="StrNcDescCompassNorth">Compass display always shows geographic north at the top (instead of heading).</sys:String>
+    <sys:String x:Key="StrNcDescCompassNorth">Deprecated: the firmware no longer reads this switch. The compass orientation below replaces it.</sys:String>
     <sys:String x:Key="StrNcDescFlipScreen">Rotates the display 180° (for upside-down mounted enclosures).</sys:String>
     <sys:String x:Key="StrNcDescBtEnabled">Disabling saves power – connection is then only possible via USB/serial.</sys:String>
     <sys:String x:Key="StrNcDescBtPairing">RANDOM = new PIN each pairing (secure) · FIXED = same PIN always · NO_PIN = no PIN required (insecure).</sys:String>
     <sys:String x:Key="StrNcDescMqttEnabled">Connects the device as a gateway between the LoRa mesh and an MQTT broker (internet bridge for messages and telemetry).</sys:String>
     <sys:String x:Key="StrNcDescMqttServer">Hostname or IP of the MQTT broker. Default: mqtt.meshtastic.org</sys:String>
     <sys:String x:Key="StrNcDescMqttEncryption">Packets are transmitted encrypted via MQTT (LoRa key stays in the packet).</sys:String>
-    <sys:String x:Key="StrNcDescMqttJson">Also publishes decrypted packets as JSON (e.g. for Home Assistant, Node-RED, Grafana).</sys:String>
+    <sys:String x:Key="StrNcDescMqttJson">Additionally sends packets as JSON text. Deprecated since firmware 2.8 and not available on all devices.</sys:String>
     <sys:String x:Key="StrNcDescMqttRootTopic">Base MQTT topic for all messages from this device. Default: msh</sys:String>
     <sys:String x:Key="StrNcDescMqttProxy">The connected app, a phone or this client, forwards MQTT messages for the device. The device needs no Wi-Fi of its own for that. Forwarding only runs while the app is connected.</sys:String>
     <sys:String x:Key="StrNcDescMqttMapReport">Publishes the device's position to the public Meshtastic world map (map.meshtastic.org) and to map.meshhessen.de.</sys:String>
     <sys:String x:Key="StrNcMqttMapReportPrecision">Map Report Precision</sys:String>
     <sys:String x:Key="StrNcDescMqttMapReportPrecision">How precise the location in the map report is. The firmware accepts these four steps only and silently replaces any other value by ~1.4km.</sys:String>
-    <sys:String x:Key="StrNcDescDeviceTelemetry">Device metrics: battery %, voltage, channel utilisation, TX airtime. Visible in the client's telemetry window.</sys:String>
-    <sys:String x:Key="StrNcDescEnvTelemetry">Environmental sensors (temperature, humidity, pressure) – requires connected I²C sensor (e.g. BME280).</sys:String>
+    <sys:String x:Key="StrNcDescDeviceTelemetry">How often the device metrics are sent.</sys:String>
+    <sys:String x:Key="StrNcDescEnvTelemetry">Temperature, humidity, pressure and more. Needs a connected I²C sensor (BME280, for example).</sys:String>
     <sys:String x:Key="StrNcDescAirQuality">Air quality sensor (PM2.5 etc.) – requires connected sensor (e.g. PMSA003I).</sys:String>
     <sys:String x:Key="StrNcDescPowerTelemetry">Power measurement (voltage/current) – requires INA2xx sensor.</sys:String>
-    <sys:String x:Key="StrNcDescNiEnabled">Device periodically broadcasts a list of all directly reachable neighbour nodes (with SNR values). Useful for network analysis.</sys:String>
-    <sys:String x:Key="StrNcDescNiInterval">Minimum interval per spec: 4 h (14400 seconds). Smaller values are ignored by the firmware.</sys:String>
-    <sys:String x:Key="StrNcDescSfEnabled">Stores messages for temporarily offline nodes and delivers them on next contact. Requires a dedicated server node (ESP32 with sufficient storage).</sys:String>
+    <sys:String x:Key="StrNcDescNiEnabled">The node keeps a list of the nodes it receives directly, with their SNR, and passes it on regularly. It goes to the mesh only with the tick "also send over LoRa".</sys:String>
+    <sys:String x:Key="StrNcDescNiInterval">Default: 6 hours. The firmware sets any value under 4 hours to 6 hours, 0 included.</sys:String>
+    <sys:String x:Key="StrNcDescSfEnabled">A server stores text messages and delivers them to nodes that were out of reach for a while. The server needs an ESP32 device with PSRAM.</sys:String>
     <sys:String x:Key="StrNcDescSfHeartbeat">Sends a regular heartbeat so clients know the store-and-forward server is reachable.</sys:String>
     <sys:String x:Key="StrNcDescSfRecords">Maximum number of messages stored on the server node. 0 = firmware limit.</sys:String>
     <sys:String x:Key="StrNcDescSfHistoryMax">Maximum number of messages sent in response to a single history request.</sys:String>
-    <sys:String x:Key="StrNcDescSfHistoryWindow">Time window in seconds from which messages are returned for a history request.</sys:String>
+    <sys:String x:Key="StrNcDescSfHistoryWindow">Period in minutes from which the server returns messages on a history request. 0 = firmware default.</sys:String>
     <sys:String x:Key="StrNcDescEnEnabled">Controls an external GPIO output (LED, buzzer, vibration motor) on incoming messages.</sys:String>
     <sys:String x:Key="StrNcDescEnOutput">GPIO pin number for the output signal (e.g. 13 for built-in LED).</sys:String>
     <sys:String x:Key="StrNcDescEnOutputMs">Signal duration in milliseconds. Default: 1000 ms (1 second).</sys:String>
     <sys:String x:Key="StrNcDescEnActive">Active-High = set pin HIGH to activate. Active-Low = set pin LOW (required for many LEDs).</sys:String>
     <sys:String x:Key="StrNcDescEnBell">Bell = ASCII character 0x07, which can be sent deliberately by other nodes to trigger a notification.</sys:String>
-    <sys:String x:Key="StrNcDescCmEnabled">Enables sending pre-stored messages directly on the device using a rotary encoder or up/down buttons – no smartphone needed.</sys:String>
+    <sys:String x:Key="StrNcDescCmEnabled">Deprecated since firmware 2.7: the firmware switches the module on by itself as soon as messages are entered.</sys:String>
     <sys:String x:Key="StrNcDescCmSendBell">Appends a Bell character (0x07) to every sent message – triggers external notifications at the recipient.</sys:String>
-    <sys:String x:Key="StrNcDescCmInput">Empty = all input sources allowed. Possible values: rotary1, updown1, cardkb, serial (hardware-dependent).</sys:String>
+    <sys:String x:Key="StrNcDescCmInput">Deprecated since firmware 2.7: the firmware no longer reads this field. 15 bytes at most.</sys:String>
     <sys:String x:Key="StrNcDescCmRotary">Enables rotary encoder 1 as input (KY-040 or similar, connected to configured GPIO pins).</sys:String>
     <sys:String x:Key="StrNcDescCmUpdown">Enables up/down/confirm buttons as input (3 separate GPIO pins).</sys:String>
     <sys:String x:Key="StrNcDescRtEnabled">Sends or receives test packets for range measurement. One node sends (interval &gt; 0), others receive and log. ⚠ Remember to disable after the test – the sender continuously occupies the channel!</sys:String>
     <sys:String x:Key="StrNcDescRtSender">Send interval in seconds. 0 = receiver mode (no transmitting). Typical value: 60 s. Make sure to reset to 0 and save after completing the test!</sys:String>
-    <sys:String x:Key="StrNcDescRtSave">Saves test results as a CSV file on the SD card (ESP32 with SD slot only).</sys:String>
+    <sys:String x:Key="StrNcDescRtSave">Writes the received test packets to /static/rangetest.csv in the internal flash of the device (ESP32 only). No SD card is used.</sys:String>
     <sys:String x:Key="StrNcDescSerEnabled">Data exchange over a serial UART interface (in addition to USB), for integration with external systems (Arduino, Raspberry Pi, etc.).</sys:String>
     <sys:String x:Key="StrNcDescSerEcho">Received data is immediately echoed back (for diagnostics).</sys:String>
     <sys:String x:Key="StrNcDescSerPins">GPIO pin numbers for the UART connection. 0 = board hardware default.</sys:String>
     <sys:String x:Key="StrNcDescSerTimeout">Wait time in milliseconds until an incomplete packet is considered complete.</sys:String>
-    <sys:String x:Key="StrNcDescSerMode">DEFAULT = text messages · NMEA = GPS coordinates as NMEA sentences · PROTO = raw protobuf packets (developer).</sys:String>
+    <sys:String x:Key="StrNcDescSerMode">DEFAULT and SIMPLE pass the bytes through unchanged (no text format) · TEXTMSG = text messages with sender · PROTO = protobuf packets · NMEA = positions as NMEA sentences.</sys:String>
 
     <!-- Node config: User extras -->
     <sys:String x:Key="StrNcIsLicensed">Licensed Amateur Radio (HAM)</sys:String>
-    <sys:String x:Key="StrNcDescIsLicensed">Enable if you hold a valid amateur radio license. Long Name should then be your callsign. Allows wider bandwidth in some regions.</sys:String>
+    <sys:String x:Key="StrNcDescIsLicensed">Licensed operation for radio amateurs; the name should be the call sign. The firmware then removes the key of every channel, disables the admin channel and encrypted direct messages (PKI) and, from 2.8 on, may create a new key pair. Unticking the box brings none of this back.</sys:String>
     <sys:String x:Key="StrNcIsUnmessagable">Unmessagable</sys:String>
-    <sys:String x:Key="StrNcDescIsUnmessagable">When enabled, this node does not accept incoming direct messages.</sys:String>
+    <sys:String x:Key="StrNcDescIsUnmessagable">The node tells others that nobody reads its direct messages (unmonitored or infrastructure). Apps then do not offer it as a recipient. Messages are still accepted.</sys:String>
     <!-- Node config: Device GPIO -->
     <sys:String x:Key="StrNcButtonGpio">Button GPIO Pin</sys:String>
     <sys:String x:Key="StrNcDescButtonGpio">GPIO pin number for an external button. 0 = board default.</sys:String>
@@ -639,7 +639,7 @@
     <sys:String x:Key="StrNcDescDisableTripleClick">Disables the triple-press user button function (GPS toggle).</sys:String>
     <!-- Node config: LoRa extras -->
     <sys:String x:Key="StrNcIgnoreMqtt">Ignore MQTT</sys:String>
-    <sys:String x:Key="StrNcDescIgnoreMqtt">Packets relayed via MQTT are ignored (not rebroadcast). Reduces mesh loops.</sys:String>
+    <sys:String x:Key="StrNcDescIgnoreMqtt">Packets that entered the mesh over MQTT are ignored and not rebroadcast. In regions with a duty cycle limit (EU_868, for example) the firmware sets the tick itself on every change of region.</sys:String>
     <sys:String x:Key="StrNcOkToMqtt">OK to MQTT</sys:String>
     <sys:String x:Key="StrNcDescOkToMqtt">Sets the ok_to_mqtt bit on outgoing packets. Allows MQTT gateways to forward this packet.</sys:String>
     <sys:String x:Key="StrNcOverrideFreq">Override Frequency (MHz)</sys:String>
@@ -651,7 +651,7 @@
     <sys:String x:Key="StrNcFixedLat">Latitude</sys:String>
     <sys:String x:Key="StrNcFixedLon">Longitude</sys:String>
     <sys:String x:Key="StrNcFixedAlt">Altitude (m)</sys:String>
-    <sys:String x:Key="StrNcDescFixedCoords">Decimal degrees, e.g. 50.123456 / 8.654321. Sent to node on save.</sys:String>
+    <sys:String x:Key="StrNcDescFixedCoords">Decimal degrees, for example 50.123456 and 8.654321 (comma or point). The coordinates are sent to the node on saving when they were changed.</sys:String>
     <sys:String x:Key="StrNcPickFromMap">Pick from Map</sys:String>
     <sys:String x:Key="StrNcPickFromMapTip">Opens a map window — click the desired location there</sys:String>
     <sys:String x:Key="StrNcPickFromMapHint">Click "Pick from Map" to open a map window and select the location there.</sys:String>
@@ -662,7 +662,7 @@
     <sys:String x:Key="StrMapPickerHint">Click on the map to select a point, then click "Accept".</sys:String>
     <sys:String x:Key="StrMapPickerAccept">Accept</sys:String>
     <sys:String x:Key="StrMapPickerCancel">Cancel</sys:String>
-    <sys:String x:Key="StrNcMinIntervalSecs">Smart Broadcast Min. Interval (s)</sys:String>
+    <sys:String x:Key="StrNcMinIntervalSecs">Smart broadcast minimum interval (e.g. 30s, 5m)</sys:String>
     <sys:String x:Key="StrNcDescMinIntervalSecs">Minimum wait time in seconds between two smart position broadcasts.</sys:String>
     <sys:String x:Key="StrNcRxGpio">GPS RX GPIO</sys:String>
     <sys:String x:Key="StrNcDescRxGpio">GPIO pin number for GPS RX. 0 = board default.</sys:String>
@@ -672,7 +672,7 @@
     <sys:String x:Key="StrNcDescGpsEnGpio">GPIO pin to power the GPS module on/off. 0 = board default.</sys:String>
     <!-- Node config: Power extras -->
     <sys:String x:Key="StrNcAdcMult">ADC Multiplier Override</sys:String>
-    <sys:String x:Key="StrNcDescAdcMult">Correction factor for battery voltage measurement (e.g. 3.20). 0 = board default. Typical range: 2–6.</sys:String>
+    <sys:String x:Key="StrNcDescAdcMult">Correction factor for the battery voltage, for example 3.2 (comma or point). Empty = board default. Usual: 2 to 6.</sys:String>
     <sys:String x:Key="StrNcBatteryInaAddr">INA Battery I²C Address</sys:String>
     <sys:String x:Key="StrNcDescBatteryInaAddr">I²C address of the INA2xx chip for battery voltage measurement (hex, e.g. 0x40). 0 = disabled.</sys:String>
     <!-- Node config: Network extras -->
@@ -710,7 +710,7 @@
     <sys:String x:Key="StrNcSecDebugLog">Debug Log API Enabled</sys:String>
     <sys:String x:Key="StrNcDescSecDebugLog">Live debug output over serial or Bluetooth. Normally disabled when an API client connects.</sys:String>
     <sys:String x:Key="StrNcSecIsManaged">Managed Mode</sys:String>
-    <sys:String x:Key="StrNcDescSecIsManaged">Device is managed by a mesh administrator via admin keys. Some UI options will be restricted.</sys:String>
+    <sys:String x:Key="StrNcDescSecIsManaged">The node accepts settings only remotely with an admin key and ignores cable, Bluetooth and network, this client included. Without an admin key the firmware refuses the mode.</sys:String>
     <sys:String x:Key="StrNcSecAdminChannel">Legacy Admin Channel</sys:String>
     <sys:String x:Key="StrNcDescSecAdminChannel">Allow admin access via the unencrypted legacy admin channel. Enable only for backwards compatibility.</sys:String>
     <sys:String x:Key="StrNcSecPrivateKey">Private Key</sys:String>
@@ -718,7 +718,7 @@
     <sys:String x:Key="StrNcSecAdminKey1">Admin Key 1</sys:String>
     <sys:String x:Key="StrNcSecAdminKey2">Admin Key 2</sys:String>
     <sys:String x:Key="StrNcSecAdminKey3">Admin Key 3</sys:String>
-    <sys:String x:Key="StrNcDescSecAdminKeys">Public keys of admin devices (Base64). Leave blank = not set.</sys:String>
+    <sys:String x:Key="StrNcDescSecAdminKeys">Public keys of the devices that may administer this node remotely: 32 bytes each, as Base64 or as 64 hex digits. An empty field removes the key. A field with unreadable content stops the save.</sys:String>
     <!-- Node config: Channels panel -->
     <sys:String x:Key="StrNcNavChannels">Channels</sys:String>
     <sys:String x:Key="StrNcChannelRole">Role</sys:String>
@@ -732,7 +732,7 @@
     <sys:String x:Key="StrNcDescChannelUplink">Uplink: received LoRa packets on this channel are forwarded to the MQTT broker.</sys:String>
     <sys:String x:Key="StrNcDescChannelDownlink">Downlink: messages from the MQTT broker are sent into the mesh via this channel.</sys:String>
     <sys:String x:Key="StrNcLoadingProgress">Loading configuration ({0}/{1})…</sys:String>
-    <sys:String x:Key="StrNcLoadingTimeout">Not all responses received — saving enabled anyway.</sys:String>
+    <sys:String x:Key="StrNcLoadingTimeout">No answer from: {0}. These sections are not written when saving.</sys:String>
 
     <!-- DirectMessages window -->
     <sys:String x:Key="StrDmWindowTitle">Direct Messages</sys:String>
@@ -905,7 +905,7 @@
     <sys:String x:Key="StrMirrorNoAnswer">No answer to the mirror request. The device needs firmware 2.8.3 or newer and a local connection (USB, Bluetooth or TCP); a locked device does not answer at all.</sys:String>
 
     <!-- Header: battery of the connected node -->
-    <sys:String x:Key="StrOwnBatteryPowered">Connected node: externally powered (or no battery)</sys:String>
+    <sys:String x:Key="StrOwnBatteryPowered">Connected node: charging or externally powered (or no battery). In this state the firmware reports no battery level.</sys:String>
     <sys:String x:Key="StrOwnBatteryLevel">Battery of the connected node: {0} %</sys:String>
     <sys:String x:Key="StrOwnBatteryVoltage">Voltage: {0} V</sys:String>
 
@@ -1302,8 +1302,8 @@ Created: {5}
     <sys:String x:Key="StrNcMbMessage">Beacon message</sys:String>
     <sys:String x:Key="StrNcDescMbMessage">Text carried in every beacon (max. 60 bytes — umlauts count twice). The beacon's largest airtime cost.</sys:String>
     <sys:String x:Key="StrNcMbMessageTooLong">The beacon message is too long: at most 60 bytes (umlauts and special characters count twice).</sys:String>
-    <sys:String x:Key="StrNcMbInterval">Broadcast interval (seconds)</sys:String>
-    <sys:String x:Key="StrNcDescMbInterval">How often the beacon is broadcast. Minimum 3600 (1 hour).</sys:String>
+    <sys:String x:Key="StrNcMbInterval">Send interval (e.g. 1h, 6h)</sys:String>
+    <sys:String x:Key="StrNcDescMbInterval">How often the beacon is sent. At least 1 hour.</sys:String>
     <sys:String x:Key="StrNcMbOfferChannel">Offer channel</sys:String>
     <sys:String x:Key="StrNcMbOfferChannelNone">— no channel offer —</sys:String>
     <sys:String x:Key="StrNcDescMbOfferChannel">Optional: this channel's name + PSK are included in the beacon so receivers can adopt it with one click. Careful: the PSK is exposed to everyone listening on the beacon channel!</sys:String>
@@ -1343,20 +1343,20 @@ Created: {5}
     <sys:String x:Key="StrNcDsEnabled">Enable detection sensor module</sys:String>
     <sys:String x:Key="StrNcDescDsEnabled">Reports state changes of a GPIO pin as a mesh message (e.g. door contact, motion sensor).</sys:String>
     <sys:String x:Key="StrNcDsName">Sensor name</sys:String>
-    <sys:String x:Key="StrNcDescDsName">Appears in the message, e.g. "Garage door" (max. 19 characters).</sys:String>
+    <sys:String x:Key="StrNcDescDsName">Appears in the message, "Garage door" for example. 19 bytes at most.</sys:String>
     <sys:String x:Key="StrNcDsPin">Monitor GPIO</sys:String>
     <sys:String x:Key="StrNcDsTrigger">Trigger</sys:String>
     <sys:String x:Key="StrNcDsPullup">Use internal pull-up</sys:String>
     <sys:String x:Key="StrNcDsBell">Send with alert bell (🔔)</sys:String>
-    <sys:String x:Key="StrNcDsMinBroadcast">Minimum gap between reports (s)</sys:String>
-    <sys:String x:Key="StrNcDsStateBroadcast">Broadcast state every (s)</sys:String>
-    <sys:String x:Key="StrNcDescDsBroadcast">0 = report only on change.</sys:String>
+    <sys:String x:Key="StrNcDsMinBroadcast">Minimum time between messages (e.g. 45s)</sys:String>
+    <sys:String x:Key="StrNcDsStateBroadcast">Send the state regularly every (e.g. 1h, 0 = never)</sys:String>
+    <sys:String x:Key="StrNcDescDsBroadcast">The node sends a text message on channel 0 on every trigger, at the earliest after the minimum time. It can also report the state regularly. On a default channel (public LongFast) the firmware drops these messages.</sys:String>
 
     <!-- Paxcounter module -->
     <sys:String x:Key="StrNcNavPaxcounter">Paxcounter</sys:String>
     <sys:String x:Key="StrNcPxEnabled">Enable paxcounter</sys:String>
-    <sys:String x:Key="StrNcDescPxEnabled">Counts nearby Wi-Fi/Bluetooth devices (people proximity) and sends the count as telemetry. ESP32 only; disables its Wi-Fi connection.</sys:String>
-    <sys:String x:Key="StrNcPxInterval">Update interval (seconds)</sys:String>
+    <sys:String x:Key="StrNcDescPxEnabled">Counts Wi-Fi and Bluetooth devices nearby and sends the number to the mesh. ESP32 only. The counter runs only when Bluetooth and Wi-Fi are both switched off on the node.</sys:String>
+    <sys:String x:Key="StrNcPxInterval">Send interval (e.g. 15m, 0 = default)</sys:String>
     <sys:String x:Key="StrNcPxWifiThreshold">Wi-Fi RSSI threshold (dBm)</sys:String>
     <sys:String x:Key="StrNcPxBleThreshold">BLE RSSI threshold (dBm)</sys:String>
     <sys:String x:Key="StrNcDescPxThreshold">Only devices stronger than the threshold are counted (e.g. -80). 0 = default.</sys:String>
@@ -1404,7 +1404,7 @@ Created: {5}
     <sys:String x:Key="StrCbAllRegions">All regions</sys:String>
     <sys:String x:Key="StrCbShowKeysTip">Shows the key of each channel below its note. The list is public; the keys are only hidden to keep the view tidy.</sys:String>
     <sys:String x:Key="StrCbOnDevice">✓ on the device</sys:String>
-    <sys:String x:Key="StrCbOnDeviceTip">The connected device already has a channel with this key.</sys:String>
+    <sys:String x:Key="StrCbOnDeviceTip">The connected device already has a channel with this name and this key.</sys:String>
     <sys:String x:Key="StrCbMqttOn">MQTT</sys:String>
     <sys:String x:Key="StrCbMqttOff">no MQTT</sys:String>
     <sys:String x:Key="StrCbMqttTip">Whether the list recommends MQTT for this channel. Adding the channel sets uplink and downlink accordingly.</sys:String>
@@ -1561,7 +1561,7 @@ Remedy: reduce the distance or use a Bluetooth adapter with an external antenna.
     <sys:String x:Key="StrSignalWeatherUnit">Hours (short-term)</sys:String>
     <sys:String x:Key="StrSignalAntennaUnit">Days (long-term)</sys:String>
     <!-- Settings tab - time sync -->
-    <sys:String x:Key="StrTimeSyncDriftZero">(0 = no drift check)</sys:String>
+    <sys:String x:Key="StrTimeSyncDriftZero">(0 = no drift check, otherwise 60 to 86400)</sys:String>
     <!-- Remote Admin settings -->
     <sys:String x:Key="StrRemoteAdminGroup">Remote Administration</sys:String>
     <sys:String x:Key="StrRemoteAdminTimeoutLabel">Request timeout:</sys:String>
@@ -2104,7 +2104,7 @@ Green ≤15% | Yellow 15–25% | Red &gt;25% | Gray = no airtime data</sys:Strin
     <sys:String x:Key="StrRaOwnerLicensed">Licensed amateur radio operator</sys:String>
     <!-- Device tab -->
     <sys:String x:Key="StrRaDeviceRole">Role</sys:String>
-    <sys:String x:Key="StrRaDeviceNodeInfoInterval">NodeInfo broadcast interval (seconds, 0=never)</sys:String>
+    <sys:String x:Key="StrRaDeviceNodeInfoInterval">NodeInfo broadcast interval (seconds, at least 3600; the firmware turns 0 into 3600)</sys:String>
     <sys:String x:Key="StrRaDeviceSerialEnabled">Serial console enabled</sys:String>
     <sys:String x:Key="StrRaDeviceDebugLog">Debug logging enabled</sys:String>
     <!-- Position tab -->
@@ -2138,7 +2138,7 @@ Green ≤15% | Yellow 15–25% | Red &gt;25% | Gray = no airtime data</sys:Strin
     <sys:String x:Key="StrRaEthEnabled">Ethernet enabled</sys:String>
     <sys:String x:Key="StrRaNtpServer">NTP server</sys:String>
     <!-- Display tab -->
-    <sys:String x:Key="StrRaDisplayTimeout">Display timeout (s, 0=never)</sys:String>
+    <sys:String x:Key="StrRaDisplayTimeout">Display timeout (seconds, 0 = default)</sys:String>
     <sys:String x:Key="StrRaDisplayFlip">Flip screen</sys:String>
     <sys:String x:Key="StrRaDisplayUnits">Units</sys:String>
     <sys:String x:Key="StrRaDisplayOledType">OLED type</sys:String>
@@ -3213,7 +3213,7 @@ Continue anyway?</sys:String>
     <sys:String x:Key="StrTtSnrMedian">Signal-to-Noise Ratio in dB. Higher = better reception quality. Typical: &gt;5 dB excellent, -10…5 dB normal, &lt;-10 dB weak.</sys:String>
     <sys:String x:Key="StrTtRssiMedian">Received Signal Strength Indicator in dBm. Measures absolute signal strength at the receiver. Typical: &gt;-100 dBm good, -100…-115 dBm marginal, &lt;-115 dBm poor.</sys:String>
     <sys:String x:Key="StrTtSnrVariance">SNR variance indicates signal stability. Low variance = stable link. High variance = fluctuating signal quality.</sys:String>
-    <sys:String x:Key="StrTtBatteryAvg">Average battery charge level (%) during day/night hours. Day/night boundary determined by astronomical sunrise/sunset (NOAA algorithm).</sys:String>
+    <sys:String x:Key="StrTtBatteryAvg">Average battery charge level (%) during day/night hours. Day/night boundary determined by astronomical sunrise/sunset (NOAA algorithm). Readings while charging or on external power do not count.</sys:String>
     <sys:String x:Key="StrTtBatteryNight">Night avg minus day avg of battery level. Negative = battery drops overnight (discharging without solar). Positive = battery rises (solar charging dominates).</sys:String>
     <sys:String x:Key="StrTtVoltageAvg">Average supply voltage in Volts during day/night hours.</sys:String>
     <sys:String x:Key="StrTtVoltageNight">Night avg minus day avg of voltage. Negative = voltage drops at night (discharging/darkness). Positive = voltage rises during day (solar feed-in).</sys:String>
@@ -3256,7 +3256,7 @@ Green=good, yellow=medium, red=poor, grey/empty=no data</sys:String>
     <sys:String x:Key="StrDedupe">Dedupe</sys:String>
     <sys:String x:Key="StrNeighborAgeNow">now</sys:String>
     <sys:String x:Key="StrPacketCountInitial">Packets: 0</sys:String>
-    <sys:String x:Key="StrNcSerModeDefault">DEFAULT — text messages</sys:String>
+    <sys:String x:Key="StrNcSerModeDefault">DEFAULT — raw pass-through</sys:String>
     <sys:String x:Key="StrNcSerModeSimple">SIMPLE — simple output</sys:String>
     <sys:String x:Key="StrNcSerModeProto">PROTO — protobuf binary</sys:String>
     <sys:String x:Key="StrNcSerModeTextmsg">TEXTMSG — text packets only</sys:String>
@@ -3383,4 +3383,617 @@ The device restarts after writing, the current configuration is overwritten.</sy
     <sys:String x:Key="StrCfgRestoreDoneIdentity">✅ Fully transferred, with the keys. The device restarts and reports as {0} afterwards.</sys:String>
     <sys:String x:Key="StrCfgRestorePositionLater">The client writes the fixed position as soon as the device is connected again after the restart. Leave the client open until then and reconnect if necessary.</sys:String>
     <sys:String x:Key="StrCfgRestorePositionApplied">Fixed position from the backup written.</sys:String>
+    <sys:String x:Key="StrTelCurrentAt">as of {0:dd.MM. HH:mm} ({1})</sys:String>
+    <sys:String x:Key="StrTelAgeNow">just now</sys:String>
+    <sys:String x:Key="StrTelAgeMinutes">{0} min ago</sys:String>
+    <sys:String x:Key="StrTelAgeHours">{0} h ago</sys:String>
+    <sys:String x:Key="StrTelAgeDays">{0} days ago</sys:String>
+    <sys:String x:Key="StrTelCurrentNone">No value from this node yet.</sys:String>
+    <sys:String x:Key="StrTelCurPowered">🔌 charging or powered</sys:String>
+    <sys:String x:Key="StrTtCurPowered">While the node is charging or externally powered, the firmware reports no battery level but the value 101. A node without a battery reports the same.</sys:String>
+    <sys:String x:Key="StrTelCurEstimate">Charge level, estimated</sys:String>
+    <sys:String x:Key="StrTtCurEstimate">Estimated from the reported voltage, using the firmware's table for a single Li-ion cell. While a charger is connected the voltage is higher than the cell's own: the real level is lower then. Devices with another battery chemistry differ, and a device without a battery may still report a voltage.</sys:String>
+    <sys:String x:Key="StrTelCurUptime">Uptime</sys:String>
+    <sys:String x:Key="StrTelCurChanUtil">Channel utilization</sys:String>
+    <sys:String x:Key="StrTelCurAirTx">Airtime TX</sys:String>
+    <sys:String x:Key="StrTelCurHops">Hops of the last packet</sys:String>
+    <sys:String x:Key="StrTelCurHopsDirect">0 (direct)</sys:String>
+    <sys:String x:Key="StrTelCurHopsUnknown">unknown</sys:String>
+    <sys:String x:Key="StrTelCurViaMqtt">via MQTT</sys:String>
+    <sys:String x:Key="StrTelCurNoDirect">No direct reception stored. SNR and RSSI exist only for packets that arrived without a relay.</sys:String>
+    <sys:String x:Key="StrTelTrendSection">Trend</sys:String>
+    <sys:String x:Key="StrTelTrendTip">Click opens the large plot with this metric.</sys:String>
+    <sys:String x:Key="StrTelTrendRx">Packets received</sys:String>
+    <sys:String x:Key="StrTelTrendTx">Packets sent</sys:String>
+    <sys:String x:Key="StrTelPoweredShare">Powered or charging</sys:String>
+    <sys:String x:Key="StrTelPoweredShareValue">{0:0} % of the readings ({1} of {2})</sys:String>
+    <sys:String x:Key="StrTtPoweredShare">Share of the readings in which the node reported no battery level because it was charging or externally powered (firmware value 101). These readings do not count towards the averages above.</sys:String>
+    <sys:String x:Key="StrTelBatteryLedPowered">Power: charging or externally powered</sys:String>
+    <sys:String x:Key="StrOwnBatteryEstimate">Estimated from the voltage: about {0} % (Li-ion cell, rather less while charging)</sys:String>
+    <sys:String x:Key="StrEnvIrLux">Infrared light</sys:String>
+    <sys:String x:Key="StrEnvWindLull">Wind lull</sys:String>
+    <sys:String x:Key="StrEnvOneWire0">1-Wire temperature 0</sys:String>
+    <sys:String x:Key="StrEnvAdcCh0">Analog input 0</sys:String>
+    <sys:String x:Key="StrEnvOneWire1">1-Wire temperature 1</sys:String>
+    <sys:String x:Key="StrEnvAdcCh1">Analog input 1</sys:String>
+    <sys:String x:Key="StrEnvOneWire2">1-Wire temperature 2</sys:String>
+    <sys:String x:Key="StrEnvAdcCh2">Analog input 2</sys:String>
+    <sys:String x:Key="StrEnvOneWire3">1-Wire temperature 3</sys:String>
+    <sys:String x:Key="StrEnvAdcCh3">Analog input 3</sys:String>
+    <sys:String x:Key="StrEnvOneWire4">1-Wire temperature 4</sys:String>
+    <sys:String x:Key="StrEnvAdcCh4">Analog input 4</sys:String>
+    <sys:String x:Key="StrEnvOneWire5">1-Wire temperature 5</sys:String>
+    <sys:String x:Key="StrEnvAdcCh5">Analog input 5</sys:String>
+    <sys:String x:Key="StrEnvOneWire6">1-Wire temperature 6</sys:String>
+    <sys:String x:Key="StrEnvAdcCh6">Analog input 6</sys:String>
+    <sys:String x:Key="StrEnvOneWire7">1-Wire temperature 7</sys:String>
+    <sys:String x:Key="StrEnvAdcCh7">Analog input 7</sys:String>
+    <sys:String x:Key="StrPxMsgDetectionSensor">[Detection sensor]</sys:String>
+    <sys:String x:Key="StrPxMsgAlert">[Alert]</sys:String>
+    <sys:String x:Key="StrPxMsgRangeTest">[Range test]</sys:String>
+    <sys:String x:Key="StrEnvPaxWifi">Paxcounter: Wi-Fi devices</sys:String>
+    <sys:String x:Key="StrEnvPaxBle">Paxcounter: Bluetooth devices</sys:String>
+    <sys:String x:Key="StrMwChEdit">Edit…</sys:String>
+    <sys:String x:Key="StrMwChEditTitle">Edit channel</sys:String>
+    <sys:String x:Key="StrMwChEditPrimaryWarning">This is the primary channel. After a change of name or key the node only reaches devices with exactly the same values: everyone else has to change too. Position precision and the other module settings of the channel are kept.</sys:String>
+    <sys:String x:Key="StrMwChEditPrimaryConfirm" xml:space="preserve">Change the name or key of the primary channel?
+
+Afterwards the node only reaches devices that have the same values. Everyone else has to change too.</sys:String>
+    <sys:String x:Key="StrMwChPrimaryNameHint">Without a name the primary channel goes by the name of the modem preset (for example LongFast).</sys:String>
+    <sys:String x:Key="StrMwChNameBytes">{0} / {1} bytes</sys:String>
+    <sys:String x:Key="StrMwChKeyKind">Encryption:</sys:String>
+    <sys:String x:Key="StrMwChKeyAes256">Own key (AES-256, 32 bytes)</sys:String>
+    <sys:String x:Key="StrMwChKeyAes128">Own key (AES-128, 16 bytes)</sys:String>
+    <sys:String x:Key="StrMwChKeyDefault">Default key (publicly known)</sys:String>
+    <sys:String x:Key="StrMwChKeyPrimary">Key of the primary channel</sys:String>
+    <sys:String x:Key="StrMwChKeyNone">No encryption</sys:String>
+    <sys:String x:Key="StrMwChKeyOwnHint">Keep the key secret. Whoever has entered exactly this name and this key can read and write along.</sys:String>
+    <sys:String x:Key="StrMwChKeyDefaultHint">The default key is in every Meshtastic device. Anyone can read this channel.</sys:String>
+    <sys:String x:Key="StrMwChKeyPrimaryHint">The channel gets no key of its own and uses the key of the primary channel.</sys:String>
+    <sys:String x:Key="StrMwChKeyNoneHint">Everything on this channel is sent unencrypted and can be read by anyone.</sys:String>
+    <sys:String x:Key="StrMwChKeyNoneConfirm" xml:space="preserve">Really set the channel up without encryption?
+
+All messages and positions on this channel can then be read by anyone.</sys:String>
+    <sys:String x:Key="StrMwChKeyLength">A key of your own must be 16 or 32 bytes long.</sys:String>
+    <sys:String x:Key="StrMwChUplink">MQTT uplink</sys:String>
+    <sys:String x:Key="StrMwChUplinkTip">Messages of this channel go to the internet through an MQTT gateway.</sys:String>
+    <sys:String x:Key="StrMwChDownlink">MQTT downlink</sys:String>
+    <sys:String x:Key="StrMwChDownlinkTip">Messages from the internet are sent into this channel through an MQTT gateway.</sys:String>
+    <sys:String x:Key="StrMwChExists">The device already has a channel with this name and this key.</sys:String>
+    <sys:String x:Key="StrMwChEditNotLoaded">The channels of the device have not been loaded yet. Please wait a moment.</sys:String>
+    <sys:String x:Key="StrMwChEdited">Channel {0} changed.</sys:String>
+    <sys:String x:Key="StrMwChEditError">The channel could not be changed: {0}</sys:String>
+    <sys:String x:Key="StrMwCbNameTooLong">name too long</sys:String>
+    <sys:String x:Key="StrMwChShare">Share…</sys:String>
+    <sys:String x:Key="StrMwChShareTip">Pass channels on as a link and QR code</sys:String>
+    <sys:String x:Key="StrMwChImport">Import…</sys:String>
+    <sys:String x:Key="StrMwChImportTip">Take over channels from a link or the picture of a QR code</sys:String>
+    <sys:String x:Key="StrMwShareTitle">Share channels</sys:String>
+    <sys:String x:Key="StrMwShareKeyWarning">Careful: the link and the QR code contain the channel keys. Whoever gets them can read and write on these channels. Only pass them on to people who are meant to take part.</sys:String>
+    <sys:String x:Key="StrMwShareChannels">Channels in the link</sys:String>
+    <sys:String x:Key="StrMwSharePrimary">primary</sys:String>
+    <sys:String x:Key="StrMwShareSecondary">secondary</sys:String>
+    <sys:String x:Key="StrMwShareAsAdd">For adding only (without LoRa settings)</sys:String>
+    <sys:String x:Key="StrMwShareHintReplace">The link also contains the LoRa settings (region, modem preset). The receiver can replace their channel list with it or only add channels.</sys:String>
+    <sys:String x:Key="StrMwShareHintAdd">The link only adds channels on the receiver's side. The receiver's primary channel and LoRa settings stay as they are.</sys:String>
+    <sys:String x:Key="StrMwShareHintForcedAdd">Without the primary channel the link can only add channels.</sys:String>
+    <sys:String x:Key="StrMwShareNothing">No channel selected.</sys:String>
+    <sys:String x:Key="StrMwShareQrName">QR code of the channel link</sys:String>
+    <sys:String x:Key="StrMwShareLinkName">Channel link</sys:String>
+    <sys:String x:Key="StrMwShareCopy">Copy link</sys:String>
+    <sys:String x:Key="StrMwShareSavePicture">Save picture…</sys:String>
+    <sys:String x:Key="StrMwShareCopied">Link copied.</sys:String>
+    <sys:String x:Key="StrMwShareCopyFailed">The link could not be copied.</sys:String>
+    <sys:String x:Key="StrMwShareSaved">Picture saved.</sys:String>
+    <sys:String x:Key="StrMwShareQrFailed">Too long for a QR code. The link is still valid.</sys:String>
+    <sys:String x:Key="StrMwImportTitle">Import channels</sys:String>
+    <sys:String x:Key="StrMwImportLinkLabel">Channel link (https://meshtastic.org/e/…)</sys:String>
+    <sys:String x:Key="StrMwImportFromPicture">QR code from picture…</sys:String>
+    <sys:String x:Key="StrMwImportPictureFilter">Pictures</sys:String>
+    <sys:String x:Key="StrMwImportNoQr">No QR code was found in this picture.</sys:String>
+    <sys:String x:Key="StrMwImportPictureError">The picture could not be read: {0}</sys:String>
+    <sys:String x:Key="StrMwImportEmpty">Paste a link or choose a picture with a QR code. Nothing is written before you confirm.</sys:String>
+    <sys:String x:Key="StrMwImportNotALink">This is not a Meshtastic channel link.</sys:String>
+    <sys:String x:Key="StrMwImportDamaged">The link is damaged and cannot be read.</sys:String>
+    <sys:String x:Key="StrMwImportNoChannels">The link contains no channels.</sys:String>
+    <sys:String x:Key="StrMwImportRead">Link read: {0} channels.</sys:String>
+    <sys:String x:Key="StrMwImportReadAdd">Link read: {0} channels to add.</sys:String>
+    <sys:String x:Key="StrMwImportContains">The link contains</sys:String>
+    <sys:String x:Key="StrMwImportUnnamed">(no name, default channel)</sys:String>
+    <sys:String x:Key="StrMwImportPosition">position: {0}</sys:String>
+    <sys:String x:Key="StrMwImportPositionExact">exact</sys:String>
+    <sys:String x:Key="StrMwImportLora">LoRa settings in the link</sys:String>
+    <sys:String x:Key="StrMwImportNoLora">The link contains no LoRa settings.</sys:String>
+    <sys:String x:Key="StrMwImportMode">Take over</sys:String>
+    <sys:String x:Key="StrMwImportModeAdd">Add</sys:String>
+    <sys:String x:Key="StrMwImportModeAddHint">Appends the channels the device does not have yet. The primary channel and the LoRa settings stay untouched.</sys:String>
+    <sys:String x:Key="StrMwImportModeReplace">Replace</sys:String>
+    <sys:String x:Key="StrMwImportModeReplaceHint">The channel list of the device is replaced by the selected channels. The first one becomes the primary channel, all other present channels are lost.</sys:String>
+    <sys:String x:Key="StrMwImportReplaceLora">Also replace the LoRa settings (region, modem preset, hop limit)</sys:String>
+    <sys:String x:Key="StrMwImportRestartHint">After writing the device restarts. The connection is set up again afterwards.</sys:String>
+    <sys:String x:Key="StrMwImportApply">Write to the device</sys:String>
+    <sys:String x:Key="StrMwImportReplaceConfirm" xml:space="preserve">Really replace the channel list of the device?
+
+{0}
+{1}
+
+The device restarts afterwards.</sys:String>
+    <sys:String x:Key="StrMwImportWriting">Writing channels…</sys:String>
+    <sys:String x:Key="StrMwImportRestarting">Channels written. The device is restarting…</sys:String>
+    <sys:String x:Key="StrMwImportDone">Channels taken over.</sys:String>
+    <sys:String x:Key="StrMwImportDoneText">The channels were written. The device has restarted and is connected again.</sys:String>
+    <sys:String x:Key="StrMwImportNoReconnect">The channels were sent and the device is restarting, but the connection did not come back by itself. Please reconnect and check the channel list.</sys:String>
+    <sys:String x:Key="StrMwImportError">The channels could not be written: {0}</sys:String>
+    <sys:String x:Key="StrMwKeyKindNone">not encrypted</sys:String>
+    <sys:String x:Key="StrMwKeyKindDefault">default key (publicly known)</sys:String>
+    <sys:String x:Key="StrMwKeyKindPrimary">key of the primary channel</sys:String>
+    <sys:String x:Key="StrMwKeyKindAes128">own key (AES-128)</sys:String>
+    <sys:String x:Key="StrMwKeyKindAes256">own key (AES-256)</sys:String>
+    <sys:String x:Key="StrMwKeyKindOther">invalid key length</sys:String>
+    <sys:String x:Key="StrMwLoraRegion">Region</sys:String>
+    <sys:String x:Key="StrMwLoraPreset">Modem preset</sys:String>
+    <sys:String x:Key="StrMwLoraCustom">custom modem values (bandwidth {0} kHz, SF {1}, CR 4/{2})</sys:String>
+    <sys:String x:Key="StrMwLoraHops">Hop limit</sys:String>
+    <sys:String x:Key="StrMwLoraTx">Transmit</sys:String>
+    <sys:String x:Key="StrMwLoraSlot">Frequency slot</sys:String>
+    <sys:String x:Key="StrMwLoraFrequency">fixed frequency</sys:String>
+    <sys:String x:Key="StrMwOn">on</sys:String>
+    <sys:String x:Key="StrMwOff">off</sys:String>
+    <sys:String x:Key="StrMwSkipOnDevice">Not written: already on the device.</sys:String>
+    <sys:String x:Key="StrMwSkipDuplicate">Not written: twice in the link.</sys:String>
+    <sys:String x:Key="StrMwSkipPlaceholder">Not written: empty placeholder.</sys:String>
+    <sys:String x:Key="StrMwSkipNameTooLong">Not written: the name is longer than 11 bytes.</sys:String>
+    <sys:String x:Key="StrMwSkipBadKey">Not written: invalid key length.</sys:String>
+    <sys:String x:Key="StrMwSkipNoSlot">Not written: no free slot left (8 channels at most).</sys:String>
+    <sys:String x:Key="StrMwPlanAddHeader">This will be added:</sys:String>
+    <sys:String x:Key="StrMwPlanSlot">Slot {0}: {1}</sys:String>
+    <sys:String x:Key="StrMwPlanSlotPrimary">Slot {0} (primary channel): {1}</sys:String>
+    <sys:String x:Key="StrMwPlanAddKeeps">The primary channel and the LoRa settings stay as they are.</sys:String>
+    <sys:String x:Key="StrMwPlanNothingToAdd">Nothing to add: the device has these channels already, or no slot is free.</sys:String>
+    <sys:String x:Key="StrMwPlanReplaceHeader">This is the channel list afterwards:</sys:String>
+    <sys:String x:Key="StrMwPlanLost">These channels are lost: {0}</sys:String>
+    <sys:String x:Key="StrMwPlanNothingLost">No present channel is lost.</sys:String>
+    <sys:String x:Key="StrMwPlanLoraReplaced">The LoRa settings are replaced (the device keeps its transmit power and its MQTT consent).</sys:String>
+    <sys:String x:Key="StrMwPlanLoraKept">The LoRa settings stay as they are.</sys:String>
+    <sys:String x:Key="StrMwPlanNoChannels">No channel selected.</sys:String>
+    <sys:String x:Key="StrMwPlanTooMany">Too many channels: the device has 8 slots.</sys:String>
+    <sys:String x:Key="StrMwPlanNameTooLong">A channel name is longer than 11 bytes. The device cannot store it.</sys:String>
+    <sys:String x:Key="StrMwPlanBadKey">A channel has an invalid key length.</sys:String>
+    <sys:String x:Key="StrMwSearchHint">Search messages (Ctrl+F)</sys:String>
+    <sys:String x:Key="StrMwSearchTip">Searches the stored messages of all channels and direct messages, in the text and the sender name.</sys:String>
+    <sys:String x:Key="StrMwSearchRunning">Searching…</sys:String>
+    <sys:String x:Key="StrMwSearchNone">Nothing found.</sys:String>
+    <sys:String x:Key="StrMwSearchCount">{0} hits, newest first</sys:String>
+    <sys:String x:Key="StrMwSearchMany">The newest {0} hits. Narrow the search text to find older ones.</sys:String>
+    <sys:String x:Key="StrMwSearchNoDb">The message history is switched off in the settings. There is nothing to search.</sys:String>
+    <sys:String x:Key="StrMwSearchDm">Direct message with {0}</sys:String>
+    <sys:String x:Key="StrMwSearchChannelGone">The channel of this hit no longer exists on the device.</sys:String>
+    <sys:String x:Key="StrMwMuteMenu">Mute (an alert 🔔 still comes through)</sys:String>
+    <sys:String x:Key="StrMwMute8h">For 8 hours</sys:String>
+    <sys:String x:Key="StrMwMuteWeek">For one week</sys:String>
+    <sys:String x:Key="StrMwMuteForever">Until I switch it on again</sys:String>
+    <sys:String x:Key="StrMwUnmute">Unmute</sys:String>
+    <sys:String x:Key="StrMwMutedTip">Muted: no notification, no sound, no DM window. An alert 🔔 still comes through.</sys:String>
+    <sys:String x:Key="StrMwMutedStatus">{0} is muted.</sys:String>
+    <sys:String x:Key="StrMwUnmutedStatus">{0} is no longer muted.</sys:String>
+    <sys:String x:Key="StrMwUnmessagableTip">This node says it reads no direct messages (a router or a sensor, for example).</sys:String>
+    <sys:String x:Key="StrMwUnmessagableAsk" xml:space="preserve">{0} says it reads no direct messages. The message would arrive, but probably nobody reads it there.
+
+Write a direct message anyway?</sys:String>
+    <sys:String x:Key="StrMwSfHistory">Fetch missed messages</sys:String>
+    <sys:String x:Key="StrMwSfHistoryTip">Asks a Store &amp; Forward server in the mesh to send the recent messages once more.</sys:String>
+    <sys:String x:Key="StrMwSfRequested">History requested. The messages arrive one by one if a Store &amp; Forward server can be reached.</sys:String>
+    <sys:String x:Key="StrMwSfFailed">The history could not be requested: {0}</sys:String>
+    <sys:String x:Key="StrMwSfUnavailable">This version cannot request the history yet.</sys:String>
+    <sys:String x:Key="StrMwRetentionAtStart">The clean-up runs when the program starts. A change takes effect from the next start.</sys:String>
+    <sys:String x:Key="StrMwSettingsSaveFailed" xml:space="preserve">The settings could not be saved.
+
+File: {0}
+Reason: {1}
+
+They apply for this session but are lost after a restart.</sys:String>
+    <sys:String x:Key="StrMwSettingsSaveFailedStatus">Settings could not be saved: {0}</sys:String>
+    <sys:String x:Key="StrMwSettingsUnreadableTitle">Settings not readable</sys:String>
+    <sys:String x:Key="StrMwSettingsUnreadable" xml:space="preserve">The settings file could not be read. The client starts with the default values.
+
+File: {0}
+Reason: {1}</sys:String>
+    <sys:String x:Key="StrMwSettingsUnreadableCopy" xml:space="preserve">A copy of the file was kept here:
+{0}</sys:String>
+    <sys:String x:Key="StrMwSettingsUnreadableNoCopy">No copy could be made. The file is not overwritten as long as it cannot be moved aside.</sys:String>
+    <sys:String x:Key="StrMwSettingsCorrected">These entries were corrected:</sys:String>
+    <sys:String x:Key="StrMwSettingsCorrectedLine">{0}: "{1}" became {2}</sys:String>
+    <sys:String x:Key="StrMwKioskNeedsPassword">Kiosk mode was not switched on: no password is set. Please enter a password and save again.</sys:String>
+    <sys:String x:Key="StrMwSettingsUnsavedTitle">Unsaved settings</sys:String>
+    <sys:String x:Key="StrMwSettingsUnsavedOnExit" xml:space="preserve">There are unsaved changes on the Settings page.
+
+Save before closing?</sys:String>
+    <sys:String x:Key="StrNcNever">never</sys:String>
+    <sys:String x:Key="StrNcFieldInvalid">"{0}": "{1}" is not a valid value. Allowed: {2}. Nothing was saved.</sys:String>
+    <sys:String x:Key="StrNcFieldProblem">"{0}": {1} Nothing was saved.</sys:String>
+    <sys:String x:Key="StrNcAllowedRange">a whole number from {0} to {1}</sys:String>
+    <sys:String x:Key="StrNcAllowedDuration">a duration such as 90, 90s, 15m, 1h30m, 1.5h or 2d</sys:String>
+    <sys:String x:Key="StrNcAllowedZeroOrMin">0 or at least {0}</sys:String>
+    <sys:String x:Key="StrNcAllowedMin">a duration of at least {0}</sys:String>
+    <sys:String x:Key="StrNcAllowedDecimal">a number from {0} to {1}, with a comma or a point</sys:String>
+    <sys:String x:Key="StrNcAllowedPin">a PIN of exactly six digits</sys:String>
+    <sys:String x:Key="StrNcAllowedIp">an IPv4 address such as 192.168.1.20</sys:String>
+    <sys:String x:Key="StrNcAllowedKey">a key of 32 bytes, as Base64 or as 64 hex digits</sys:String>
+    <sys:String x:Key="StrNcAllowedI2c">an I²C address such as 0x40 (0 to 127)</sys:String>
+    <sys:String x:Key="StrNcTooLong">The text is too long: {0} of at most {1} bytes. Umlauts and emojis count more than once.</sys:String>
+    <sys:String x:Key="StrNcMustNotBeEmpty">The field must not be empty.</sys:String>
+    <sys:String x:Key="StrNcFixedCoordsMissing">A fixed position needs coordinates that can be read. Enter latitude and longitude in decimal degrees, for example 50.123456 and 8.654321.</sys:String>
+    <sys:String x:Key="StrNcFixedCoordsRange">The coordinates are out of range (latitude -90 to 90, longitude -180 to 180, not 0/0).</sys:String>
+    <sys:String x:Key="StrNcSectionFixedPosition">Fixed position</sys:String>
+    <sys:String x:Key="StrNcNothingChanged">Nothing was changed. The node stays as it is and does not restart.</sys:String>
+    <sys:String x:Key="StrNcSaveSections">These sections will be written: {0}.</sys:String>
+    <sys:String x:Key="StrNcSavingSection">Saving {0} …</sys:String>
+    <sys:String x:Key="StrNcSavedSections">Saved: {0}. The device applies the changes and restarts.</sys:String>
+    <sys:String x:Key="StrNcNoSection">nothing</sys:String>
+    <sys:String x:Key="StrNcNoAnswer">no answer</sys:String>
+    <sys:String x:Key="StrNcSaveFailedAt">Saving stopped at "{0}": {1}</sys:String>
+    <sys:String x:Key="StrNcSaveFailedWritten">Written up to that point: {0}.</sys:String>
+    <sys:String x:Key="StrNcSaveFailedCommitted">What was written has been committed: the node saves it and restarts. Reload the configuration afterwards and check it.</sys:String>
+    <sys:String x:Key="StrNcSaveFailedNotCommitted">The commit did not reach the node. What was written is already in effect on the node. Firmware 2.8 and later saves it as soon as another admin command arrives more than a minute later (for example at the next connect), older firmware loses it at the next restart. Reconnect and check the configuration.</sys:String>
+    <sys:String x:Key="StrNcConfirmLicensed" xml:space="preserve">Licensed operation (amateur radio) is being switched on. The firmware then does this:
+
+• It removes the key of every channel. Everything is sent unencrypted.
+• It disables the admin channel.
+• Encrypted direct messages (PKI) are gone.
+• Firmware 2.8 may create a new key pair. From 2.8.3 on the node number changes with it.
+
+Unticking the box later brings back neither the channel keys nor the old identity. Back up the configuration first.
+
+Really switch it on?</sys:String>
+    <sys:String x:Key="StrNcConfirmManaged" xml:space="preserve">Managed mode is being switched on. After that the node accepts no settings over cable, Bluetooth or network any more, not from this client either. It can only be changed remotely with one of the admin keys entered.
+
+Make sure you hold the private key for one of the admin keys. Otherwise only a factory reset on the device helps.
+
+Really switch it on?</sys:String>
+    <sys:String x:Key="StrNcManagedNeedsKey">Managed mode needs at least one admin key. Without one the firmware refuses the mode; otherwise the node could not be configured any more.</sys:String>
+    <sys:String x:Key="StrNcConfirmRouter" xml:space="preserve">You are setting a router role. Router and Router Late always rebroadcast, and with priority, and belong only at very good, permanent sites. At an ordinary site they make the mesh worse for everyone.
+
+On a role change the firmware also changes other values (intervals, rebroadcast mode, "unmessagable"). The client leaves those alone as long as you did not change the pages concerned yourself.
+
+Have you read the role documentation and do you really want this role?</sys:String>
+    <sys:String x:Key="StrNcConfirmRepeater">The roles REPEATER and ROUTER_CLIENT are deprecated. The firmware turns them into CLIENT. Save anyway?</sys:String>
+    <sys:String x:Key="StrNcDeviceActions">Device …</sys:String>
+    <sys:String x:Key="StrNcDeviceActionsTip">Restart, switch off or reset to factory settings</sys:String>
+    <sys:String x:Key="StrNcActionReboot">Restart …</sys:String>
+    <sys:String x:Key="StrNcActionShutdown">Switch off …</sys:String>
+    <sys:String x:Key="StrNcActionFactoryConfig">Factory reset (configuration) …</sys:String>
+    <sys:String x:Key="StrNcActionFactoryDevice">Factory reset (whole device) …</sys:String>
+    <sys:String x:Key="StrNcConfirmReboot">Restart the node now? The connection drops and is set up again afterwards. Unsaved changes in this window are not sent to the node.</sys:String>
+    <sys:String x:Key="StrNcRebootSent">The node restarts in a few seconds.</sys:String>
+    <sys:String x:Key="StrNcConfirmShutdown">Switch the node off now? It then stops transmitting and has to be switched on again by hand at the device.</sys:String>
+    <sys:String x:Key="StrNcShutdownSent">The node switches off in a few seconds.</sys:String>
+    <sys:String x:Key="StrNcShutdownNotPossible">This device reports that it cannot be switched off by command: it has no power switch that would bring it back on. Disconnect it from its power supply.</sys:String>
+    <sys:String x:Key="StrNcConfirmFactoryConfig" xml:space="preserve">Reset the configuration of the node to factory settings?
+
+Lost: the name, all settings and modules, all channels with their keys and the list of known nodes.
+Kept: the key pair of the node, and with it its identity, and the Bluetooth pairings.
+
+Back up the configuration first with "Create backup". The node then restarts and has to be set up again.</sys:String>
+    <sys:String x:Key="StrNcConfirmFactoryDevice" xml:space="preserve">Reset the whole device to factory settings?
+
+Everything is lost: the name, all settings and modules, all channels with their keys, the list of known nodes, the Bluetooth pairings and the key pair of the node. Other nodes no longer know it afterwards; encrypted direct messages to the old key can no longer be read.
+
+Back up the configuration first with "Create backup": only the backup can bring the old key back.</sys:String>
+    <sys:String x:Key="StrNcFactoryDeviceNumberMoves">With this firmware the node number depends on the key: afterwards the node no longer reports as {0} but with a new number.</sys:String>
+    <sys:String x:Key="StrNcFactoryDeviceNumberStays">With this firmware the node keeps its node number but gets a new key.</sys:String>
+    <sys:String x:Key="StrNcConfirmFactoryDeviceAgain">Last question: the keys, channels and all settings of this device are deleted now. This cannot be undone. Really delete?</sys:String>
+    <sys:String x:Key="StrNcFactoryResetSent">The node resets itself and restarts. This window closes.</sys:String>
+    <sys:String x:Key="StrNcActionRefused">The node did not accept the command: {0}</sys:String>
+    <sys:String x:Key="StrNcNoOwnPosition">No position of your own is known. Set it on the map with a right click and "Set my position", or pick the point with "Pick from map".</sys:String>
+    <sys:String x:Key="StrNcModuleNotInBuild">This module is not part of the firmware build of the device.</sys:String>
+    <sys:String x:Key="StrNcExtraNotLoaded">The node did not answer this. The field stays locked and is not written.</sys:String>
+    <sys:String x:Key="StrNcDescRole">On a role change the firmware changes other values itself (intervals, rebroadcast mode, "unmessagable"). REPEATER and ROUTER_CLIENT are deprecated and become CLIENT.</sys:String>
+    <sys:String x:Key="StrNcBuzzerMode">Buzzer</sys:String>
+    <sys:String x:Key="StrNcBuzzerAll">Everything (system sounds and notifications)</sys:String>
+    <sys:String x:Key="StrNcBuzzerOff">Off</sys:String>
+    <sys:String x:Key="StrNcBuzzerNotifications">Notifications only</sys:String>
+    <sys:String x:Key="StrNcBuzzerSystem">System sounds only</sys:String>
+    <sys:String x:Key="StrNcBuzzerDirect">Direct messages and alerts only</sys:String>
+    <sys:String x:Key="StrNcDescBuzzerMode">When the built-in buzzer sounds (firmware 2.7 and later). System sounds are key press, start-up and shutdown.</sys:String>
+    <sys:String x:Key="StrNcPresetNotInRegion">not allowed in this region</sys:String>
+    <sys:String x:Key="StrNcPresetIllegalHint">{0} is not allowed in region {1}. The firmware would set {2} instead, and the node could no longer be reached by its mesh.</sys:String>
+    <sys:String x:Key="StrNcPresetNotLegal">The preset {0} is not allowed in region {1}. Choose a preset without the remark.</sys:String>
+    <sys:String x:Key="StrNcRegionNeedsLicense">Region {0} is only allowed in licensed operation (amateur radio). Without the tick on the User page the firmware refuses it.</sys:String>
+    <sys:String x:Key="StrNcLoraManualHeader">Own radio parameters (without a preset)</sys:String>
+    <sys:String x:Key="StrNcLoraBandwidth">Bandwidth (kHz: 31, 62, 125, 250, 500)</sys:String>
+    <sys:String x:Key="StrNcLoraSpreadFactor">Spreading factor (5 to 12)</sys:String>
+    <sys:String x:Key="StrNcLoraCodingRate">Coding rate (4 to 8 for 4/4 to 4/8)</sys:String>
+    <sys:String x:Key="StrNcDescLoraManual">All nodes of a mesh need the same three values. If one of them stays 0, the firmware takes its own defaults (250 kHz, SF 11, 4/5) and the node leaves the mesh.</sys:String>
+    <sys:String x:Key="StrNcLoraManualMissing">Without a preset, bandwidth, spreading factor and coding rate have to be entered.</sys:String>
+    <sys:String x:Key="StrNcLoraFreqOffset">Frequency offset (MHz)</sys:String>
+    <sys:String x:Key="StrNcDescLoraFreqOffset">Added to the calculated frequency to make up for an inaccurate crystal. Only useful with test equipment. Empty = no offset.</sys:String>
+    <sys:String x:Key="StrNcLoraFemLna">Receive amplifier in the front end (LNA)</sys:String>
+    <sys:String x:Key="StrNcFemLnaDisabled">Off</sys:String>
+    <sys:String x:Key="StrNcFemLnaEnabled">On</sys:String>
+    <sys:String x:Key="StrNcFemLnaNotPresent">Not present</sys:String>
+    <sys:String x:Key="StrNcFemLnaAuto">Automatic</sys:String>
+    <sys:String x:Key="StrNcDescLoraFemLna">Only for devices with a radio front end whose receive amplifier can be switched (firmware 2.7.20 and later). On all others the firmware sets the value back to "Not present".</sys:String>
+    <sys:String x:Key="StrNcLoraPaFanDisabled">Switch off the fan of the power amplifier</sys:String>
+    <sys:String x:Key="StrNcDescLoraPaFan">Only for devices with a power amplifier and a fan. Without the fan the amplifier can overheat.</sys:String>
+    <sys:String x:Key="StrNcPositionFlags">Content of the position packet</sys:String>
+    <sys:String x:Key="StrNcDescPositionFlags">Which additional fields the node puts into its position packets. Every field makes the packet longer.</sys:String>
+    <sys:String x:Key="StrNcPosFlagAltitude">Altitude</sys:String>
+    <sys:String x:Key="StrNcPosFlagAltitudeMsl">Altitude above mean sea level (MSL)</sys:String>
+    <sys:String x:Key="StrNcPosFlagGeoidal">Geoidal separation</sys:String>
+    <sys:String x:Key="StrNcPosFlagDop">Precision (DOP)</sys:String>
+    <sys:String x:Key="StrNcPosFlagHvdop">HDOP and VDOP instead of PDOP</sys:String>
+    <sys:String x:Key="StrNcPosFlagSats">Number of satellites</sys:String>
+    <sys:String x:Key="StrNcPosFlagSeqNo">Sequence number</sys:String>
+    <sys:String x:Key="StrNcPosFlagTimestamp">Timestamp</sys:String>
+    <sys:String x:Key="StrNcPosFlagHeading">Heading</sys:String>
+    <sys:String x:Key="StrNcPosFlagSpeed">Speed</sys:String>
+    <sys:String x:Key="StrNcIpv4Header">Static IPv4 address</sys:String>
+    <sys:String x:Key="StrNcIpv4Ip">IP address</sys:String>
+    <sys:String x:Key="StrNcIpv4Subnet">Subnet mask</sys:String>
+    <sys:String x:Key="StrNcIpv4Gateway">Gateway</sys:String>
+    <sys:String x:Key="StrNcIpv4Dns">DNS server</sys:String>
+    <sys:String x:Key="StrNcDescIpv4">With STATIC the node needs address, subnet mask and gateway. Without an address the firmware asks DHCP after all.</sys:String>
+    <sys:String x:Key="StrNcIpv4Incomplete">STATIC lacks the IP address, the subnet mask or the gateway.</sys:String>
+    <sys:String x:Key="StrNcUdpBroadcast">Mesh over UDP on the local network</sys:String>
+    <sys:String x:Key="StrNcDescUdpBroadcast">The node additionally exchanges packets by UDP broadcast with other nodes on the same network.</sys:String>
+    <sys:String x:Key="StrNcIpv6Enabled">Enable IPv6</sys:String>
+    <sys:String x:Key="StrNcDescIpv6Enabled">Wi-Fi devices only, firmware 2.7.16 and later.</sys:String>
+    <sys:String x:Key="StrNcUseLongNodeName">Long node names in the list</sys:String>
+    <sys:String x:Key="StrNcDescUseLongNodeName">The node list on the display shows the long name instead of the short one.</sys:String>
+    <sys:String x:Key="StrNcMessageBubbles">Messages as bubbles</sys:String>
+    <sys:String x:Key="StrNcDescMessageBubbles">Messages appear in bubbles on the display.</sys:String>
+    <sys:String x:Key="StrNcBearingsRadar">Bearings as radar</sys:String>
+    <sys:String x:Key="StrNcDescBearingsRadar">The bearings view shows all nodes on a radar screen instead of a list.</sys:String>
+    <sys:String x:Key="StrNcRadarFavorites">Radar: favourites only</sys:String>
+    <sys:String x:Key="StrNcDescRadarFavorites">The radar screen shows only nodes marked as favourites.</sys:String>
+    <sys:String x:Key="StrNcTelemetryOptInNote">Firmware 2.8 switched all telemetry broadcasts to the mesh off once during the update. An interval alone sends nothing: the respective "send to the mesh" switch has to be set.</sys:String>
+    <sys:String x:Key="StrNcDeviceTelemetryEnabled">Send device metrics to the mesh</sys:String>
+    <sys:String x:Key="StrNcDescDeviceTelemetryEnabled">Battery, voltage, channel utilisation, airtime and uptime. Without the tick the values go only to the connected app (firmware 2.7.13 and later).</sys:String>
+    <sys:String x:Key="StrNcDescEnvironmentMeasurement">Switches the environment sensors on and sends their values to the mesh.</sys:String>
+    <sys:String x:Key="StrNcEnvironmentScreen">Show environment values on the display</sys:String>
+    <sys:String x:Key="StrNcAirQualityEnabled">Measure air quality and send it to the mesh</sys:String>
+    <sys:String x:Key="StrNcDescAirQualityEnabled">Without the tick the air quality sensor stays off, even with an interval entered.</sys:String>
+    <sys:String x:Key="StrNcAirQualityScreen">Show air quality on the display</sys:String>
+    <sys:String x:Key="StrNcDescPowerMeasurement">Switches the current and voltage measurement (INA sensor) on and sends its values to the mesh.</sys:String>
+    <sys:String x:Key="StrNcPowerScreen">Show power values on the display</sys:String>
+    <sys:String x:Key="StrNcHealthMeasurement">Measure health metrics and send them to the mesh</sys:String>
+    <sys:String x:Key="StrNcDescHealthMeasurement">Heart rate, oxygen saturation and body temperature, if a matching sensor is connected.</sys:String>
+    <sys:String x:Key="StrNcHealthInterval">Health interval (e.g. 30m, 0 = default)</sys:String>
+    <sys:String x:Key="StrNcHealthScreen">Show health metrics on the display</sys:String>
+    <sys:String x:Key="StrNcDescTelemetryIntervals">For all intervals: 0 is the firmware default (1 hour, routers 12 hours), not "off". As long as a default channel is set up, the firmware raises shorter values to 30 minutes at start-up (routers 12 hours).</sys:String>
+    <sys:String x:Key="StrNcNiTransmitLora">Also send the neighbour list over LoRa</sys:String>
+    <sys:String x:Key="StrNcDescNiTransmitLora">Without the tick the list goes only to the connected app and to MQTT. With it the node sends it to the mesh, but never on the default channel with the default frequency slot.</sys:String>
+    <sys:String x:Key="StrNcSfIsServer">This node is a server</sys:String>
+    <sys:String x:Key="StrNcDescSfIsServer">Only a server stores messages and delivers them later. It needs PSRAM with at least 1 MB free. Routers are always servers; without the tick the node is a client.</sys:String>
+    <sys:String x:Key="StrNcEnUsePwm">Drive the buzzer by PWM</sys:String>
+    <sys:String x:Key="StrNcDescEnUsePwm">Plays the ringtone on the buzzer pin of the Device page. The "buzzer" pin below is then not used.</sys:String>
+    <sys:String x:Key="StrNcEnUseI2s">I2S speaker as buzzer</sys:String>
+    <sys:String x:Key="StrNcDescEnUseI2s">Plays the ringtone on the I2S speaker of the device (T-Watch or T-Deck, for example).</sys:String>
+    <sys:String x:Key="StrNcEnOutputVibra">Vibration GPIO</sys:String>
+    <sys:String x:Key="StrNcEnOutputBuzzer">Buzzer GPIO</sys:String>
+    <sys:String x:Key="StrNcDescEnOutputs">Separate pins for the vibration motor and the buzzer. Empty = not used.</sys:String>
+    <sys:String x:Key="StrNcEnAlertsHeader">When and how to notify</sys:String>
+    <sys:String x:Key="StrNcEnAlertMessageVibra">Vibrate on a text message</sys:String>
+    <sys:String x:Key="StrNcEnAlertMessageBuzzer">Buzz on a text message</sys:String>
+    <sys:String x:Key="StrNcEnAlertBellVibra">Vibrate on a bell character</sys:String>
+    <sys:String x:Key="StrNcEnAlertBellBuzzer">Buzz on a bell character</sys:String>
+    <sys:String x:Key="StrNcEnNagTimeout">Repeat for (e.g. 30s, 0 = once)</sys:String>
+    <sys:String x:Key="StrNcDescEnNagTimeout">For this long the node repeats the notification until a key is pressed. 65535 seconds at most.</sys:String>
+    <sys:String x:Key="StrNcEnRingtone">Ringtone (RTTTL)</sys:String>
+    <sys:String x:Key="StrNcDescEnRingtone">A tune in RTTTL format as the buzzer plays it. 230 bytes at most.</sys:String>
+    <sys:String x:Key="StrNcCmMessages">Messages (one per line)</sys:String>
+    <sys:String x:Key="StrNcDescCmMessages">These texts can be picked and sent at the device. 200 bytes at most in total, the character | is not allowed.</sys:String>
+    <sys:String x:Key="StrNcCmNoPipe">The character | separates the messages on the node and must not occur inside a message.</sys:String>
+    <sys:String x:Key="StrNcCmPins">Pins of the rotary encoder (A / B / press)</sys:String>
+    <sys:String x:Key="StrNcDescCmPins">GPIO numbers of the rotary encoder or the up/down keys. Empty = not used.</sys:String>
+    <sys:String x:Key="StrNcCmEvents">Events (clockwise / counter-clockwise / press)</sys:String>
+    <sys:String x:Key="StrNcCmEventCw">Turn clockwise</sys:String>
+    <sys:String x:Key="StrNcCmEventCcw">Turn counter-clockwise</sys:String>
+    <sys:String x:Key="StrNcCmEventPress">Press</sys:String>
+    <sys:String x:Key="StrNcDescCmEvents">What the node triggers on a turn or a press. Usual: UP, DOWN, SELECT.</sys:String>
+    <sys:String x:Key="StrNcRtClearOnReboot">Delete the result file at restart</sys:String>
+    <sys:String x:Key="StrNcDescRtClearOnReboot">Deletes /static/rangetest.csv at every start of the node.</sys:String>
+    <sys:String x:Key="StrNcSerOverrideConsole">Take over the console port</sys:String>
+    <sys:String x:Key="StrNcDescSerOverrideConsole">The module uses the USB/console port instead of pins of its own. The client connection over this cable then no longer works.</sys:String>
+    <sys:String x:Key="StrNcNavTrafficManagement">Traffic Management</sys:String>
+    <sys:String x:Key="StrNcTmUnsupported">The traffic management module needs firmware 2.8. The connected device reports an older version.</sys:String>
+    <sys:String x:Key="StrNcDescTm">The node inspects packets it would relay and holds back needless traffic. In every field 0 switches the function off; there is no "default" here.</sys:String>
+    <sys:String x:Key="StrNcTmPositionInterval">Minimum position interval (e.g. 6h, 0 = off)</sys:String>
+    <sys:String x:Key="StrNcDescTmPositionInterval">Positions from the same node arriving sooner than this are not relayed.</sys:String>
+    <sys:String x:Key="StrNcTmNodeinfoHops">Answer NodeInfo directly up to (hops, 0 = off)</sys:String>
+    <sys:String x:Key="StrNcDescTmNodeinfoHops">Answers NodeInfo requests from its own memory when the requester is at most this many hops away. 3 at most; only routers go beyond direct neighbours.</sys:String>
+    <sys:String x:Key="StrNcTmRateWindow">Rate limit window (e.g. 5m, 0 = off)</sys:String>
+    <sys:String x:Key="StrNcTmRatePackets">Packets per node in the window (0 = off)</sys:String>
+    <sys:String x:Key="StrNcDescTmRate">The node does not relay more packets of one node within this window. 60 at most. Both values have to be set.</sys:String>
+    <sys:String x:Key="StrNcTmUnknownThreshold">Undecryptable packets per node in 5 minutes (0 = off)</sys:String>
+    <sys:String x:Key="StrNcDescTmUnknownThreshold">If a node sends more packets that cannot be decrypted, they are dropped. 60 at most.</sys:String>
+    <sys:String x:Key="StrNcDescChannelDisabledRows">Disabled channels are greyed out and are not saved. To add and change channels use Channels in the main window.</sys:String>
+    <sys:String x:Key="StrRa2Limits">This window shows the most important sections; channels are shown only. Power, every module and the MQTT switches of the channels are under "All settings and modules…".</sys:String>
+    <sys:String x:Key="StrRa2MbIntervalHint">0 = default (one hour). Other values from 3600.</sys:String>
+    <sys:String x:Key="StrRa2ShutdownUnavailable">This device reports that it cannot shut down. The command is not offered for it.</sys:String>
+    <sys:String x:Key="StrRa2AskShutdown" xml:space="preserve">Really shut the node down?
+
+It can no longer be reached over the air afterwards and can only be switched on again by hand, on site.</sys:String>
+    <sys:String x:Key="StrRa2FactoryDesc">Factory settings: resets every setting of the node, including region, channels and admin keys. Without a region the node no longer transmits. Remote administration ends with this, the node has to be set up again on site.</sys:String>
+    <sys:String x:Key="StrRa2FactoryConfigBtn">Reset settings</sys:String>
+    <sys:String x:Key="StrRa2FactoryDeviceBtn">Reset device completely</sys:String>
+    <sys:String x:Key="StrRa2AskFactoryConfig" xml:space="preserve">Reset every setting of this node to factory settings?
+
+Lost: names, region and radio settings, channels with their keys, the node list, all module settings and the admin keys. The node keeps its own key.
+
+Without a region the node no longer transmits (unless its firmware brings presets of its own). Remote administration ends with this command, the node has to be set up again on site.</sys:String>
+    <sys:String x:Key="StrRa2AskFactoryDevice" xml:space="preserve">Reset this device completely?
+
+On top of every setting, the node loses its own key and its Bluetooth pairings. It comes back with a new key, from firmware 2.8 on also under a new node number. Direct messages and admin access with the old key no longer work.
+
+Remote administration ends with this command, the node has to be set up again on site.</sys:String>
+    <sys:String x:Key="StrRa2AskFactoryDeviceAgain">Really? "{0}" will be reset completely and can no longer be reached remotely afterwards. This cannot be undone.</sys:String>
+    <sys:String x:Key="StrRa2FactoryConfigSent">Reset of the settings sent</sys:String>
+    <sys:String x:Key="StrRa2FactoryDeviceSent">Complete reset sent</sys:String>
+    <sys:String x:Key="StrRa2StatusDisconnected">Not connected to your own node</sys:String>
+    <sys:String x:Key="StrRa2StatusReconnected">Connected again: read the sections again</sys:String>
+    <sys:String x:Key="StrRa2StatusReadFailed">{0}: not read</sys:String>
+    <sys:String x:Key="StrRa2StatusSomeFailed">{0} section(s) not read</sys:String>
+    <sys:String x:Key="StrRa2StatusNothingChanged">Nothing changed</sys:String>
+    <sys:String x:Key="StrRa2StatusNotSent">Not sent</sys:String>
+    <sys:String x:Key="StrRa2StatusSending">Sending …</sys:String>
+    <sys:String x:Key="StrRa2BannerDisconnected">Not connected to your own node. Reading and writing work again once the client is connected.</sys:String>
+    <sys:String x:Key="StrRa2BannerNotRead">This section has not been read yet. The fields do not show values of the node.</sys:String>
+    <sys:String x:Key="StrRa2BannerReading">Reading the section …</sys:String>
+    <sys:String x:Key="StrRa2BannerFailed" xml:space="preserve">This section could not be read: {0}
+The fields do not show values of the node and are not saved.</sys:String>
+    <sys:String x:Key="StrRa2BannerReconnect">The client connected again. This section has to be read again before it can be edited or saved.</sys:String>
+    <sys:String x:Key="StrRa2BannerWritten">This section was written. The firmware may adjust values: read it again to check and to go on editing. After a restart the node answers only once it is running again.</sys:String>
+    <sys:String x:Key="StrRa2BannerSideEffect">The saved change (role or licensed operation) also changes this section on the node. Read it again before you go on editing.</sys:String>
+    <sys:String x:Key="StrRa2ReadNow">Read now</sys:String>
+    <sys:String x:Key="StrRa2TryAgain">Try again</sys:String>
+    <sys:String x:Key="StrRa2ReadAgain">Read again</sys:String>
+    <sys:String x:Key="StrRa2ReasonTimeout">no answer within {0} s</sys:String>
+    <sys:String x:Key="StrRa2ReasonNotConnected">The client is not connected to its own node.</sys:String>
+    <sys:String x:Key="StrRa2ReasonWrongAnswer">The answer did not hold the section.</sys:String>
+    <sys:String x:Key="StrRa2LoadAllStopped" xml:space="preserve">"{0}" could not be read: {1}
+
+Reading was stopped. Go on with the remaining sections?
+
+No = stop here. What is missing can be read later in its tab.</sys:String>
+    <sys:String x:Key="StrRa2ErrOperation">That did not work:</sys:String>
+    <sys:String x:Key="StrRa2ErrNumber">{0}, field "{1}": "{2}" is not a valid value. Allowed: {3}</sys:String>
+    <sys:String x:Key="StrRa2ErrNameEmpty">Owner: long name and short name must not be empty.</sys:String>
+    <sys:String x:Key="StrRa2ErrFixedNeedsCoords">Position: latitude and longitude are missing for a fixed position. "Fixed position" is not switched on without coordinates.</sys:String>
+    <sys:String x:Key="StrRa2ErrAdminKey">Security, {0}: this is not a valid key. Exactly 32 bytes as Base64 or hex are expected. An empty field removes the key.</sys:String>
+    <sys:String x:Key="StrRa2ErrPreset">LoRa: the preset {0} is not allowed in region {1}. The firmware would drop the whole LoRa section and still acknowledge the write. Allowed in {1}: {2}</sys:String>
+    <sys:String x:Key="StrRa2ErrRegionLicensed">LoRa: region {0} is for licensed radio amateurs only. The owner of this node is not set as licensed; the firmware would drop the whole LoRa section and still acknowledge the write.</sys:String>
+    <sys:String x:Key="StrRa2ErrRegionOwnerUnknown">LoRa: region {0} is for licensed radio amateurs only. Please read the "Owner" tab first, so the client knows whether the node runs licensed.</sys:String>
+    <sys:String x:Key="StrRa2NothingSent">Nothing was sent.</sys:String>
+    <sys:String x:Key="StrRa2NothingWritten">Nothing was written.</sys:String>
+    <sys:String x:Key="StrRa2NothingChanged">Nothing changed. Nothing was sent, the node does not restart.</sys:String>
+    <sys:String x:Key="StrRa2AloneLicensed" xml:space="preserve">Licensed operation has to be saved on its own: once the node has taken it, it no longer accepts encrypted commands from this client, not even the commit for the other changes.
+
+Please save or undo the other changes first, then switch licensed operation on.</sys:String>
+    <sys:String x:Key="StrRa2AloneAdminKey" xml:space="preserve">Removing your own admin key has to be saved on its own: once the node no longer knows it, it accepts nothing from this client any more, not even the commit for the other changes.
+
+Please save or undo the other changes first.</sys:String>
+    <sys:String x:Key="StrRa2AskLicensed" xml:space="preserve">Switch licensed (ham) operation on for this node?
+
+The firmware then removes the keys of all channels (it transmits unencrypted), switches the admin channel off and no longer accepts encrypted direct messages and commands. Remote administration stops working after that: you lock yourself out and reach the node on site only.
+
+Save anyway?</sys:String>
+    <sys:String x:Key="StrRa2AskRemoveOwnKey" xml:space="preserve">The admin key of this client (the public key of your own node) is missing from the new list.
+
+After saving, the node no longer accepts remote administration from this client. Only someone on site or another admin on the list can bring it back.
+
+Save anyway?</sys:String>
+    <sys:String x:Key="StrRa2AskRemoveKey" xml:space="preserve">An admin key the node holds today is missing from the new list. The client does not know the key of your own node right now and cannot check whether it is yours. If it is, saving ends remote administration from this client.
+
+Save anyway?</sys:String>
+    <sys:String x:Key="StrRa2SumWritten">Written: {0}</sys:String>
+    <sys:String x:Key="StrRa2SumUnchanged">Unchanged, not written: {0}</sys:String>
+    <sys:String x:Key="StrRa2SumNotRead">Not read, not written: {0}</sys:String>
+    <sys:String x:Key="StrRa2RebootAlways">The node restarts now and cannot be reached for a moment.</sys:String>
+    <sys:String x:Key="StrRa2RebootMaybe">Depending on its firmware the node restarts now.</sys:String>
+    <sys:String x:Key="StrRa2RebootNever">The node applies this without a restart.</sys:String>
+    <sys:String x:Key="StrRa2RadioChangedNote">Region or modem preset were changed: the node then answers on the new radio settings already, so its acknowledgement cannot arrive here.</sys:String>
+    <sys:String x:Key="StrRa2NoSession">The session key of the node could not be renewed: {0}</sys:String>
+    <sys:String x:Key="StrRa2BeginUnanswered">The node did not acknowledge the start of the save. The changes were therefore not sent.</sys:String>
+    <sys:String x:Key="StrRa2SaveInterrupted" xml:space="preserve">The save was interrupted, the commit was not sent. Already sent: {0}.
+
+Firmware from 2.8 on saves the parts that arrived without a restart, as soon as another admin command arrives more than a minute later; older firmware keeps them only until its next restart. Read again and check after connecting.</sys:String>
+    <sys:String x:Key="StrRa2AckLegacy">arrived (firmware before 2.8.3 also acknowledges commands it refuses)</sys:String>
+    <sys:String x:Key="StrRa2AckNotExpected">sent, no answer is to be expected after this command</sys:String>
+    <sys:String x:Key="StrRa2ActionNoAnswer">{0}: no answer from the node. Whether the command arrived is not known.</sys:String>
+    <sys:String x:Key="StrMwPrecisionCircles">Precision circles</sys:String>
+    <sys:String x:Key="StrMwPrecisionCirclesTip">Shows the area a node may really be in when it shares its position with reduced accuracy. Circles that would be only a few pixels wide at the current zoom are not drawn.</sys:String>
+    <sys:String x:Key="StrMwRetentionAtStartPositions">For the display the period applies as soon as it is saved. Older positions are only deleted from the database at the next program start.</sys:String>
+    <sys:String x:Key="StrMwSfNoServer">No Store &amp; Forward server is known. The request can only go out once a server in the mesh has announced itself.</sys:String>
+    <sys:String x:Key="StrMwSfNotSent">The history was not requested ({0}).</sys:String>
+    <sys:String x:Key="StrIwEveryone">everyone</sys:String>
+    <sys:String x:Key="StrIwReqKindReaction">Reaction</sys:String>
+    <sys:String x:Key="StrIwReqKindWaypoint">Waypoint</sys:String>
+    <sys:String x:Key="StrIwReqKindStoreForwardHistory">History from the Store &amp; Forward server</sys:String>
+    <sys:String x:Key="StrIwPaxReply">Paxcounter of {0}: {1} Wi-Fi devices, {2} Bluetooth devices</sys:String>
+    <sys:String x:Key="StrIwBeaconTitle">Mesh Beacon from {0}</sys:String>
+    <sys:String x:Key="StrIwBeaconText">Offers a mesh: channel {0}, region {1}, preset {2}. Joining is done by hand in the channels.</sys:String>
+    <sys:String x:Key="StrIwBeaconNoChannel">unnamed</sys:String>
+    <sys:String x:Key="StrIwNewerAppTitle">The firmware expects a newer client</sys:String>
+    <sys:String x:Key="StrIwNewerAppText">The node asks for at least app version {0}. Some functions may be missing or work differently.</sys:String>
+    <sys:String x:Key="StrIwEdition">Firmware edition of the node: {0}</sys:String>
+    <sys:String x:Key="StrIwSfHistory">Store &amp; Forward: {0} sends {1} missed messages</sys:String>
+    <sys:String x:Key="StrIwWaypointLocked">🔒 Locked: only its owner can change or delete it</sys:String>
+    <sys:String x:Key="StrZxingDesc">Creating QR codes and reading them from pictures</sys:String>
+    <sys:String x:Key="StrRnAllSettingsButton">All settings and modules…</sys:String>
+    <sys:String x:Key="StrRnAllSettingsTip">Opens the full settings window for this remote node: every section, every module, power, ringtone, canned messages and the MQTT switches of the channels. Opening it sends nothing; each page is read when it is opened.</sys:String>
+    <sys:String x:Key="StrRnWindowTitle">Configure node: {0} (remote node)</sys:String>
+    <sys:String x:Key="StrRnTargetTitle">Remote node: {0}</sys:String>
+    <sys:String x:Key="StrRnTargetFirmware">firmware {0}</sys:String>
+    <sys:String x:Key="StrRnTargetHint">These are not the settings of your own node. Every page is read and written over the mesh: that takes time and airtime.</sys:String>
+    <sys:String x:Key="StrRnStatusOpen">Remote node: nothing has been read yet. Open a page in the list or choose "Read all pages".</sys:String>
+    <sys:String x:Key="StrRnPageNotRead">This page has not been read yet. The fields do not show values of the node.</sys:String>
+    <sys:String x:Key="StrRnPageReading">Reading the page …</sys:String>
+    <sys:String x:Key="StrRnPageFailed" xml:space="preserve">This page could not be read: {0}
+The fields do not show values of the node and are not saved.</sys:String>
+    <sys:String x:Key="StrRnPageReconnect">The client connected again. This page has to be read again before it can be edited or saved.</sys:String>
+    <sys:String x:Key="StrRnPageWritten">This page was written. The firmware may adjust values: read it again to check and to go on editing. After a restart the node answers only once it is running again.</sys:String>
+    <sys:String x:Key="StrRnPageSideEffect">The saved change also changes this page on the node (role, licensed operation, region or colour display). Read it again before you go on editing.</sys:String>
+    <sys:String x:Key="StrRnPageOtherWindow">The other window wrote to this node. Read again before you go on editing or saving here.</sys:String>
+    <sys:String x:Key="StrRnMarkRead">read</sys:String>
+    <sys:String x:Key="StrRnMarkFailed">could not be read</sys:String>
+    <sys:String x:Key="StrRnMarkStale">has to be read again</sys:String>
+    <sys:String x:Key="StrRnStatusReading">Reading {0} …</sys:String>
+    <sys:String x:Key="StrRnStatusReadingOf">Reading {0} ({1}/{2}) …</sys:String>
+    <sys:String x:Key="StrRnStatusRead">{0}: read</sys:String>
+    <sys:String x:Key="StrRnStatusNotRead">{0}: not read</sys:String>
+    <sys:String x:Key="StrRnLoadAll">Read all pages</sys:String>
+    <sys:String x:Key="StrRnLoadAllTip">Reads every page that is not read yet, one after the other, over the mesh.</sys:String>
+    <sys:String x:Key="StrRnLoadAllAsk" xml:space="preserve">Read all pages of {0} that are not read yet?
+
+That is about {1} requests over the mesh, one after the other. It can take a few minutes.</sys:String>
+    <sys:String x:Key="StrRnLoadAllNothing">All pages are read already.</sys:String>
+    <sys:String x:Key="StrRnLoadAllDone">Read: {0} of {1} pages.</sys:String>
+    <sys:String x:Key="StrRnPrivateKeyRemote">The private key of a remote node is never sent over the air and cannot be changed from here. When this page is saved, the node keeps its key pair.</sys:String>
+    <sys:String x:Key="StrRnSecretRemote">A remote node does not send its password over the air. The word "sekrit" stands for "unchanged": leaving it changes nothing, another text sets a new password, an empty box deletes it.</sys:String>
+    <sys:String x:Key="StrRnChannelsRemote">Remote node: MQTT uplink, MQTT downlink and the position precision can be changed here. Name, key and role of a channel are not changed from this window: another primary channel moves the frequency, and the node could no longer be reached from here.</sys:String>
+    <sys:String x:Key="StrRnRegionOwnerUnknown">Region {0} is for licensed radio amateurs only. Read the "User" page first, so the client knows whether the node runs licensed.</sys:String>
+    <sys:String x:Key="StrRnRegionNeedsLicence">Region {0} is for licensed radio amateurs only, and this node is not set as licensed. A remote node would drop the whole LoRa page and still acknowledge the write.</sys:String>
+    <sys:String x:Key="StrRnSaveTitle">Write to the remote node?</sys:String>
+    <sys:String x:Key="StrRnSaveAsk">This is written to the remote node {0}: {1}.</sys:String>
+    <sys:String x:Key="StrRnSaveSeveral">Several pages go out together: the node saves them together at the end.</sys:String>
+    <sys:String x:Key="StrRnSaveGoOn">Continue?</sys:String>
+    <sys:String x:Key="StrRnRestartAlways">The node then restarts and cannot be reached for a moment.</sys:String>
+    <sys:String x:Key="StrRnRestartMaybe">Depending on its firmware the node then restarts.</sys:String>
+    <sys:String x:Key="StrRnRestartNever">The node applies this without a restart.</sys:String>
+    <sys:String x:Key="StrRnSavedRemote">Acknowledged by the node: {0}.</sys:String>
+    <sys:String x:Key="StrRnStatusNothingWritten">Nothing was written.</sys:String>
+    <sys:String x:Key="StrRnStatusUnconfirmed">{0}: sent, no acknowledgement</sys:String>
+    <sys:String x:Key="StrRnPartRefused">The node refused "{0}": {1}</sys:String>
+    <sys:String x:Key="StrRnPartUnanswered">No answer came from the node for "{0}" ({1}). Whether this page arrived is not known.</sys:String>
+    <sys:String x:Key="StrRnSumAcknowledged">Acknowledged by the node: {0}.</sys:String>
+    <sys:String x:Key="StrRnSumNotSent">Not sent any more: {0}.</sys:String>
+    <sys:String x:Key="StrRnCommitAcknowledged">The commit was acknowledged: the node saves what it accepted and restarts.</sys:String>
+    <sys:String x:Key="StrRnCommitUnanswered">The commit got no answer. If the node received it, it saves and restarts. If not, it holds what it accepted in memory only: firmware from 2.8 on saves it with the next admin command that arrives more than a minute later, older firmware loses it at its next restart.</sys:String>
+    <sys:String x:Key="StrRnCommitRefused">The node refused the commit: {0}</sys:String>
+    <sys:String x:Key="StrRnCommitNotSent">The commit could not be sent: {0}</sys:String>
+    <sys:String x:Key="StrRnReadAgainAfter">Read the pages concerned again and check them before you change anything else.</sys:String>
+    <sys:String x:Key="StrRnLocalDisconnected">Not connected to the node. Saving and the device actions work again once the client is connected. What you typed stays.</sys:String>
+    <sys:String x:Key="StrRnLocalStale">The client connected again. The values shown may be older than the settings of the node: read again before the next save.</sys:String>
+    <sys:String x:Key="StrRnLocalNoAnswerYet">The node does not answer yet. Try "Read again" once more a little later.</sys:String>
+    <sys:String x:Key="StrRnDiscardEdits" xml:space="preserve">These pages hold changes that are not saved: {0}.
+
+Reading again discards them. Continue?</sys:String>
+    <sys:String x:Key="StrRnSlotTooHigh">Frequency slot {0} does not exist in region {1} with this preset or bandwidth: there are {2}. Allowed are 0 (the node picks the slot itself) and 1 to {2}.</sys:String>
+    <sys:String x:Key="StrRnHamCallSign">Call sign</sys:String>
+    <sys:String x:Key="StrRnHamCallSignDesc">7 characters at most. The node is then named after the call sign; if another display name stands above (14 bytes at most), it is appended with "//", for example "DL1ABC//Attic".</sys:String>
+    <sys:String x:Key="StrRnHamNameTooLong">There is room for {1} bytes behind the call sign, the name has {0}. Shorten it, or enter the call sign as the display name too.</sys:String>
+    <sys:String x:Key="StrRnHamSection">Licensed operation (call sign)</sys:String>
+    <sys:String x:Key="StrRnConfirmHam" xml:space="preserve">Licensed operation (amateur radio) is being switched on with the call sign. The firmware then does this:
+
+• The node is named after the call sign and sends its identification every 10 minutes.
+• It removes the key of every channel. Everything is sent unencrypted.
+• It disables the admin channel. Encrypted direct messages (PKI) are gone.
+• It lifts the airtime limit (duty cycle) and sets rebroadcasting to LOCAL_ONLY.
+• Firmware 2.8 may create a new key pair. From 2.8.3 on the node number then changes with it.
+• With the call sign N0CALL transmitting is switched off.
+
+Unticking the box later brings back neither the channel keys nor the old identity. Back up the configuration first.
+
+Really switch it on?</sys:String>
 </ResourceDictionary>

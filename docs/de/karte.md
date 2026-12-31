@@ -75,6 +75,10 @@ Die Vektorkarte (MapLibre GL) – gestochen scharf in jeder Zoomstufe, mit Node-
 
 ## Auf der Karte
 
+* **Genauigkeitskreise** – eine eigene Ebene im Ebenen-Menü, standardmäßig aus. Ein Node, der seine Position absichtlich ungenau teilt, steht nicht dort, wo sein Punkt ist, sondern irgendwo im Umkreis. Der Kreis zeigt diesen Bereich, je nach Einstellung des Nodes von etwa 46 m bis 23 km Radius. Gezeichnet wird zurückhaltend: dünner Rand, sehr helle Füllung, unter den Markern. Überlappende Kreise addieren sich nicht zu einer Fläche, und Kreise, die im aktuellen Zoom nur wenige Pixel groß wären, entfallen. Der Client merkt sich die Genauigkeit eines Nodes über Neustarts hinweg
+
+<img alt="Meshhessen Client – Karte mit der Ebene Genauigkeitskreise: um einige Nodes ein dünner Kreis in der Größe ihrer Positionsgenauigkeit" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/map-precision-circles.png" />
+
 * **Karte im eigenen Fenster** – Rechtsklick auf den Reiter „Karte“ → „Eigenes Fenster“. Die Karte zieht mit Werkzeugleiste, Ebenen und Markierungen in ein eigenes Fenster um, praktisch für einen zweiten Bildschirm. Im Reiter steht dann „Zurückholen“; Schließen des Fensters legt die Karte ebenfalls zurück. Position und Größe werden gemerkt
 
 <img alt="Meshhessen Client – Karte in einem eigenen Fenster mit Werkzeugleiste, Node-Positionen und Legende" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/map-own-window.png" />
@@ -105,7 +109,7 @@ Ein Pin mit der Beschriftung „CLB1 +2“ und die Liste nach dem Klick:
   * Farbverlauf wählbar nach **SNR** (rot → gelb → grün) oder **Alter** der letzten direkten Verbindung (cyan → violett)
   * **Alle HF-Links (Nachbarinfo, Traceroute)** – zusätzlich die Funkstrecken zwischen anderen Stationen, wie sie aus Nachbarinfo-Antworten und -Broadcasts sowie Traceroute-Teilstrecken bekannt sind (letzte 24 h, mit „dauerhaft“ 30 Tage; je Paar eine Linie, Farbe = SNR). Mit „Informationen anfordern → Nachbarinfo“ lässt sich die Tabelle eines Nodes gezielt holen
   * Option **„Dauerhaft"** zeigt alle je direkt gehörten Nachbarn (statt nur der letzten 24 h)
-* **Wegpunkte (Waypoints)** – empfangene Wegpunkte anzeigen; per Karte-Rechtsklick erstellen und senden
+* **Wegpunkte (Waypoints)** – empfangene Wegpunkte anzeigen; per Karte-Rechtsklick erstellen und senden. Ein Wegpunkt kann für einen Node gesperrt sein: Dann nimmt der Client Änderungen und Löschungen nur von diesem Node an und bietet das Löschen selbst nicht an
 * **Umwelt- & Funk-Overlay** (unter „🗂️ Layer“, sobald die Umweltdaten in den Einstellungen eingeschaltet sind) – Messwert-Boxen an den Nodes und interpolierte Heatmap im Wetterdienst-Stil; neben allen Umweltmetriken (Temperatur, Feuchte, IAQ, Wind, Regen …) auch **SNR, RSSI und Noise Floor** als Flächen-Overlay. Die Funk-Flächen sind eine **interpolierte Darstellung beobachteter Messwerte, keine Abdeckungskarte**: SNR und RSSI gehören zu einer bestimmten Verbindung. Aufgetragen ist am Ort jedes Nodes, wie gut er hier empfangen wurde, und dazwischen wird geglättet. Ein Router mit guter Antenne, der aus 50 km mit +5 dB ankommt, sagt nichts darüber, wie ein Handgerät an derselben Stelle ankäme. Die Heatmap rechnet nur mit Werten der **letzten zwei Tage**, die Messwert-Boxen zeigen dagegen den letzten Wert eines Nodes samt Uhrzeit, egal wie alt er ist. Nach einer längeren Pause des Clients bleibt die Fläche deshalb leer, bis die Nodes wieder gemeldet haben. Das Menü „🗂️ Layer“ sagt das dann unter dem Haken für die Heatmap
 
 ### Umwelt- & Funk-Overlay in Bildern

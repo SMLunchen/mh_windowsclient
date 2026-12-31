@@ -39,6 +39,12 @@ public class PowerStats
     public float? VoltageMax       { get; set; }
 
     public long?  LastUptimeSeconds { get; set; }
+
+    /// <summary>Readings that carried a battery level at all, and how many of them were the firmware's
+    /// plug marker (level 101: charging, externally powered or no battery). Those are no percentages and
+    /// stay out of the averages above.</summary>
+    public int    BatteryReadings  { get; set; }
+    public int    PoweredReadings  { get; set; }
 }
 
 public class AirtimeStats

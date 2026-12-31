@@ -75,6 +75,10 @@ The vector map (MapLibre GL) – razor-sharp at every zoom level, with node pins
 
 ## On the map
 
+* **Precision circles** – a layer of its own in the layer menu, off by default. A node that shares its position with reduced accuracy on purpose is not where its dot is, but somewhere around it. The circle shows that area, from about 46 m to 23 km radius depending on the node's setting. It is drawn with restraint: a thin outline, a very light fill, below the markers. Overlapping circles do not add up to a solid area, and circles that would be only a few pixels wide at the current zoom are left out. The client remembers a node's precision across restarts
+
+<img alt="Meshhessen Client – map with the precision circles layer: a thin circle around some nodes, as large as their position precision" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/map-precision-circles.png" />
+
 * **Map in its own window** – right-click the "Map" tab → "Own window". The map moves into a window of its own with toolbar, layers and markers, handy for a second monitor. The tab then shows "Bring back"; closing the window puts the map back as well. Position and size are remembered
 
 <img alt="Meshhessen Client – map in a window of its own with toolbar, node positions and legend" src="https://raw.githubusercontent.com/SMLunchen/mh_windowsclient/master/img/map-own-window.png" />
@@ -103,7 +107,7 @@ A pin labelled "CLB1 +2" and the list after a click:
 * **Node paths** – record and display GPS position history
 * **Direct neighbor lines** – toggle under "🗂️ Layers": lines to every node received **directly over RF (0 hops, no MQTT)**; gradient by **SNR** or **age**; a **"Permanent"** option shows every neighbor ever heard directly
   * **All RF links (neighbor info, traceroute)** – additionally the radio links between other stations as known from neighbor-info replies/broadcasts and traceroute legs (last 24 h, 30 days with "permanent"; one line per pair, colour = SNR). "Request information → Neighbor info" fetches a node's table on demand
-* **Waypoints** – show received waypoints; create and send via right-click on the map
+* **Waypoints** – show received waypoints; create and send via right-click on the map. A waypoint can be locked to a node: the client then accepts changes and deletions only from that node and does not offer to delete it itself
 * **Environment & radio overlay** (under "🗂️ Layers", once environment data is switched on in the settings) – value boxes at the nodes and a weather-service-style interpolated heatmap; besides all environment metrics also **SNR, RSSI and noise floor** as surface overlays. The radio surfaces are an **interpolated view of observed readings, not a coverage map**: SNR and RSSI belong to one particular link. What is plotted at each node's place is how well it was received here, smoothed in between. A router with a good antenna that arrives with +5 dB from 50 km says nothing about how a handheld at the same spot would arrive. The heatmap only uses readings of the **last two days**, while the value boxes show a node's last reading with its time, however old it is. After the client has been off for a while the surface therefore stays empty until the nodes have reported again. The "🗂️ Layers" menu says so below the heatmap checkbox
 
 ### Environment & radio overlay in pictures

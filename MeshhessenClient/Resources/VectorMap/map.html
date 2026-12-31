@@ -209,6 +209,7 @@ function initMap(styleUrl, lon, lat, zoom, attribution, lang) {
   map.on('styledata', function () {
     applyOverlays();
     restoreLineLayers();
+    restorePrecisionCircles();
     applyTerrain();
     if (envSurf && !map.getLayer(ENV_IMG_LYR)) updateEnvSurface();
   });
@@ -658,6 +659,58 @@ function updateEnvLegend() {
     row.appendChild(sw); row.appendChild(lab); el.appendChild(row);
   });
   el.style.display = 'block';
+}
+
+// ── Precision circles (opt-in layer of the client) ───────────────────────
+// The area a node with a blurred position may be in. The client sends everything: the two
+// colours, and per precision the merged area (one surface however many circles overlap, so
+// they do not add up), the outlines, and the zoom from which a circle is wide enough to be
+// worth drawing. Below the map's own lettering and below the pins (DOM markers).
+let precisionData = null;      // last payload (survives style switches)
+let precisionLayerIds = [];
+let precisionSourceIds = [];
+
+function setPrecisionCircles(payload) {
+  precisionData = payload && payload.groups && payload.groups.length ? payload : null;
+  applyPrecisionCircles();
+}
+
+function removePrecisionCircles() {
+  if (!map) return;
+  precisionLayerIds.forEach(function (id) { try { if (map.getLayer(id)) map.removeLayer(id); } catch (e) { } });
+  precisionSourceIds.forEach(function (id) { try { if (map.getSource(id)) map.removeSource(id); } catch (e) { } });
+  precisionLayerIds = [];
+  precisionSourceIds = [];
+}
+
+function applyPrecisionCircles() {
+  if (!map) return;
+  removePrecisionCircles();
+  if (!precisionData) return;
+  try {
+    const before = firstSymbolLayerId();
+    precisionData.groups.forEach(function (g) {
+      const src = 'pc-' + g.bits;
+      map.addSource(src + '-fill', { type: 'geojson', data: { type: 'Feature', geometry: g.fill, properties: {} } });
+      map.addSource(src + '-line', { type: 'geojson', data: { type: 'Feature', geometry: g.outlines, properties: {} } });
+      precisionSourceIds.push(src + '-fill', src + '-line');
+      map.addLayer({ id: src + '-fill', type: 'fill', source: src + '-fill', minzoom: g.minzoom,
+        paint: { 'fill-color': precisionData.fill, 'fill-antialias': false } }, before);
+      map.addLayer({ id: src + '-line', type: 'line', source: src + '-line', minzoom: g.minzoom,
+        paint: { 'line-color': precisionData.line, 'line-width': 1 } }, before);
+      precisionLayerIds.push(src + '-fill', src + '-line');
+    });
+  } catch (e) {
+    // Style may still be loading: restorePrecisionCircles() retries on the next styledata event
+  }
+}
+
+function restorePrecisionCircles() {
+  if (!map || !precisionData) return;
+  try {
+    const first = precisionData.groups[0];
+    if (first && !map.getLayer('pc-' + first.bits + '-line')) applyPrecisionCircles();
+  } catch (e) { }
 }
 
 // ── Generic line/point overlays (traceroutes, neighbor lines, paths) ─────

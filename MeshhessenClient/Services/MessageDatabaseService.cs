@@ -276,6 +276,58 @@ SELECT * FROM (
         }
     }
 
+    /// <summary>Every row from <paramref name="fromUnixSeconds"/> (inclusive) up to, but not including,
+    /// <paramref name="beforeUnixSeconds"/>, oldest first: the gapless stretch between a search hit and what
+    /// is already on screen.</summary>
+    public List<MessageDbEntry> LoadRange(long fromUnixSeconds, long beforeUnixSeconds, uint? partnerId = null)
+    {
+        lock (_lock)
+        {
+            using var con = Open();
+            using var cmd = con.CreateCommand();
+            cmd.CommandText = "SELECT * FROM messages WHERE timestamp >= $from AND timestamp < $before"
+                + (partnerId.HasValue ? " AND partner_id = $pid" : "")
+                + " ORDER BY timestamp ASC, id ASC";
+            cmd.Parameters.AddWithValue("$from", fromUnixSeconds);
+            cmd.Parameters.AddWithValue("$before", beforeUnixSeconds);
+            if (partnerId.HasValue) cmd.Parameters.AddWithValue("$pid", (long)partnerId.Value);
+            return ReadAll(cmd);
+        }
+    }
+
+    // ── Search ────────────────────────────────────────────────────────────────
+
+    /// <summary>The LIKE pattern for "contains <paramref name="needle"/>", with the wildcards of LIKE
+    /// (% and _) and the escape character itself taken literally. Lower case: the query lowers the column
+    /// with <c>mh_lower</c>, because SQLite's own LIKE only folds the case of ASCII letters.</summary>
+    public static string LikePattern(string needle) =>
+        "%" + needle.ToLowerInvariant().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
+
+    /// <summary>
+    /// The newest <paramref name="limit"/> messages whose text or sender name contains
+    /// <paramref name="needle"/>, newest first, whatever the case. Runs inside SQLite: nothing but the hits
+    /// is read into memory. Messages that are still encrypted hold no text and are left out.
+    /// </summary>
+    public List<MessageDbEntry> Search(string needle, int limit)
+    {
+        if (string.IsNullOrWhiteSpace(needle) || limit <= 0) return new();
+        lock (_lock)
+        {
+            using var con = Open();
+            con.CreateFunction("mh_lower", (string? text) => text?.ToLowerInvariant());
+            using var cmd = con.CreateCommand();
+            cmd.CommandText = @"
+SELECT * FROM messages
+WHERE is_encrypted = 0
+  AND (mh_lower(message) LIKE $p ESCAPE '\' OR mh_lower(from_name) LIKE $p ESCAPE '\')
+ORDER BY timestamp DESC, id DESC
+LIMIT $lim";
+            cmd.Parameters.AddWithValue("$p", LikePattern(needle.Trim()));
+            cmd.Parameters.AddWithValue("$lim", limit);
+            return ReadAll(cmd);
+        }
+    }
+
     // ── Clear ─────────────────────────────────────────────────────────────────
 
     /// <summary>Deletes all messages (of one DM partner, if given). Returns the rows deleted.</summary>

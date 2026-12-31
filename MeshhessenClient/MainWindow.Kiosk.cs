@@ -136,11 +136,16 @@ public partial class MainWindow
 
         // Enforce VNode admin blocking while locked (revert to setting when unlocked)
         if (_virtualNodeService != null)
-            _virtualNodeService.BlockAdminCommands = locked || _currentSettings.VirtualNodeBlockAdmin;
+            _virtualNodeService.BlockAdminCommands = EffectiveVirtualNodeBlockAdmin;
 
         UpdateKioskLockButton();
         UpdateStatusBar(Loc(locked ? "StrKioskLockedStatus" : "StrKioskUnlockedStatus"));
     }
+
+    /// <summary>Whether admin commands of Virtual Node clients are blocked right now: the plain setting,
+    /// or the kiosk lock. Everything that sets the block on the Virtual Node goes through here, so a
+    /// settings save or a Virtual Node control cannot lift the block the lock enforces.</summary>
+    private bool EffectiveVirtualNodeBlockAdmin => KioskRules.BlockVirtualNodeAdmin(_kioskLocked, _currentSettings.VirtualNodeBlockAdmin);
 
     private void UpdateKioskLockButton()
     {
@@ -179,8 +184,10 @@ public partial class MainWindow
     private void KioskEnable_Changed(object sender, RoutedEventArgs e)
     {
         if (KioskEnableCheckBox == null) return;
+        // A password typed into the box counts: "Save settings" stores it together with the switch.
         if (KioskEnableCheckBox.IsChecked == true &&
-            string.IsNullOrEmpty(_currentSettings.KioskPasswordHash))
+            string.IsNullOrEmpty(_currentSettings.KioskPasswordHash) &&
+            string.IsNullOrEmpty(KioskPasswordBox?.Password))
         {
             UpdateStatusBar(Loc("StrKioskNoPasswordWarning"));
         }
@@ -196,8 +203,14 @@ public partial class MainWindow
             return;
         }
         _currentSettings = _currentSettings with { KioskPasswordHash = KioskHashPassword(pw) };
-        SettingsService.Save(_currentSettings);
-        KioskPasswordBox.Clear();
+        if (!SaveSettingsOrTell(_currentSettings)) return;
+        // The password is stored now: emptying the box is no unsaved change. Whatever else was marked
+        // as unsaved before stays marked.
+        bool wasSuppressed = _suppressDirtyTracking;
+        _suppressDirtyTracking = true;
+        try { KioskPasswordBox.Clear(); }
+        finally { _suppressDirtyTracking = wasSuppressed; }
+        SettingsControlStored(KioskPasswordBox);
         UpdateKioskLockButton();
         UpdateStatusBar(Loc("StrKioskPasswordSet"));
     }
@@ -622,13 +635,20 @@ public partial class MainWindow
             }
         }
 
+        PrependHistoryEntries(allEntries, keepScrollPosition: true);
+    }
+
+    /// <summary>Puts rows read from the history in front of what is on screen and moves the conversations'
+    /// history marks. Shared by the pager (scrolling up) and by a search hit that opens further back.</summary>
+    private void PrependHistoryEntries(List<Models.MessageDbEntry> allEntries, bool keepScrollPosition)
+    {
         if (allEntries.Count == 0) return;
 
         _historyCursors.Loaded(allEntries);
         allEntries = Models.MessageHistory.InTimeOrder(allEntries);
 
         // Prepend to message collections while preserving scroll position
-        var firstVisible = _messages.Count > 0 ? _messages[0] : null;
+        var firstVisible = keepScrollPosition && _messages.Count > 0 ? _messages[0] : null;
 
         // Newest first, each to the front: the page ends up in front of everything else, oldest first.
         // (Walking it oldest first put every page into the list backwards.)
@@ -1082,6 +1102,10 @@ public partial class MainWindow
     {
         if (UiScaleComboBox?.SelectedItem == null) return;
         Services.UiScale.Set(SelectedUiScale);
+        // Applies at once, so it is stored at once (not while LoadSettings fills the box).
+        if (!MaySaveSetting || _currentSettings.UiScalePercent == SelectedUiScale) return;
+        _currentSettings = _currentSettings with { UiScalePercent = SelectedUiScale };
+        SettingsService.Save(_currentSettings);
     }
 
     private void ThemeMode_Changed(object sender, SelectionChangedEventArgs e)
@@ -1091,6 +1115,16 @@ public partial class MainWindow
         {
             ApplyThemeMode(SelectedThemeMode);
             Services.Logger.Info($"Theme changed to: {SelectedThemeMode}");
+            // Applies at once, so it is stored at once (not while LoadSettings fills the box).
+            if (MaySaveSetting && _currentSettings.Theme != SelectedThemeMode)
+            {
+                _currentSettings = _currentSettings with
+                {
+                    ThemeMode = SelectedThemeMode,
+                    DarkMode = Services.ThemeModes.IsDark(SelectedThemeMode),
+                };
+                SettingsService.Save(_currentSettings);
+            }
         }
         catch (Exception ex)
         {
@@ -1189,6 +1223,11 @@ public partial class MainWindow
         if (_closeTeardownStarted)
         {
             base.OnClosing(e);
+            return;
+        }
+        if (!ConfirmCloseWithUnsavedSettings())
+        {
+            e.Cancel = true;                     // the user wants to stay
             return;
         }
         _closeTeardownStarted = true;

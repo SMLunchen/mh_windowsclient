@@ -55,7 +55,7 @@ public partial class NodeInfoWindow : Window
             PkiKeyText.Text += " · " + (TryFindResource("StrNiKeyVerified") as string ?? "🔐 key verified by hand");
 
         // ── Status card ───────────────────────────────────────────────────
-        BatteryText.Text = node.IsPowered ? "🔌"
+        BatteryText.Text = node.IsPowered ? Models.BatteryDisplay.HeaderText(node.BatteryValue, node.BatteryVoltage)
                          : node.HasBattery ? $"{(int)node.BatteryValue!.Value} %"
                          : "–";
         SignalText.Text  = BuildSignalText(node);

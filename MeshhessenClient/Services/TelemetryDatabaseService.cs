@@ -346,7 +346,10 @@ CREATE INDEX IF NOT EXISTS idx_trreq_time ON traceroute_requests(source_node, ti
         catch { /* column already exists */ }
 
         // Migration: LocalStats keep uptime and heap (reboot detection, resource hints).
-        foreach (var col in new[] { "uptime_seconds INTEGER", "heap_free_bytes INTEGER", "heap_total_bytes INTEGER" })
+        // channel_utilization / air_util_tx: LocalStats carry them too (a node asked for its LocalStats
+        // reports them there and nowhere else); they were dropped.
+        foreach (var col in new[] { "uptime_seconds INTEGER", "heap_free_bytes INTEGER", "heap_total_bytes INTEGER",
+                                    "channel_utilization REAL", "air_util_tx REAL" })
         {
             try
             {
@@ -745,6 +748,8 @@ WHERE source_node = $s AND timestamp >= $since AND timestamp <= $now
         }
     }
 
+    /// <summary>Stores one device reading. A battery level below zero means "not reported"; zero is an
+    /// empty battery and is stored (it used to be dropped, at the one moment the value matters most).</summary>
     public void InsertDeviceTelemetry(uint nodeId, DateTime timestamp,
         float batteryPercent, float voltage, float channelUtil, float airTxUtil, uint uptimeSeconds)
     {
@@ -757,7 +762,7 @@ INSERT INTO device_telemetry (node_id, timestamp, battery_percent, voltage, chan
 VALUES ($n, $ts, $bat, $v, $cu, $au, $up)";
             cmd.Parameters.AddWithValue("$n",  (long)nodeId);
             cmd.Parameters.AddWithValue("$ts", ToUnix(timestamp));
-            cmd.Parameters.AddWithValue("$bat", batteryPercent > 0 ? batteryPercent : DBNull.Value);
+            cmd.Parameters.AddWithValue("$bat", batteryPercent >= 0 ? batteryPercent : DBNull.Value);
             cmd.Parameters.AddWithValue("$v",   voltage > 0 ? voltage : DBNull.Value);
             cmd.Parameters.AddWithValue("$cu",  channelUtil >= 0 ? channelUtil : DBNull.Value);
             cmd.Parameters.AddWithValue("$au",  airTxUtil >= 0 ? airTxUtil : DBNull.Value);
@@ -814,8 +819,9 @@ VALUES ($n, $ts, $bat, $v, $cu, $au, $up)";
             cmd.CommandText = @"
 INSERT INTO local_stats (node_id, timestamp, noise_floor, num_packets_tx, num_packets_rx,
     num_packets_rx_bad, num_rx_dupe, num_tx_relay, num_tx_relay_canceled, num_tx_dropped,
-    num_online_nodes, num_total_nodes, uptime_seconds, heap_free_bytes, heap_total_bytes)
-VALUES ($n, $ts, $noise, $tx, $rx, $rxbad, $dupe, $relay, $relayc, $drop, $online, $total, $up, $heapf, $heapt)";
+    num_online_nodes, num_total_nodes, uptime_seconds, heap_free_bytes, heap_total_bytes,
+    channel_utilization, air_util_tx)
+VALUES ($n, $ts, $noise, $tx, $rx, $rxbad, $dupe, $relay, $relayc, $drop, $online, $total, $up, $heapf, $heapt, $cu, $au)";
             cmd.Parameters.AddWithValue("$n",      (long)nodeId);
             cmd.Parameters.AddWithValue("$ts",     ToUnix(timestamp));
             cmd.Parameters.AddWithValue("$noise",  ls.NoiseFloor != 0 ? ls.NoiseFloor : (object)DBNull.Value);
@@ -832,6 +838,9 @@ VALUES ($n, $ts, $noise, $tx, $rx, $rxbad, $dupe, $relay, $relayc, $drop, $onlin
             cmd.Parameters.AddWithValue("$heapt", ls.HeapTotalBytes != 0 ? (long)ls.HeapTotalBytes : DBNull.Value);
             cmd.Parameters.AddWithValue("$online", (long)ls.NumOnlineNodes);
             cmd.Parameters.AddWithValue("$total",  (long)ls.NumTotalNodes);
+            // Plain floats on the wire: the firmware always fills them, and an idle channel really reads 0.
+            cmd.Parameters.AddWithValue("$cu", (double)ls.ChannelUtilization);
+            cmd.Parameters.AddWithValue("$au", (double)ls.AirUtilTx);
             cmd.ExecuteNonQuery();
         }
     }
@@ -849,6 +858,10 @@ VALUES ($n, $ts, $noise, $tx, $rx, $rxbad, $dupe, $relay, $relayc, $drop, $onlin
         public long TxDropped { get; init; }
         public long OnlineNodes { get; init; }
         public long TotalNodes { get; init; }
+        /// <summary>Channel utilisation and own transmit share in percent as the LocalStats report gave
+        /// them; null for rows stored before the client kept them.</summary>
+        public float? ChannelUtilization { get; init; }
+        public float? AirUtilTx { get; init; }
     }
 
     /// <summary>Rate series (per hour) derived from a cumulative local_stats counter:
@@ -907,7 +920,7 @@ VALUES ($n, $ts, $noise, $tx, $rx, $rxbad, $dupe, $relay, $relayc, $drop, $onlin
         cmd.CommandText = @"
 SELECT timestamp, noise_floor, num_packets_tx, num_packets_rx, num_packets_rx_bad,
        num_rx_dupe, num_tx_relay, num_tx_relay_canceled, num_tx_dropped,
-       num_online_nodes, num_total_nodes
+       num_online_nodes, num_total_nodes, channel_utilization, air_util_tx
 FROM local_stats WHERE node_id=$n ORDER BY timestamp DESC LIMIT 1";
         cmd.Parameters.AddWithValue("$n", (long)nodeId);
         using var r = cmd.ExecuteReader();
@@ -925,6 +938,8 @@ FROM local_stats WHERE node_id=$n ORDER BY timestamp DESC LIMIT 1";
             TxDropped       = r.GetInt64(8),
             OnlineNodes     = r.GetInt64(9),
             TotalNodes      = r.GetInt64(10),
+            ChannelUtilization = r.IsDBNull(11) ? null : (float)r.GetDouble(11),
+            AirUtilTx          = r.IsDBNull(12) ? null : (float)r.GetDouble(12),
         };
     }
 
@@ -1300,7 +1315,10 @@ VALUES ($rid, $src, $dst, $ts, $leg, $hi, $nid, $st, $sb)";
             rows.Add(((long)r.GetInt64(0), bat, volt, up));
         }
 
-        var batRows  = rows.Where(x => x.bat.HasValue).ToList();
+        // Level 101 is the firmware's marker for "charging / external power / no battery", not a percentage:
+        // counted as its own share, kept out of the averages (it used to lift them towards 101 %).
+        var levelRows = rows.Where(x => x.bat.HasValue).ToList();
+        var batRows   = levelRows.Where(x => x.bat <= 100f).ToList();
         var voltRows = rows.Where(x => x.volt.HasValue).ToList();
 
         var dayBat   = batRows.Where(x => IsDay(x.ts)).Select(x => x.bat!.Value).ToList();
@@ -1326,6 +1344,8 @@ VALUES ($rid, $src, $dst, $ts, $leg, $hi, $nid, $st, $sb)";
             VoltageMin       = voltRows.Count > 0 ? voltRows.Min(x => x.volt) : null,
             VoltageMax       = voltRows.Count > 0 ? voltRows.Max(x => x.volt) : null,
             LastUptimeSeconds = rows.LastOrDefault(x => x.uptime.HasValue).uptime,
+            BatteryReadings   = levelRows.Count,
+            PoweredReadings   = levelRows.Count - batRows.Count,
         };
     }
 
@@ -1520,33 +1540,8 @@ LIMIT 50";
         long since = Since(days);
         var result = new List<TimeSeriesPoint>();
 
-        (string table, string col) = metric.ToLowerInvariant() switch
-        {
-            "snr"          => ("packet_rx",             "rx_snr"),
-            "rssi"         => ("packet_rx",             "rx_rssi"),
-            "hop_count"    => ("packet_rx",             "hop_count"),
-            "battery"      => ("device_telemetry",      "battery_percent"),
-            "voltage"      => ("device_telemetry",      "voltage"),
-            "channel_util" => ("device_telemetry",      "channel_utilization"),
-            "air_tx_util"  => ("device_telemetry",      "air_util_tx"),
-            // LocalStats telemetry (newer firmware)
-            "noise_floor"       => ("local_stats", "noise_floor"),
-            "rx_bad"            => ("local_stats", "num_packets_rx_bad"),
-            "rx_dupe"           => ("local_stats", "num_rx_dupe"),
-            "tx_relay"          => ("local_stats", "num_tx_relay"),
-            "tx_relay_canceled" => ("local_stats", "num_tx_relay_canceled"),
-            "tx_dropped"        => ("local_stats", "num_tx_dropped"),
-            _ when EnvironmentMetricInfo.ByKey(metric) is { } envM && !envM.Virtual
-                           => ("environment_telemetry", envM.Column),
-            _              => ("packet_rx",             "rx_snr"),
-        };
-
-        // SNR/RSSI describe OUR link to the node — only direct receptions count (a relayed
-        // packet's rx_snr/rssi is the last hop's, not the originator's; an unknown hop count
-        // is not direct, like everywhere else in the client).
-        string hopFilter = table == "packet_rx" && (col == "rx_snr" || col == "rx_rssi")
-            ? $" AND {DirectRxFilter}"
-            : "";
+        (string table, string col) = MetricSource(metric) ?? ("packet_rx", "rx_snr");
+        string hopFilter = MetricRowFilter(table, col);
 
         using var con = Open();
         foreach (var nodeId in nodeIds)
@@ -1569,6 +1564,64 @@ LIMIT 50";
         }
 
         return result;
+    }
+
+    /// <summary>Table and column a stored metric lives in, or null for a metric that is computed (rates,
+    /// packet counts) or unknown.</summary>
+    private static (string Table, string Column)? MetricSource(string metric) => metric.ToLowerInvariant() switch
+    {
+        "snr"          => ("packet_rx",             "rx_snr"),
+        "rssi"         => ("packet_rx",             "rx_rssi"),
+        "hop_count"    => ("packet_rx",             "hop_count"),
+        "battery"      => ("device_telemetry",      "battery_percent"),
+        "voltage"      => ("device_telemetry",      "voltage"),
+        "channel_util" => ("device_telemetry",      "channel_utilization"),
+        "air_tx_util"  => ("device_telemetry",      "air_util_tx"),
+        "uptime"       => ("device_telemetry",      "uptime_seconds"),
+        // LocalStats telemetry (newer firmware)
+        "noise_floor"       => ("local_stats", "noise_floor"),
+        "rx_bad"            => ("local_stats", "num_packets_rx_bad"),
+        "rx_dupe"           => ("local_stats", "num_rx_dupe"),
+        "tx_relay"          => ("local_stats", "num_tx_relay"),
+        "tx_relay_canceled" => ("local_stats", "num_tx_relay_canceled"),
+        "tx_dropped"        => ("local_stats", "num_tx_dropped"),
+        _ when EnvironmentMetricInfo.ByKey(metric) is { } envM && !envM.Virtual
+                       => ("environment_telemetry", envM.Column),
+        _              => null,
+    };
+
+    /// <summary>SNR/RSSI describe OUR link to the node — only direct receptions count (a relayed
+    /// packet's rx_snr/rssi is the last hop's, not the originator's; an unknown hop count
+    /// is not direct, like everywhere else in the client).</summary>
+    private static string MetricRowFilter(string table, string col) =>
+        table == "packet_rx" && (col == "rx_snr" || col == "rx_rssi") ? $" AND {DirectRxFilter}" : "";
+
+    /// <summary>Newest stored value of one metric of a node, with the time it was heard (local time), or
+    /// null when the node never reported it. Looked up per metric: a node's newest row need not carry every
+    /// value. Same metric names as <see cref="GetTimeSeries"/>, plus "uptime" (seconds).</summary>
+    public (double Value, DateTime At)? GetLatestMetric(uint nodeId, string metric)
+    {
+        if (MetricSource(metric) is not { } src) return null;
+        using var con = Open();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = $"SELECT timestamp, {src.Column} FROM {src.Table} WHERE node_id=$n AND {src.Column} IS NOT NULL" +
+                          $"{MetricRowFilter(src.Table, src.Column)} ORDER BY timestamp DESC, id DESC LIMIT 1";
+        cmd.Parameters.AddWithValue("$n", (long)nodeId);
+        using var r = cmd.ExecuteReader();
+        return r.Read() ? (r.GetDouble(1), FromUnix(r.GetInt64(0))) : null;
+    }
+
+    /// <summary>The newest packet heard from a node, however it came: when, over how many hops (null =
+    /// unknown) and whether it arrived over MQTT. Null when nothing was ever heard.</summary>
+    public (DateTime At, int? Hops, bool ViaMqtt)? GetLatestReception(uint nodeId)
+    {
+        using var con = Open();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = "SELECT timestamp, hop_count, via_mqtt FROM packet_rx WHERE node_id=$n ORDER BY timestamp DESC, id DESC LIMIT 1";
+        cmd.Parameters.AddWithValue("$n", (long)nodeId);
+        using var r = cmd.ExecuteReader();
+        if (!r.Read()) return null;
+        return (FromUnix(r.GetInt64(0)), r.IsDBNull(1) ? null : r.GetInt32(1), !r.IsDBNull(2) && r.GetInt64(2) != 0);
     }
 
     // ── Query: Latest environment reading per node (for map info-boxes) ──────

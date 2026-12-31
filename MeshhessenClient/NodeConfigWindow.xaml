@@ -37,17 +37,48 @@
     <Grid Margin="0">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <!-- Status bar -->
         <Border Grid.Row="0" Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}" Padding="12,6">
-            <TextBlock x:Name="StatusText" Text="{DynamicResource StrLoadingConfig}" Foreground="{DynamicResource MhTextMuted}" FontStyle="Italic"/>
+            <TextBlock x:Name="StatusText" Text="{DynamicResource StrLoadingConfig}" Foreground="{DynamicResource MhTextMuted}" FontStyle="Italic"
+                       TextWrapping="Wrap"/>
+        </Border>
+
+        <!-- A remote node: which one, and that it is not the own node -->
+        <Border x:Name="RemoteTargetBar" Grid.Row="1" Visibility="Collapsed" Padding="12,7"
+                Background="{DynamicResource NcBgWarn}"
+                BorderBrush="{DynamicResource MhWarn}" BorderThickness="0,0,0,2">
+            <StackPanel>
+                <TextBlock x:Name="RemoteTargetTitle" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap"
+                           Foreground="{DynamicResource NcFgWarn}"/>
+                <TextBlock x:Name="RemoteTargetHint" Text="{DynamicResource StrRnTargetHint}" FontSize="11" TextWrapping="Wrap"
+                           Foreground="{DynamicResource MhTextMuted}" Margin="0,2,0,0"/>
+            </StackPanel>
+        </Border>
+
+        <!-- State of the page that is open: not read, being read, could not be read (why), read again;
+             and "not connected" for every target -->
+        <Border x:Name="PageBanner" Grid.Row="2" Visibility="Collapsed" Padding="12,6"
+                Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}"
+                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="0,0,0,1">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="PageBannerText" Grid.Column="0" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="12"/>
+                <Button x:Name="PageBannerButton" Grid.Column="1" Margin="10,0,0,0" Padding="10,3"
+                        VerticalAlignment="Center" Click="PageBannerButton_Click"/>
+            </Grid>
         </Border>
 
         <!-- Two-panel layout -->
-        <Grid Grid.Row="1">
+        <Grid Grid.Row="3">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="190"/>
                 <ColumnDefinition Width="*"/>
@@ -217,6 +248,12 @@
                             <TextBlock Text="{DynamicResource StrNcNavTak}" VerticalAlignment="Center"/>
                         </DockPanel>
                     </ListBoxItem>
+                    <ListBoxItem Tag="TrafficManagement">
+                        <DockPanel>
+                            <Rectangle DockPanel.Dock="Left" Width="3" Fill="{DynamicResource NcFgModule}" Margin="0,3,8,3" RadiusX="1" RadiusY="1"/>
+                            <TextBlock Text="{DynamicResource StrNcNavTrafficManagement}" VerticalAlignment="Center"/>
+                        </DockPanel>
+                    </ListBoxItem>
 
                     <!-- SECURITY + CHANNELS section -->
                     <ListBoxItem Style="{StaticResource NavHeaderStyle}" Margin="0,8,0,2">
@@ -255,8 +292,15 @@
                             <TextBlock Text="{DynamicResource StrNcShortName}" Margin="0,12,0,2"/>
                             <TextBox x:Name="ShortNameTextBox" MaxLength="4" Width="100" HorizontalAlignment="Left"/>
                             <TextBlock Text="{DynamicResource StrNcDescShortName}" Style="{StaticResource DescStyle}"/>
-                            <CheckBox x:Name="IsLicensedCheckBox" Content="{DynamicResource StrNcIsLicensed}" Margin="0,12,0,0"/>
+                            <CheckBox x:Name="IsLicensedCheckBox" Content="{DynamicResource StrNcIsLicensed}" Margin="0,12,0,0"
+                                      Checked="IsLicensed_Changed" Unchecked="IsLicensed_Changed"/>
                             <TextBlock Text="{DynamicResource StrNcDescIsLicensed}" Style="{StaticResource DescStyle}"/>
+                            <!-- Our own node, licensed operation being switched on: the call sign (set_ham_mode) -->
+                            <StackPanel x:Name="HamCallSignPanel" Visibility="Collapsed" Margin="18,8,0,0">
+                                <TextBlock Text="{DynamicResource StrRnHamCallSign}" Margin="0,0,0,2"/>
+                                <TextBox x:Name="HamCallSignTextBox" MaxLength="7" Width="120" HorizontalAlignment="Left" CharacterCasing="Upper"/>
+                                <TextBlock Text="{DynamicResource StrRnHamCallSignDesc}" Style="{StaticResource DescStyle}"/>
+                            </StackPanel>
                             <CheckBox x:Name="IsUnmessagableCheckBox" Content="{DynamicResource StrNcIsUnmessagable}" Margin="0,8,0,0"/>
                             <TextBlock Text="{DynamicResource StrNcDescIsUnmessagable}" Style="{StaticResource DescStyle}"/>
                         </StackPanel>
@@ -275,6 +319,7 @@
                                 <ComboBoxItem Content="CLIENT" Tag="0"/>
                                 <ComboBoxItem Content="CLIENT_MUTE" Tag="1"/>
                                 <ComboBoxItem Content="ROUTER" Tag="2"/>
+                                <ComboBoxItem Content="ROUTER_CLIENT" Tag="3"/>
                                 <ComboBoxItem Content="REPEATER" Tag="4"/>
                                 <ComboBoxItem Content="TRACKER" Tag="5"/>
                                 <ComboBoxItem Content="SENSOR" Tag="6"/>
@@ -285,6 +330,7 @@
                                 <ComboBoxItem Content="ROUTER_LATE" Tag="11"/>
                                 <ComboBoxItem Content="CLIENT_BASE" Tag="12"/>
                             </ComboBox>
+                            <TextBlock Text="{DynamicResource StrNcDescRole}" Style="{StaticResource DescStyle}"/>
                             <TextBlock Text="{DynamicResource StrNcRebroadcast}" Margin="0,12,0,2"/>
                             <ComboBox x:Name="RebroadcastComboBox" Width="220" HorizontalAlignment="Left">
                                 <ComboBoxItem Content="ALL" Tag="0"/>
@@ -319,6 +365,15 @@
                             <TextBlock Text="{DynamicResource StrNcBuzzerGpio}" Margin="0,8,0,2"/>
                             <TextBox x:Name="BuzzerGpioTextBox" Width="100" HorizontalAlignment="Left"/>
                             <TextBlock Text="{DynamicResource StrNcDescBuzzerGpio}" Style="{StaticResource DescStyle}"/>
+                            <TextBlock Text="{DynamicResource StrNcBuzzerMode}" Margin="0,12,0,2"/>
+                            <ComboBox x:Name="BuzzerModeComboBox" Width="260" HorizontalAlignment="Left">
+                                <ComboBoxItem Content="{DynamicResource StrNcBuzzerAll}" Tag="0"/>
+                                <ComboBoxItem Content="{DynamicResource StrNcBuzzerOff}" Tag="1"/>
+                                <ComboBoxItem Content="{DynamicResource StrNcBuzzerNotifications}" Tag="2"/>
+                                <ComboBoxItem Content="{DynamicResource StrNcBuzzerSystem}" Tag="3"/>
+                                <ComboBoxItem Content="{DynamicResource StrNcBuzzerDirect}" Tag="4"/>
+                            </ComboBox>
+                            <TextBlock Text="{DynamicResource StrNcDescBuzzerMode}" Style="{StaticResource DescStyle}"/>
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
@@ -331,7 +386,8 @@
                         </Border>
                         <StackPanel Margin="16,0,0,0">
                             <TextBlock Text="{DynamicResource StrDeviceRegion}" Margin="0,0,0,2"/>
-                            <ComboBox x:Name="LoraRegionComboBox" Width="160" HorizontalAlignment="Left">
+                            <ComboBox x:Name="LoraRegionComboBox" Width="160" HorizontalAlignment="Left"
+                                      SelectionChanged="LoraRegionOrPreset_Changed">
                                 <ComboBoxItem Content="Unset" Tag="0"/>
                                 <ComboBoxItem Content="US" Tag="1"/>
                                 <ComboBoxItem Content="EU_433" Tag="2"/>
@@ -351,13 +407,33 @@
                                 <ComboBoxItem Content="MY_433" Tag="16"/>
                                 <ComboBoxItem Content="MY_919" Tag="17"/>
                                 <ComboBoxItem Content="SG_923" Tag="18"/>
+                                <ComboBoxItem Content="PH_433" Tag="19"/>
+                                <ComboBoxItem Content="PH_868" Tag="20"/>
+                                <ComboBoxItem Content="PH_915" Tag="21"/>
+                                <ComboBoxItem Content="ANZ_433" Tag="22"/>
+                                <ComboBoxItem Content="KZ_433" Tag="23"/>
+                                <ComboBoxItem Content="KZ_863" Tag="24"/>
+                                <ComboBoxItem Content="NP_865" Tag="25"/>
+                                <ComboBoxItem Content="BR_902" Tag="26"/>
+                                <ComboBoxItem Content="ITU1_2M" Tag="27"/>
+                                <ComboBoxItem Content="ITU2_2M" Tag="28"/>
+                                <ComboBoxItem Content="EU_866" Tag="29"/>
+                                <ComboBoxItem Content="EU_874" Tag="30"/>
+                                <ComboBoxItem Content="EU_917" Tag="31"/>
+                                <ComboBoxItem Content="EU_N_868" Tag="32"/>
+                                <ComboBoxItem Content="ITU3_2M" Tag="33"/>
+                                <ComboBoxItem Content="ITU1_70CM" Tag="34"/>
+                                <ComboBoxItem Content="ITU2_70CM" Tag="35"/>
+                                <ComboBoxItem Content="ITU3_70CM" Tag="36"/>
+                                <ComboBoxItem Content="ITU2_125CM" Tag="37"/>
                             </ComboBox>
                             <TextBlock Text="{DynamicResource StrNcDescLoraRegion}" Style="{StaticResource DescStyle}"/>
                             <CheckBox x:Name="LoraUsePresetCheckBox" Content="{DynamicResource StrNcUsePreset}" Margin="0,12,0,0"
                                       Checked="LoraUsePresetCheckBox_Changed" Unchecked="LoraUsePresetCheckBox_Changed"/>
                             <TextBlock Text="{DynamicResource StrNcDescUsePreset}" Style="{StaticResource DescStyle}"/>
                             <TextBlock Text="{DynamicResource StrNcModemPreset}" Margin="0,8,0,2"/>
-                            <ComboBox x:Name="LoraPresetComboBox" Width="220" HorizontalAlignment="Left" IsEnabled="False">
+                            <ComboBox x:Name="LoraPresetComboBox" Width="300" HorizontalAlignment="Left" IsEnabled="False"
+                                      SelectionChanged="LoraRegionOrPreset_Changed">
                                 <ComboBoxItem Content="LONG_FAST" Tag="0"/>
                                 <ComboBoxItem Content="LONG_SLOW" Tag="1"/>
                                 <ComboBoxItem Content="VERY_LONG_SLOW" Tag="2"/>
@@ -376,7 +452,31 @@
                                 <ComboBoxItem Content="TINY_SLOW" Tag="15"/>
                                 <ComboBoxItem Content="MEDIUM_TURBO" Tag="16"/>
                             </ComboBox>
+                            <TextBlock x:Name="LoraPresetRegionHint" TextWrapping="Wrap" Margin="0,4,0,0"
+                                       Foreground="{DynamicResource MhWarn}" Visibility="Collapsed"/>
                             <TextBlock Text="{DynamicResource StrNcDescModemPreset}" Style="{StaticResource DescStyle}"/>
+                            <!-- Without a preset the node needs these three; left at 0 it falls back to its own values -->
+                            <Border x:Name="LoraManualPanel" Visibility="Collapsed" Background="{DynamicResource NcBgConfig}"
+                                    Padding="12,10" Margin="0,8,16,0" CornerRadius="4">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource StrNcLoraManualHeader}" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                    <StackPanel Orientation="Horizontal">
+                                        <StackPanel Margin="0,0,12,0">
+                                            <TextBlock Text="{DynamicResource StrNcLoraBandwidth}" Margin="0,0,0,2" FontSize="11"/>
+                                            <TextBox x:Name="LoraBandwidthTextBox" Width="110"/>
+                                        </StackPanel>
+                                        <StackPanel Margin="0,0,12,0">
+                                            <TextBlock Text="{DynamicResource StrNcLoraSpreadFactor}" Margin="0,0,0,2" FontSize="11"/>
+                                            <TextBox x:Name="LoraSpreadFactorTextBox" Width="110"/>
+                                        </StackPanel>
+                                        <StackPanel>
+                                            <TextBlock Text="{DynamicResource StrNcLoraCodingRate}" Margin="0,0,0,2" FontSize="11"/>
+                                            <TextBox x:Name="LoraCodingRateTextBox" Width="110"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <TextBlock Text="{DynamicResource StrNcDescLoraManual}" Style="{StaticResource DescStyle}" Margin="0,6,0,0"/>
+                                </StackPanel>
+                            </Border>
                             <TextBlock Text="{DynamicResource StrNcHopLimit}" Margin="0,12,0,2"/>
                             <TextBox x:Name="HopLimitTextBox" Width="60" HorizontalAlignment="Left"/>
                             <TextBlock Text="{DynamicResource StrNcDescHopLimit}" Style="{StaticResource DescStyle}"/>
@@ -398,6 +498,19 @@
                             <TextBlock Text="{DynamicResource StrNcOverrideFreq}" Margin="0,10,0,2"/>
                             <TextBox x:Name="LoraOverrideFreqTextBox" Width="120" HorizontalAlignment="Left"/>
                             <TextBlock Text="{DynamicResource StrNcDescOverrideFreq}" Style="{StaticResource DescStyle}"/>
+                            <TextBlock Text="{DynamicResource StrNcLoraFreqOffset}" Margin="0,10,0,2"/>
+                            <TextBox x:Name="LoraFreqOffsetTextBox" Width="120" HorizontalAlignment="Left"/>
+                            <TextBlock Text="{DynamicResource StrNcDescLoraFreqOffset}" Style="{StaticResource DescStyle}"/>
+                            <TextBlock Text="{DynamicResource StrNcLoraFemLna}" Margin="0,10,0,2"/>
+                            <ComboBox x:Name="LoraFemLnaComboBox" Width="220" HorizontalAlignment="Left">
+                                <ComboBoxItem Content="{DynamicResource StrNcFemLnaDisabled}" Tag="0"/>
+                                <ComboBoxItem Content="{DynamicResource StrNcFemLnaEnabled}" Tag="1"/>
+                                <ComboBoxItem Content="{DynamicResource StrNcFemLnaNotPresent}" Tag="2"/>
+                                <ComboBoxItem Content="{DynamicResource StrNcFemLnaAuto}" Tag="3"/>
+                            </ComboBox>
+                            <TextBlock Text="{DynamicResource StrNcDescLoraFemLna}" Style="{StaticResource DescStyle}"/>
+                            <CheckBox x:Name="LoraPaFanDisabledCheckBox" Content="{DynamicResource StrNcLoraPaFanDisabled}" Margin="0,10,0,0"/>
+                            <TextBlock Text="{DynamicResource StrNcDescLoraPaFan}" Style="{StaticResource DescStyle}"/>
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
@@ -489,6 +602,9 @@
                             <TextBlock Text="{DynamicResource StrNcGpsEnGpio}" Margin="0,8,0,2"/>
                             <TextBox x:Name="GpsEnGpioTextBox" Width="100" HorizontalAlignment="Left"/>
                             <TextBlock Text="{DynamicResource StrNcDescGpsEnGpio}" Style="{StaticResource DescStyle}"/>
+                            <TextBlock Text="{DynamicResource StrNcPositionFlags}" Margin="0,12,0,2"/>
+                            <WrapPanel x:Name="PositionFlagsPanel" Orientation="Horizontal"/>
+                            <TextBlock Text="{DynamicResource StrNcDescPositionFlags}" Style="{StaticResource DescStyle}"/>
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
@@ -559,18 +675,60 @@
                                               Checked="WifiPskToggle_Checked"
                                               Unchecked="WifiPskToggle_Unchecked"/>
                             </Grid>
-                            <TextBlock Text="{DynamicResource StrNcDescWifiPsk}" Style="{StaticResource DescStyle}"/>
+                            <TextBlock x:Name="WifiPskDescText" Text="{DynamicResource StrNcDescWifiPsk}" Style="{StaticResource DescStyle}"/>
+                            <TextBlock x:Name="WifiPskRemoteNote" Text="{DynamicResource StrRnSecretRemote}" Style="{StaticResource DescStyle}"
+                                       Visibility="Collapsed"/>
                             <TextBlock Text="{DynamicResource StrNcNtpServer}" Margin="0,10,0,2"/>
                             <TextBox x:Name="NtpServerTextBox" MaxLength="64"/>
                             <TextBlock Text="{DynamicResource StrNcDescNtpServer}" Style="{StaticResource DescStyle}"/>
                             <CheckBox x:Name="EthEnabledCheckBox" Content="{DynamicResource StrNcEthEnabled}" Margin="0,12,0,0"/>
                             <TextBlock Text="{DynamicResource StrNcDescEthEnabled}" Style="{StaticResource DescStyle}"/>
                             <TextBlock Text="{DynamicResource StrNcAddressMode}" Margin="0,10,0,2"/>
-                            <ComboBox x:Name="AddressModeComboBox" Width="160" HorizontalAlignment="Left">
+                            <ComboBox x:Name="AddressModeComboBox" Width="160" HorizontalAlignment="Left"
+                                      SelectionChanged="AddressModeComboBox_SelectionChanged">
                                 <ComboBoxItem Content="DHCP" Tag="0"/>
                                 <ComboBoxItem Content="STATIC" Tag="1"/>
                             </ComboBox>
                             <TextBlock Text="{DynamicResource StrNcDescAddressMode}" Style="{StaticResource DescStyle}"/>
+                            <!-- STATIC needs the four addresses; without them the firmware asks DHCP anyway -->
+                            <Border x:Name="Ipv4Panel" Visibility="Collapsed" Background="{DynamicResource NcBgConfig}"
+                                    Padding="12,10" Margin="0,8,16,0" CornerRadius="4">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource StrNcIpv4Header}" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="12"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <StackPanel Grid.Column="0" Grid.Row="0">
+                                            <TextBlock Text="{DynamicResource StrNcIpv4Ip}" Margin="0,0,0,2" FontSize="11"/>
+                                            <TextBox x:Name="Ipv4IpTextBox"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Grid.Row="0">
+                                            <TextBlock Text="{DynamicResource StrNcIpv4Subnet}" Margin="0,0,0,2" FontSize="11"/>
+                                            <TextBox x:Name="Ipv4SubnetTextBox"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="0" Grid.Row="1" Margin="0,6,0,0">
+                                            <TextBlock Text="{DynamicResource StrNcIpv4Gateway}" Margin="0,0,0,2" FontSize="11"/>
+                                            <TextBox x:Name="Ipv4GatewayTextBox"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Grid.Row="1" Margin="0,6,0,0">
+                                            <TextBlock Text="{DynamicResource StrNcIpv4Dns}" Margin="0,0,0,2" FontSize="11"/>
+                                            <TextBox x:Name="Ipv4DnsTextBox"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Text="{DynamicResource StrNcDescIpv4}" Style="{StaticResource DescStyle}" Margin="0,6,0,0"/>
+                                </StackPanel>
+                            </Border>
+                            <CheckBox x:Name="UdpBroadcastCheckBox" Content="{DynamicResource StrNcUdpBroadcast}" Margin="0,12,0,0"/>
+                            <TextBlock Text="{DynamicResource StrNcDescUdpBroadcast}" Style="{StaticResource DescStyle}"/>
+                            <CheckBox x:Name="Ipv6EnabledCheckBox" Content="{DynamicResource StrNcIpv6Enabled}" Margin="0,8,0,0"/>
+                            <TextBlock Text="{DynamicResource StrNcDescIpv6Enabled}" Style="{StaticResource DescStyle}"/>
                             <TextBlock Text="{DynamicResource StrNcRsyslogServer}" Margin="0,10,0,2"/>
                             <TextBox x:Name="RsyslogServerTextBox" MaxLength="64"/>
                             <TextBlock Text="{DynamicResource StrNcDescRsyslogServer}" Style="{StaticResource DescStyle}"/>
@@ -601,6 +759,14 @@
                             <TextBlock Text="{DynamicResource StrNcDescWakeOnTap}" Style="{StaticResource DescStyle}"/>
                             <CheckBox x:Name="Use12hClockCheckBox" Content="{DynamicResource StrNcUse12hClock}" Margin="0,8,0,0"/>
                             <TextBlock Text="{DynamicResource StrNcDescUse12hClock}" Style="{StaticResource DescStyle}"/>
+                            <CheckBox x:Name="UseLongNodeNameCheckBox" Content="{DynamicResource StrNcUseLongNodeName}" Margin="0,8,0,0"/>
+                            <TextBlock Text="{DynamicResource StrNcDescUseLongNodeName}" Style="{StaticResource DescStyle}"/>
+                            <CheckBox x:Name="MessageBubblesCheckBox" Content="{DynamicResource StrNcMessageBubbles}" Margin="0,8,0,0"/>
+                            <TextBlock Text="{DynamicResource StrNcDescMessageBubbles}" Style="{StaticResource DescStyle}"/>
+                            <CheckBox x:Name="BearingsRadarCheckBox" Content="{DynamicResource StrNcBearingsRadar}" Margin="0,8,0,0"/>
+                            <TextBlock Text="{DynamicResource StrNcDescBearingsRadar}" Style="{StaticResource DescStyle}"/>
+                            <CheckBox x:Name="RadarFavoritesCheckBox" Content="{DynamicResource StrNcRadarFavorites}" Margin="0,8,0,0"/>
+                            <TextBlock Text="{DynamicResource StrNcDescRadarFavorites}" Style="{StaticResource DescStyle}"/>
                             <TextBlock Text="{DynamicResource StrNcDisplayUnits}" Margin="0,12,0,2"/>
                             <ComboBox x:Name="DisplayUnitsComboBox" Width="160" HorizontalAlignment="Left">
                                 <ComboBoxItem Content="{DynamicResource StrNcMetric}" Tag="0"/>
@@ -622,6 +788,7 @@
                                 <ComboBoxItem Content="SH1106" Tag="2"/>
                                 <ComboBoxItem Content="SH1107 (128×64)" Tag="3"/>
                                 <ComboBoxItem Content="SH1107 (128×128)" Tag="4"/>
+                                <ComboBoxItem Content="SH1107 Rotated" Tag="5"/>
                             </ComboBox>
                             <TextBlock Text="{DynamicResource StrNcDescOledType}" Style="{StaticResource DescStyle}"/>
                             <TextBlock Text="{DynamicResource StrNcCompassOrientation}" Margin="0,10,0,2"/>
@@ -681,6 +848,8 @@
                             <TextBox x:Name="MqttUsernameTextBox"/>
                             <TextBlock Text="{DynamicResource StrNcMqttPassword}" Margin="0,8,0,2"/>
                             <TextBox x:Name="MqttPasswordBox" Height="30" MaxLength="63"/>
+                            <TextBlock x:Name="MqttPasswordRemoteNote" Text="{DynamicResource StrRnSecretRemote}" Style="{StaticResource DescStyle}"
+                                       Visibility="Collapsed"/>
                             <CheckBox x:Name="MqttEncryptionCheckBox" Content="{DynamicResource StrNcMqttEncryption}" Margin="0,10,0,0"/>
                             <TextBlock Text="{DynamicResource StrNcDescMqttEncryption}" Style="{StaticResource DescStyle}"/>
                             <CheckBox x:Name="MqttJsonCheckBox" Content="{DynamicResource StrNcMqttJson}" Margin="0,6,0,0"/>
@@ -730,21 +899,43 @@
                             <TextBlock Text="{DynamicResource StrNcNavTelemetry}" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource NcFgModule}"/>
                         </Border>
                         <StackPanel Margin="16,0,0,0">
-                            <TextBlock Text="{DynamicResource StrNcDeviceTelemetry}" Margin="0,0,0,2"/>
+                            <TextBlock Text="{DynamicResource StrNcTelemetryOptInNote}" TextWrapping="Wrap" Margin="0,0,0,10"
+                                       Foreground="{DynamicResource MhWarn}"/>
+                            <!-- Device -->
+                            <CheckBox x:Name="DeviceTelemetryEnabledCheckBox" Content="{DynamicResource StrNcDeviceTelemetryEnabled}"/>
+                            <TextBlock Text="{DynamicResource StrNcDescDeviceTelemetryEnabled}" Style="{StaticResource DescStyle}"/>
+                            <TextBlock Text="{DynamicResource StrNcDeviceTelemetry}" Margin="0,8,0,2"/>
                             <TextBox x:Name="DeviceTelemetryIntervalTextBox" Width="160" HorizontalAlignment="Left"/>
                             <TextBlock Text="{DynamicResource StrNcDescDeviceTelemetry}" Style="{StaticResource DescStyle}"/>
-                            <TextBlock Text="{DynamicResource StrNcEnvironmentInterval}" Margin="0,10,0,2"/>
+                            <!-- Environment -->
+                            <CheckBox x:Name="EnvironmentMeasurementCheckBox" Content="{DynamicResource StrNcEnvironmentMeasurement}" Margin="0,14,0,0"/>
+                            <TextBlock Text="{DynamicResource StrNcDescEnvironmentMeasurement}" Style="{StaticResource DescStyle}"/>
+                            <TextBlock Text="{DynamicResource StrNcEnvironmentInterval}" Margin="0,8,0,2"/>
                             <TextBox x:Name="EnvironmentIntervalTextBox" Width="160" HorizontalAlignment="Left"/>
                             <TextBlock Text="{DynamicResource StrNcDescEnvTelemetry}" Style="{StaticResource DescStyle}"/>
-                            <CheckBox x:Name="EnvironmentMeasurementCheckBox" Content="{DynamicResource StrNcEnvironmentMeasurement}" Margin="0,8,0,0"/>
+                            <CheckBox x:Name="EnvironmentScreenCheckBox" Content="{DynamicResource StrNcEnvironmentScreen}" Margin="0,8,0,0"/>
                             <CheckBox x:Name="FahrenheitCheckBox" Content="{DynamicResource StrNcFahrenheit}" Margin="0,4,0,0"/>
-                            <TextBlock Text="{DynamicResource StrNcAirQualityInterval}" Margin="0,10,0,2"/>
+                            <!-- Air quality -->
+                            <CheckBox x:Name="AirQualityEnabledCheckBox" Content="{DynamicResource StrNcAirQualityEnabled}" Margin="0,14,0,0"/>
+                            <TextBlock Text="{DynamicResource StrNcDescAirQualityEnabled}" Style="{StaticResource DescStyle}"/>
+                            <TextBlock Text="{DynamicResource StrNcAirQualityInterval}" Margin="0,8,0,2"/>
                             <TextBox x:Name="AirQualityIntervalTextBox" Width="160" HorizontalAlignment="Left"/>
                             <TextBlock Text="{DynamicResource StrNcDescAirQuality}" Style="{StaticResource DescStyle}"/>
-                            <TextBlock Text="{DynamicResource StrNcPowerInterval}" Margin="0,10,0,2"/>
+                            <CheckBox x:Name="AirQualityScreenCheckBox" Content="{DynamicResource StrNcAirQualityScreen}" Margin="0,8,0,0"/>
+                            <!-- Power -->
+                            <CheckBox x:Name="PowerMeasurementCheckBox" Content="{DynamicResource StrNcPowerMeasurement}" Margin="0,14,0,0"/>
+                            <TextBlock Text="{DynamicResource StrNcDescPowerMeasurement}" Style="{StaticResource DescStyle}"/>
+                            <TextBlock Text="{DynamicResource StrNcPowerInterval}" Margin="0,8,0,2"/>
                             <TextBox x:Name="PowerIntervalTextBox" Width="160" HorizontalAlignment="Left"/>
                             <TextBlock Text="{DynamicResource StrNcDescPowerTelemetry}" Style="{StaticResource DescStyle}"/>
-                            <CheckBox x:Name="PowerMeasurementCheckBox" Content="{DynamicResource StrNcPowerMeasurement}" Margin="0,8,0,0"/>
+                            <CheckBox x:Name="PowerScreenCheckBox" Content="{DynamicResource StrNcPowerScreen}" Margin="0,8,0,0"/>
+                            <!-- Health -->
+                            <CheckBox x:Name="HealthMeasurementCheckBox" Content="{DynamicResource StrNcHealthMeasurement}" Margin="0,14,0,0"/>
+                            <TextBlock Text="{DynamicResource StrNcDescHealthMeasurement}" Style="{StaticResource DescStyle}"/>
+                            <TextBlock Text="{DynamicResource StrNcHealthInterval}" Margin="0,8,0,2"/>
+                            <TextBox x:Name="HealthIntervalTextBox" Width="160" HorizontalAlignment="Left"/>
+                            <CheckBox x:Name="HealthScreenCheckBox" Content="{DynamicResource StrNcHealthScreen}" Margin="0,8,0,0"/>
+                            <TextBlock Text="{DynamicResource StrNcDescTelemetryIntervals}" Style="{StaticResource DescStyle}" Margin="0,14,0,0"/>
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
@@ -761,6 +952,8 @@
                             <TextBlock Text="{DynamicResource StrNcNiInterval}" Margin="0,12,0,2"/>
                             <TextBox x:Name="NiIntervalTextBox" Width="160" HorizontalAlignment="Left"/>
                             <TextBlock Text="{DynamicResource StrNcDescNiInterval}" Style="{StaticResource DescStyle}"/>
+                            <CheckBox x:Name="NiTransmitLoraCheckBox" Content="{DynamicResource StrNcNiTransmitLora}" Margin="0,12,0,0"/>
+                            <TextBlock Text="{DynamicResource StrNcDescNiTransmitLora}" Style="{StaticResource DescStyle}"/>
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
@@ -774,6 +967,8 @@
                         <StackPanel Margin="16,0,0,0">
                             <CheckBox x:Name="SfEnabledCheckBox" Content="{DynamicResource StrNcSfEnabled}" Margin="0,0,0,0"/>
                             <TextBlock Text="{DynamicResource StrNcDescSfEnabled}" Style="{StaticResource DescStyle}"/>
+                            <CheckBox x:Name="SfIsServerCheckBox" Content="{DynamicResource StrNcSfIsServer}" Margin="0,10,0,0"/>
+                            <TextBlock Text="{DynamicResource StrNcDescSfIsServer}" Style="{StaticResource DescStyle}"/>
                             <CheckBox x:Name="SfHeartbeatCheckBox" Content="{DynamicResource StrNcSfHeartbeat}" Margin="0,10,0,0"/>
                             <TextBlock Text="{DynamicResource StrNcDescSfHeartbeat}" Style="{StaticResource DescStyle}"/>
                             <TextBlock Text="{DynamicResource StrNcSfRecords}" Margin="0,12,0,2"/>
@@ -806,9 +1001,37 @@
                             <TextBlock Text="{DynamicResource StrNcDescEnOutputMs}" Style="{StaticResource DescStyle}"/>
                             <CheckBox x:Name="EnActiveCheckBox" Content="{DynamicResource StrNcEnActiveHigh}" Margin="0,10,0,0"/>
                             <TextBlock Text="{DynamicResource StrNcDescEnActive}" Style="{StaticResource DescStyle}"/>
-                            <CheckBox x:Name="EnAlertMessageCheckBox" Content="{DynamicResource StrNcEnAlertMessage}" Margin="0,8,0,0"/>
-                            <CheckBox x:Name="EnAlertBellCheckBox" Content="{DynamicResource StrNcEnAlertBell}" Margin="0,4,0,0"/>
+                            <CheckBox x:Name="EnUsePwmCheckBox" Content="{DynamicResource StrNcEnUsePwm}" Margin="0,8,0,0"/>
+                            <TextBlock Text="{DynamicResource StrNcDescEnUsePwm}" Style="{StaticResource DescStyle}"/>
+                            <CheckBox x:Name="EnUseI2sCheckBox" Content="{DynamicResource StrNcEnUseI2s}" Margin="0,8,0,0"/>
+                            <TextBlock Text="{DynamicResource StrNcDescEnUseI2s}" Style="{StaticResource DescStyle}"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                <StackPanel Margin="0,0,12,0">
+                                    <TextBlock Text="{DynamicResource StrNcEnOutputVibra}" Margin="0,0,0,2"/>
+                                    <TextBox x:Name="EnOutputVibraTextBox" Width="100" HorizontalAlignment="Left"/>
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource StrNcEnOutputBuzzer}" Margin="0,0,0,2"/>
+                                    <TextBox x:Name="EnOutputBuzzerTextBox" Width="100" HorizontalAlignment="Left"/>
+                                </StackPanel>
+                            </StackPanel>
+                            <TextBlock Text="{DynamicResource StrNcDescEnOutputs}" Style="{StaticResource DescStyle}"/>
+                            <TextBlock Text="{DynamicResource StrNcEnAlertsHeader}" FontWeight="SemiBold" Margin="0,14,0,2"/>
+                            <CheckBox x:Name="EnAlertMessageCheckBox" Content="{DynamicResource StrNcEnAlertMessage}" Margin="0,4,0,0"/>
+                            <CheckBox x:Name="EnAlertMessageVibraCheckBox" Content="{DynamicResource StrNcEnAlertMessageVibra}" Margin="0,4,0,0"/>
+                            <CheckBox x:Name="EnAlertMessageBuzzerCheckBox" Content="{DynamicResource StrNcEnAlertMessageBuzzer}" Margin="0,4,0,0"/>
+                            <CheckBox x:Name="EnAlertBellCheckBox" Content="{DynamicResource StrNcEnAlertBell}" Margin="0,10,0,0"/>
+                            <CheckBox x:Name="EnAlertBellVibraCheckBox" Content="{DynamicResource StrNcEnAlertBellVibra}" Margin="0,4,0,0"/>
+                            <CheckBox x:Name="EnAlertBellBuzzerCheckBox" Content="{DynamicResource StrNcEnAlertBellBuzzer}" Margin="0,4,0,0"/>
                             <TextBlock Text="{DynamicResource StrNcDescEnBell}" Style="{StaticResource DescStyle}"/>
+                            <TextBlock Text="{DynamicResource StrNcEnNagTimeout}" Margin="0,12,0,2"/>
+                            <TextBox x:Name="EnNagTimeoutTextBox" Width="120" HorizontalAlignment="Left"/>
+                            <TextBlock Text="{DynamicResource StrNcDescEnNagTimeout}" Style="{StaticResource DescStyle}"/>
+                            <TextBlock Text="{DynamicResource StrNcEnRingtone}" Margin="0,12,0,2"/>
+                            <TextBox x:Name="EnRingtoneTextBox" TextWrapping="Wrap" AcceptsReturn="False" MinHeight="52"
+                                     FontFamily="Consolas" FontSize="11" VerticalScrollBarVisibility="Auto" IsEnabled="False"/>
+                            <TextBlock x:Name="EnRingtoneStateText" Text="{DynamicResource StrNcExtraNotLoaded}" Style="{StaticResource DescStyle}"/>
+                            <TextBlock Text="{DynamicResource StrNcDescEnRingtone}" Style="{StaticResource DescStyle}"/>
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
@@ -820,17 +1043,37 @@
                             <TextBlock Text="{DynamicResource StrNcNavCannedMsg}" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource NcFgModule}"/>
                         </Border>
                         <StackPanel Margin="16,0,0,0">
-                            <CheckBox x:Name="CmEnabledCheckBox" Content="{DynamicResource StrNcCmEnabled}" Margin="0,0,0,0"/>
-                            <TextBlock Text="{DynamicResource StrNcDescCmEnabled}" Style="{StaticResource DescStyle}"/>
-                            <CheckBox x:Name="CmSendBellCheckBox" Content="{DynamicResource StrNcCmSendBell}" Margin="0,10,0,0"/>
+                            <TextBlock Text="{DynamicResource StrNcCmMessages}" Margin="0,0,0,2"/>
+                            <TextBox x:Name="CmMessagesTextBox" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="110" MaxHeight="200"
+                                     VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" IsEnabled="False"/>
+                            <TextBlock x:Name="CmMessagesStateText" Text="{DynamicResource StrNcExtraNotLoaded}" Style="{StaticResource DescStyle}"/>
+                            <TextBlock Text="{DynamicResource StrNcDescCmMessages}" Style="{StaticResource DescStyle}"/>
+                            <CheckBox x:Name="CmSendBellCheckBox" Content="{DynamicResource StrNcCmSendBell}" Margin="0,12,0,0"/>
                             <TextBlock Text="{DynamicResource StrNcDescCmSendBell}" Style="{StaticResource DescStyle}"/>
-                            <TextBlock Text="{DynamicResource StrNcCmAllowInputSource}" Margin="0,10,0,2"/>
-                            <TextBox x:Name="CmAllowInputSourceTextBox" Width="200" HorizontalAlignment="Left"/>
-                            <TextBlock Text="{DynamicResource StrNcDescCmInput}" Style="{StaticResource DescStyle}"/>
                             <CheckBox x:Name="CmRotary1CheckBox" Content="{DynamicResource StrNcCmRotary1}" Margin="0,10,0,0"/>
                             <TextBlock Text="{DynamicResource StrNcDescCmRotary}" Style="{StaticResource DescStyle}"/>
                             <CheckBox x:Name="CmUpdown1CheckBox" Content="{DynamicResource StrNcCmUpdown1}" Margin="0,6,0,0"/>
                             <TextBlock Text="{DynamicResource StrNcDescCmUpdown}" Style="{StaticResource DescStyle}"/>
+                            <TextBlock Text="{DynamicResource StrNcCmPins}" Margin="0,12,0,2"/>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBox x:Name="CmPinATextBox" Width="70" Margin="0,0,6,0" ToolTip="A"/>
+                                <TextBox x:Name="CmPinBTextBox" Width="70" Margin="0,0,6,0" ToolTip="B"/>
+                                <TextBox x:Name="CmPinPressTextBox" Width="70" ToolTip="Press"/>
+                            </StackPanel>
+                            <TextBlock Text="{DynamicResource StrNcDescCmPins}" Style="{StaticResource DescStyle}"/>
+                            <TextBlock Text="{DynamicResource StrNcCmEvents}" Margin="0,12,0,2"/>
+                            <StackPanel Orientation="Horizontal">
+                                <ComboBox x:Name="CmEventCwCombo" Width="120" Margin="0,0,6,0" ToolTip="{DynamicResource StrNcCmEventCw}"/>
+                                <ComboBox x:Name="CmEventCcwCombo" Width="120" Margin="0,0,6,0" ToolTip="{DynamicResource StrNcCmEventCcw}"/>
+                                <ComboBox x:Name="CmEventPressCombo" Width="120" ToolTip="{DynamicResource StrNcCmEventPress}"/>
+                            </StackPanel>
+                            <TextBlock Text="{DynamicResource StrNcDescCmEvents}" Style="{StaticResource DescStyle}"/>
+                            <!-- deprecated since firmware 2.7: the firmware no longer reads these two -->
+                            <CheckBox x:Name="CmEnabledCheckBox" Content="{DynamicResource StrNcCmEnabled}" Margin="0,14,0,0"/>
+                            <TextBlock Text="{DynamicResource StrNcDescCmEnabled}" Style="{StaticResource DescStyle}"/>
+                            <TextBlock Text="{DynamicResource StrNcCmAllowInputSource}" Margin="0,10,0,2"/>
+                            <TextBox x:Name="CmAllowInputSourceTextBox" Width="200" HorizontalAlignment="Left"/>
+                            <TextBlock Text="{DynamicResource StrNcDescCmInput}" Style="{StaticResource DescStyle}"/>
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
@@ -849,6 +1092,8 @@
                             <TextBlock Text="{DynamicResource StrNcDescRtSender}" Style="{StaticResource DescStyle}"/>
                             <CheckBox x:Name="RtSaveCheckBox" Content="{DynamicResource StrNcRtSave}" Margin="0,10,0,0"/>
                             <TextBlock Text="{DynamicResource StrNcDescRtSave}" Style="{StaticResource DescStyle}"/>
+                            <CheckBox x:Name="RtClearOnRebootCheckBox" Content="{DynamicResource StrNcRtClearOnReboot}" Margin="0,10,0,0"/>
+                            <TextBlock Text="{DynamicResource StrNcDescRtClearOnReboot}" Style="{StaticResource DescStyle}"/>
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
@@ -885,7 +1130,8 @@
                                 <ComboBoxItem Content="115200 Baud" Tag="11"/>
                                 <ComboBoxItem Content="230400 Baud" Tag="12"/>
                                 <ComboBoxItem Content="460800 Baud" Tag="13"/>
-                                <ComboBoxItem Content="921600 Baud" Tag="14"/>
+                                <ComboBoxItem Content="576000 Baud" Tag="14"/>
+                                <ComboBoxItem Content="921600 Baud" Tag="15"/>
                             </ComboBox>
                             <TextBlock Text="{DynamicResource StrNcSerTimeout}" Margin="0,8,0,2"/>
                             <TextBox x:Name="SerTimeoutTextBox" Width="100" HorizontalAlignment="Left"/>
@@ -906,6 +1152,8 @@
                                 <ComboBoxItem Content="{DynamicResource StrNcSerModeModbus}" Tag="11"/>
                             </ComboBox>
                             <TextBlock Text="{DynamicResource StrNcDescSerMode}" Style="{StaticResource DescStyle}"/>
+                            <CheckBox x:Name="SerOverrideConsoleCheckBox" Content="{DynamicResource StrNcSerOverrideConsole}" Margin="0,10,0,0"/>
+                            <TextBlock Text="{DynamicResource StrNcDescSerOverrideConsole}" Style="{StaticResource DescStyle}"/>
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
@@ -923,27 +1171,32 @@
                                      Background="{DynamicResource NcReadonlyBg}" Foreground="{DynamicResource MhTextMuted}"/>
                             <TextBlock Text="{DynamicResource StrNcDescSecPublicKey}" Style="{StaticResource DescStyle}"/>
 
-                            <!-- Private Key (show/hide) -->
+                            <!-- Private Key (show/hide): our own node only -->
                             <TextBlock Text="{DynamicResource StrNcSecPrivateKey}" Margin="0,12,0,2"/>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBox x:Name="SecPrivKeyBox" Grid.Column="0" Height="28"
-                                         FontFamily="Consolas" FontSize="11" Visibility="Collapsed"/>
-                                <TextBox x:Name="SecPrivKeyMaskBox" Grid.Column="0" Height="28"
-                                         FontFamily="Consolas" FontSize="11" IsReadOnly="True"
-                                         Background="{DynamicResource NcReadonlyBg}" Foreground="{DynamicResource MhTextMuted}"
-                                         Text="••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••"/>
-                                <ToggleButton x:Name="SecPrivKeyToggle" Grid.Column="1"
-                                              Width="34" Height="28" Margin="4,0,0,0"
-                                              Checked="SecPrivKeyToggle_Checked"
-                                              Unchecked="SecPrivKeyToggle_Unchecked"
-                                              ToolTip="{DynamicResource StrNcShowPassword}"
-                                              Content="👁"/>
-                            </Grid>
-                            <TextBlock Text="{DynamicResource StrNcDescSecPrivateKey}" Style="{StaticResource DescStyle}"/>
+                            <StackPanel x:Name="SecPrivKeyPanel">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="SecPrivKeyBox" Grid.Column="0" Height="28"
+                                             FontFamily="Consolas" FontSize="11" Visibility="Collapsed"/>
+                                    <TextBox x:Name="SecPrivKeyMaskBox" Grid.Column="0" Height="28"
+                                             FontFamily="Consolas" FontSize="11" IsReadOnly="True"
+                                             Background="{DynamicResource NcReadonlyBg}" Foreground="{DynamicResource MhTextMuted}"
+                                             Text="••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••"/>
+                                    <ToggleButton x:Name="SecPrivKeyToggle" Grid.Column="1"
+                                                  Width="34" Height="28" Margin="4,0,0,0"
+                                                  Checked="SecPrivKeyToggle_Checked"
+                                                  Unchecked="SecPrivKeyToggle_Unchecked"
+                                                  ToolTip="{DynamicResource StrNcShowPassword}"
+                                                  Content="👁"/>
+                                </Grid>
+                                <TextBlock Text="{DynamicResource StrNcDescSecPrivateKey}" Style="{StaticResource DescStyle}"/>
+                            </StackPanel>
+                            <!-- A remote node never sends its private key, and this window never writes one to it -->
+                            <TextBlock x:Name="SecPrivKeyRemoteNote" Text="{DynamicResource StrRnPrivateKeyRemote}"
+                                       Style="{StaticResource DescStyle}" Visibility="Collapsed"/>
 
                             <!-- Admin Keys (separate fields) -->
                             <TextBlock Text="{DynamicResource StrNcSecAdminKey1}" Margin="0,12,0,2"/>
@@ -1206,6 +1459,35 @@
                     </StackPanel>
                 </ScrollViewer>
 
+                <!-- ═══════════════ TRAFFIC MANAGEMENT (FW 2.8) ═══════════════ -->
+                <ScrollViewer x:Name="PanelTrafficManagement" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="0,0,16,12">
+                        <Border Background="{DynamicResource NcBgModule}" Padding="16,10" Margin="0,0,0,12">
+                            <TextBlock Text="{DynamicResource StrNcNavTrafficManagement}" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource NcFgModule}"/>
+                        </Border>
+                        <StackPanel Margin="16,0,0,0">
+                            <TextBlock x:Name="TmUnsupportedText" Text="{DynamicResource StrNcTmUnsupported}"
+                                       Foreground="{DynamicResource MhWarn}" TextWrapping="Wrap" Margin="0,0,0,10"
+                                       Visibility="Collapsed"/>
+                            <TextBlock Text="{DynamicResource StrNcDescTm}" Style="{StaticResource DescStyle}" Margin="0,0,0,10"/>
+                            <TextBlock Text="{DynamicResource StrNcTmPositionInterval}" Margin="0,0,0,2"/>
+                            <TextBox x:Name="TmPositionIntervalTextBox" Width="160" HorizontalAlignment="Left"/>
+                            <TextBlock Text="{DynamicResource StrNcDescTmPositionInterval}" Style="{StaticResource DescStyle}"/>
+                            <TextBlock Text="{DynamicResource StrNcTmNodeinfoHops}" Margin="0,12,0,2"/>
+                            <TextBox x:Name="TmNodeinfoHopsTextBox" Width="80" HorizontalAlignment="Left"/>
+                            <TextBlock Text="{DynamicResource StrNcDescTmNodeinfoHops}" Style="{StaticResource DescStyle}"/>
+                            <TextBlock Text="{DynamicResource StrNcTmRateWindow}" Margin="0,12,0,2"/>
+                            <TextBox x:Name="TmRateWindowTextBox" Width="160" HorizontalAlignment="Left"/>
+                            <TextBlock Text="{DynamicResource StrNcTmRatePackets}" Margin="0,8,0,2"/>
+                            <TextBox x:Name="TmRatePacketsTextBox" Width="80" HorizontalAlignment="Left"/>
+                            <TextBlock Text="{DynamicResource StrNcDescTmRate}" Style="{StaticResource DescStyle}"/>
+                            <TextBlock Text="{DynamicResource StrNcTmUnknownThreshold}" Margin="0,12,0,2"/>
+                            <TextBox x:Name="TmUnknownThresholdTextBox" Width="80" HorizontalAlignment="Left"/>
+                            <TextBlock Text="{DynamicResource StrNcDescTmUnknownThreshold}" Style="{StaticResource DescStyle}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+
                 <!-- ═══════════════ CHANNELS ═══════════════ -->
                 <ScrollViewer x:Name="PanelChannels" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="0,0,16,12">
@@ -1213,6 +1495,9 @@
                             <TextBlock Text="{DynamicResource StrNcNavChannels}" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource NcFgWarn}"/>
                         </Border>
                         <StackPanel Margin="16,0,0,0">
+                            <!-- A remote node: what can be changed here, and why name, key and role cannot -->
+                            <TextBlock x:Name="ChannelsRemoteNote" Text="{DynamicResource StrRnChannelsRemote}" TextWrapping="Wrap"
+                                       FontSize="12" Foreground="{DynamicResource MhWarn}" Margin="0,0,0,8" Visibility="Collapsed"/>
                             <TextBlock Text="{DynamicResource StrNcDescChannelPosPrecision}" Style="{StaticResource DescStyle}" Margin="0,0,0,8"/>
                             <!-- Column headers -->
                             <Grid Margin="0,0,0,4">
@@ -1373,6 +1658,8 @@
                                        Text="{DynamicResource StrNcDescChannelUplink}"/>
                             <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{DynamicResource MhTextMuted}" FontSize="11"
                                        Text="{DynamicResource StrNcDescChannelDownlink}"/>
+                            <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{DynamicResource MhTextMuted}" FontSize="11"
+                                       Text="{DynamicResource StrNcDescChannelDisabledRows}"/>
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
@@ -1381,12 +1668,28 @@
         </Grid>
 
         <!-- Bottom buttons -->
-        <Grid Grid.Row="2" Margin="12,8,12,10">
+        <Grid Grid.Row="4" Margin="12,8,12,10">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                <Button Content="{DynamicResource StrNcNodeDbReset}" Width="180"
+                <!-- A remote node is read page by page; this reads every page in one go -->
+                <Button x:Name="LoadAllButton" Content="{DynamicResource StrRnLoadAll}" MinWidth="110" Visibility="Collapsed"
+                        ToolTip="{DynamicResource StrRnLoadAllTip}" Click="LoadAll_Click"/>
+                <Button x:Name="NodeDbResetButton" Content="{DynamicResource StrNcNodeDbReset}" Width="180"
                         ToolTip="{DynamicResource StrNcNodeDbResetTip}"
                         Click="NodeDbReset_Click"
                         Foreground="{DynamicResource MhWarn}"/>
+                <!-- Restart, switch off and the two factory resets; each one asks first -->
+                <Button x:Name="DeviceActionsButton" Content="{DynamicResource StrNcDeviceActions}" Width="110" Margin="8,0,0,0"
+                        ToolTip="{DynamicResource StrNcDeviceActionsTip}" Click="DeviceActions_Click">
+                    <Button.ContextMenu>
+                        <ContextMenu x:Name="DeviceActionsMenu">
+                            <MenuItem x:Name="DeviceRebootItem" Header="{DynamicResource StrNcActionReboot}" Click="DeviceReboot_Click"/>
+                            <MenuItem x:Name="DeviceShutdownItem" Header="{DynamicResource StrNcActionShutdown}" Click="DeviceShutdown_Click"/>
+                            <Separator/>
+                            <MenuItem x:Name="DeviceFactoryConfigItem" Header="{DynamicResource StrNcActionFactoryConfig}" Click="DeviceFactoryConfig_Click"/>
+                            <MenuItem x:Name="DeviceFactoryDeviceItem" Header="{DynamicResource StrNcActionFactoryDevice}" Click="DeviceFactoryDevice_Click"/>
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                </Button>
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button x:Name="SaveButton" Content="{DynamicResource StrSave}" Width="100" Margin="0,0,10,0"

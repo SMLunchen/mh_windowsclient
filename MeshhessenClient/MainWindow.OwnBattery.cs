@@ -33,6 +33,10 @@ public partial class MainWindow
             lines.Add(string.Format(Loc("StrOwnBatteryLevel"), own.BatteryValue.Value.ToString("F0")));
         if (own.BatteryVoltage is > 0f)
             lines.Add(string.Format(Loc("StrOwnBatteryVoltage"), own.BatteryVoltage.Value.ToString("F2")));
+        // On the plug the firmware reports no level (issue #132): the voltage is all there is, with a level
+        // estimated from it and named as an estimate.
+        if (BatteryDisplay.IsPowered(own.BatteryValue) && BatteryDisplay.EstimatePercent(own.BatteryVoltage) is { } estimate)
+            lines.Add(string.Format(Loc("StrOwnBatteryEstimate"), estimate));
         OwnBatteryToolTipText.Text = string.Join("\n", lines);
         OwnBatteryText.Visibility = Visibility.Visible;
     }

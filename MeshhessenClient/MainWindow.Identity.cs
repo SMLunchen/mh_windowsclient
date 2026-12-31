@@ -55,6 +55,12 @@ public partial class MainWindow
         settingsChanged |= NodeIdentityRules.MoveNodeSetting(_currentSettings.PinnedNodes, oldId, newId);
         settingsChanged |= NodeIdentityRules.MoveNodeSetting(_currentSettings.FavoriteNodes, oldId, newId);
         settingsChanged |= NodeIdentityRules.MoveNodeSetting(_currentSettings.NodeStationNames, oldId, newId);
+        // a muted DM partner stays muted under its new number (MainWindow.Mute.cs)
+        if (_mutes.MoveDm(oldId, newId))
+        {
+            _currentSettings = _currentSettings with { MutedDmPartners = _mutes.DmPartners };
+            settingsChanged = true;
+        }
         if (settingsChanged)
         {
             try { SettingsService.Save(_currentSettings); }

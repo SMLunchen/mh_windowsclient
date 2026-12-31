@@ -67,6 +67,8 @@ How it is calculated:
 * 🟡 **20 – 50 %** – Medium
 * 🔴 **< 20 %** – Low, charge soon
 
+**There is no percentage while charging.** As long as a node is charging or externally powered, the firmware reports the value 101 instead of the battery level. A node without a battery reports the same. The client then shows 🔌 and the voltage, which the node keeps measuring. The telemetry window and the tooltip in the header add an **estimated charge level**. It is derived from the voltage, using the table the firmware applies to a single Li-ion cell. The estimate has two limits: on the charger the voltage is higher than the cell's own, so the real level is lower. And a device without a battery may still report a voltage. Outside 2.6 to 4.35 V the client estimates nothing.
+
 ### Night-time drop
 
 How many percentage points of battery the node loses overnight (no solar charging). The value depends on two things: the current draw and the size of the battery. 100 mA over twelve hours is 1.2 Ah. On a 3 Ah battery that is 40 %, on 30 Ah it is 4 %. A high night drop therefore does not prove an elevated idle current, the battery may simply be small. The steps are a rule of thumb for common solar nodes:

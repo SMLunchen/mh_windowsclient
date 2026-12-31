@@ -294,6 +294,15 @@ public partial class TelemetryWindow
                 continue;
             }
             view.Content.Children.Add(BuildSensorGrid(rows));
+
+            // One small chart per metric the node really sent in the period (TelemetryWindow.Current.cs)
+            var charts = BuildCharts(SensorTrendSpecs(values, view.Group, Loc), fixedWidth: true);
+            if (charts.Count > 0)
+            {
+                var wrap = new WrapPanel { Margin = new Thickness(0, 4, 0, 6) };
+                foreach (var chart in charts) wrap.Children.Add(chart);
+                view.Content.Children.Add(wrap);
+            }
         }
     }
 

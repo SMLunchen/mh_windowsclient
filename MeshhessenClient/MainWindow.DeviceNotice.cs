@@ -33,6 +33,17 @@ public partial class MainWindow
         _protocolService.KeyVerificationReceived += OnKeyVerification; // MainWindow.KeyVerification.cs
         _protocolService.LocalRestartExpected += OnLocalRestartExpected; // MainWindow.Link.cs
         _protocolService.OwnLocalStatsReceived += OnOwnLocalStatsReceived; // refreshes the Net LEDs
+
+        // A setting that lives on the service itself has to be set on every new instance as well: the
+        // time-sync limit was set once on the service of the constructor, every connect after that ran
+        // on the built-in 300 s.
+        ApplyTimeDriftThreshold();
+
+        // Paxcounter answers, Mesh Beacon offers, firmware build, Store & Forward (MainWindow.ModuleEvents.cs)
+        WireModuleEvents();
+
+        // Child windows that registered with FollowProtocolService get the new service (MainWindow.ProtocolFollowers.cs)
+        NotifyProtocolServiceReplaced();
     }
 
     private void OnWaypointDeletedEvent(object? sender, uint id) => Dispatcher.Invoke(() => OnWaypointDeleted(id));
@@ -43,10 +54,11 @@ public partial class MainWindow
     {
         Dispatcher.BeginInvoke(() =>
         {
-            var name = _allNodes.FirstOrDefault(n => n.NodeId == e.DestId)?.Name ?? $"!{e.DestId:x8}";
+            // A reaction or waypoint goes to everybody: "!ffffffff" is no name
+            var name = NodeLabel(e.DestId);
             var title = string.Format(Loc("StrRequestRefusedTitle"), name);
             var hint = RoutingErrorText.Hint(e.Error);
-            var detail = $"{e.Kind} [{RoutingErrorText.WireName(e.Error)}]";
+            var detail = $"{RequestKindLabel(e.Kind, key => TryFindResource(key) as string)} [{RoutingErrorText.WireName(e.Error)}]";
             // The telemetry window that asked stops waiting and says why (#129)
             foreach (var win in _telemetryWindows.Where(w => w.NodeId == e.DestId).ToList())
                 win.NoteRequestRefused(e.Kind, hint.Length > 0 ? hint : RoutingErrorText.WireName(e.Error));

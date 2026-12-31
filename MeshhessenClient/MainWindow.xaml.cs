@@ -283,14 +283,17 @@ public partial class MainWindow : Window
         };
 
         // Checkbox für verschlüsselte Nachrichten
-        ShowEncryptedMessagesCheckBox.Checked += (s, e) => _showEncryptedMessages = true;
-        ShowEncryptedMessagesCheckBox.Unchecked += (s, e) => _showEncryptedMessages = false;
+        ShowEncryptedMessagesCheckBox.Checked += (s, e) => ShowEncryptedMessagesChanged(true);
+        ShowEncryptedMessagesCheckBox.Unchecked += (s, e) => ShowEncryptedMessagesChanged(false);
 
         // Overlay-Checkboxen aus der Registry erzeugen (vor LoadSettings, das die Zustände setzt)
         BuildOverlayPanels();
 
         // Einstellungen laden (VOR RefreshPorts, damit LastComPort bekannt ist)
         LoadSettings();
+        InitMessageSearch();          // MainWindow.Search.cs
+        InitStoreForwardButton();     // MainWindow.MessageExtras.cs
+        InitSettingsFeedback();       // MainWindow.SettingsFeedback.cs: failed saves and an unreadable file are shown
 
         // Path of the log file in the status bar. After LoadSettings: the language is set there, before it
         // the text came out in German whatever the chosen language.
@@ -326,7 +329,7 @@ public partial class MainWindow : Window
             _db.RunRetentionCleanup(_currentSettings.TelemetryRetentionDays);
             _db.DeleteOldNodePositions(_currentSettings.PositionHistoryHours);
             _protocolService.SetDatabase(_db);
-            _protocolService.TimeDriftThresholdSeconds = _currentSettings.TimeSyncDriftThresholdSeconds;
+            ApplyTimeDriftThreshold();   // also in WireSharedProtocolEvents: every connect creates a new service
             Services.Logger.Info($"TelemetryDB initialized: {dbPath}");
             // Populate global status LEDs and waypoints from DB at startup
             Dispatcher.BeginInvoke(LoadWaypointsFromDb);
@@ -442,6 +445,9 @@ public partial class MainWindow : Window
             ApplyLanguage(settings.Language);
 
             _currentSettings = settings;
+            _settingsLoadedOnce = true;   // from here on a control that stores itself may save (MaySaveSetting)
+            LoadMutes(settings);          // MainWindow.Mute.cs
+            if (PrecisionCirclesCheckBox != null) PrecisionCirclesCheckBox.IsChecked = settings.MapPrecisionCircles;
             ApplyDmStyle();
             _protocolService.SetDebugSerial(settings.DebugSerial);
             _protocolService.SetLogSecrets(settings.DebugLogSecrets);
@@ -548,7 +554,11 @@ public partial class MainWindow : Window
 
             // Fancy Node List
             if (FancyNodeListCheckBox != null)         FancyNodeListCheckBox.IsChecked         = settings.FancyNodeList;
+            // The signal-colour checkbox of the Nodes tab drives two flags (table and tiles); both come
+            // back from the one stored value, and the checkbox shows it.
             Models.NodeInfo.FancyColorful = settings.FancyNodeListColorful;
+            Models.NodeInfo.ShowSignalColors = settings.FancyNodeListColorful;
+            if (SnrColorCheckBox != null) SnrColorCheckBox.IsChecked = settings.FancyNodeListColorful;
             ApplyFancyNodeListSetting(settings.FancyNodeList);
 
             // Kiosk / Training mode
@@ -708,13 +718,24 @@ public partial class MainWindow : Window
 
     // ── Settings "unsaved changes" tracking ────────────────────────────────────
 
-    // Controls that persist themselves immediately (language, map mode) must not
-    // trigger the "unsaved changes" indicator.
+    // Controls that store themselves the moment they change must not light the "unsaved changes"
+    // mark; every other control of the tab is stored by the button and counts as unsaved until then.
+    // The rule for a new control: it either saves in its own handler and is listed here, or it does
+    // neither. ClearChannelAgeComboBox is no setting at all (it belongs to the "clear" buttons).
     private static readonly HashSet<string> _dirtyExemptControls = new()
     {
         "LanguageComboBox", "MapModeOfflineRadio", "MapModeOnlineOwnRadio",
-        "MapModeOnlineCustomRadio", "MapModeOnlineOsmRadio"
+        "MapModeOnlineCustomRadio", "MapModeOnlineOsmRadio",
+        "ThemeModeComboBox", "UiScaleComboBox", "FancyNodeListCheckBox",
+        "OwnPositionFromNodeCheckBox", "MapRenderRasterRadio", "MapRenderVectorRadio",
+        "MapSourceComboBox", "DmInlineCheckBox", "ShowEncryptedMessagesCheckBox",
+        "ClearChannelAgeComboBox",
     };
+
+    /// <summary>The overlay checkboxes of the Map page are built in code and store themselves.</summary>
+    private bool StoresItself(FrameworkElement control) =>
+        _dirtyExemptControls.Contains(control.Name)
+        || ReferenceEquals(LogicalTreeHelper.GetParent(control), VectorOverlaysPanel);
 
     /// <summary>Attaches change handlers to every input control in the Settings tab.
     /// Walks the LOGICAL tree: the settings are spread over pages and only one page is shown at a time;
@@ -727,19 +748,19 @@ public partial class MainWindow : Window
             switch (ctrl)
             {
                 case System.Windows.Controls.Primitives.ToggleButton tb   // CheckBox + RadioButton
-                    when !_dirtyExemptControls.Contains(tb.Name):
-                    tb.Checked   += (_, _) => MarkSettingsDirty();
-                    tb.Unchecked += (_, _) => MarkSettingsDirty();
+                    when !StoresItself(tb):
+                    tb.Checked   += (_, _) => MarkSettingsDirty(tb);
+                    tb.Unchecked += (_, _) => MarkSettingsDirty(tb);
                     break;
                 case System.Windows.Controls.TextBox txt:
-                    txt.TextChanged += (_, _) => MarkSettingsDirty();
+                    txt.TextChanged += (_, _) => MarkSettingsDirty(txt);
                     break;
                 case System.Windows.Controls.PasswordBox pw:
-                    pw.PasswordChanged += (_, _) => MarkSettingsDirty();
+                    pw.PasswordChanged += (_, _) => MarkSettingsDirty(pw);
                     break;
                 case System.Windows.Controls.ComboBox cb
-                    when !_dirtyExemptControls.Contains(cb.Name):
-                    cb.SelectionChanged += (_, _) => MarkSettingsDirty();
+                    when !StoresItself(cb):
+                    cb.SelectionChanged += (_, _) => MarkSettingsDirty(cb);
                     break;
             }
         }
@@ -786,15 +807,37 @@ public partial class MainWindow : Window
         SettingsScrollViewer?.ScrollToTop();
     }
 
-    private void MarkSettingsDirty()
+    /// <summary>Applies at once, so it is stored at once (not while LoadSettings sets the box).</summary>
+    private void ShowEncryptedMessagesChanged(bool show)
+    {
+        _showEncryptedMessages = show;
+        if (!MaySaveSetting || _currentSettings.ShowEncryptedMessages == show) return;
+        _currentSettings = _currentSettings with { ShowEncryptedMessages = show };
+        SettingsService.Save(_currentSettings);
+    }
+
+    // The controls of the Settings tab that were changed and not stored yet.
+    private readonly HashSet<object> _unsavedSettingsControls = new();
+
+    private void MarkSettingsDirty(object control)
     {
         if (_suppressDirtyTracking) return;
+        _unsavedSettingsControls.Add(control);
         SetSettingsDirty(true);
+    }
+
+    /// <summary>One control was stored on its own (the kiosk password by its button): it is no longer
+    /// unsaved, the others stay as they are.</summary>
+    private void SettingsControlStored(object control)
+    {
+        _unsavedSettingsControls.Remove(control);
+        if (_unsavedSettingsControls.Count == 0) SetSettingsDirty(false);
     }
 
     private void SetSettingsDirty(bool dirty)
     {
         _settingsDirty = dirty;
+        if (!dirty) _unsavedSettingsControls.Clear();
         if (SettingsUnsavedIndicator != null)
             SettingsUnsavedIndicator.Visibility = dirty ? Visibility.Visible : Visibility.Collapsed;
         if (SaveSettingsButton != null)
@@ -1027,6 +1070,9 @@ public partial class MainWindow : Window
 
     private void DmInline_Changed(object sender, RoutedEventArgs e)
     {
+        // While the settings are being loaded this fires before _currentSettings holds them: saving here
+        // wrote a file of defaults over the user's settings at every start with inline DMs.
+        if (_suppressDirtyTracking) return;
         _currentSettings = _currentSettings with { DmStyle = DmInlineCheckBox.IsChecked == true ? "inline" : "window" };
         ApplyDmStyle();
         try { Services.SettingsService.Save(_currentSettings); } catch { }
@@ -1052,6 +1098,7 @@ public partial class MainWindow : Window
             _dmWindow = new DirectMessagesWindow(_protocolService, _myNodeId);
             _dmWindow.SetMessageDbManager(_messageDbManager);
             _dmWindow.AutoPopup = _currentSettings.DmAutoPopup;
+            WireDmWindowMute(_dmWindow);   // MainWindow.Mute.cs
             _dmWindow.UnreadCountChanged += count =>
                 Dispatcher.BeginInvoke(() => UpdateDmUnreadUi(count));
         }
@@ -1869,6 +1916,10 @@ public partial class MainWindow : Window
     private const string MeshHessenPsk = "+uTMEaOR7hkqaXv+DROOEd5BhvAIQY/CZ/Hr4soZcOU=";
     private const string MeshHessenName = "Mesh Hessen";
 
+    /// <summary>The Mesh-Hessen channel is on the node when a channel has its key AND its name: the name is
+    /// part of the channel hash, so the same key under another name does not talk to the mesh.</summary>
+    private bool HasMeshHessenChannel() => _channels.Any(c => c.Psk == MeshHessenPsk && c.Name == MeshHessenName);
+
     private void ChannelsListView_ContextMenuOpening(object sender, ContextMenuEventArgs e)
     {
         // Select the right-clicked row — WPF ListViews don't select on right-click, so
@@ -1916,7 +1967,15 @@ public partial class MainWindow : Window
         {
             try
             {
-                var pskBytes = Convert.FromBase64String(dialog.PskBase64);
+                // The dialog hands over the bytes to write: a chosen "no encryption" is one byte 0, never an
+                // empty key by accident (which on a secondary channel would mean the key of the primary).
+                var pskBytes = dialog.Psk;
+                if (NodeHasChannel(dialog.ChannelName, pskBytes))
+                {
+                    MessageBox.Show(Loc("StrMwChExists"), Loc("StrHint"),
+                        MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
                 int freeIndex = FindFirstFreeChannelIndex();
                 if (freeIndex < 0)
                 {
@@ -1925,7 +1984,8 @@ public partial class MainWindow : Window
                     return;
                 }
 
-                await _protocolService.SetChannelAsync(freeIndex, dialog.ChannelName, pskBytes, secondary: true);
+                await _protocolService.SetChannelAsync(freeIndex, dialog.ChannelName, pskBytes, secondary: true,
+                    uplinkEnabled: dialog.Uplink, downlinkEnabled: dialog.Downlink);
 
                 await Task.Delay(1000);
                 await _protocolService.RefreshChannelAsync(freeIndex);
@@ -1985,7 +2045,8 @@ public partial class MainWindow : Window
     private async void BrowseChannels_Click(object sender, RoutedEventArgs e)
     {
         // The browser marks what the device already has, so the duplicate is visible before choosing.
-        var browser = new ChannelBrowserWindow(_channels.Select(c => c.Psk).Where(p => !string.IsNullOrEmpty(p))) { Owner = this };
+        // A channel is name plus key: two list entries that share a key are two channels.
+        var browser = new ChannelBrowserWindow(_channels.Select(c => (c.Name, c.Psk))) { Owner = this };
         if (browser.ShowDialog() == true && browser.SelectedChannel != null)
         {
             try
@@ -1993,9 +2054,17 @@ public partial class MainWindow : Window
                 var entry = browser.SelectedChannel;
                 var pskBytes = Convert.FromBase64String(entry.Psk);
 
-                if (_channels.Any(c => c.Psk == entry.Psk))
+                // Refused, never cut: a cut name is another channel (the name is part of the channel hash)
+                if (!ChannelEdit.NameFits(entry.Name))
                 {
-                    MessageBox.Show(Loc("StrChPskExists"), Loc("StrHint"),
+                    MessageBox.Show(Loc("StrChannelNameTooLong"), Loc("StrError"),
+                        MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
+                if (CsvChannelEntry.IsOnDevice(entry, _channels.Select(c => (c.Name, c.Psk))))
+                {
+                    MessageBox.Show(Loc("StrMwChExists"), Loc("StrHint"),
                         MessageBoxButton.OK, MessageBoxImage.Information);
                     return;
                 }
@@ -2214,7 +2283,7 @@ public partial class MainWindow : Window
             Check(string.Format(Loc("StrMhVerifyOkToMqtt"), l.ConfigOkToMqtt), l.ConfigOkToMqtt);
             Check(string.Format(Loc("StrMhVerifyIgnoreMqtt"), l.IgnoreMqtt), !l.IgnoreMqtt);
         }
-        Check(Loc("StrMhVerifyChannel"), _channels.Any(c => c.Psk == MeshHessenPsk));
+        Check(Loc("StrMhVerifyChannel"), HasMeshHessenChannel());
 
         sb.AppendLine(Loc(ok ? "StrMhVerifyAllSet" : "StrMhVerifyDiff"));
         return (ok, sb.ToString());
@@ -2242,7 +2311,7 @@ public partial class MainWindow : Window
         // button can also be used to fix a partial state (e.g. channel present but ignore_mqtt still
         // coerced to true). Disabled only when everything is already in the target state.
         bool connected  = _connectionService?.IsConnected == true;
-        bool channelOk  = _channels.Any(c => c.Psk == MeshHessenPsk);
+        bool channelOk  = HasMeshHessenChannel();
         var l = _currentLoRaConfig;
         bool loraOk = l != null
                       && l.Region == Region.Eu868
@@ -2258,43 +2327,57 @@ public partial class MainWindow : Window
     {
         try
         {
-            // Get current tile URL from TextBox
-            var currentTileUrl = string.IsNullOrWhiteSpace(TileServerUrlTextBox.Text)
-                ? "https://tile.meshhessenclient.de/osm/{z}/{x}/{y}.png"
-                : TileServerUrlTextBox.Text.Trim();
-
-            // Update the appropriate URL based on current map source
+            // The URL box belongs to the map style that is selected. An emptied box means "the built-in
+            // address of THIS style" (it used to become the OSM standard address whatever the style), and
+            // the built-in address is not written to the file as the user's choice (SettingsService.Save).
+            var builtIn = new AppSettings();
             var osmUrl = _currentSettings.OSMTileUrl;
             var osmTopoUrl = _currentSettings.OSMTopoTileUrl;
             var osmDarkUrl = _currentSettings.OSMDarkTileUrl;
-
+            string typedTileUrl = TileServerUrlTextBox.Text.Trim();
             switch (_currentSettings.MapSource)
             {
-                case "osm":
-                    osmUrl = currentTileUrl;
-                    break;
                 case "osmtopo":
-                    osmTopoUrl = currentTileUrl;
+                    osmTopoUrl = typedTileUrl.Length > 0 ? typedTileUrl : builtIn.OSMTopoTileUrl;
                     break;
                 case "osmdark":
-                    osmDarkUrl = currentTileUrl;
+                    osmDarkUrl = typedTileUrl.Length > 0 ? typedTileUrl : builtIn.OSMDarkTileUrl;
+                    break;
+                default:
+                    osmUrl = typedTileUrl.Length > 0 ? typedTileUrl : builtIn.OSMTileUrl;
                     break;
             }
 
-            // Vector style URL for the current map source (custom vector server)
+            // Vector style URL for the current map source (custom vector server), by the same rule
             var vectorOsmUrl = _currentSettings.VectorStyleOsmUrl;
             var vectorTopoUrl = _currentSettings.VectorStyleTopoUrl;
             var vectorDarkUrl = _currentSettings.VectorStyleDarkUrl;
-            if (!string.IsNullOrWhiteSpace(VectorStyleUrlTextBox.Text))
+            string typedStyleUrl = VectorStyleUrlTextBox.Text.Trim();
+            switch (_currentSettings.MapSource)
             {
-                var styleUrl = VectorStyleUrlTextBox.Text.Trim();
-                switch (_currentSettings.MapSource)
-                {
-                    case "osmtopo": vectorTopoUrl = styleUrl; break;
-                    case "osmdark": vectorDarkUrl = styleUrl; break;
-                    default: vectorOsmUrl = styleUrl; break;
-                }
+                case "osmtopo": vectorTopoUrl = typedStyleUrl.Length > 0 ? typedStyleUrl : builtIn.VectorStyleTopoUrl; break;
+                case "osmdark": vectorDarkUrl = typedStyleUrl.Length > 0 ? typedStyleUrl : builtIn.VectorStyleDarkUrl; break;
+                default:        vectorOsmUrl  = typedStyleUrl.Length > 0 ? typedStyleUrl : builtIn.VectorStyleOsmUrl; break;
             }
+
+            // Number boxes: what is stored is what the box shows afterwards, and a corrected value is named.
+            var shownNumbers = new List<(TextBox Box, int Stored)>();
+            var corrections = new List<string>();
+            int weatherHours = StoredNumber(WeatherHoursBox, "StrSignalWeatherHours", 1, 720, 6, shownNumbers, corrections);
+            int antennaDays = StoredNumber(AntennaDaysBox, "StrSignalAntennasDays", 1, 365, 7, shownNumbers, corrections);
+            // 0 switches the drift check off; any other value below one minute would fire on ordinary jitter
+            int driftSeconds = StoredNumber(TimeSyncDriftBox, "StrTimeSyncDriftLabel", ClientSettingNumber.TimeSyncDriftMin,
+                ClientSettingNumber.TimeSyncDriftMax, 300, shownNumbers, corrections, zeroMeansOff: true);
+            int adminTimeout = StoredNumber(RemoteAdminTimeoutTextBox, "StrRemoteAdminTimeoutLabel", 5, 120, 30, shownNumbers, corrections);
+            int vnodePort = StoredNumber(VirtualNodePortBox, "StrVirtualNodePort", 1, 65535, _currentSettings.VirtualNodePort, shownNumbers, corrections);
+
+            // Kiosk: a password typed into the box is stored by this button too (it marks the tab as
+            // unsaved like every other box), and kiosk mode is never left switched on without a password.
+            string kioskHash = _currentSettings.KioskPasswordHash;
+            bool kioskPasswordTyped = !string.IsNullOrEmpty(KioskPasswordBox?.Password);
+            if (kioskPasswordTyped) kioskHash = KioskHashPassword(KioskPasswordBox!.Password);
+            bool kioskWanted = KioskEnableCheckBox?.IsChecked == true;
+            bool kioskRefused = kioskWanted && string.IsNullOrEmpty(kioskHash);
 
             // `with` copies every field of _currentSettings and only overrides the ones the
             // settings UI edits – new AppSettings fields are preserved automatically instead of
@@ -2332,21 +2415,22 @@ public partial class MainWindow : Window
                 NodeKeyMismatchAction = PskWarnRadio.IsChecked == true ? Services.PskMismatchAction.Warn
                                       : PskAskRadio.IsChecked  == true ? Services.PskMismatchAction.Ask
                                       : Services.PskMismatchAction.Overwrite,
-                SignalWeatherWindowHours = int.TryParse(WeatherHoursBox.Text, out var swh) ? Math.Max(1, swh) : 6,
-                SignalAntennaWindowDays = int.TryParse(AntennaDaysBox.Text, out var sad) ? Math.Max(1, sad) : 7,
+                SignalWeatherWindowHours = weatherHours,
+                SignalAntennaWindowDays = antennaDays,
                 PositionHistoryHours = int.TryParse((PositionHistoryComboBox.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Tag as string, out var phh) ? phh : 24,
                 AutoTimeSyncOnConnect = AutoTimeSyncCheckBox?.IsChecked == true,
-                TimeSyncDriftThresholdSeconds = int.TryParse(TimeSyncDriftBox?.Text, out var tsd) ? Math.Max(60, tsd) : 300,
+                TimeSyncDriftThresholdSeconds = driftSeconds,
                 EnableMessageDb = EnableMessageDbCheckBox.IsChecked == true,
                 MessageDbRetentionDays = int.TryParse((MessageDbRetentionComboBox.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Tag as string, out var mdr) ? mdr : 90,
-                RemoteAdminTimeoutSeconds = int.TryParse(RemoteAdminTimeoutTextBox.Text, out var rats) ? Math.Clamp(rats, 5, 120) : 30,
+                RemoteAdminTimeoutSeconds = adminTimeout,
                 VirtualNodeEnabled = VirtualNodeEnableCheckBox?.IsChecked == true,
-                VirtualNodePort = int.TryParse(VirtualNodePortBox?.Text, out var vnp) ? Math.Clamp(vnp, 1, 65535) : _currentSettings.VirtualNodePort,
+                VirtualNodePort = vnodePort,
                 AutoConnectOnStart = AutoConnectCheckBox?.IsChecked == true,
                 VirtualNodeBlockAdmin = VirtualNodeBlockAdminCheckBox?.IsChecked == true,
                 FancyNodeList = FancyNodeListCheckBox?.IsChecked == true,
                 FancyNodeListColorful = Models.NodeInfo.FancyColorful,
-                KioskModeEnabled = KioskEnableCheckBox?.IsChecked == true,
+                KioskModeEnabled = kioskWanted && !kioskRefused,
+                KioskPasswordHash = kioskHash,
                 KioskLockedFeatures = CollectKioskLockedFeatures(),
                 VectorStyleOsmUrl = vectorOsmUrl,
                 VectorStyleTopoUrl = vectorTopoUrl,
@@ -2356,7 +2440,9 @@ public partial class MainWindow : Window
                 // LastBtDevice, KioskPasswordHash, MapRenderMode, MapOverlays) carry over via `with`.
             };
             _currentSettings = settings;
-            SettingsService.Save(settings);
+            // Said when the file could not be written; the settings still apply for this session.
+            bool written = SaveSettingsOrTell(settings);
+            ApplyTimeDriftThreshold();
             ApplyVirtualNodeSettings();
             ApplyFunkEchoVisibility();
             Services.EnvironmentMetricInfo.DisplayRadiationInSievert = settings.RadiationInSievert;
@@ -2393,8 +2479,36 @@ public partial class MainWindow : Window
             ApplyBleGentleModeSetting(settings.BleGentleMode);
             UpdateKioskLockButton();
             ApplyEnvironmentUi();
+
+            // The tab shows what was stored: corrected numbers, the address that applies, an emptied
+            // password box, and the kiosk switch as it really is.
+            bool wasSuppressed = _suppressDirtyTracking;
+            _suppressDirtyTracking = true;
+            try
+            {
+                ShowStoredNumbers(shownNumbers);
+                TileServerUrlTextBox.Text = GetUrlForSource(settings.MapSource);
+                VectorStyleUrlTextBox.Text = settings.MapSource switch
+                {
+                    "osmtopo" => settings.VectorStyleTopoUrl,
+                    "osmdark" => settings.VectorStyleDarkUrl,
+                    _ => settings.VectorStyleOsmUrl
+                };
+                if (kioskPasswordTyped) KioskPasswordBox!.Clear();
+                if (kioskRefused && KioskEnableCheckBox != null) KioskEnableCheckBox.IsChecked = false;
+            }
+            finally { _suppressDirtyTracking = wasSuppressed; }
+
+            if (!written) return;                    // the tab stays marked as unsaved
             SetSettingsDirty(false);
-            MessageBox.Show(Loc("StrSettingsSaved"), Loc("StrSettingsSavedTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
+
+            var report = new System.Text.StringBuilder(Loc("StrSettingsSaved"));
+            if (corrections.Count > 0)
+                report.AppendLine().AppendLine().AppendLine(Loc("StrMwSettingsCorrected")).Append(string.Join(Environment.NewLine, corrections));
+            if (kioskRefused)
+                report.AppendLine().AppendLine().Append(Loc("StrMwKioskNeedsPassword"));
+            MessageBox.Show(report.ToString(), Loc("StrSettingsSavedTitle"), MessageBoxButton.OK,
+                corrections.Count > 0 || kioskRefused ? MessageBoxImage.Warning : MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
@@ -2430,6 +2544,9 @@ public partial class MainWindow : Window
 
                     // Stop Virtual Node on disconnect
                     StopVirtualNode();
+
+                    // Child windows that follow the protocol service: the link is gone (MainWindow.ProtocolFollowers.cs)
+                    NotifyProtocolLinkLost();
 
                     // Stop analysis timer on disconnect
                     _analysisTimer?.Dispose();
@@ -2808,9 +2925,13 @@ public partial class MainWindow : Window
                 if (!message.IsOwnMessage && Models.Mention.MentionsNode(message.Message, _myNodeId))
                     message.MentionsMe = true;   // #93: badge + own toast title below
 
+                // A muted conversation raises no toast, no sound and no DM popup; its unread counter still
+                // counts. An alert (bell) comes through whatever the mute says.
+                bool muted = !hasAlertBell && IsMessageMuted(message, isDirectMessage);
+
                 // Windows toast for new incoming messages (toggleable in settings), only while the
                 // app is not in the foreground — so it doesn't pop while the user is already reading.
-                if (_currentSettings.MessageToasts && !message.IsOwnMessage && !IsActive
+                if (_currentSettings.MessageToasts && !muted && !message.IsOwnMessage && !IsActive
                     && !message.IsEncrypted
                     && !string.IsNullOrWhiteSpace(message.Message)
                     // History replay (reconnect backlog, store-and-forward) must not fire
@@ -3444,8 +3565,10 @@ public partial class MainWindow : Window
 
     private void ApplyVirtualNodeSettings()
     {
+        // While the kiosk lock is on, admin commands of Virtual Node clients stay blocked whatever the
+        // plain setting says: a settings save or a Virtual Node control must not lift the block.
         if (_virtualNodeService != null)
-            _virtualNodeService.BlockAdminCommands = _currentSettings.VirtualNodeBlockAdmin;
+            _virtualNodeService.BlockAdminCommands = EffectiveVirtualNodeBlockAdmin;
 
         if (_currentSettings.VirtualNodeEnabled && _connectionService?.IsConnected == true)
         {
@@ -3723,7 +3846,12 @@ public partial class MainWindow : Window
     private void FancyNodeList_Changed(object sender, RoutedEventArgs e)
     {
         if (FancyNodeListCheckBox == null) return;
-        ApplyFancyNodeListSetting(FancyNodeListCheckBox.IsChecked == true);
+        bool fancy = FancyNodeListCheckBox.IsChecked == true;
+        ApplyFancyNodeListSetting(fancy);
+        // Applies at once, so it is stored at once (not while LoadSettings sets the box).
+        if (!MaySaveSetting || _currentSettings.FancyNodeList == fancy) return;
+        _currentSettings = _currentSettings with { FancyNodeList = fancy };
+        SettingsService.Save(_currentSettings);
     }
 
     private void TileSort_Changed(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
@@ -3875,6 +4003,12 @@ public partial class MainWindow : Window
         NodesListView.Items.Refresh();
         if (IsTileViewActive && NodeTileView != null)
             ApplyNodeSortAndFilterCore();
+
+        // Stored when it changes (it used to wait for a later "Save settings" on another tab).
+        // Not while LoadSettings sets the box.
+        if (!MaySaveSetting || _currentSettings.FancyNodeListColorful == on) return;
+        _currentSettings = _currentSettings with { FancyNodeListColorful = on };
+        SettingsService.Save(_currentSettings);
     }
 
     private void NodeAdvancedFilter_Changed(object sender, RoutedEventArgs e)
@@ -4312,6 +4446,9 @@ public partial class MainWindow : Window
         var win = new RemoteAdminWindow(
             _protocolService, selected, timeout, selected.IsFavorite,
             GetMapCenter, BuildTileLayer) { Owner = this };
+        // Every connect creates a new protocol service: the window is handed it, and is told when the link
+        // to our own node drops, instead of talking into a service that no longer has a connection.
+        FollowProtocolService(win, win.RebindProtocolService, win.NotifyDisconnected);
         win.Show();
         win.Activate();
     }
@@ -4325,6 +4462,10 @@ public partial class MainWindow : Window
                 Owner = this,
                 MqttProxyConnected = () => _mqttProxyService?.IsBrokerConnected == true,
             };
+            // A save ends with the node restarting and the client connecting anew, on a new protocol
+            // service: the open window is handed it and offers to read again, instead of failing on the
+            // second save with the old one.
+            FollowProtocolService(win, win.RebindProtocolService, win.NotifyDisconnected);
             win.Show();
             win.Activate();
         }
@@ -6308,6 +6449,7 @@ public partial class MainWindow : Window
 
     private void OnTimeDriftDetected(object? sender, int driftSeconds)
     {
+        if (_currentSettings.TimeSyncDriftThresholdSeconds <= 0) return;   // 0 = no drift check
         Services.Logger.Info($"Auto time sync triggered (drift={driftSeconds}s)");
         _ = _protocolService.SendTimeSyncAsync();
     }

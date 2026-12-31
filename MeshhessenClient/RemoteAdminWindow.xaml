@@ -13,7 +13,9 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
@@ -89,14 +91,31 @@
             </Grid>
         </Border>
 
-        <!-- Main content — disabled until connected -->
-        <TabControl x:Name="MainTabs" Grid.Row="2" IsEnabled="False"
+        <!-- State of the section the selected tab shows: not read, could not be read (why), read again -->
+        <Border x:Name="SectionBanner" Grid.Row="2" Visibility="Collapsed"
+                Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}"
+                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                BorderThickness="1" CornerRadius="4" Padding="10,6" Margin="0,0,0,8">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="SectionBannerText" Grid.Column="0" TextWrapping="Wrap"
+                           VerticalAlignment="Center" FontSize="12"/>
+                <Button x:Name="SectionBannerButton" Grid.Column="1" Margin="10,0,0,0" Padding="10,3"
+                        VerticalAlignment="Center" Click="SectionBannerButton_Click"/>
+            </Grid>
+        </Border>
+
+        <!-- Main content — disabled until the target answered -->
+        <TabControl x:Name="MainTabs" Grid.Row="3" IsEnabled="False"
                     SelectionChanged="MainTabs_SelectionChanged">
 
             <!-- Owner -->
             <TabItem Header="{DynamicResource StrRaTabOwner}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="12,12,12,8">
+                    <StackPanel x:Name="OwnerPanel" Margin="12,12,12,8">
                         <TextBlock Text="{DynamicResource StrRaOwnerShortName}" FontSize="12"
                                    Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
                         <TextBox x:Name="OwnerShortName" MaxLength="4" Width="80"
@@ -113,32 +132,15 @@
             <!-- Device Config -->
             <TabItem Header="{DynamicResource StrRaTabDevice}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="12,12,12,8">
+                    <StackPanel x:Name="DevicePanel" Margin="12,12,12,8">
                         <TextBlock Text="{DynamicResource StrRaDeviceRole}" FontSize="12"
                                    Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
                         <ComboBox x:Name="DeviceRoleCombo" Margin="0,4,0,12" Width="220"
-                                  HorizontalAlignment="Left">
-                            <ComboBoxItem Tag="0" Content="Client"/>
-                            <ComboBoxItem Tag="1" Content="Client Mute"/>
-                            <ComboBoxItem Tag="2" Content="Router"/>
-                            <ComboBoxItem Tag="4" Content="Repeater"/>
-                            <ComboBoxItem Tag="5" Content="Tracker"/>
-                            <ComboBoxItem Tag="6" Content="Sensor"/>
-                            <ComboBoxItem Tag="7" Content="ATAK"/>
-                            <ComboBoxItem Tag="8" Content="Client Hidden"/>
-                            <ComboBoxItem Tag="9" Content="Lost and Found"/>
-                            <ComboBoxItem Tag="10" Content="ATAK Tracker"/>
-                            <ComboBoxItem Tag="11" Content="Router Late"/>
-                            <ComboBoxItem Tag="12" Content="Client Base"/>
-                        </ComboBox>
+                                  HorizontalAlignment="Left"/>
                         <TextBlock Text="{DynamicResource StrRaDeviceNodeInfoInterval}" FontSize="12"
                                    Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
                         <TextBox x:Name="DeviceNodeInfoInterval" Width="100"
                                  HorizontalAlignment="Left" Margin="0,4,0,12"/>
-                        <CheckBox x:Name="DeviceSerialEnabled" Content="{DynamicResource StrRaDeviceSerialEnabled}"
-                                  Margin="0,0,0,8"/>
-                        <CheckBox x:Name="DeviceDebugLog" Content="{DynamicResource StrRaDeviceDebugLog}"
-                                  Margin="0,0,0,8"/>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
@@ -146,7 +148,7 @@
             <!-- Position Config -->
             <TabItem Header="{DynamicResource StrRaTabPosition}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="12,12,12,8">
+                    <StackPanel x:Name="PositionPanel" Margin="12,12,12,8">
                         <Grid Margin="0,0,0,4">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" MinWidth="160"/>
@@ -230,7 +232,7 @@
             <!-- LoRa Config -->
             <TabItem Header="{DynamicResource StrRaTabLora}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="12,12,12,8">
+                    <StackPanel x:Name="LoraPanel" Margin="12,12,12,8">
                         <TextBlock Text="{DynamicResource StrRaLoraRegion}" FontSize="12"
                                    Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
                         <ComboBox x:Name="LoraRegionCombo" Margin="0,4,0,12" Width="200"
@@ -248,11 +250,31 @@
                             <ComboBoxItem Tag="10" Content="IN"/>
                             <ComboBoxItem Tag="11" Content="NZ_865"/>
                             <ComboBoxItem Tag="12" Content="TH"/>
-                            <ComboBoxItem Tag="13" Content="UA_433"/>
-                            <ComboBoxItem Tag="14" Content="UA_868"/>
-                            <ComboBoxItem Tag="15" Content="MY_433"/>
-                            <ComboBoxItem Tag="16" Content="MY_919"/>
-                            <ComboBoxItem Tag="17" Content="SG_923"/>
+                            <ComboBoxItem Tag="13" Content="LORA_24"/>
+                            <ComboBoxItem Tag="14" Content="UA_433"/>
+                            <ComboBoxItem Tag="15" Content="UA_868"/>
+                            <ComboBoxItem Tag="16" Content="MY_433"/>
+                            <ComboBoxItem Tag="17" Content="MY_919"/>
+                            <ComboBoxItem Tag="18" Content="SG_923"/>
+                            <ComboBoxItem Tag="19" Content="PH_433"/>
+                            <ComboBoxItem Tag="20" Content="PH_868"/>
+                            <ComboBoxItem Tag="21" Content="PH_915"/>
+                            <ComboBoxItem Tag="22" Content="ANZ_433"/>
+                            <ComboBoxItem Tag="23" Content="KZ_433"/>
+                            <ComboBoxItem Tag="24" Content="KZ_863"/>
+                            <ComboBoxItem Tag="25" Content="NP_865"/>
+                            <ComboBoxItem Tag="26" Content="BR_902"/>
+                            <ComboBoxItem Tag="27" Content="ITU1_2M"/>
+                            <ComboBoxItem Tag="28" Content="ITU2_2M"/>
+                            <ComboBoxItem Tag="29" Content="EU_866"/>
+                            <ComboBoxItem Tag="30" Content="EU_874"/>
+                            <ComboBoxItem Tag="31" Content="EU_917"/>
+                            <ComboBoxItem Tag="32" Content="EU_N_868"/>
+                            <ComboBoxItem Tag="33" Content="ITU3_2M"/>
+                            <ComboBoxItem Tag="34" Content="ITU1_70CM"/>
+                            <ComboBoxItem Tag="35" Content="ITU2_70CM"/>
+                            <ComboBoxItem Tag="36" Content="ITU3_70CM"/>
+                            <ComboBoxItem Tag="37" Content="ITU2_125CM"/>
                         </ComboBox>
                         <TextBlock Text="{DynamicResource StrRaLoraPreset}" FontSize="12"
                                    Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
@@ -293,7 +315,7 @@
             <!-- Bluetooth -->
             <TabItem Header="{DynamicResource StrRaTabBluetooth}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="12,12,12,8">
+                    <StackPanel x:Name="BluetoothPanel" Margin="12,12,12,8">
                         <CheckBox x:Name="BtEnabled" Content="{DynamicResource StrRaBtEnabled}"
                                   Margin="0,0,0,12"/>
                         <TextBlock Text="{DynamicResource StrRaBtMode}" FontSize="12"
@@ -315,7 +337,7 @@
             <!-- Network / WiFi -->
             <TabItem Header="{DynamicResource StrRaTabNetwork}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="12,12,12,8">
+                    <StackPanel x:Name="NetworkPanel" Margin="12,12,12,8">
                         <CheckBox x:Name="WifiEnabled" Content="{DynamicResource StrRaWifiEnabled}"
                                   Margin="0,0,0,12"/>
                         <TextBlock Text="{DynamicResource StrRaWifiSsid}" FontSize="12"
@@ -324,8 +346,6 @@
                         <TextBlock Text="{DynamicResource StrRaWifiPsk}" FontSize="12"
                                    Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
                         <PasswordBox x:Name="WifiPsk" Margin="0,4,0,12"/>
-                        <CheckBox x:Name="WifiApMode" Content="{DynamicResource StrRaWifiApMode}"
-                                  Margin="0,0,0,8"/>
                         <Separator Margin="0,4,0,8"/>
                         <CheckBox x:Name="EthEnabled" Content="{DynamicResource StrRaEthEnabled}"
                                   Margin="0,0,0,8"/>
@@ -339,7 +359,7 @@
             <!-- Display -->
             <TabItem Header="{DynamicResource StrRaTabDisplay}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="12,12,12,8">
+                    <StackPanel x:Name="DisplayPanel" Margin="12,12,12,8">
                         <TextBlock Text="{DynamicResource StrRaDisplayTimeout}" FontSize="12"
                                    Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
                         <TextBox x:Name="DisplayTimeout" Width="100"
@@ -356,12 +376,7 @@
                         <TextBlock Text="{DynamicResource StrRaDisplayOledType}" FontSize="12"
                                    Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
                         <ComboBox x:Name="OledTypeCombo" Margin="0,4,0,0" Width="200"
-                                  HorizontalAlignment="Left">
-                            <ComboBoxItem Tag="0" Content="Auto"/>
-                            <ComboBoxItem Tag="1" Content="SSD1306"/>
-                            <ComboBoxItem Tag="2" Content="SH1106"/>
-                            <ComboBoxItem Tag="3" Content="SH1107"/>
-                        </ComboBox>
+                                  HorizontalAlignment="Left"/>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
@@ -376,7 +391,7 @@
             <!-- Security -->
             <TabItem Header="{DynamicResource StrRaTabSecurity}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="12,12,12,8">
+                    <StackPanel x:Name="SecurityPanel" Margin="12,12,12,8">
                         <!-- Public key — read-only -->
                         <TextBlock Text="{DynamicResource StrNcSecPublicKey}" FontSize="12"
                                    Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
@@ -448,7 +463,7 @@
             <!-- Mesh Beacon (FW 2.8) -->
             <TabItem Header="{DynamicResource StrRaTabMeshBeacon}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="12,12,12,8">
+                    <StackPanel x:Name="MeshBeaconPanel" Margin="12,12,12,8">
                         <TextBlock x:Name="RaMbUnsupportedText" Text="{DynamicResource StrNcMbUnsupported}"
                                    Foreground="{DynamicResource MhWarn}" TextWrapping="Wrap" Margin="0,0,0,10"
                                    Visibility="Collapsed"/>
@@ -464,7 +479,10 @@
 
                         <TextBlock Text="{DynamicResource StrNcMbInterval}" FontSize="12"
                                    Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
-                        <TextBox x:Name="RaMbInterval" Width="100" HorizontalAlignment="Left" Margin="0,4,0,12"/>
+                        <TextBox x:Name="RaMbInterval" Width="100" HorizontalAlignment="Left" Margin="0,4,0,2"/>
+                        <TextBlock Text="{DynamicResource StrRa2MbIntervalHint}" FontSize="11"
+                                   Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                                   TextWrapping="Wrap" Margin="0,0,0,12"/>
 
                         <TextBlock Text="{DynamicResource StrNcMbOfferChannel}" FontSize="12"
                                    Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
@@ -503,7 +521,7 @@
 
             <TabItem Header="{DynamicResource StrRaTabControl}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="12,12,12,8">
+                    <StackPanel x:Name="ControlPanel" Margin="12,12,12,8">
                         <TextBlock Text="{DynamicResource StrRaControlDesc}"
                                    TextWrapping="Wrap" Margin="0,0,0,16"
                                    Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
@@ -511,8 +529,12 @@
                                 Width="200" HorizontalAlignment="Left"
                                 Click="RebootButton_Click" Margin="0,0,0,10"/>
                         <Button x:Name="ShutdownButton" Content="{DynamicResource StrRaShutdown}"
-                                Width="200" HorizontalAlignment="Left"
-                                Click="ShutdownButton_Click" Margin="0,0,0,10"/>
+                                Width="200" HorizontalAlignment="Left" IsEnabled="False"
+                                ToolTipService.ShowOnDisabled="True"
+                                Click="ShutdownButton_Click" Margin="0,0,0,4"/>
+                        <TextBlock x:Name="ShutdownHint" Text="{DynamicResource StrRa2ShutdownUnavailable}"
+                                   FontSize="11" TextWrapping="Wrap" Margin="0,0,0,10"
+                                   Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
                         <Separator Margin="0,8,0,8"/>
                         <TextBlock Text="{DynamicResource StrRaNodeDbReset}"
                                    TextWrapping="Wrap" Margin="0,0,0,8"
@@ -520,6 +542,17 @@
                         <Button x:Name="NodeDbResetButton" Content="{DynamicResource StrRaNodeDbResetBtn}"
                                 Width="200" HorizontalAlignment="Left"
                                 Click="NodeDbResetButton_Click"/>
+
+                        <Separator Margin="0,16,0,8"/>
+                        <TextBlock Text="{DynamicResource StrRa2FactoryDesc}"
+                                   TextWrapping="Wrap" Margin="0,0,0,8"
+                                   Foreground="{DynamicResource MhAlert}"/>
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="FactoryResetConfigButton" Content="{DynamicResource StrRa2FactoryConfigBtn}"
+                                    MinWidth="200" Click="FactoryResetConfigButton_Click" Margin="0,0,8,0"/>
+                            <Button x:Name="FactoryResetDeviceButton" Content="{DynamicResource StrRa2FactoryDeviceBtn}"
+                                    MinWidth="200" Click="FactoryResetDeviceButton_Click"/>
+                        </StackPanel>
 
                         <Separator Margin="0,16,0,12"/>
 
@@ -544,9 +577,14 @@
 
         </TabControl>
 
+        <TextBlock Grid.Row="4" Text="{DynamicResource StrRa2Limits}" FontSize="11" TextWrapping="Wrap"
+                   Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" Margin="0,8,0,0"/>
+
         <!-- Bottom buttons -->
-        <Grid Grid.Row="3" Margin="0,12,0,0">
+        <Grid Grid.Row="5" Margin="0,12,0,0">
             <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="8"/>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="8"/>
                 <ColumnDefinition Width="Auto"/>
@@ -555,6 +593,11 @@
                 <ColumnDefinition Width="8"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
+            <!-- Every section and every module of the target, in the settings window, on this session -->
+            <Button x:Name="AllSettingsButton" Grid.Column="4"
+                    Content="{DynamicResource StrRnAllSettingsButton}"
+                    ToolTip="{DynamicResource StrRnAllSettingsTip}"
+                    Click="AllSettingsButton_Click" IsEnabled="False"/>
             <Button x:Name="RefreshButton" Grid.Column="0"
                     Content="{DynamicResource StrRaRefresh}"
                     Click="RefreshButton_Click" IsEnabled="False"/>
@@ -562,10 +605,10 @@
                     Content="{DynamicResource StrRaReloadTab}"
                     Click="ReloadTabButton_Click" IsEnabled="False"
                     ToolTip="{DynamicResource StrRaReloadTab}"/>
-            <Button x:Name="SaveButton" Grid.Column="4"
+            <Button x:Name="SaveButton" Grid.Column="6"
                     Content="{DynamicResource StrRaSave}"
                     Click="SaveButton_Click" IsEnabled="False"/>
-            <Button x:Name="CloseButton" Grid.Column="6"
+            <Button x:Name="CloseButton" Grid.Column="8"
                     Content="{DynamicResource StrClose}"
                     IsCancel="True" Click="CloseButton_Click"/>
         </Grid>

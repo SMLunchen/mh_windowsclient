@@ -27,8 +27,8 @@ public partial class NodeConfigWindow
                 MqttEnabled: MqttEnabledCheckBox.IsChecked == true,
                 ProxyToClient: proxy,
                 MapReporting: MqttMapReportingCheckBox.IsChecked == true,
-                AnyChannelUsesMqtt: _loadedChannels.Any(c => c != null && (c.Uplink || c.Downlink) &&
-                                                             !string.Equals(c.Role, "Disabled", StringComparison.OrdinalIgnoreCase)),
+                AnyChannelUsesMqtt: _loadedChannels.Any(c => c != null && c.Role != ChannelRole.Disabled &&
+                                                             (c.Settings?.UplinkEnabled == true || c.Settings?.DownlinkEnabled == true)),
                 UnsavedChanges: MqttFormDiffersFromNode());
 
             // Both at once: the broker from here, and what the node says about its own connection
@@ -55,7 +55,7 @@ public partial class NodeConfigWindow
 
     private async Task<DeviceConnectionStatus?> AskNodeConnectionStatusAsync()
     {
-        try { return await _protocolService.GetDeviceConnectionStatusAsync(); }
+        try { return await _target.GetConnectionStatusAsync(TimeSpan.FromSeconds(4)); }
         catch (Exception ex)
         {
             Logger.Warn($"[MQTT] connection status of the node not read: {ex.Message}");

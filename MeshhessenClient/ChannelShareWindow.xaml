@@ -1,0 +1,62 @@
+<Window x:Class="MeshhessenClient.ChannelShareWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="http://schemas.modernwpf.com/2019"
+        ui:WindowHelper.UseModernWindowStyle="True"
+        Title="{DynamicResource StrMwShareTitle}"
+        Width="820" Height="600" MinWidth="700" MinHeight="520"
+        WindowStartupLocation="CenterOwner">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="300"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- The link is the key: say so before anything else -->
+        <Border Grid.Row="0" Grid.ColumnSpan="2" Margin="0,0,0,12" Padding="10,8" BorderThickness="1" CornerRadius="4"
+                BorderBrush="{DynamicResource MhWarn}" Background="{DynamicResource MhWarnSoft}">
+            <TextBlock Text="{DynamicResource StrMwShareKeyWarning}" TextWrapping="Wrap"/>
+        </Border>
+
+        <DockPanel Grid.Row="1" Grid.Column="0" Margin="0,0,16,0">
+            <TextBlock DockPanel.Dock="Top" Text="{DynamicResource StrMwShareChannels}" FontWeight="SemiBold" Margin="0,0,0,6"/>
+            <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                <CheckBox x:Name="AddLinkCheckBox" Content="{DynamicResource StrMwShareAsAdd}"
+                          Checked="Selection_Changed" Unchecked="Selection_Changed"/>
+                <TextBlock x:Name="ModeHintText" TextWrapping="Wrap" FontSize="11" Margin="0,6,0,0"
+                           Foreground="{DynamicResource MhTextMuted}"/>
+            </StackPanel>
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel x:Name="ChannelChecks"/>
+            </ScrollViewer>
+        </DockPanel>
+
+        <Grid Grid.Row="1" Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <!-- The picture carries its own white quiet zone; it is never tinted by the colour scheme -->
+            <Image x:Name="QrImage" Grid.Row="0" Stretch="Uniform" RenderOptions.BitmapScalingMode="NearestNeighbor"
+                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                   AutomationProperties.Name="{DynamicResource StrMwShareQrName}"/>
+            <TextBlock x:Name="EmptyText" Grid.Row="0" Text="{DynamicResource StrMwShareNothing}" Visibility="Collapsed"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource MhTextMuted}"/>
+            <TextBox x:Name="LinkTextBox" Grid.Row="1" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="90"
+                     VerticalScrollBarVisibility="Auto" Margin="0,10,0,0" FontFamily="Consolas" FontSize="11"
+                     AutomationProperties.Name="{DynamicResource StrMwShareLinkName}"/>
+        </Grid>
+
+        <StackPanel Grid.Row="2" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+            <TextBlock x:Name="StatusText" VerticalAlignment="Center" Margin="0,0,14,0" Foreground="{DynamicResource MhTextMuted}"/>
+            <Button x:Name="CopyButton" Content="{DynamicResource StrMwShareCopy}" Margin="0,0,10,0" MinWidth="120" Click="Copy_Click"/>
+            <Button x:Name="SaveButton" Content="{DynamicResource StrMwShareSavePicture}" Margin="0,0,10,0" MinWidth="140" Click="SavePicture_Click"/>
+            <Button Content="{DynamicResource StrClose}" MinWidth="100" IsCancel="True" Click="Close_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>

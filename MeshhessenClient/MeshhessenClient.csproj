@@ -67,6 +67,10 @@
     <!-- MeshStick assistant: PnP device probe (WMI) + control of the meshtasticd Windows service -->
     <PackageReference Include="System.Management" Version="8.0.0" />
     <PackageReference Include="System.ServiceProcess.ServiceController" Version="8.0.1" />
+
+    <!-- Channel links as QR codes: encode to a bit matrix, decode from the pixels of a picture file
+         (Apache-2.0; the core package only, no camera and no drawing binding) -->
+    <PackageReference Include="ZXing.Net" Version="0.16.9" />
   </ItemGroup>
 
   <ItemGroup>
